@@ -47,11 +47,14 @@ describe("MCP over Streamable HTTP", () => {
     expect(r.headers.get("www-authenticate")).toMatch(/^Bearer/);
   });
 
-  it("lists exactly four tools plus the getting_started prompt and guide resource", async () => {
+  it("lists exactly five tools, start/save_session prompts, guide/profile/topic resources, per-user instructions", async () => {
     const c = await connect(tokenA);
-    expect((await c.listTools()).tools.map((t) => t.name).sort()).toEqual(["bootstrap", "read", "search", "write"]);
-    expect((await c.listPrompts()).prompts.map((p) => p.name)).toEqual(["getting_started"]);
-    expect(((await c.readResource({ uri: "spaces://guide" })).contents[0] as any).text).toContain("bootstrap");
+    expect((await c.listTools()).tools.map((t) => t.name).sort()).toEqual(["get_context", "read", "remember", "search", "write"]);
+    expect((await c.listPrompts()).prompts.map((p) => p.name).sort()).toEqual(["save_session", "start"]);
+    expect((await c.listResources()).resources.map((r) => r.uri)).toEqual(expect.arrayContaining(["spaces://guide", "spaces://profile"]));
+    expect((await c.listResourceTemplates()).resourceTemplates.map((r) => r.uriTemplate)).toEqual(["spaces://topic/{slug}"]);
+    expect(c.getInstructions()).toMatch(/get_context[\s\S]*## This user[\s\S]*## Topics/);
+    expect(((await c.readResource({ uri: "spaces://guide" })).contents[0] as any).text).toContain("get_context");
     await c.close();
   });
 
@@ -64,8 +67,9 @@ describe("MCP over Streamable HTTP", () => {
     await claude.close();
 
     const gpt = await connect(tokenB);
-    const boot = parse(await gpt.callTool({ name: "bootstrap", arguments: {} }));
-    expect(boot.topics.map((t: any) => t.slug)).toContain("kitchen-renovation");
+    const ctx = await gpt.callTool({ name: "get_context", arguments: {} }) as any;
+    expect(ctx.content[0].text).toContain("`kitchen-renovation`");
+    expect(ctx.content.at(-1).text).toMatch(/call `remember`/);
     const found = parse(await gpt.callTool({ name: "search", arguments: { query: "countertops" } }));
     const doc = parse(await gpt.callTool({ name: "read", arguments: { id: found.results[0].id } }));
     expect(doc.body).toContain("oak countertops");
@@ -78,12 +82,24 @@ describe("MCP over Streamable HTTP", () => {
 
   it("logs every tool call without document bodies", async () => {
     const rows = await db.query("select tool, agent_client_id, request, response, error_code from tool_calls order by id");
-    expect(rows.map((r) => r.tool)).toEqual(expect.arrayContaining(["bootstrap", "search", "read", "write"]));
+    expect(rows.map((r) => r.tool)).toEqual(expect.arrayContaining(["get_context", "search", "read", "write"]));
+    const calls = await db.query("select tool, client_name, client_version, ok from calls order by id");
+    expect(calls.find((c) => c.tool === "initialize")).toMatchObject({ client_name: "test-client", client_version: "1.0.0" });
+    expect(calls.find((c) => c.tool === "search")).toMatchObject({ client_name: "test-client", ok: true });
+    expect(calls.find((c) => c.tool === "write" && !c.ok)).toBeTruthy();
     const w = rows.find((r) => r.tool === "write" && !r.error_code);
     expect(w.agent_client_id).toBe("claude-code");
     expect(w.request.append.body).toMatchObject({ sha: expect.any(String), len: expect.any(Number) });
     expect(JSON.stringify(rows)).not.toContain("oak countertops");
     expect(rows.find((r) => r.error_code === "conflict")).toBeTruthy();
+  });
+
+  it("GET /context returns markdown and the Claude Code hook envelope", async () => {
+    const md = await (await fetch(`${base}/context?task=countertops`, { headers: { authorization: `Bearer ${tokenA}` } })).text();
+    expect(md).toMatch(/^# Spaces context[\s\S]*oak countertops/);
+    const hook = await (await fetch(`${base}/context?format=hook`, { headers: { authorization: `Bearer ${tokenA}` } })).json();
+    expect(hook.hookSpecificOutput).toMatchObject({ hookEventName: "SessionStart", additionalContext: expect.stringContaining("## Topics") });
+    expect((await fetch(`${base}/context`)).status).toBe(401);
   });
 
   it("export endpoint returns the Markdown tree", async () => {

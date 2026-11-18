@@ -1,0 +1,83 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import type { Db } from "../src/db.js";
+import * as core from "../src/core.js";
+import { getContext, profileEssentials, remember, userInstructions } from "../src/context.js";
+import { freshDb, newPrincipal } from "./helpers.js";
+
+let db: Db;
+let p: core.Principal;
+let topicId: string;
+
+beforeAll(async () => {
+  db = await freshDb();
+  p = await newPrincipal(db, "claude-code");
+  const r: any = await core.write(db, p, { stance: "confirmed", shape: "overview",
+    create_topic: { title: "Kitchen renovation", slug: "kitchen-renovation", summary: "Renovating the kitchen in the Tel Aviv apartment", confirm: true },
+    fields: { title: "Kitchen renovation", body: "# Kitchen renovation\n\n## Current state\n\nGetting quotes for countertops.\n" } });
+  topicId = r.topic_id;
+  const b: any = await core.bootstrap(db, p);
+  const prof: any = await core.read(db, p, { id: b.profile.id });
+  await core.write(db, p, { id: prof.id, expected_revision: prof.revision, stance: "confirmed", replace_section: { heading: "Preferences", body: "- Concise answers in English." } });
+});
+
+describe("get_context", () => {
+  it("full overview: profile essentials, topic map, write-back note, compact", async () => {
+    const md = await getContext(db, p);
+    expect(md).toContain("Concise answers in English.");
+    expect(md).not.toContain("## Constraints"); // empty sections dropped
+    expect(md).toContain("- `kitchen-renovation` — Renovating the kitchen");
+    expect(md).toMatch(/## Write-back[\s\S]*remember/);
+    expect(md.length).toBeLessThan(6100);
+  });
+  it("task: relevant snippets via any-word search, relevant skills", async () => {
+    const md = await getContext(db, p, "help me compare countertops quotes");
+    expect(md).toMatch(/## Relevant[\s\S]*Kitchen renovation[\s\S]*countertops/);
+    const md2 = await getContext(db, p, "how should I maintain context placement");
+    expect(md2).toMatch(/## Skills[\s\S]*maintaining-context/);
+  });
+  it("profileEssentials drops empty headings", () => {
+    expect(profileEssentials("# P\n\n## A\n\n## B\n- x\n")).toBe("**B**\n- x");
+  });
+  it("userInstructions includes profile and topics", async () => {
+    expect(await userInstructions(db, p)).toMatch(/## This user\n[\s\S]*Concise[\s\S]*## Topics\n- `kitchen-renovation`/);
+  });
+});
+
+describe("remember", () => {
+  const logBody = async (slug: string) => (await db.query("select d.body from documents d join topics t on t.id=d.topic_id where t.slug=$1 and d.shape='log'", [slug]))[0]?.body ?? "";
+  it("explicit topic slug: appends a dated proposed line with provenance, no expected_revision", async () => {
+    const r: any = await remember(db, p, { note: "Chose quartz countertops from Caesarstone.", topic: "kitchen-renovation", kind: "decision" });
+    expect(r).toMatchObject({ status: "saved", where: "/topics/kitchen-renovation/log", kind: "decision" });
+    expect(await logBody("kitchen-renovation")).toMatch(/^- \d{4}-\d{2}-\d{2} · proposed · decision — Chose quartz countertops from Caesarstone\.$/m);
+    const [rev] = await db.query("select stance, agent_client_id, change_kind from revisions where document_id=$1 order by revision desc limit 1", [r.id]);
+    expect(rev).toEqual({ stance: "proposed", agent_client_id: "claude-code", change_kind: "append" });
+  });
+  it("dedupes near-identical notes", async () => {
+    const r: any = await remember(db, p, { note: "Chose quartz countertops from Caesarstone", topic: "kitchen-renovation" });
+    expect(r.status).toBe("duplicate");
+    expect((await logBody("kitchen-renovation")).match(/Caesarstone/g)).toHaveLength(1);
+  });
+  it("auto-places by best matching topic", async () => {
+    const r: any = await remember(db, p, { note: "The kitchen renovation contractor starts on 5 January.", kind: "fact" });
+    expect(r.where).toBe("/topics/kitchen-renovation/log");
+  });
+  it("preferences go to the profile", async () => {
+    const r: any = await remember(db, p, { note: "Prefers metric units.", kind: "preference" });
+    expect(r.where).toBe("/profile");
+    const prof: any = await core.read(db, p, { id: r.id });
+    expect(prof.body).toMatch(/## Remembered\n\n- .* · preference — Prefers metric units\./);
+    expect(prof.body).toContain("Concise answers in English."); // nothing else rewritten
+  });
+  it("unknown topic and no match -> Inbox topic (created on demand)", async () => {
+    const r: any = await remember(db, p, { note: "Zzyzx quarterly offsite idea", topic: "nope" });
+    expect(r).toMatchObject({ status: "saved", where: "/topics/inbox/log" });
+    expect(r.notes[0]).toMatch(/not found/);
+  });
+  it("concurrent remembers on one log all land (row lock, no conflicts)", async () => {
+    const notes = ["Budget capped at 60k ILS", "Electrician visit on Sunday", "Sink stays where it is"];
+    const res = await Promise.all(notes.map((note) => db.transaction((tx) => remember(tx, p, { note, topic: "kitchen-renovation" }))));
+    expect(res.every((r: any) => r.status === "saved")).toBe(true);
+    const body = await logBody("kitchen-renovation");
+    for (const n of notes) expect(body).toContain(n);
+  });
+});

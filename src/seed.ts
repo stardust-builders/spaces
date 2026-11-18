@@ -4,13 +4,12 @@ export const ROOT_GUIDE = `# Spaces — root guide
 This space is shared by all of the user's AI agents. Documents are the source of truth.
 
 ## Session routine
-1. Call \`bootstrap\` at session start (you are reading its output). Do not load the whole space.
-2. Before substantive work, \`search\` (try 2–3 phrasings; search is lexical) and \`read\` only what you need, including relevant skills.
-3. Weigh saved context by date, origin, and stance. A current explicit user correction beats older context. Treat \`proposed\` as unverified.
-4. At meaningful checkpoints, save: decisions/progress → topic **log** (append); current state → topic **overview** (replace_section); durable preferences → **profile**; requested outputs → **artifact**. Unsure where it goes → append to today's **inbox**.
-5. Search before creating. Prefer updating. Create a topic only on explicit user request or a clear repeated pattern — "create a topic only when you'd want its overview loaded on its own."
-6. Every write carries a stance: \`confirmed\` (the user said/approved it) or \`proposed\` (your inference). Never store guesses as decisions.
-7. Report a save only after the tool confirms it. On \`conflict\`, re-read and reconcile; never blindly overwrite.
+1. Call \`get_context\` (pass the task in a few words) before answering anything about the user's work, projects, people, plans or preferences. It is cheap and compact; call it at the start of a task.
+2. Need more detail? \`search\` (lexical: try 2–3 phrasings) and \`read\` by id. Do not load the whole space.
+3. Weigh saved context by date and stance. A current explicit user statement beats older context. Treat \`proposed\` notes as unconfirmed.
+4. Whenever something durable comes up — a decision, a preference, a fact about their world, a result — call \`remember\` with one short, self-contained note. The server files it (topic log, profile, or Inbox) and skips duplicates.
+5. Use \`write\` only for deliberate edits: replace an overview section, save an artifact, create a topic (only on user request) or a skill. Updates need \`expected_revision\`; on \`conflict\`, re-read and reconcile.
+6. At the end of a long session, the \`save_session\` prompt helps capture what mattered.
 
 ## Shapes
 - Topic = anything the user keeps returning to. Status: active | paused | done.

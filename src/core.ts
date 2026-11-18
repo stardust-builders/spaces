@@ -56,7 +56,7 @@ export async function bootstrap(db: Db, p: Principal) {
 
 // ---------- search ----------
 
-export interface SearchInput { query?: string; shape?: string; topic_id?: string; include_archived?: boolean; limit?: number; cursor?: string }
+export interface SearchInput { any?: boolean; query?: string; shape?: string; topic_id?: string; include_archived?: boolean; limit?: number; cursor?: string }
 
 export async function search(db: Db, p: Principal, input: SearchInput) {
   const q = (input.query ?? "").trim();
@@ -73,8 +73,12 @@ export async function search(db: Db, p: Principal, input: SearchInput) {
     params.push(q);
     const i = params.length;
     // FTS ('simple' config: no stemming, Hebrew-safe) + trigram on title and words in body.
-    where.push(`(d.search @@ plainto_tsquery('simple', $${i}) or d.title % $${i} or $${i} <% d.body or $${i} <% d.title)`);
-    rank = `ts_rank(d.search, plainto_tsquery('simple', $${i})) * 2 + similarity(d.title, $${i}) + word_similarity($${i}, d.body) * 0.5`;
+    // any=true: OR over significant words (for free-text tasks/notes); default: all words.
+    const anyQ = input.any ? anyTsQuery(q) : null;
+    let tsq = `plainto_tsquery('simple', $${i})`;
+    if (anyQ) { params.push(anyQ); tsq = `to_tsquery('simple', $${params.length})`; }
+    where.push(`(d.search @@ ${tsq} or d.title % $${i} or $${i} <% d.body or $${i} <% d.title)`);
+    rank = `ts_rank(d.search, ${tsq}) * 2 + similarity(d.title, $${i}) + word_similarity($${i}, d.body) * 0.5`;
     order = "rank desc, d.updated_at desc";
   }
   params.push(limit + 1, offset);
@@ -94,7 +98,13 @@ export async function search(db: Db, p: Principal, input: SearchInput) {
   };
 }
 
-function snippet(body: string, q: string, len = 200): string {
+/** OR-tsquery over significant words (Latin >= 4 chars, other scripts >= 3), or null if none. */
+export function anyTsQuery(q: string): string | null {
+  const words = [...new Set(q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= (/^[a-z0-9]+$/.test(w) ? 4 : 3)))].slice(0, 24);
+  return words.length ? words.join(" | ") : null;
+}
+
+export function snippet(body: string, q: string, len = 200): string {
   const flat = body.replace(/\s+/g, " ").trim();
   if (!q) return flat.slice(0, len);
   const lower = flat.toLowerCase();

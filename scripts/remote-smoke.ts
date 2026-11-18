@@ -27,7 +27,11 @@ if (prm) {
 
 const a = await connect(process.env.SPACES_TOKEN_CLAUDE_CODE!);
 const tools = (await a.listTools()).tools.map((t) => t.name).sort();
-check("exactly 4 tools", JSON.stringify(tools) === '["bootstrap","read","search","write"]', tools.join(","));
+check("exactly 5 tools", JSON.stringify(tools) === '["get_context","read","remember","search","write"]', tools.join(","));
+check("initialize instructions contain the user's profile + topics", /## This user[\s\S]*## Topics/.test(a.getInstructions() ?? ""));
+const gc: any = await a.callTool({ name: "get_context", arguments: {} });
+check("get_context returns profile + topic map", /## Profile[\s\S]*## Topics/.test(gc.content[0].text), `${gc.content[0].text.length} chars`);
+check("footer nudges remember", /call `remember`/.test(gc.content.at(-1).text));
 
 const created = parse(await a.callTool({ name: "write", arguments: {
   stance: "confirmed", shape: "log", create_topic: { title: `Smoke ${run}`, slug: `smoke-${run}`, confirm: true },
@@ -36,12 +40,17 @@ const heb = parse(await a.callTool({ name: "write", arguments: {
   stance: "confirmed", shape: "artifact", slug: "hebrew-notes", topic_id: created.topic_id,
   fields: { title: `סיכום פגישה ${run}`, body: "החלטנו להשתמש ב-Postgres לחיפוש בעברית ובאנגלית." }, confirm_create: true } }));
 if (!heb.created) throw new Error(`Hebrew fixture not created: ${JSON.stringify(heb)}`);
-await a.close();
 
+const rem1 = parse(await a.callTool({ name: "remember", arguments: { note: `Smoke ${run}: chose quartz countertops.`, topic: `smoke-${run}`, kind: "decision" } }));
+const rem2 = parse(await a.callTool({ name: "remember", arguments: { note: `Smoke ${run}: chose quartz countertops`, topic: `smoke-${run}` } }));
+const logDoc = parse(await a.callTool({ name: "read", arguments: { id: rem1.id } }));
+check("remember appends (proposed, dated) and dedupes", rem1.status === "saved" && rem1.where === `/topics/smoke-${run}/log` && rem2.status === "duplicate"
+  && new RegExp(`^- \\d{4}-\\d{2}-\\d{2} · proposed · decision — Smoke ${run}`, "m").test(logDoc.body), `${rem1.status}/${rem2.status} -> ${rem1.where}`);
+await a.close();
 const b = await connect(process.env.SPACES_TOKEN_CHATGPT!);
 const found = parse(await b.callTool({ name: "search", arguments: { query: `Decided ${run}`, topic_id: created.topic_id } }));
 const doc = found.results[0] && parse(await b.callTool({ name: "read", arguments: { id: found.results[0].id } }));
-check("cross-token write/read with provenance", doc?.body?.includes(`Decided ${run}`) && doc.provenance?.agent_client_id === "claude-code" && doc.provenance?.stance === "confirmed",
+check("cross-token write/read with provenance", doc?.body?.includes(`Decided ${run}`) && doc.provenance?.agent_client_id === "claude-code" && ["confirmed", "proposed"].includes(doc.provenance?.stance),
   `read via chatgpt token, provenance=${doc?.provenance?.agent_client_id}/${doc?.provenance?.stance}`);
 
 const titles = async (q: string) => parse(await b.callTool({ name: "search", arguments: { query: q, topic_id: created.topic_id } })).results.map((r: any) => r.id);

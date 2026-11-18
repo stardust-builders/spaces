@@ -29,7 +29,7 @@ beforeAll(async () => {
 const mcpList = (token?: string) => handle(new Request("https://spaces.example/mcp", {
   method: "POST",
   headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...(token ? { authorization: `Bearer ${token}` } : {}) },
-  body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "bootstrap", arguments: {} } }),
+  body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_context", arguments: {} } }),
 }));
 
 describe("OAuth (AuthKit) auth", () => {

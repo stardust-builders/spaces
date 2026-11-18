@@ -4,16 +4,23 @@ Hosted remote MCP server that gives all of your AI agents (ChatGPT, Claude Code,
 
 **Status: M1 spike, deployed at https://spaces-phi-nine.vercel.app/mcp (Vercel + Neon), OAuth via WorkOS AuthKit (staging).** It runs locally and the tests pass. It hasn't been deployed or tried with a real client yet. Auth is a bearer-token stub sitting behind an interface that OAuth can replace. Spec: `MVP-brief-v2.md` (kept outside this repo).
 
-## Tools (exactly four)
+## Tools (v0.2, five)
 
 | Tool | What it does |
 | --- | --- |
-| `bootstrap` | Returns the root guide, skill summaries, profile and today's inbox pointers, and the topic map (status, visibility, summary). Agents call it first. |
-| `search` | Full-text search (`simple` config, safe for Hebrew) plus `pg_trgm` fuzzy matching. Filters by `shape` and `topic_id`. An empty query returns a list. Paginated with a cursor. |
-| `read` | One document: its body, current revision, topic, and the provenance of its latest revision. |
-| `write` | Creates a document (server builds the path; similar-title guard; a path collision returns the existing id and revision) or updates one (`expected_revision` is required and a stale value returns a conflict). Update modes: `append` (logs and inbox), `replace_section`, or a full `fields.body` replace (not allowed on logs or inbox). Every write needs `stance` (`confirmed` or `proposed`). |
+| `get_context(task?)` | **Call first.** Returns compact Markdown (under ~1,500 tokens): profile essentials, topic map (slug and one line each), top matching snippets for the task, relevant skills, and a write-back note. An empty task returns the full overview. |
+| `remember(note, topic?, kind?)` | One-call write-back. The server picks where the note goes: the given topic slug, else preferences go to the profile, else the best-matching topic, else the `inbox` topic. It skips near-duplicates (trigram similarity against the last 50 entries) and appends a dated `proposed` line with provenance. It needs no revision, and appends are serialized with a row lock so they never conflict. |
+| `search` | Full-text search (`simple` config, safe for Hebrew) plus `pg_trgm` fuzzy matching. Filters by shape and topic. An empty query returns a list. |
+| `read` | Returns one document with its revision and provenance. |
+| `write` | **Advanced edits:** create a document or topic, `replace_section`, full replace, or archive, with `expected_revision` checking for conflicts. |
 
-The server also exposes an MCP prompt, `getting_started`, and a resource, `spaces://guide`. Every tool call goes to the `tool_calls` table with bodies stripped (only a hash and length are kept). This log is the future eval dataset.
+Every result except `remember`'s ends with a one-line nudge to call `remember`. On `initialize`, the server's `instructions` are a short description of Spaces plus a per-user profile summary and topic list.
+
+**Prompts:** `start` (loads `get_context`) and `save_session` (summarizes the conversation's durable items and calls `remember` for each). **Resources:** `spaces://guide`, `spaces://profile`, and `spaces://topic/{slug}` (the topic's overview).
+
+**HTTP:** `GET /context?task=&format=hook|text` (authenticated) serves the same output as `get_context`, for hooks. See [docs/claude-code-hooks.md](docs/claude-code-hooks.md).
+
+**Logging:** `tool_calls` stores request and response metadata for evals, with bodies hashed. `calls` stores timestamp, account, agent, client name and version (from `initialize`, inherited by later calls), tool, ok/error and latency, with no payloads.
 
 Paths: `/guide`, `/profile`, `/skills/<slug>/SKILL.md`, `/inbox/<YYYY-MM-DD>`, `/topics/<topic>/overview`, `/topics/<topic>/log`, `/topics/<topic>/artifacts/<slug>`. Shapes, templates and guards live in `src/config.ts`.
 
@@ -53,7 +60,7 @@ Other admin commands: `revoke-token <token>`, `export <accountId> <dir>` (writes
 
 Remote clients need a public HTTPS URL. Before the service is deployed, you can expose your local server with a tunnel, for example `cloudflared tunnel --url http://localhost:3000`, and use `<url>/mcp`.
 
-- **Claude Code**: `claude mcp add --transport http spaces https://<host>/mcp --header "Authorization: Bearer spc_..."`. Then tell it to call `bootstrap` at session start, or add that instruction to `CLAUDE.md`.
+- **Claude Code**: `claude mcp add --transport http spaces https://<host>/mcp --header "Authorization: Bearer spc_..."`. To load context automatically, use the [SessionStart hook](docs/claude-code-hooks.md).
 - **ChatGPT / Claude (OAuth):** add a custom connector with URL `https://spaces-phi-nine.vercel.app/mcp` and sign in through AuthKit when prompted.
 - **ChatGPT** (Settings → Connectors → Developer mode → custom MCP connector): as last known, the UI offers OAuth or "No authentication" and has no field for a static bearer header (re-check in M1), so **ChatGPT needs the OAuth step** below. Using "No auth" for a public server would be unsafe. Whether ChatGPT also needs `search`/`fetch`-named tools is an M1 check.
 - **Grok Bot**: add it as a remote MCP connector with the URL. If the connector accepts a custom `Authorization` header, use a token issued with label `grok-bot`; otherwise it waits for OAuth. To be verified in M1.
@@ -65,7 +72,8 @@ Issue a separate token for each client (`claude-code`, `chatgpt`, `grok-bot`). T
 ```
 migrations/001_init.sql  schema: accounts, spaces, api_tokens, topics, documents (+tsvector/trgm), revisions, tool_calls
 src/config.ts            organization model as config (shapes, paths, guards, limits)
-src/core.ts              tool logic, independent of transport (bootstrap/search/read/write/export)
+src/core.ts              document logic (search/read/write/export, topic map)
+src/context.ts           v0.2 agent layer: get_context, remember, per-user instructions
 src/mcp.ts               MCP server: tool schemas, prompt, resource, atomic tool-call logging
 src/auth.ts              Authenticator interface + bearer-token stub (hashed, revocable)
 src/handler.ts           Web-standard Request→Response handler (stateless Streamable HTTP)
