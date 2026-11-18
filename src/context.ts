@@ -1,5 +1,6 @@
 import type { Db } from "./db.js";
-import { anyTsQuery, search, snippet, type Principal } from "./core.js";
+import { anyTsQuery, search, snippet, write, type Principal } from "./core.js";
+import { SIMILARITY_THRESHOLD, SLUG_RE } from "./config.js";
 
 /** Agent-reliability layer (v0.2): compact context + one-call write-back. */
 
@@ -124,10 +125,30 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
   const notes: string[] = [];
 
   let target: { docId: string; where: string; topic?: string } | null = null;
+  let createdTopic = false;
   if (input.topic) {
-    const [t] = await db.query("select id, slug, title from topics where space_id=$1 and slug=$2 and status<>'archived'", [p.spaceId, input.topic.trim().toLowerCase()]);
-    if (t) target = { docId: await ensureLog(db, p, t), where: `/topics/${t.slug}/log`, topic: t.slug };
-    else notes.push(`topic '${input.topic}' not found; placed automatically`);
+    const slug = input.topic.trim().toLowerCase();
+    let [t] = await db.query("select id, slug, title from topics where space_id=$1 and slug=$2 and status<>'archived'", [p.spaceId, slug]);
+    if (!t) {
+      if (!SLUG_RE.test(slug) || slug.length > 60) return { error: "invalid_topic", message: "topic must be a lowercase kebab-case slug (e.g. 'kitchen-renovation'), max 60 chars" };
+      const title = slug.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+      // Near-duplicate guard: reuse a similar existing topic instead of creating a twin.
+      [t] = await db.query(
+        `select id, slug, title from topics where space_id=$1 and status<>'archived'
+           and greatest(similarity(slug, $2), similarity(lower(title), lower($3))) > $4
+         order by greatest(similarity(slug, $2), similarity(lower(title), lower($3))) desc limit 1`,
+        [p.spaceId, slug, title, SIMILARITY_THRESHOLD]);
+      if (t) notes.push(`topic '${slug}' not found; used similar existing topic '${t.slug}'`);
+      else {
+        const res: any = await write(db, p, { stance: "proposed", shape: "overview", confirm_create: true,
+          create_topic: { title, slug, summary: "", confirm: true },
+          fields: { title, body: `# ${title}\n\n## Current state\n\n## Open questions\n` } });
+        if (res.error) return res;
+        t = { id: res.topic_id, slug, title };
+        createdTopic = true;
+      }
+    }
+    target = { docId: await ensureLog(db, p, t), where: `/topics/${t.slug}/log`, topic: t.slug };
   }
   if (!target && kind === "preference") {
     const prof = await profileDoc(db, p);
@@ -158,7 +179,7 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'proposed','append')`,
     [d.id, p.accountId, p.spaceId, revision, d.title, body, d.summary, d.status, JSON.stringify(d.metadata ?? {}), p.actorAccountId, p.agentClientId]);
   if (target.topic) await db.query("update topics set updated_at=now() where space_id=$1 and slug=$2", [p.spaceId, target.topic]);
-  return { status: "saved", where: target.where, kind, id: d.id, revision, ...(notes.length ? { notes } : {}) };
+  return { status: "saved", where: target.where, kind, id: d.id, revision, ...(createdTopic ? { created_topic: true } : {}), ...(notes.length ? { notes } : {}) };
 }
 
 function appendToSection(body: string, heading: string, line: string): string {

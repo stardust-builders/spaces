@@ -46,6 +46,11 @@ const rem2 = parse(await a.callTool({ name: "remember", arguments: { note: `Smok
 const logDoc = parse(await a.callTool({ name: "read", arguments: { id: rem1.id } }));
 check("remember appends (proposed, dated) and dedupes", rem1.status === "saved" && rem1.where === `/topics/smoke-${run}/log` && rem2.status === "duplicate"
   && new RegExp(`^- \\d{4}-\\d{2}-\\d{2} · proposed · decision — Smoke ${run}`, "m").test(logDoc.body), `${rem1.status}/${rem2.status} -> ${rem1.where}`);
+const newSlug = `newtopic-${Date.now() % 100000}`;
+const rem3 = parse(await a.callTool({ name: "remember", arguments: { note: "Smoke: remember with a new slug creates the topic.", topic: newSlug, kind: "fact" } }));
+check("remember with new topic slug creates it", rem3.created_topic === true && rem3.where === `/topics/${newSlug}/log`, rem3.where);
+const newOv = parse(await a.callTool({ name: "search", arguments: { shape: "overview", query: "" , limit: 50 } })).results.find((r: any) => r.path === `/topics/${newSlug}/overview`);
+if (newOv) await a.callTool({ name: "write", arguments: { id: newOv.id, expected_revision: newOv.revision, stance: "confirmed", fields: { status: "archived" }, topic_update: { status: "archived" } } });
 await a.close();
 const b = await connect(process.env.SPACES_TOKEN_CHATGPT!);
 const found = parse(await b.callTool({ name: "search", arguments: { query: `Decided ${run}`, topic_id: created.topic_id } }));

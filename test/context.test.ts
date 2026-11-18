@@ -68,10 +68,24 @@ describe("remember", () => {
     expect(prof.body).toMatch(/## Remembered\n\n- .* · preference — Prefers metric units\./);
     expect(prof.body).toContain("Concise answers in English."); // nothing else rewritten
   });
-  it("unknown topic and no match -> Inbox topic (created on demand)", async () => {
-    const r: any = await remember(db, p, { note: "Zzyzx quarterly offsite idea", topic: "nope" });
+  it("no topic and no match -> Inbox topic (created on demand)", async () => {
+    const r: any = await remember(db, p, { note: "Zzyzx quarterly offsite idea" });
     expect(r).toMatchObject({ status: "saved", where: "/topics/inbox/log" });
-    expect(r.notes[0]).toMatch(/not found/);
+  });
+  it("unknown topic slug creates the topic (with overview) and appends there", async () => {
+    const r: any = await remember(db, p, { note: "Spaces v0.2 shipped.", topic: "spaces-mvp", kind: "result" });
+    expect(r).toMatchObject({ status: "saved", where: "/topics/spaces-mvp/log", created_topic: true });
+    const [t] = await db.query("select title, visibility from topics where slug='spaces-mvp'");
+    expect(t).toEqual({ title: "Spaces Mvp", visibility: "private" });
+    expect(await db.query("select path from documents d join topics t on t.id=d.topic_id where t.slug='spaces-mvp' order by path")).toEqual([{ path: "/topics/spaces-mvp/log" }, { path: "/topics/spaces-mvp/overview" }]);
+    const again: any = await remember(db, p, { note: "Second note for the MVP topic.", topic: "spaces-mvp" });
+    expect(again.created_topic).toBeUndefined();
+  });
+  it("a near-duplicate new slug reuses the similar topic; invalid slugs are rejected", async () => {
+    const r: any = await remember(db, p, { note: "Tiles chosen.", topic: "kitchen-renovations" });
+    expect(r).toMatchObject({ where: "/topics/kitchen-renovation/log" });
+    expect(r.notes[0]).toMatch(/similar existing topic 'kitchen-renovation'/);
+    expect(await remember(db, p, { note: "x", topic: "Bad Slug!" })).toMatchObject({ error: "invalid_topic" });
   });
   it("concurrent remembers on one log all land (row lock, no conflicts)", async () => {
     const notes = ["Budget capped at 60k ILS", "Electrician visit on Sunday", "Sink stays where it is"];

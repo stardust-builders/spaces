@@ -96,10 +96,10 @@ export function buildMcpServer(db: Db, ctx: CallContext): McpServer {
 
   server.registerTool("remember", {
     title: "Remember something durable",
-    description: "Save one durable note: a decision, preference, fact or result the user would want every agent to know later. The server picks where it goes (given topic slug, else best-matching topic, preferences to the profile, else Inbox), skips near-duplicates, and returns where it was saved. One note per call; short and self-contained (include names/dates). Never save secrets.",
+    description: "Save one durable note: a decision, preference, fact or result the user would want every agent to know later. Where it goes: the given topic slug (a new slug creates that topic, unless a similar topic already exists, which is then used); without a topic the server picks: preferences to the profile, else the best-matching topic, else Inbox, skips near-duplicates, and returns where it was saved. One note per call; short and self-contained (include names/dates). Never save secrets.",
     inputSchema: {
       note: z.string().describe("The fact/decision/preference/result, self-contained, 1-3 sentences"),
-      topic: z.string().optional().describe("Topic slug from get_context, if you know it"),
+      topic: z.string().optional().describe("Topic slug from get_context, or a new lowercase-kebab slug to create a topic (e.g. 'spaces-mvp')"),
       kind: z.enum(KINDS as [string, ...string[]]).optional().describe("decision | preference | fact | result | note (default)"),
     },
   }, tool("remember", (tx, a) => remember(tx, ctx.principal, a), false));
