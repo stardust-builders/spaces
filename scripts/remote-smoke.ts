@@ -14,7 +14,16 @@ async function connect(token: string) {
 const run = Date.now().toString(36);
 
 const r401 = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
-check("401 without token", r401.status === 401 && /^Bearer/.test(r401.headers.get("www-authenticate") ?? ""), String(r401.status));
+const wa = r401.headers.get("www-authenticate") ?? "";
+check("401 without token", r401.status === 401 && /^Bearer/.test(wa), String(r401.status));
+const prm = wa.match(/resource_metadata="([^"]+)"/)?.[1];
+if (prm) {
+  const meta = await (await fetch(prm)).json();
+  const as = meta.authorization_servers?.[0];
+  const asMeta = as ? await (await fetch(`${as}/.well-known/oauth-authorization-server`)).json() : {};
+  check("OAuth discovery (401 hint -> resource metadata -> AuthKit)", meta.resource === url.href && !!asMeta.registration_endpoint && asMeta.issuer === as,
+    `resource=${meta.resource} as=${as} dcr=${!!asMeta.registration_endpoint}`);
+}
 
 const a = await connect(process.env.SPACES_TOKEN_CLAUDE_CODE!);
 const tools = (await a.listTools()).tools.map((t) => t.name).sort();
@@ -25,7 +34,8 @@ const created = parse(await a.callTool({ name: "write", arguments: {
   append: { body: `Decided ${run}: oak countertops.` } } }));
 const heb = parse(await a.callTool({ name: "write", arguments: {
   stance: "confirmed", shape: "artifact", slug: "hebrew-notes", topic_id: created.topic_id,
-  fields: { title: `סיכום פגישה ${run}`, body: "החלטנו להשתמש ב-Postgres לחיפוש בעברית ובאנגלית." } } }));
+  fields: { title: `סיכום פגישה ${run}`, body: "החלטנו להשתמש ב-Postgres לחיפוש בעברית ובאנגלית." }, confirm_create: true } }));
+if (!heb.created) throw new Error(`Hebrew fixture not created: ${JSON.stringify(heb)}`);
 await a.close();
 
 const b = await connect(process.env.SPACES_TOKEN_CHATGPT!);

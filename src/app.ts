@@ -1,6 +1,7 @@
 import { BearerTokenAuthenticator } from "./auth.js";
 import { migrate, openDb, type Db } from "./db.js";
 import { createHandler } from "./handler.js";
+import { CompositeAuthenticator, OAuthAuthenticator, oauthConfigFromEnv } from "./oauth.js";
 
 let ready: Promise<{ db: Db; handle: (r: Request) => Promise<Response> }> | undefined;
 
@@ -9,7 +10,9 @@ export function getApp() {
   ready ??= (async () => {
     const db = await openDb();
     if (process.env.AUTO_MIGRATE === "1" || !process.env.DATABASE_URL) await migrate(db);
-    return { db, handle: createHandler(db, new BearerTokenAuthenticator(db)) };
+    const oauth = oauthConfigFromEnv();
+    const auth = new CompositeAuthenticator(new BearerTokenAuthenticator(db), oauth ? new OAuthAuthenticator(db, oauth) : null);
+    return { db, handle: createHandler(db, auth, oauth) };
   })();
   return ready;
 }
