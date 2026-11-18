@@ -8,6 +8,6 @@ rm -rf "$S" && mkdir -p "$S/.vercel"
 echo '{"projectId":"prj_AP107knEEczRbkQtscgojMFGeVwv","orgId":"team_DTWQH9jTcdOZnxn3QBBwPhiS","projectName":"spaces-web"}' > "$S/.vercel/project.json"
 cp package.json "$S/"
 printf 'node_modules\n.next\n.session_secret\n' > "$S/.vercelignore"
-rsync -a --exclude node_modules --exclude .next --exclude .env.local --exclude .session_secret src web legal "$S/"
+tar --exclude node_modules --exclude .next --exclude .env.local --exclude .session_secret -cf - src web legal | tar -xf - -C "$S"
 cd "$S"
 npx -y vercel@latest deploy --token "$VERCEL_TOKEN" --yes ${1:+--prod} 2>&1 | tail -3
