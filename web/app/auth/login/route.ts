@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
     ...(req.nextUrl.searchParams.get("signup") ? { screen_hint: "sign-up" } : {}),
   }).toString();
   const res = NextResponse.redirect(url);
-  res.cookies.set("spaces_pkce", JSON.stringify({ verifier, state, next: next?.startsWith("/") ? next : "/start" }), {
+  res.cookies.set("spaces_pkce", JSON.stringify({ verifier, state, next: next && /^\/(?!\/)[\w\-/?=&.%]*$/.test(next) ? next : "/start" }), {
     httpOnly: true, secure: true, sameSite: "lax", path: "/auth", maxAge: 600,
   });
   return res;
