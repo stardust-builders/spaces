@@ -1,6 +1,6 @@
 import { createAccount, write, type Principal } from "../../src/core";
 import { db } from "./db";
-import { scoped } from "../../src/db";
+import { scoped } from "../../src/scope";
 import { agentLabel } from "../../src/agents";
 
 /**

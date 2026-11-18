@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
-import { scoped, type Db } from "../../src/db";
+import { scoped } from "../../src/scope";
+import type { Db } from "../../src/db";
 import type { Principal } from "../../src/core";
 import { agentLabel } from "../../src/agents";
 import { db } from "./db";
