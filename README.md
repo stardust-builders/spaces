@@ -46,7 +46,7 @@ Other admin commands: `revoke-token <token>`, `export <accountId> <dir>` (writes
 Remote clients need a public HTTPS URL. Before the service is deployed, you can expose your local server with a tunnel, for example `cloudflared tunnel --url http://localhost:3000`, and use `<url>/mcp`.
 
 - **Claude Code**: `claude mcp add --transport http spaces https://<host>/mcp --header "Authorization: Bearer spc_..."`. Then tell it to call `bootstrap` at session start, or add that instruction to `CLAUDE.md`.
-- **ChatGPT** (Settings → Connectors → Developer mode → custom MCP connector): the UI offers OAuth or "No authentication". It has no field for a static bearer header, so **ChatGPT needs the OAuth step** below. Using "No auth" for a public server would be unsafe. Whether ChatGPT also needs `search`/`fetch`-named tools is an M1 check.
+- **ChatGPT** (Settings → Connectors → Developer mode → custom MCP connector): as last known, the UI offers OAuth or "No authentication" and has no field for a static bearer header (re-check in M1), so **ChatGPT needs the OAuth step** below. Using "No auth" for a public server would be unsafe. Whether ChatGPT also needs `search`/`fetch`-named tools is an M1 check.
 - **Grok Bot**: add it as a remote MCP connector with the URL. If the connector accepts a custom `Authorization` header, use a token issued with label `grok-bot`; otherwise it waits for OAuth. To be verified in M1.
 
 Issue a separate token for each client (`claude-code`, `chatgpt`, `grok-bot`). The token label is recorded as `agent_client_id` on every revision and tool call.
