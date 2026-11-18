@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import type { Db } from "./db.js";
+import { scoped, type Db } from "./db.js";
 import * as core from "./core.js";
 import { ROOT_GUIDE } from "./seed.js";
 import { FOOTER, KINDS, getContext, remember } from "./context.js";
@@ -28,39 +28,53 @@ function responseMeta(res: any) {
   return { id: res?.id, path: res?.path, revision: res?.revision, created: res?.created };
 }
 
-export async function logCall(db: Db, ctx: CallContext, tool: string, input: unknown, res: any, ms: number) {
+export async function logCall(db: Db, ctx: CallContext, tool: string, input: unknown, res: any, ms: number, detail: string | null = null) {
   const p = ctx.principal;
   await db.query(
     `insert into tool_calls (account_id, space_id, actor_account_id, agent_client_id, reported_client, tool, request, response, error_code, latency_ms)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
     [p.accountId, p.spaceId, p.actorAccountId, p.agentClientId, ctx.reportedClient ?? null, tool, JSON.stringify(redact(input) ?? {}), JSON.stringify(responseMeta(res)), res?.error ?? null, ms]);
-  await logLite(db, ctx, tool, !res?.error, res?.error ?? null, ms);
+  await logLite(db, ctx, tool, !res?.error, res?.error ?? null, ms, detail);
 }
 
 /** `calls` row. Stateless transport: clientInfo is only sent on initialize, so later calls inherit the
- *  latest initialize row for the same account+agent; else fall back to the request's User-Agent. */
-export async function logLite(db: Db, ctx: CallContext, tool: string, ok: boolean, errorCode: string | null, ms: number) {
+ *  latest initialize row for the same account+agent; else fall back to the request's User-Agent.
+ *  Also keeps the `agents` row (friendly names) fresh. `detail` is an error message, never a payload. */
+export async function logLite(db: Db, ctx: CallContext, tool: string, ok: boolean, errorCode: string | null, ms: number, detail: string | null = null) {
   const p = ctx.principal;
   await db.query(
-    `insert into calls (account_id, agent_id, client_name, client_version, tool, ok, error_code, latency_ms)
-     select $1, $2, coalesce($3, prev.client_name, $7), coalesce($4, prev.client_version), $5, $6, $8, $9
+    `insert into calls (account_id, agent_id, client_name, client_version, tool, ok, error_code, latency_ms, detail)
+     select $1, $2, coalesce($3, prev.client_name, $7), coalesce($4, prev.client_version), $5, $6, $8, $9, $10
        from (select 1) one left join lateral (
          select client_name, client_version from calls where account_id=$1 and agent_id is not distinct from $2 and tool='initialize'
           order by ts desc limit 1) prev on true`,
-    [p.accountId, p.agentClientId, ctx.clientInfo?.name ?? null, ctx.clientInfo?.version ?? null, tool, ok, ctx.reportedClient ?? null, errorCode, ms]);
+    [p.accountId, p.agentClientId, ctx.clientInfo?.name ?? null, ctx.clientInfo?.version ?? null, tool, ok, ctx.reportedClient ?? null, errorCode, ms, detail?.slice(0, 500) ?? null]);
+  if (p.agentClientId) await touchAgent(db, p.accountId, p.agentClientId, ctx.clientInfo ?? null);
+}
+
+/** Upsert the agent row: record clientInfo on initialize; otherwise bump last_seen at most once a minute. */
+export async function touchAgent(db: Db, accountId: string, agentId: string, info: { name?: string; version?: string } | null) {
+  await db.query(
+    `insert into agents (account_id, agent_id, client_name, client_version) values ($1,$2,$3,$4)
+     on conflict (account_id, agent_id) do update set
+       client_name = coalesce(excluded.client_name, agents.client_name),
+       client_version = coalesce(excluded.client_version, agents.client_version),
+       last_seen = now()
+     where excluded.client_name is not null or agents.last_seen < now() - interval '1 minute'`,
+    [accountId, agentId, info?.name?.slice(0, 100) ?? null, info?.version?.slice(0, 50) ?? null]);
 }
 
 /** Run a tool atomically with its log row (write + revision + index + log commit together). */
 export async function runTool<T>(db: Db, ctx: CallContext, tool: string, input: unknown, fn: (tx: Db) => Promise<T>): Promise<T> {
   const t0 = Date.now();
   try {
-    return await db.transaction(async (tx) => {
+    return await scoped(db, ctx.principal, async (tx) => {
       const res = await fn(tx);
       await logCall(tx, ctx, tool, input, res, Date.now() - t0);
       return res;
     });
   } catch (e) {
-    await logCall(db, ctx, tool, input, { error: "internal" }, Date.now() - t0).catch(() => {});
+    await logCall(db, ctx, tool, input, { error: "internal" }, Date.now() - t0, String((e as Error)?.message ?? e)).catch(() => {});
     throw e;
   }
 }
@@ -90,39 +104,41 @@ export function buildMcpServer(db: Db, ctx: CallContext): McpServer {
   server.registerTool("get_context", {
     title: "Get the user's context",
     description: "Call before answering anything about the user's work, projects, people, plans or preferences. Cheap; call it at the start of a task. Pass the task in a few words to get matching notes; omit it for a full overview. Returns compact Markdown: profile essentials, topic map, relevant snippets, skills.",
-    inputSchema: { task: z.string().optional().describe("What you are about to do, in a few words") },
-    annotations: { readOnlyHint: true },
+    inputSchema: { task: z.string().max(1000).optional().describe("What you are about to do, in a few words") },
+    annotations: { readOnlyHint: true, openWorldHint: false },
   }, tool("get_context", (tx, a) => getContext(tx, ctx.principal, a.task)));
 
   server.registerTool("remember", {
     title: "Remember something durable",
     description: "Save one durable note: a decision, preference, fact or result the user would want every agent to know later. Where it goes: the given topic slug (a new slug creates that topic, unless a similar topic already exists, which is then used); without a topic the server picks: preferences to the profile, else the best-matching topic, else Inbox, skips near-duplicates, and returns where it was saved. One note per call; short and self-contained (include names/dates). Never save secrets.",
     inputSchema: {
-      note: z.string().describe("The fact/decision/preference/result, self-contained, 1-3 sentences"),
-      topic: z.string().optional().describe("Topic slug from get_context, or a new lowercase-kebab slug to create a topic (e.g. 'spaces-mvp')"),
+      note: z.string().max(2000).describe("The fact/decision/preference/result, self-contained, 1-3 sentences"),
+      topic: z.string().max(80).optional().describe("Topic slug from get_context, or a new lowercase-kebab slug to create a topic (e.g. 'spaces-mvp')"),
       kind: z.enum(KINDS as [string, ...string[]]).optional().describe("decision | preference | fact | result | note (default)"),
+      stance: z.enum(["proposed", "confirmed"]).optional().describe("'confirmed' only if the user explicitly stated or approved it in this conversation; default 'proposed' (your inference)"),
     },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   }, tool("remember", (tx, a) => remember(tx, ctx.principal, a), false));
 
   server.registerTool("search", {
     title: "Search context",
     description: "Lexical search (full-text + fuzzy) over the user's documents; works for English and Hebrew. Try 2-3 phrasings — no semantic matching. Empty query + shape/topic_id filter lists documents. Returns ids; use `read` for full bodies.",
     inputSchema: {
-      query: z.string().optional().describe("Search text; empty to list"),
+      query: z.string().max(500).optional().describe("Search text; empty to list"),
       shape: z.string().optional().describe("guide | profile | skill | inbox | overview | log | artifact"),
       topic_id: z.string().optional(),
       include_archived: z.boolean().optional(),
       limit: z.number().int().optional(),
       cursor: z.string().optional().describe("next_cursor from a previous page"),
     },
-    annotations: { readOnlyHint: true },
+    annotations: { readOnlyHint: true, openWorldHint: false },
   }, tool("search", (tx, a) => core.search(tx, ctx.principal, a)));
 
   server.registerTool("read", {
     title: "Read a document",
     description: "Read one document by id: body, current revision (needed for updates), topic, and provenance of the latest change (actor, agent, stance).",
-    inputSchema: { id: z.string() },
-    annotations: { readOnlyHint: true },
+    inputSchema: { id: z.string().max(64) },
+    annotations: { readOnlyHint: true, openWorldHint: false },
   }, tool("read", (tx, a) => core.read(tx, ctx.principal, a)));
 
   server.registerTool("write", {
@@ -156,6 +172,7 @@ export function buildMcpServer(db: Db, ctx: CallContext): McpServer {
         .optional().describe("Update: change the parent topic's status (active|paused|done|archived), visibility, summary, title"),
       confirm_create: z.boolean().optional(),
     },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   }, tool("write", (tx, a) => core.write(tx, ctx.principal, a)));
 
   server.registerPrompt("start", {
@@ -177,19 +194,19 @@ export function buildMcpServer(db: Db, ctx: CallContext): McpServer {
   server.registerResource("profile", "spaces://profile", {
     title: "User profile", mimeType: "text/markdown", description: "The user's preferences, working style and constraints.",
   }, async (uri) => {
-    const [d] = await db.query("select body from documents where space_id=$1 and shape='profile' and status='active'", [ctx.principal.spaceId]);
+    const [d] = await scoped(db, ctx.principal, (tx) => tx.query("select body from documents where space_id=$1 and shape='profile' and status='active'", [ctx.principal.spaceId]));
     return { contents: [{ uri: uri.href, mimeType: "text/markdown", text: d?.body ?? "" }] };
   });
 
   server.registerResource("topic", new ResourceTemplate("spaces://topic/{slug}", {
     list: async () => ({
-      resources: (await db.query("select slug, title, summary from topics where space_id=$1 and status<>'archived' order by updated_at desc limit 100", [ctx.principal.spaceId]))
+      resources: (await scoped(db, ctx.principal, (tx) => tx.query("select slug, title, summary from topics where space_id=$1 and status<>'archived' order by updated_at desc limit 100", [ctx.principal.spaceId])))
         .map((t) => ({ uri: `spaces://topic/${t.slug}`, name: t.title, description: t.summary || undefined, mimeType: "text/markdown" })),
     }),
   }), { title: "Topic overview", mimeType: "text/markdown", description: "A topic's living overview by slug." }, async (uri, { slug }) => {
-    const [d] = await db.query(
+    const [d] = await scoped(db, ctx.principal, (tx) => tx.query(
       "select d.body from documents d join topics t on t.id=d.topic_id where t.space_id=$1 and t.slug=$2 and d.shape='overview' and d.status='active'",
-      [ctx.principal.spaceId, String(slug)]);
+      [ctx.principal.spaceId, String(slug)]));
     return { contents: [{ uri: uri.href, mimeType: "text/markdown", text: d?.body ?? `No topic '${slug}'.` }] };
   });
 

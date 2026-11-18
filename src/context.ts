@@ -1,5 +1,5 @@
 import type { Db } from "./db.js";
-import { anyTsQuery, search, snippet, write, type Principal } from "./core.js";
+import { anyTsQuery, checkQuota, search, snippet, write, type Principal } from "./core.js";
 import { SIMILARITY_THRESHOLD, SLUG_RE } from "./config.js";
 
 /** Agent-reliability layer (v0.2): compact context + one-call write-back. */
@@ -80,7 +80,7 @@ export async function getContext(db: Db, p: Principal, task?: string): Promise<s
 
 // ---------- remember ----------
 
-export interface RememberInput { note: string; topic?: string; kind?: string }
+export interface RememberInput { note: string; topic?: string; kind?: string; stance?: string }
 
 async function ensureLog(db: Db, p: Principal, topic: { id: string; slug: string; title: string }) {
   const [log] = await db.query("select id from documents where topic_id=$1 and shape='log' and status='active'", [topic.id]);
@@ -122,6 +122,9 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
   if (!note) return { error: "invalid_input", message: "note is required" };
   if (note.length > 2000) return { error: "limit", message: "note too long (max 2000 chars); save long outputs with write as an artifact" };
   const kind: Kind = KINDS.includes(input.kind as Kind) ? (input.kind as Kind) : "note";
+  const stance = input.stance === "confirmed" ? "confirmed" : "proposed";
+  const quota = await checkQuota(db, p);
+  if (quota) return quota;
   const notes: string[] = [];
 
   let target: { docId: string; where: string; topic?: string } | null = null;
@@ -170,16 +173,16 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
     const [dup] = await db.query("select x, similarity(x, $1) s from unnest($2::text[]) x order by s desc limit 1", [note, recent]);
     if (dup && dup.s >= 0.6) return { status: "duplicate", where: target.where, id: d.id, revision: d.revision, existing: dup.x };
   }
-  const line = `- ${new Date().toISOString().slice(0, 10)} · proposed · ${kind} — ${note}`;
+  const line = `- ${new Date().toISOString().slice(0, 10)} · ${stance} · ${kind} — ${note}`;
   const body = target.where === "/profile" ? appendToSection(d.body, "Remembered", line) : `${d.body.replace(/\s+$/, "")}\n${line}\n`;
   const revision = d.revision + 1;
   await db.query("update documents set body=$1, revision=$2, updated_at=now() where id=$3", [body, revision, d.id]);
   await db.query(
     `insert into revisions (document_id, account_id, space_id, revision, title, body, summary, status, metadata, actor_account_id, agent_client_id, stance, change_kind)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'proposed','append')`,
-    [d.id, p.accountId, p.spaceId, revision, d.title, body, d.summary, d.status, JSON.stringify(d.metadata ?? {}), p.actorAccountId, p.agentClientId]);
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'append')`,
+    [d.id, p.accountId, p.spaceId, revision, d.title, body, d.summary, d.status, JSON.stringify(d.metadata ?? {}), p.actorAccountId, p.agentClientId, stance]);
   if (target.topic) await db.query("update topics set updated_at=now() where space_id=$1 and slug=$2", [p.spaceId, target.topic]);
-  return { status: "saved", where: target.where, kind, id: d.id, revision, ...(createdTopic ? { created_topic: true } : {}), ...(notes.length ? { notes } : {}) };
+  return { status: "saved", where: target.where, kind, stance, id: d.id, revision, ...(createdTopic ? { created_topic: true } : {}), ...(notes.length ? { notes } : {}) };
 }
 
 function appendToSection(body: string, heading: string, line: string): string {

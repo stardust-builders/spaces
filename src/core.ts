@@ -1,6 +1,6 @@
 import type { Db } from "./db.js";
 import {
-  APPEND_ONLY_SHAPES, CREATABLE_SHAPES, DATE_RE, LIMITS, SIMILAR_TITLE_CHECK, SIMILARITY_THRESHOLD,
+  APPEND_ONLY_SHAPES, CREATABLE_SHAPES, QUOTAS, DATE_RE, LIMITS, SIMILAR_TITLE_CHECK, SIMILARITY_THRESHOLD,
   SLUG_RE, TOPIC_SHAPES, buildPath, type Shape,
 } from "./config.js";
 import { MAINTAIN_SKILL, ROOT_GUIDE } from "./seed.js";
@@ -156,6 +156,10 @@ export async function write(db: Db, p: Principal, input: WriteInput) {
   if (input.stance !== "confirmed" && input.stance !== "proposed") return err("stance_required", "stance must be 'confirmed' or 'proposed'");
   const tooBig = [input.fields?.body, input.append?.body, input.replace_section?.body].some((b) => b && Buffer.byteLength(b) > LIMITS.bodyBytes);
   if (tooBig) return err("limit", `body exceeds ${LIMITS.bodyBytes} bytes`);
+  if (input.fields?.title && input.fields.title.length > LIMITS.titleChars) return err("limit", `title exceeds ${LIMITS.titleChars} characters`);
+  if ((input.fields?.summary?.length ?? 0) > 1000) return err("limit", "summary exceeds 1000 characters");
+  const quota = await checkQuota(db, p, { newDoc: !input.id, newTopic: !!input.create_topic });
+  if (quota) return quota;
   return input.id ? update(db, p, input as WriteInput & { id: string }) : create(db, p, input);
 }
 
@@ -333,6 +337,23 @@ function checkSkill(body: string, slug: string): ToolError | null {
 }
 
 const isUuid = (s: unknown) => typeof s === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+
+// ---------- quotas ----------
+
+/** Returns a `quota_exceeded` error when the space is over its storage, document or topic quota. */
+export async function checkQuota(db: Db, p: Principal, o: { newDoc?: boolean; newTopic?: boolean } = {}): Promise<ToolError | null> {
+  const [q] = await db.query(
+    `select s.bytes_used::bigint as bytes,
+            ${o.newDoc ? "(select count(*) from documents where space_id=$1)" : "0"}::int as docs,
+            ${o.newTopic ? "(select count(*) from topics where space_id=$1)" : "0"}::int as topics
+       from spaces s where s.id=$1`, [p.spaceId]);
+  if (!q) return null;
+  if (Number(q.bytes) >= QUOTAS.spaceBytes)
+    return err("quota_exceeded", `This space is full (${Math.round(QUOTAS.spaceBytes / 1e6)} MB of history in the beta). Ask the user to delete old topics or export and prune in the Spaces web app.`);
+  if (o.newDoc && q.docs >= QUOTAS.documents) return err("quota_exceeded", `This space has reached ${QUOTAS.documents} documents (beta limit).`);
+  if (o.newTopic && q.topics >= QUOTAS.topics) return err("quota_exceeded", `This space has reached ${QUOTAS.topics} topics (beta limit).`);
+  return null;
+}
 
 // ---------- export ----------
 

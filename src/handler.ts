@@ -1,6 +1,8 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import type { Authenticator } from "./auth.js";
-import type { Db } from "./db.js";
+import { scoped, type Db } from "./db.js";
+import { RATE } from "./config.js";
+import { clientIp, hit, peek } from "./ratelimit.js";
 import { exportSpace } from "./core.js";
 import { GENERIC_INSTRUCTIONS, buildMcpServer, logLite } from "./mcp.js";
 import { getContext, userInstructions } from "./context.js";
@@ -8,6 +10,8 @@ import { resourceMetadata, type OAuthConfig } from "./oauth.js";
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
+const tooMany = (retryAfter: number, what: string) =>
+  json({ error: "rate_limited", message: `Too many requests (${what}). Retry in ${retryAfter}s.` }, 429, { "retry-after": String(retryAfter) });
 
 /**
  * Web-standard handler (Request -> Response): runs on Vercel Functions and under the local Node server.
@@ -15,8 +19,29 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
  */
 export function createHandler(db: Db, auth: Authenticator, oauth: OAuthConfig | null = null) {
   return async function handle(req: Request): Promise<Response> {
+    try {
+      return await route(req);
+    } catch (e) {
+      // Sentry-free error capture: one calls row with the message (no payloads), then a clean 500.
+      const path = new URL(req.url).pathname;
+      console.error("unhandled", path, e);
+      await db.query("insert into calls (tool, ok, error_code, detail) values ($1, false, 'internal', $2)",
+        [`error:${path}`.slice(0, 80), String((e as Error)?.stack ?? e).slice(0, 500)]).catch(() => {});
+      return json({ error: "internal", message: "Something went wrong on our side; it has been logged." }, 500);
+    }
+  };
+
+  async function route(req: Request): Promise<Response> {
     const url = new URL(req.url);
-    if (url.pathname === "/health") return json({ ok: true });
+    if (url.pathname === "/health") {
+      const t0 = Date.now();
+      const dbOk = await db.query("select 1").then(() => true, () => false);
+      return json({ ok: dbOk, db: dbOk ? "up" : "down", ms: Date.now() - t0 }, dbOk ? 200 : 503);
+    }
+    const ip = clientIp(req);
+    if ((await hit(db, `ip:${ip}`, 60)) > RATE.ipPerMinute) return tooMany(60, "per IP");
+    const len = Number(req.headers.get("content-length") ?? 0);
+    if (len > RATE.maxRequestBytes) return json({ error: "too_large", message: `Request body over ${RATE.maxRequestBytes} bytes` }, 413);
     if (oauth && url.pathname.startsWith("/.well-known/oauth-protected-resource")) return json(resourceMetadata(oauth), 200, { "access-control-allow-origin": "*" });
     if (oauth && url.pathname.startsWith("/.well-known/oauth-authorization-server")) {
       // Fallback for clients that look for AS metadata on the resource origin: mirror AuthKit's.
@@ -25,19 +50,25 @@ export function createHandler(db: Db, auth: Authenticator, oauth: OAuthConfig | 
     }
     if (url.pathname !== "/mcp" && url.pathname !== "/export" && url.pathname !== "/context") return json({ error: "not_found" }, 404);
 
+    if ((await peek(db, `authfail:${ip}`, 60)) >= RATE.authFailPerMinute) return tooMany(60, "failed sign-ins");
     const principal = await auth.authenticate(req);
-    if (!principal) return json({ error: "unauthorized" }, 401, { "www-authenticate": auth.challenge(req) });
+    if (!principal) {
+      if (req.headers.get("authorization")) await hit(db, `authfail:${ip}`, 60);
+      return json({ error: "unauthorized" }, 401, { "www-authenticate": auth.challenge(req) });
+    }
+    if ((await hit(db, `acct:${principal.accountId}:m`, 60)) > RATE.accountPerMinute) return tooMany(60, "per account per minute");
+    if ((await hit(db, `acct:${principal.accountId}:d`, 86400)) > RATE.accountPerDay) return tooMany(3600, "per account per day");
 
     if (url.pathname === "/export") {
       if (req.method !== "GET") return json({ error: "method_not_allowed" }, 405);
-      return json({ files: await exportSpace(db, principal) });
+      return json({ files: await scoped(db, principal, (tx) => exportSpace(tx, principal)) });
     }
 
     if (url.pathname === "/context") {
       // For hooks (e.g. Claude Code SessionStart): GET /context?task=...&format=hook|text
       if (req.method !== "GET") return json({ error: "method_not_allowed" }, 405);
       const t0 = Date.now();
-      const md = await getContext(db, principal, url.searchParams.get("task") ?? undefined);
+      const md = await scoped(db, principal, (tx) => getContext(tx, principal, url.searchParams.get("task")?.slice(0, 1000) ?? undefined));
       await logLite(db, { principal, reportedClient: req.headers.get("user-agent") }, "http:context", true, null, Date.now() - t0).catch(() => {});
       if (url.searchParams.get("format") === "hook")
         return json({ hookSpecificOutput: { hookEventName: url.searchParams.get("event") ?? "SessionStart", additionalContext: md } });
@@ -46,11 +77,14 @@ export function createHandler(db: Db, auth: Authenticator, oauth: OAuthConfig | 
 
     if (req.method !== "POST") return json({ jsonrpc: "2.0", error: { code: -32000, message: "Method not allowed (stateless server)" }, id: null }, 405);
     // Stateless: only an initialize request gets per-user instructions + a clientInfo log row.
-    const rpc = await req.clone().json().catch(() => null);
+    const raw = await req.clone().text();
+    if (Buffer.byteLength(raw) > RATE.maxRequestBytes) return json({ error: "too_large", message: `Request body over ${RATE.maxRequestBytes} bytes` }, 413);
+    let rpc: any = null;
+    try { rpc = JSON.parse(raw); } catch { /* the transport reports the parse error */ }
     const init = (Array.isArray(rpc) ? rpc : [rpc]).find((m: any) => m?.method === "initialize");
     const ctx = { principal, reportedClient: req.headers.get("user-agent"), clientInfo: init?.params?.clientInfo ?? null, instructions: undefined as string | undefined };
     if (init) {
-      ctx.instructions = `${GENERIC_INSTRUCTIONS}\n\n${await userInstructions(db, principal).catch(() => "")}`.trim();
+      ctx.instructions = `${GENERIC_INSTRUCTIONS}\n\n${await scoped(db, principal, (tx) => userInstructions(tx, principal)).catch(() => "")}`.trim();
       await logLite(db, ctx, "initialize", true, null, 0).catch(() => {});
     }
     const server = buildMcpServer(db, ctx);
@@ -61,5 +95,5 @@ export function createHandler(db: Db, auth: Authenticator, oauth: OAuthConfig | 
     } finally {
       void server.close();
     }
-  };
+  }
 }

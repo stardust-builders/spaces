@@ -17,6 +17,23 @@ export const LIMITS = {
   bootstrapTopics: 200,
 };
 
+/** Per-space quotas (beta, sized for Neon's free tier). Revisions keep full bodies, so bytes count history. */
+const envInt = (k: string, d: number) => { const v = Number(process.env[k]); return Number.isFinite(v) && v > 0 ? v : d; };
+export const QUOTAS = {
+  get spaceBytes() { return envInt("SPACES_QUOTA_BYTES", 20_000_000); },
+  get documents() { return envInt("SPACES_QUOTA_DOCS", 2_000); },
+  get topics() { return envInt("SPACES_QUOTA_TOPICS", 300); },
+};
+
+/** Rate limits per fixed window. */
+export const RATE = {
+  get ipPerMinute() { return envInt("SPACES_RATE_IP_MIN", 300); },
+  get authFailPerMinute() { return envInt("SPACES_RATE_AUTHFAIL_MIN", 30); },
+  get accountPerMinute() { return envInt("SPACES_RATE_ACCOUNT_MIN", 120); },
+  get accountPerDay() { return envInt("SPACES_RATE_ACCOUNT_DAY", 5_000); },
+  maxRequestBytes: 512_000,
+};
+
 export const SLUG_RE = /^[\p{Ll}\p{Lo}\p{Nd}]+(?:-[\p{Ll}\p{Lo}\p{Nd}]+)*$/u;
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 

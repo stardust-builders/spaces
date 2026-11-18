@@ -73,3 +73,20 @@ export async function migrate(db: Db): Promise<string[]> {
   }
   return applied;
 }
+
+/** Tenant scope for one transaction: what row-level security (migration 003) checks. */
+export interface Scope { accountId: string; spaceId: string }
+
+/**
+ * Run `fn` in a transaction as the non-bypass `spaces_app` role with app.account_id/app.space_id set,
+ * so Postgres row-level security confines every statement to this tenant even if a query forgets its
+ * filter. Nested calls reuse the outer transaction (and its scope).
+ */
+export async function scoped<T>(db: Db, s: Scope, fn: (tx: Db) => Promise<T>): Promise<T> {
+  if (!s.accountId || !s.spaceId) throw new Error("scoped(): accountId and spaceId are required");
+  return db.transaction(async (tx) => {
+    await tx.query("select set_config('app.account_id', $1, true), set_config('app.space_id', $2, true)", [s.accountId, s.spaceId]);
+    await tx.exec("set local role spaces_app");
+    return fn(tx);
+  });
+}
