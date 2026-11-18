@@ -1,30 +1,36 @@
-/** Remote E2E smoke test. Env: SPACES_URL, SPACES_TOKEN_CLAUDE_CODE, SPACES_TOKEN_CHATGPT (e.g. `set -a; . .secrets/tokens.env`). */
+/** Remote E2E smoke test. Env: SPACES_URL, SPACES_TOKEN_CLAUDE_CODE, SPACES_TOKEN_CHATGPT (e.g. `set -a; . .secrets/tokens.env`).
+ *  Optional: VERCEL_BYPASS (protection-bypass secret, to test a protected preview deployment). */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
 const url = new URL(process.env.SPACES_URL!);
+const bypass: Record<string, string> = process.env.VERCEL_BYPASS ? { "x-vercel-protection-bypass": process.env.VERCEL_BYPASS } : {};
 const results: [string, boolean, string?][] = [];
 const check = (name: string, ok: boolean, info?: string) => results.push([name, ok, info]);
 const parse = (r: any) => JSON.parse(r.content[0].text);
 async function connect(token: string) {
   const c = new Client({ name: "remote-smoke", version: "1.0.0" });
-  await c.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers: { authorization: `Bearer ${token}` } } }));
+  await c.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers: { authorization: `Bearer ${token}`, ...bypass } } }));
   return c;
 }
 const run = Date.now().toString(36);
 
-const r401 = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+const health = await (await fetch(new URL("/health", url), { headers: bypass })).json().catch(() => ({}));
+check("health: db up", health.ok === true && health.db === "up", JSON.stringify(health));
+const r401 = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...bypass }, body: "{}" });
 const wa = r401.headers.get("www-authenticate") ?? "";
 check("401 without token", r401.status === 401 && /^Bearer/.test(wa), String(r401.status));
 const prm = wa.match(/resource_metadata="([^"]+)"/)?.[1];
 if (prm) {
-  const meta = await (await fetch(prm)).json();
+  const meta = await (await fetch(prm, { headers: bypass })).json();
   const as = meta.authorization_servers?.[0];
   const asMeta = as ? await (await fetch(`${as}/.well-known/oauth-authorization-server`)).json() : {};
-  check("OAuth discovery (401 hint -> resource metadata -> AuthKit)", meta.resource === url.href && !!asMeta.registration_endpoint && asMeta.issuer === as,
+  check("OAuth discovery (401 hint -> resource metadata -> AuthKit)", (meta.resource === url.href || !!bypass["x-vercel-protection-bypass"]) && !!asMeta.registration_endpoint && asMeta.issuer === as,
     `resource=${meta.resource} as=${as} dcr=${!!asMeta.registration_endpoint}`);
 }
 
+const big = await fetch(url, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${process.env.SPACES_TOKEN_CLAUDE_CODE}`, ...bypass }, body: "x".repeat(600_000) });
+check("oversized request -> 413", big.status === 413, String(big.status));
 const a = await connect(process.env.SPACES_TOKEN_CLAUDE_CODE!);
 const tools = (await a.listTools()).tools.map((t) => t.name).sort();
 check("exactly 5 tools", JSON.stringify(tools) === '["get_context","read","remember","search","write"]', tools.join(","));
@@ -48,6 +54,10 @@ check("remember appends (proposed, dated) and dedupes", rem1.status === "saved" 
   && new RegExp(`^- \\d{4}-\\d{2}-\\d{2} · proposed · decision — Smoke ${run}`, "m").test(logDoc.body), `${rem1.status}/${rem2.status} -> ${rem1.where}`);
 const newSlug = `newtopic-${Date.now() % 100000}`;
 const rem3 = parse(await a.callTool({ name: "remember", arguments: { note: "Smoke: remember with a new slug creates the topic.", topic: newSlug, kind: "fact" } }));
+const remC = parse(await a.callTool({ name: "remember", arguments: { note: `Smoke ${run}: user confirmed oak.`, topic: `smoke-${run}`, stance: "confirmed" } }));
+check("remember accepts stance=confirmed", remC.status === "saved" && remC.stance === "confirmed", remC.stance);
+const toolsFull = (await a.listTools()).tools;
+check("every tool has title + annotations", toolsFull.every((t: any) => t.title && t.annotations && (t.annotations.readOnlyHint !== undefined || t.annotations.destructiveHint !== undefined)));
 check("remember with new topic slug creates it", rem3.created_topic === true && rem3.where === `/topics/${newSlug}/log`, rem3.where);
 const newOv = parse(await a.callTool({ name: "search", arguments: { shape: "overview", query: "" , limit: 50 } })).results.find((r: any) => r.path === `/topics/${newSlug}/overview`);
 if (newOv) await a.callTool({ name: "write", arguments: { id: newOv.id, expected_revision: newOv.revision, stance: "confirmed", fields: { status: "archived" }, topic_update: { status: "archived" } } });
