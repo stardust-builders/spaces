@@ -230,3 +230,12 @@ details>summary.lnk{list-style:none;display:inline}details>summary::-webkit-deta
 .feedmini{list-style:none;margin-top:12px;font-size:13px;color:var(--mut)}
 .feedmini li{display:flex;gap:6px;padding:4px 0;border-bottom:1px dashed var(--line)}.feedmini b{color:var(--ink);font-weight:600}
 .feedmini time{margin-left:auto;color:#a69e92}
+/* admin */
+.adm{grid-template-columns:1fr}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:28px}
+.kpis div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column}
+.kpis span{font-size:12px;color:var(--mut)}.kpis b{font-size:18px;font-weight:600}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0 26px}
+.tbl th{text-align:left;font-weight:500;color:#8f877b;font-size:12px;border-bottom:1px solid var(--line);padding:6px 8px}
+.tbl td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+.tbl td.mono{font:12px ui-monospace,Menlo,monospace;color:#6f685e;overflow-wrap:anywhere}
