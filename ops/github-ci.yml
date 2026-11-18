@@ -1,3 +1,4 @@
+# To enable: move this file to .github/workflows/ci.yml (pushing workflow files needs a GitHub token with the `workflow` scope).
 name: CI
 on:
   push: { branches: [master] }
