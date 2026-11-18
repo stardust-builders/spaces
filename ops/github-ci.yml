@@ -1,0 +1,29 @@
+name: CI
+on:
+  push: { branches: [master] }
+  pull_request:
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run bundle
+  web:
+    # Built without the root node_modules, exactly like Vercel (project root dir = web/),
+    # so an import from ../src that needs a server-only package fails here, not in a deploy.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+        working-directory: web
+      - run: npx next build
+        working-directory: web
+        env: { NEXT_TELEMETRY_DISABLED: "1" }
