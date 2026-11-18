@@ -5,3 +5,4 @@ dist
 export/
 .deploy
 .secrets
+.deploy-web

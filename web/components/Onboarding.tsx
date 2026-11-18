@@ -3,12 +3,12 @@ import Link from "next/link";
 import { useState, type KeyboardEvent } from "react";
 import { CopyButton } from "./Copy";
 import { M } from "./Marks";
+import LiveCheck from "./LiveCheck";
 import { MCP_URL, SETUP_PROMPT } from "@/lib/config";
 import type { SpaceState } from "@/lib/spaces";
 
 const AGENTS = ["ChatGPT", "Claude", "Claude Code", "Grok", "Cursor"];
 const USES = [["work", "Work"], ["personal", "Personal"], ["both", "Both"]] as const;
-const agentLabel = (id: string) => id.replace(/^oauth:?/, "").replace(/^client_\w{6,}$/, "Connected agent") || "Connected agent";
 
 export default function Onboarding({ state, defaultName, email }: { state: SpaceState; defaultName: string; email: string | null }) {
   const [name, setName] = useState(defaultName);
@@ -101,11 +101,7 @@ export default function Onboarding({ state, defaultName, email }: { state: Space
               <div><M id="openai" size={14} /><b>ChatGPT</b><span>Settings → Apps → Developer mode → Create app</span></div>
               <div><M id="claude" size={14} color="#d9673e" /><b>Claude</b><span>Settings → Connectors → Add custom connector</span></div>
             </div>
-            <div className="status">
-              {state.agents.length
-                ? state.agents.map((a) => <span key={a} className="ok">{agentLabel(a)} connected</span>)
-                : <span>No agents connected yet. They&apos;ll show up here after their first call.</span>}
-            </div>
+            <LiveCheck initial={state.agents} topic={topics[0]} />
           </div>
         </div>
       </div>

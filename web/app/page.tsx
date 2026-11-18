@@ -60,6 +60,7 @@ export default function Home() {
             ))}
           </div>
         </main>
+        <footer className="lfoot"><span>Spaces beta</span><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></footer>
       </div>
       {/* #t=<seconds> freezes the animation at a moment (used for screenshots). */}
       <script dangerouslySetInnerHTML={{ __html: "var m=location.hash.match(/t=([\\d.]+)/);if(m){document.documentElement.style.setProperty('--t',m[1]+'s');document.body.classList.add('paused')}" }} />
