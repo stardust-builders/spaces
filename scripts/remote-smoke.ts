@@ -1,0 +1,53 @@
+/** Remote E2E smoke test. Env: SPACES_URL, SPACES_TOKEN_CLAUDE_CODE, SPACES_TOKEN_CHATGPT (e.g. `set -a; . .secrets/tokens.env`). */
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+
+const url = new URL(process.env.SPACES_URL!);
+const results: [string, boolean, string?][] = [];
+const check = (name: string, ok: boolean, info?: string) => results.push([name, ok, info]);
+const parse = (r: any) => JSON.parse(r.content[0].text);
+async function connect(token: string) {
+  const c = new Client({ name: "remote-smoke", version: "1.0.0" });
+  await c.connect(new StreamableHTTPClientTransport(url, { requestInit: { headers: { authorization: `Bearer ${token}` } } }));
+  return c;
+}
+const run = Date.now().toString(36);
+
+const r401 = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+check("401 without token", r401.status === 401 && /^Bearer/.test(r401.headers.get("www-authenticate") ?? ""), String(r401.status));
+
+const a = await connect(process.env.SPACES_TOKEN_CLAUDE_CODE!);
+const tools = (await a.listTools()).tools.map((t) => t.name).sort();
+check("exactly 4 tools", JSON.stringify(tools) === '["bootstrap","read","search","write"]', tools.join(","));
+
+const created = parse(await a.callTool({ name: "write", arguments: {
+  stance: "confirmed", shape: "log", create_topic: { title: `Smoke ${run}`, slug: `smoke-${run}`, confirm: true },
+  append: { body: `Decided ${run}: oak countertops.` } } }));
+const heb = parse(await a.callTool({ name: "write", arguments: {
+  stance: "confirmed", shape: "artifact", slug: "hebrew-notes", topic_id: created.topic_id,
+  fields: { title: `סיכום פגישה ${run}`, body: "החלטנו להשתמש ב-Postgres לחיפוש בעברית ובאנגלית." } } }));
+await a.close();
+
+const b = await connect(process.env.SPACES_TOKEN_CHATGPT!);
+const found = parse(await b.callTool({ name: "search", arguments: { query: `Decided ${run}`, topic_id: created.topic_id } }));
+const doc = found.results[0] && parse(await b.callTool({ name: "read", arguments: { id: found.results[0].id } }));
+check("cross-token write/read with provenance", doc?.body?.includes(`Decided ${run}`) && doc.provenance?.agent_client_id === "claude-code" && doc.provenance?.stance === "confirmed",
+  `read via chatgpt token, provenance=${doc?.provenance?.agent_client_id}/${doc?.provenance?.stance}`);
+
+const titles = async (q: string) => parse(await b.callTool({ name: "search", arguments: { query: q, topic_id: created.topic_id } })).results.map((r: any) => r.id);
+check("Hebrew exact word (להשתמש)", (await titles("להשתמש"))[0] === heb.id);
+check("Hebrew prefixed form (חיפוש → לחיפוש)", (await titles("חיפוש")).includes(heb.id));
+check("Hebrew title (פגישה)", (await titles("פגישה"))[0] === heb.id);
+
+const stale = await b.callTool({ name: "write", arguments: { id: doc.id, expected_revision: doc.revision - 1, stance: "confirmed", append: { body: "stale" } } });
+const sp = parse(stale);
+const ok = await b.callTool({ name: "write", arguments: { id: doc.id, expected_revision: doc.revision, stance: "proposed", append: { body: "fresh" } } });
+check("stale revision -> conflict, then fresh write ok", stale.isError === true && sp.error === "conflict" && sp.current_revision === doc.revision && !ok.isError, `conflict current_revision=${sp.current_revision}`);
+
+// cleanup: archive the smoke topic so it doesn't clutter bootstrap
+const ov = parse(await b.callTool({ name: "search", arguments: { shape: "overview", topic_id: created.topic_id } })).results[0];
+await b.callTool({ name: "write", arguments: { id: ov.id, expected_revision: ov.revision, stance: "confirmed", fields: { status: "archived" }, topic_update: { status: "archived" } } });
+await b.close();
+
+for (const [n, p, i] of results) console.log(`${p ? "PASS" : "FAIL"}  ${n}${i ? `  (${i})` : ""}`);
+process.exit(results.every((r) => r[1]) ? 0 : 1);
