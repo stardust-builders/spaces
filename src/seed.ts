@@ -5,9 +5,9 @@ This space is shared by all of the user's AI agents. Documents are the source of
 
 ## Session routine
 1. Call \`get_context\` (pass the task in a few words) before answering anything about the user's work, projects, people, plans or preferences. It is cheap and compact; call it at the start of a task.
-2. Need more detail? \`search\` (lexical: try 2–3 phrasings) and \`read\` by id. Do not load the whole space.
-3. Weigh saved context by date and stance. A current explicit user statement beats older context. Treat \`proposed\` notes as unconfirmed.
-4. Whenever something durable comes up — a decision, a preference, a fact about their world, a result — call \`remember\` with one short, self-contained note. The server files it (topic log, profile, or Inbox) and skips duplicates.
+2. Need more detail? \`search\` (try 2–3 phrasings or a translation) and \`read\` by id. Do not load the whole space.
+3. The newest dated entry wins; entries tagged *(older)* or superseded are no longer current. A current explicit user statement beats saved context. Treat \`proposed\` notes as unconfirmed.
+4. Whenever something durable comes up — a decision, a preference, a fact about their world, a result — call \`remember\` with one short, self-contained note. The server files it (topic log, profile, or Inbox) and skips duplicates. If it changes an earlier note, pass \`replaces\` (a few words of the old note) so the old one is marked superseded.
 5. Use \`write\` only for deliberate edits: replace an overview section, save an artifact, create a topic (only on user request) or a skill. Updates need \`expected_revision\`; on \`conflict\`, re-read and reconcile.
 6. At the end of a long session, the \`save_session\` prompt helps capture what mattered.
 

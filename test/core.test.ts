@@ -138,10 +138,10 @@ describe("write: update", () => {
 
   it("archive hides from search and topic archive hides from bootstrap", async () => {
     const s: any = await core.search(db, p, { query: "Job description" });
-    const jd = s.results[0];
+    const jd = s.results.find((x: any) => x.topic?.title?.toLowerCase().includes("hiring")) ?? s.results[0];
     await core.write(db, p, { id: jd.id, expected_revision: jd.revision, stance: "confirmed", fields: { status: "archived" }, topic_update: { status: "archived" } });
     expect((await core.search(db, p, { query: "Job description" }) as any).results.find((x: any) => x.id === jd.id)).toBeUndefined();
-    expect((await core.search(db, p, { query: "Job description", include_archived: true }) as any).results[0].id).toBe(jd.id);
+    expect((await core.search(db, p, { query: "Job description", include_archived: true }) as any).results.map((x: any) => x.id)).toContain(jd.id);
     expect((await core.bootstrap(db, p) as any).topics.map((t: any) => t.slug)).not.toContain("hiring");
   });
 });

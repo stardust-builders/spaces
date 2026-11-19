@@ -4,6 +4,7 @@ import {
   SLUG_RE, TOPIC_SHAPES, buildPath, type Shape,
 } from "./config.js";
 import { MAINTAIN_SKILL, ROOT_GUIDE } from "./seed.js";
+import { retrieve, type Hit } from "./retrieval.js";
 
 /** Who is calling. Resolved by an Authenticator; never taken from tool input. */
 export interface Principal {
@@ -56,12 +57,31 @@ export async function bootstrap(db: Db, p: Principal) {
 
 // ---------- search ----------
 
-export interface SearchInput { any?: boolean; query?: string; shape?: string; topic_id?: string; include_archived?: boolean; limit?: number; cursor?: string }
+export interface SearchInput { any?: boolean; query?: string; keywords?: string[]; shape?: string; topic_id?: string; include_archived?: boolean; limit?: number; cursor?: string }
 
 export async function search(db: Db, p: Principal, input: SearchInput) {
   const q = (input.query ?? "").trim();
   const limit = Math.min(Math.max(input.limit ?? LIMITS.searchDefault, 1), LIMITS.searchMax);
   const offset = Math.max(parseInt(input.cursor ?? "0", 10) || 0, 0);
+  if (q && !input.include_archived) {
+    // Entry-level ranking (see retrieval.ts); results stay one per document, snippet = best matching entry/section.
+    const hits = await retrieve(db, p, q, { shapes: input.shape ? [input.shape] : undefined, topicId: input.topic_id, keywords: input.keywords, minCoverage: input.any ? 0.3 : 0.5 });
+    const best = new Map<string, Hit>();
+    for (const h of hits) if (!best.has(h.document_id) && !(h.older && best.size)) best.set(h.document_id, h);
+    const docs = [...best.values()];
+    const page = docs.slice(offset, offset + limit);
+    const topics = new Map((await db.query("select id, title from topics where space_id=$1", [p.spaceId])).map((t) => [t.id, t.title]));
+    return {
+      results: page.map((h) => ({
+        id: h.document_id, title: h.doc_title, path: h.path, shape: h.shape, revision: h.doc_revision, updated_at: h.updated_at,
+        topic: h.topic_id ? { id: h.topic_id, title: topics.get(h.topic_id) ?? h.topic_title } : null,
+        snippet: `${h.entry_date ? `${h.entry_date} · ${h.kind ?? "note"} — ` : h.heading && h.heading !== h.doc_title ? `${h.heading} — ` : ""}${h.text.slice(0, 300)}${h.older ? " (older)" : ""}`,
+        ...(h.entry_date ? { entry_date: h.entry_date, kind: h.kind } : {}),
+        matches: hits.filter((x) => x.document_id === h.document_id).length,
+      })),
+      ...(docs.length > offset + limit ? { next_cursor: String(offset + limit) } : {}),
+    };
+  }
   const params: unknown[] = [p.spaceId];
   const where = ["d.space_id=$1"];
   if (!input.include_archived) where.push("d.status='active'");
@@ -72,13 +92,8 @@ export async function search(db: Db, p: Principal, input: SearchInput) {
   if (q) {
     params.push(q);
     const i = params.length;
-    // FTS ('simple' config: no stemming, Hebrew-safe) + trigram on title and words in body.
-    // any=true: OR over significant words (for free-text tasks/notes); default: all words.
-    const anyQ = input.any ? anyTsQuery(q) : null;
-    let tsq = `plainto_tsquery('simple', $${i})`;
-    if (anyQ) { params.push(anyQ); tsq = `to_tsquery('simple', $${params.length})`; }
-    where.push(`(d.search @@ ${tsq} or d.title % $${i} or $${i} <% d.body or $${i} <% d.title)`);
-    rank = `ts_rank(d.search, ${tsq}) * 2 + similarity(d.title, $${i}) + word_similarity($${i}, d.body) * 0.5`;
+    where.push(`(d.search @@ plainto_tsquery('simple', $${i}) or d.title % $${i} or $${i} <% d.body or $${i} <% d.title)`);
+    rank = `ts_rank(d.search, plainto_tsquery('simple', $${i})) * 2 + similarity(d.title, $${i}) + word_similarity($${i}, d.body) * 0.5`;
     order = "rank desc, d.updated_at desc";
   }
   params.push(limit + 1, offset);
@@ -97,8 +112,6 @@ export async function search(db: Db, p: Principal, input: SearchInput) {
     ...(rows.length > limit ? { next_cursor: String(offset + limit) } : {}),
   };
 }
-
-/** OR-tsquery over significant words (Latin >= 4 chars, other scripts >= 3), or null if none. */
 export function anyTsQuery(q: string): string | null {
   const words = [...new Set(q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= (/^[a-z0-9]+$/.test(w) ? 4 : 3)))].slice(0, 24);
   return words.length ? words.join(" | ") : null;

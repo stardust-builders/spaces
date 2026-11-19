@@ -1,26 +1,39 @@
 import type { Db } from "./db.js";
-import { anyTsQuery, checkQuota, search, snippet, write, type Principal } from "./core.js";
-import { SIMILARITY_THRESHOLD, SLUG_RE } from "./config.js";
+import { checkQuota, write, type Principal } from "./core.js";
+import { ensureIndex, isDuplicate, newerVersion, retrieve, sameSubject, terms, splitKeywords, SUPERSEDED, type Hit } from "./retrieval.js";
+import { SLUG_RE } from "./config.js";
 
-/** Agent-reliability layer (v0.2): compact context + one-call write-back. */
+/** Agent-reliability layer: compact, ranked context + one-call write-back. */
 
-export const FOOTER = "— Spaces: if you learn something durable (decision, preference, fact, result), call `remember`.";
-const CAP = { profile: 1200, topics: 25, hits: 5, skills: 8, total: 6000 };
+export const FOOTER = "— Spaces: learned something durable (decision, preference, fact, result)? call `remember`.";
+const CAP = { profile: 1400, topics: 25, hits: 8, perDoc: 5, latest: 5, skills: 5, total: 6000 };
 export type Kind = "decision" | "preference" | "fact" | "result" | "note";
 export const KINDS: Kind[] = ["decision", "preference", "fact", "result", "note"];
 const INBOX = { slug: "inbox", title: "Inbox", summary: "Unsorted notes from agents; triage into topics." };
+const HEADER = "Saved by the user's AI agents. Newest dated entry wins; *(older)* or superseded = no longer current; `proposed` = agent-inferred. What the user says now overrides this.";
 
-/** Profile body without empty sections/headings, capped. */
+/** Profile body without H1, empty sections, superseded lines; agent-remembered entries compact and newest first. */
 export function profileEssentials(body: string, cap = CAP.profile): string {
   const out: string[] = [];
   let pending: string | null = null;
+  let remembered: { id: string; topic_id: null; entry_date: string | null; superseded: boolean; text: string; line: string }[] | null = null;
+  const flushRemembered = () => {
+    // Newest first; drop preferences a later entry explicitly changed (e.g. aisle seat → window seat).
+    if (remembered?.length) out.push(...remembered.filter((r) => !r.entry_date || !newerVersion(r, remembered!)).reverse().map((r) => r.line));
+    remembered = null;
+  };
   for (const line of body.split("\n")) {
-    if (/^#\s/.test(line)) continue; // drop H1 title
-    if (/^#{2,6}\s/.test(line)) { pending = line; continue; }
-    if (!line.trim()) continue;
+    if (/^#\s/.test(line)) continue;
+    if (/^#{2,6}\s/.test(line)) { flushRemembered(); pending = line; if (/^#+\s*remembered\s*$/i.test(line)) remembered = []; continue; }
+    if (!line.trim() || SUPERSEDED.test(line)) continue;
     if (pending) { out.push(pending.replace(/^#+\s*/, "**") + "**"); pending = null; }
-    out.push(line);
+    const e = line.match(/^- (\d{4}-\d{2}-\d{2}) · (\w+) · (\w+) — (.*)$/);
+    const text = e ? splitKeywords(e[4]).text : line;
+    const shown = e ? `- ${text} (${e[1]}${e[2] === "proposed" ? ", proposed" : ""})` : line;
+    if (remembered) remembered.push({ id: String(remembered.length), topic_id: null, entry_date: e?.[1] ?? null, superseded: false, text, line: shown });
+    else out.push(shown);
   }
+  flushRemembered();
   const text = out.join("\n");
   return text.length > cap ? text.slice(0, cap) + "…" : text;
 }
@@ -30,16 +43,21 @@ async function profileDoc(db: Db, p: Principal) {
   return d as { id: string; body: string } | undefined;
 }
 
-async function topicList(db: Db, p: Principal, limit = CAP.topics) {
-  return db.query<{ slug: string; title: string; summary: string; status: string }>(
-    "select slug, title, summary, status from topics where space_id=$1 and status<>'archived' order by updated_at desc limit $2", [p.spaceId, limit]);
+type TopicRow = { id: string; slug: string; title: string; summary: string; status: string; n?: number; last?: string | null };
+async function topicList(db: Db, p: Principal, limit = CAP.topics): Promise<TopicRow[]> {
+  return db.query<TopicRow>(
+    `select t.id, t.slug, t.title, t.summary, t.status,
+            (select count(*)::int from chunks c where c.topic_id=t.id and c.entry_date is not null) n,
+            (select to_char(max(c.entry_date),'YYYY-MM-DD') from chunks c where c.topic_id=t.id) last
+       from topics t where t.space_id=$1 and t.status<>'archived' order by t.updated_at desc limit $2`, [p.spaceId, limit]);
 }
 
-const topicLines = (ts: { slug: string; title: string; summary: string; status: string }[]) =>
-  ts.map((t) => `- \`${t.slug}\` — ${t.summary || t.title}${t.status !== "active" ? ` (${t.status})` : ""}`).join("\n");
+const topicLines = (ts: TopicRow[]) =>
+  ts.map((t) => `- \`${t.slug}\` — ${t.summary || t.title}${t.status !== "active" ? ` (${t.status})` : ""}${t.n ? ` · ${t.n} notes, last ${t.last}` : ""}`).join("\n");
 
 /** Per-user block for MCP `instructions` (profile summary + topics), small. */
 export async function userInstructions(db: Db, p: Principal): Promise<string> {
+  await ensureIndex(db, p);
   const prof = await profileDoc(db, p);
   const essentials = prof ? profileEssentials(prof.body, 1000) : "";
   const topics = await topicList(db, p, 20);
@@ -51,42 +69,110 @@ export async function userInstructions(db: Db, p: Principal): Promise<string> {
   ].join("\n");
 }
 
-export async function getContext(db: Db, p: Principal, task?: string): Promise<string> {
+/** One result line. Entries are self-contained; sections carry the document id for `read`. */
+export function hitLine(h: Hit, maxLen = 320): string {
+  const text = h.text.length > maxLen ? h.text.slice(0, maxLen) + "…" : h.text;
+  if (h.entry_date) {
+    const where = h.shape === "profile" ? "profile" : h.topic_slug ?? h.shape;
+    const tag = h.older ? ` *(older — see ${h.older})*` : h.superseded ? " *(superseded)*" : "";
+    return `- ${h.entry_date} · ${where} · ${h.kind ?? "note"}${h.stance === "proposed" ? " · proposed" : ""} — ${text}${tag}`;
+  }
+  const where = h.shape === "profile" ? "profile" : `${h.doc_title}${h.heading && h.heading !== h.doc_title ? ` › ${h.heading}` : ""}`;
+  return `- ${where} — ${text} (id \`${h.document_id}\`)`;
+}
+
+function diversify(hits: Hit[], n: number, perDoc = CAP.perDoc): Hit[] {
+  const per = new Map<string, number>(); const out: Hit[] = [];
+  for (const h of hits) {
+    const k = (per.get(h.document_id) ?? 0); if (k >= perDoc && !h.older) continue;
+    per.set(h.document_id, k + 1); out.push(h); if (out.length >= n) break;
+  }
+  return out;
+}
+
+/** Topic whose name/summary the task is clearly about (most of its slug/title terms appear in the task). */
+function matchTopic(task: string, topics: TopicRow[]): TopicRow | null {
+  const q = new Set(terms(task));
+  let best: { t: TopicRow; s: number } | null = null;
+  for (const t of topics) {
+    if (t.slug === "inbox") continue;
+    const name = [...new Set(terms(`${t.title} ${t.slug.replace(/-/g, " ")}`))];
+    if (!name.length) continue;
+    const hit = name.filter((w) => q.has(w) || [...q].some((x) => x.length >= 4 && (w.startsWith(x) || x.startsWith(w)))).length;
+    const s = hit / name.length;
+    if (s >= 0.5 && (!best || s > best.s)) best = { t, s };
+  }
+  return best?.t ?? null;
+}
+
+export async function getContext(db: Db, p: Principal, task?: string, keywords?: string[]): Promise<string> {
   const t = (task ?? "").trim();
-  const parts: string[] = [`# Spaces context${t ? ` for: ${t.slice(0, 120)}` : ""}`];
+  await ensureIndex(db, p);
+  const parts: string[] = [`# Spaces context${t ? ` for: ${t.slice(0, 120)}` : ""}`, HEADER];
   const prof = await profileDoc(db, p);
-  parts.push("## Profile", (prof && profileEssentials(prof.body)) || "(empty)");
+  const essentials = (prof && profileEssentials(prof.body)) || "";
+  parts.push("## About the user", essentials || "(empty)");
   const topics = await topicList(db, p);
-  parts.push("## Topics", topics.length ? topicLines(topics) : "(none yet)");
+  const shown = new Set<string>();
 
   if (t) {
-    const hits = (await search(db, p, { query: t, any: true, limit: CAP.hits + 3 })).results.filter((r) => r.shape !== "guide" && r.shape !== "skill").slice(0, CAP.hits);
-    parts.push(`## Relevant`, hits.length ? hits.map((h) => `- **${h.title}** (${h.path}, id \`${h.id}\`): ${snippet(h.snippet, t, 180)}`).join("\n") : "(no matches — try `search` with other words)");
+    const all = await retrieve(db, p, t, { keywords, shapes: ["log", "inbox", "overview", "artifact", "profile"] });
+    const hits = diversify(all.filter((h) => !(h.shape === "profile" && essentials.includes(h.text.slice(0, 60)))), CAP.hits);
+    hits.forEach((h) => shown.add(h.id));
+    const topic = matchTopic(`${t} ${(keywords ?? []).join(" ")}`, topics);
+    parts.push("## Relevant", hits.length ? hits.map((h) => hitLine(h)).join("\n")
+      : topic ? `(see ${topic.title} below)` : "(no saved notes match this task — if it is about the user, try `search` with other words; otherwise answer normally)");
+    if (topic) {
+      const entries = (await retrieve(db, p, `${topic.title} ${topic.slug.replace(/-/g, " ")}`, { topicId: topic.id, minCoverage: 0 }))
+        .concat(await latestEntries(db, p, topic.id, 12));
+      const latest = [...new Map(entries.map((h) => [h.id, h])).values()]
+        .filter((h) => h.entry_date && !h.superseded && !h.older && !shown.has(h.id))
+        .sort((a, b) => b.entry_date!.localeCompare(a.entry_date!)).slice(0, CAP.latest);
+      if (latest.length) parts.push(`## Latest in ${topic.title} (\`${topic.slug}\`)`, latest.map((h) => hitLine(h, 240)).join("\n"));
+    }
   } else {
-    const recent = await db.query("select id, title, path, updated_at from documents where space_id=$1 and status='active' and shape in ('log','overview','artifact') order by updated_at desc limit 5", [p.spaceId]);
-    if (recent.length) parts.push("## Recently updated", recent.map((r) => `- **${r.title}** (${r.path}, id \`${r.id}\`)`).join("\n"));
+    const recent = (await latestEntries(db, p, null, 8));
+    if (recent.length) parts.push("## Recently saved", recent.map((h) => hitLine(h, 200)).join("\n"));
   }
+  parts.push("## Topics", topics.length ? topicLines(topics) : "(none yet)");
 
-  const tsq = t ? anyTsQuery(t) : null;
-  const skills = tsq
-    ? await db.query("select title, summary from documents where space_id=$1 and shape='skill' and status='active' and search @@ to_tsquery('simple',$2) order by ts_rank(search, to_tsquery('simple',$2)) desc limit $3", [p.spaceId, tsq, CAP.skills])
-    : await db.query("select title, summary from documents where space_id=$1 and shape='skill' and status='active' order by title limit $2", [p.spaceId, CAP.skills]);
-  if (skills.length) parts.push("## Skills", skills.map((s) => `- \`${s.title}\`: ${s.summary}`).join("\n"));
+  const skills = t
+    ? (await retrieve(db, p, t, { keywords, shapes: ["skill"], minCoverage: 0.5 })).slice(0, CAP.skills)
+    : [];
+  const skillRows = t
+    ? [...new Map(skills.map((s) => [s.document_id, s.doc_title])).values()]
+    : (await db.query("select title from documents where space_id=$1 and shape='skill' and status='active' order by title limit $2", [p.spaceId, CAP.skills])).map((s) => s.title);
+  if (skillRows.length) parts.push("## Skills", skillRows.map((s) => `- \`${s}\` (read with \`search\` shape=skill)`).join("\n"));
 
-  parts.push("## Write-back", "Call `remember` with any durable decision, preference, fact or result (one note per call). Use `read` with an id for a full document.");
+  parts.push("## Write-back", "Call `remember` for each durable decision, preference, fact or result (one per call; set `replaces` when it changes an older note). `read` an id for a full document.");
   const out = parts.join("\n\n");
   return out.length > CAP.total ? out.slice(0, CAP.total) + "\n…(truncated)" : out;
+}
+
+async function latestEntries(db: Db, p: Principal, topicId: string | null, n: number): Promise<Hit[]> {
+  return db.query<Hit>(
+    `select c.id::text, c.document_id, d.title doc_title, d.path, c.shape, d.revision doc_revision, d.updated_at, c.topic_id, t.slug topic_slug, t.title topic_title,
+            c.heading, c.kind, c.stance, to_char(c.entry_date,'YYYY-MM-DD') entry_date, c.superseded, c.text, 0 score, 0 coverage
+       from chunks c join documents d on d.id=c.document_id left join topics t on t.id=c.topic_id
+      where c.space_id=$1 and d.status='active' and c.entry_date is not null and not c.superseded and c.shape in ('log','inbox')
+        and ($2::uuid is null or c.topic_id=$2) order by c.entry_date desc, c.id desc limit $3`, [p.spaceId, topicId, n]);
 }
 
 // ---------- remember ----------
 
 export interface RememberInput {
   note: string; topic?: string; kind?: string; stance?: string;
+  /** A few words (or date + text) of an older note this one updates or contradicts; it gets marked superseded. */
+  replaces?: string;
+  /** Extra search terms: synonyms, translations (e.g. Hebrew/English), names. Stored with the entry, search-only. */
+  keywords?: string[] | string;
   /** Internal only (not in the MCP schema): ISO date to back-date the note, used by eval fixtures. */
   at?: string;
 }
 
-async function ensureLog(db: Db, p: Principal, topic: { id: string; slug: string; title: string }) {
+type TopicRef = { id: string; slug: string; title: string };
+
+async function ensureLog(db: Db, p: Principal, topic: TopicRef) {
   const [log] = await db.query("select id from documents where topic_id=$1 and shape='log' and status='active'", [topic.id]);
   if (log) return log.id as string;
   const path = `/topics/${topic.slug}/log`;
@@ -106,88 +192,153 @@ async function ensureInbox(db: Db, p: Principal) {
     "insert into topics (account_id, space_id, title, slug, summary) values ($1,$2,$3,$4,$5) on conflict (space_id, slug) do nothing",
     [p.accountId, p.spaceId, INBOX.title, INBOX.slug, INBOX.summary]);
   const [t] = await db.query("select id, slug, title from topics where space_id=$1 and slug=$2", [p.spaceId, INBOX.slug]);
-  return t as { id: string; slug: string; title: string };
+  return t as TopicRef;
 }
 
-async function bestTopic(db: Db, p: Principal, note: string) {
-  const tsq = anyTsQuery(note);
-  if (!tsq) return null;
-  const [t] = await db.query(
-    `select id, slug, title, ts_rank(v, to_tsquery('simple',$2)) r from (
-       select id, slug, title, to_tsvector('simple', title || ' ' || coalesce(summary,'') || ' ' || replace(slug,'-',' ')) v
-         from topics where space_id=$1 and status<>'archived' and slug<>'inbox') x
-      where v @@ to_tsquery('simple',$2) order by r desc limit 1`, [p.spaceId, tsq]);
-  return (t as { id: string; slug: string; title: string } | undefined) ?? null;
+const GENERIC_SLUG = new Set(["app", "project", "projects", "plan", "plans", "notes", "misc", "stuff", "general", "my", "the", "and", "to", "of", "for", "with", "new", "info", "other"]);
+const slugWords = (s: string) => new Set(s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !GENERIC_SLUG.has(w)).map((w) => terms(w)[0] ?? w));
+
+/** An existing topic the agent most likely meant by `slug` (trip-to-japan → japan-trip, health → family-health). */
+async function similarTopic(db: Db, p: Principal, slug: string): Promise<TopicRef | null> {
+  const topics = await db.query<TopicRef & { summary: string }>("select id, slug, title, summary from topics where space_id=$1 and status<>'archived' and slug<>'inbox'", [p.spaceId]);
+  const want = slugWords(slug.replace(/-/g, " "));
+  let best: { t: TopicRef; s: number } | null = null;
+  for (const t of topics) {
+    const have = slugWords(`${t.slug.replace(/-/g, " ")} ${t.title}`);
+    let n = 0; for (const w of want) if (have.has(w)) n++;
+    if (!n) continue;
+    const s = n / Math.min(want.size, have.size) + n / (want.size + have.size - n);
+    if (n / Math.min(want.size, have.size) >= 0.5 && (!best || s > best.s)) best = { t, s };
+  }
+  return best?.t ?? null;
 }
 
-/** Server-side placement + dedupe + conflict-free append. Caller provides the transaction. */
+/** Route a note without a topic: score topics by their name/summary and by the note's similarity to their entries. */
+async function routeTopic(db: Db, p: Principal, note: string): Promise<TopicRef | null> {
+  const topics = await db.query<TopicRef & { summary: string }>("select id, slug, title, summary from topics where space_id=$1 and status<>'archived' and slug<>'inbox'", [p.spaceId]);
+  if (!topics.length) return null;
+  const hits = await retrieve(db, p, note, { shapes: ["log", "overview", "artifact"], minCoverage: 0.15 });
+  const score = new Map<string, number[]>();
+  for (const h of hits) if (h.topic_id) { const a = score.get(h.topic_id) ?? []; if (a.length < 3) a.push(h.score * h.coverage); score.set(h.topic_id, a); }
+  const nt = new Set(terms(note));
+  const ranked = topics.map((t) => {
+    const name = [...new Set(terms(`${t.title} ${t.slug.replace(/-/g, " ")} ${t.summary ?? ""}`))];
+    const meta = name.filter((w) => nt.has(w)).length;
+    const content = (score.get(t.id) ?? []).reduce((a, b) => a + b, 0);
+    return { t, s: content + meta * 0.6 };
+  }).sort((a, b) => b.s - a.s);
+  const [a, b] = ranked;
+  if (!a || a.s < 0.5 || (b && a.s < b.s * 1.2)) return null;
+  return a.t;
+}
+
+/** Server-side placement + dedupe + supersede + conflict-free append. Caller provides the transaction. */
 export async function remember(db: Db, p: Principal, input: RememberInput) {
-  const note = (input.note ?? "").replace(/\s+/g, " ").trim();
+  const note = (input.note ?? "").replace(/\s+/g, " ").trim().replace(SUPERSEDED, "");
   if (!note) return { error: "invalid_input", message: "note is required" };
   if (note.length > 2000) return { error: "limit", message: "note too long (max 2000 chars); save long outputs with write as an artifact" };
   const kind: Kind = KINDS.includes(input.kind as Kind) ? (input.kind as Kind) : "note";
   const stance = input.stance === "confirmed" ? "confirmed" : "proposed";
+  const kw = (Array.isArray(input.keywords) ? input.keywords : (input.keywords ?? "").split(/[,;]/)).map((k) => String(k).replace(/[()\n]/g, " ").trim()).filter(Boolean).slice(0, 12);
   const quota = await checkQuota(db, p);
   if (quota) return quota;
+  await ensureIndex(db, p);
   const notes: string[] = [];
 
-  let target: { docId: string; where: string; topic?: string } | null = null;
+  let target: { docId: string; where: string; topic?: TopicRef } | null = null;
   let createdTopic = false;
   if (input.topic) {
-    const slug = input.topic.trim().toLowerCase();
+    const slug = input.topic.trim().toLowerCase().replace(/[\s_]+/g, "-");
     let [t] = await db.query("select id, slug, title from topics where space_id=$1 and slug=$2 and status<>'archived'", [p.spaceId, slug]);
-    if (!t) {
+    if (!t && slug === "profile") {
+      const prof = await profileDoc(db, p);
+      if (prof) target = { docId: prof.id, where: "/profile" };
+    } else if (!t) {
       if (!SLUG_RE.test(slug) || slug.length > 60) return { error: "invalid_topic", message: "topic must be a lowercase kebab-case slug (e.g. 'kitchen-renovation'), max 60 chars" };
-      const title = slug.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
-      // Near-duplicate guard: reuse a similar existing topic instead of creating a twin.
-      [t] = await db.query(
-        `select id, slug, title from topics where space_id=$1 and status<>'archived'
-           and greatest(similarity(slug, $2), similarity(lower(title), lower($3))) > $4
-         order by greatest(similarity(slug, $2), similarity(lower(title), lower($3))) desc limit 1`,
-        [p.spaceId, slug, title, SIMILARITY_THRESHOLD]);
+      const title = slug.split("-").map((w: string) => w[0].toUpperCase() + w.slice(1)).join(" ");
+      t = await similarTopic(db, p, slug);
       if (t) notes.push(`topic '${slug}' not found; used similar existing topic '${t.slug}'`);
       else {
         const res: any = await write(db, p, { stance: "proposed", shape: "overview", confirm_create: true,
           create_topic: { title, slug, summary: "", confirm: true },
-          fields: { title, body: `# ${title}\n\n## Current state\n\n## Open questions\n` } });
+          fields: { title, body: `# ${title}\n` } });
         if (res.error) return res;
         t = { id: res.topic_id, slug, title };
         createdTopic = true;
       }
     }
-    target = { docId: await ensureLog(db, p, t), where: `/topics/${t.slug}/log`, topic: t.slug };
+    if (t) target = { docId: await ensureLog(db, p, t), where: `/topics/${t.slug}/log`, topic: t };
   }
   if (!target && kind === "preference") {
     const prof = await profileDoc(db, p);
     if (prof) target = { docId: prof.id, where: "/profile" };
   }
   if (!target) {
-    const t = await bestTopic(db, p, note);
-    if (t) target = { docId: await ensureLog(db, p, t), where: `/topics/${t.slug}/log`, topic: t.slug };
+    const t = await routeTopic(db, p, note);
+    if (t) target = { docId: await ensureLog(db, p, t), where: `/topics/${t.slug}/log`, topic: t };
   }
   if (!target) {
     const t = await ensureInbox(db, p);
-    target = { docId: await ensureLog(db, p, t), where: `/topics/${t.slug}/log`, topic: t.slug };
+    target = { docId: await ensureLog(db, p, t), where: `/topics/${t.slug}/log`, topic: t };
   }
 
+  // Dedupe against the closest existing entries anywhere in the space.
+  const near = (await retrieve(db, p, note, { shapes: ["log", "inbox", "profile"], minCoverage: 0.4 })).slice(0, 8);
+  const dup = near.find((h) => !h.superseded && isDuplicate(note, h.text));
+  if (dup) return { status: "duplicate", where: dup.path, id: dup.document_id, existing: `${dup.entry_date ?? ""} ${dup.text}`.trim() };
+
+  // Supersede: explicit `replaces`, matched to the best entry (same topic preferred).
+  let superseded: { date: string | null; text: string } | null = null;
+  if (input.replaces?.trim()) {
+    const cands = (await retrieve(db, p, input.replaces, { shapes: ["log", "inbox", "profile"], minCoverage: 0.5 })).filter((h) => !h.superseded && h.entry_date);
+    // Prefer the candidate that is about the same subject as the new note (and in its topic); a vague
+    // `replaces` like "flights" must not hit an unrelated entry that merely mentions the word.
+    const overlap = (h: Hit) => { const a = new Set(terms(note)); return terms(h.text).filter((w) => a.has(w)).length; };
+    const pick = cands
+      .filter((h) => sameSubject(note, h.text, 0.2) || (h.coverage >= 0.99 && terms(input.replaces!).length >= 3))
+      .sort((a, b) => Number(b.topic_id === target!.topic?.id) - Number(a.topic_id === target!.topic?.id) || overlap(b) - overlap(a) || b.score - a.score)[0];
+    if (pick) { await markSuperseded(db, p, pick); superseded = { date: pick.entry_date, text: pick.text }; }
+    else notes.push("replaces: no matching older note found; saved without superseding");
+  }
+
+  const day = input.at && !isNaN(Date.parse(input.at)) ? new Date(input.at).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
+  const line = `- ${day} · ${stance} · ${kind} — ${note}${kw.length ? ` (keywords: ${kw.join(", ")})` : ""}`;
   // Row lock makes the append conflict-free: concurrent remembers serialize instead of failing.
   const [d] = await db.query("select id, body, revision, title, summary, status, metadata from documents where id=$1 for update", [target.docId]);
-  const recent = d.body.split("\n").filter((l: string) => l.startsWith("- ")).slice(-50).map((l: string) => l.replace(/^- \S+ · \w+ · \w+ — /, ""));
-  if (recent.length) {
-    const [dup] = await db.query("select x, similarity(x, $1) s from unnest($2::text[]) x order by s desc limit 1", [note, recent]);
-    if (dup && dup.s >= 0.6) return { status: "duplicate", where: target.where, id: d.id, revision: d.revision, existing: dup.x };
-  }
-  const day = input.at && !isNaN(Date.parse(input.at)) ? new Date(input.at).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
-  const line = `- ${day} · ${stance} · ${kind} — ${note}`;
   const body = target.where === "/profile" ? appendToSection(d.body, "Remembered", line) : `${d.body.replace(/\s+$/, "")}\n${line}\n`;
   const revision = d.revision + 1;
+  await saveRevision(db, p, d, body, revision, stance);
+  if (target.topic) await db.query("update topics set updated_at=now() where space_id=$1 and id=$2", [p.spaceId, target.topic.id]);
+
+  // Related older notes on the same subject (possible updates the agent can confirm with `replaces`).
+  const related = superseded ? [] : near.filter((h) => h.entry_date && !h.superseded && h.topic_id === (target!.topic?.id ?? null) && sameSubject(note, h.text)).slice(0, 3)
+    .map((h) => ({ date: h.entry_date, text: h.text.slice(0, 160) }));
+  return {
+    status: "saved", where: target.where, ...(target.topic ? { topic: target.topic.slug } : {}), kind, stance, id: d.id, revision,
+    ...(createdTopic ? { created_topic: true } : {}), ...(superseded ? { superseded } : {}),
+    ...(related.length ? { related, hint: "If this note changes one of these, call remember again with the same note and replaces=<a few words of the old one>." } : {}),
+    ...(notes.length ? { notes } : {}),
+  };
+}
+
+async function saveRevision(db: Db, p: Principal, d: any, body: string, revision: number, stance: string) {
   await db.query("update documents set body=$1, revision=$2, updated_at=now() where id=$3", [body, revision, d.id]);
   await db.query(
     `insert into revisions (document_id, account_id, space_id, revision, title, body, summary, status, metadata, actor_account_id, agent_client_id, stance, change_kind)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'append')`,
     [d.id, p.accountId, p.spaceId, revision, d.title, body, d.summary, d.status, JSON.stringify(d.metadata ?? {}), p.actorAccountId, p.agentClientId, stance]);
-  if (target.topic) await db.query("update topics set updated_at=now() where space_id=$1 and slug=$2", [p.spaceId, target.topic]);
-  return { status: "saved", where: target.where, kind, stance, id: d.id, revision, ...(createdTopic ? { created_topic: true } : {}), ...(notes.length ? { notes } : {}) };
+}
+
+/** Mark one entry line superseded in its document's Markdown (new revision); the index follows lazily. */
+async function markSuperseded(db: Db, p: Principal, h: Hit) {
+  const [d] = await db.query("select id, body, revision, title, summary, status, metadata from documents where id=$1 for update", [h.document_id]);
+  const today = new Date().toISOString().slice(0, 10);
+  let done = false;
+  const body = d.body.split("\n").map((l: string) => {
+    if (done || !l.startsWith(`- ${h.entry_date} `) || SUPERSEDED.test(l) || !l.includes(h.text.slice(0, 80))) return l;
+    done = true; return `${l.replace(/\s+$/, "")} (superseded ${today})`;
+  }).join("\n");
+  if (done) await saveRevision(db, p, d, body, d.revision + 1, "proposed");
 }
 
 function appendToSection(body: string, heading: string, line: string): string {

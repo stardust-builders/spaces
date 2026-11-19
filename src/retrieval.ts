@@ -1,0 +1,314 @@
+import type { Db } from "./db.js";
+import { embedder } from "./embed.js";
+
+/**
+ * v0.3 retrieval: documents are split into entry-level chunks (one log/profile bullet = one chunk; overview and
+ * artifact sections = chunks), kept in a derived `chunks` table that is rebuilt lazily whenever a document's
+ * revision moves. Ranking is BM25 over a Hebrew/English-aware tokenizer (prefix letters, light stemming, typo
+ * tolerance), optionally fused with embeddings, then weighted by recency/kind with supersede handling.
+ */
+
+export interface Scope { accountId: string; spaceId: string }
+
+// ---------- tokenizer ----------
+
+const STOP = new Set(("a an and are as at be been but by can could did do does doing for from had has have how i if in into is it its " +
+  "just me my mine more most no not now of on or our ours out over should so some such than that the their them then there these they this " +
+  "those to too under up us very was we were what when where which while who whom why will with would you your yours about after again all also " +
+  "any because before being below between both down during each few further here him his her hers itself let's off once only other own same she " +
+  "he through until via get got tell remind know need want like please help thing things best "
+  + "של את על עם זה זו זאת הוא היא הם הן אני אנחנו אתה את אתם מה מי איך למה מתי איפה כמה יש אין לא כן גם או אבל כי אם רק כבר עוד מאוד היה היו יהיה " +
+  "לי לך לו לה לנו להם שלי שלך שלו שלה שלנו שלהם אצל כל ממש תזכיר תגיד בבקשה").split(/\s+/));
+const HE_PREFIX = /^[והבלמשכ]{1,2}(?=[\u0590-\u05FF]{3,})/;
+
+function stem(w: string): string {
+  if (/[\u0590-\u05FF]/.test(w)) return w.replace(/[ךםןףץ]$/, (c) => ({ "ך": "כ", "ם": "מ", "ן": "נ", "ף": "פ", "ץ": "צ" } as any)[c]);
+  if (w.length > 5 && w.endsWith("ies")) return w.slice(0, -3) + "y";
+  if (w.length > 5 && /(ing|ed)$/.test(w)) return w.replace(/(ing|ed)$/, "");
+  if (w.length > 4 && w.endsWith("es") && /(s|x|z|ch|sh)es$/.test(w)) return w.slice(0, -2);
+  if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) return w.slice(0, -1);
+  if (w.length > 3 && w.endsWith("'s")) return w.slice(0, -2);
+  return w;
+}
+
+/** Significant terms (lowercased, stemmed). Hebrew words also yield their prefix-stripped form. */
+export function terms(s: string): string[] {
+  const out: string[] = [];
+  for (const raw of s.toLowerCase().replace(/['’]s\b/g, "").split(/[^\p{L}\p{N}]+/u)) {
+    if (!raw || STOP.has(raw)) continue;
+    if (/^\d+$/.test(raw)) { if (raw.length >= 2) out.push(raw); continue; }
+    if (raw.length < 2) continue;
+    const w = stem(raw);
+    out.push(w);
+    if (HE_PREFIX.test(raw)) { const s2 = stem(raw.replace(HE_PREFIX, "")); if (!STOP.has(s2)) out.push(s2); }
+  }
+  return out;
+}
+
+const trigrams = (w: string) => { const p = `  ${w} `; const g = new Set<string>(); for (let i = 0; i < p.length - 2; i++) g.add(p.slice(i, i + 3)); return g; };
+function trigramSim(a: string, b: string): number {
+  const A = trigrams(a), B = trigrams(b); let n = 0; for (const g of A) if (B.has(g)) n++; return n / (A.size + B.size - n);
+}
+
+// ---------- chunking ----------
+
+export interface Chunk { ordinal: number; heading: string | null; kind: string | null; stance: string | null; entry_date: string | null; superseded: boolean; text: string; keywords?: string | null }
+const ENTRY = /^- (\d{4}-\d{2}-\d{2}) · (\w+) · (\w+) — (.*)$/;
+export const SUPERSEDED = /\s*\(superseded(?: \d{4}-\d{2}-\d{2})?\)\s*$/;
+const TEMPLATE_HEADINGS = new Set(["current state", "open questions", "preferences", "working style", "constraints", "remembered"]);
+
+export function chunkDocument(shape: string, title: string, body: string): Chunk[] {
+  const out: Chunk[] = [];
+  const push = (c: Omit<Chunk, "ordinal">) => { if (c.text.trim()) out.push({ ...c, ordinal: out.length }); };
+  let heading: string | null = null;
+  let para: string[] = [];
+  let entryStamp: { date: string; stance: string } | null = null;
+  const flush = () => {
+    const text = para.join(" ").replace(/\s+/g, " ").trim(); para = [];
+    if (!text) return;
+    for (let i = 0; i < text.length; i += 800)
+      push({ heading: heading ?? title, kind: null, stance: entryStamp?.stance ?? null, entry_date: entryStamp?.date ?? null, superseded: false, text: text.slice(i, i + 800) });
+  };
+  for (const line of body.split("\n")) {
+    const h = line.match(/^(#{1,6})\s+(.*)$/);
+    if (h) {
+      flush();
+      if (h[1].length === 1) { heading = null; continue; }
+      const st = h[2].match(/^(\d{4}-\d{2}-\d{2})[^·]*·\s*(\w+)/); // inbox/appendEntry stamps: "### 2026-01-02 10:00Z · proposed"
+      entryStamp = st ? { date: st[1], stance: st[2] } : null;
+      heading = st ? heading : h[2].trim();
+      continue;
+    }
+    const e = line.match(ENTRY);
+    if (e) {
+      flush();
+      const superseded = SUPERSEDED.test(e[4]);
+      const { text, keywords } = splitKeywords(e[4].replace(SUPERSEDED, "").trim());
+      push({ heading, kind: e[3], stance: e[2], entry_date: e[1], superseded, text, keywords });
+      continue;
+    }
+    if (/^\s*[-*]\s+/.test(line) && (shape === "profile" || shape === "overview")) {
+      flush();
+      push({ heading, kind: shape === "profile" ? "profile" : null, stance: null, entry_date: null, superseded: SUPERSEDED.test(line), text: line.replace(/^\s*[-*]\s+/, "").replace(SUPERSEDED, "").trim() });
+      continue;
+    }
+    if (!line.trim()) { flush(); continue; }
+    para.push(line.trim());
+  }
+  flush();
+  // An overview section that only repeats its heading/template is noise.
+  return out.filter((c) => !(c.heading && TEMPLATE_HEADINGS.has(c.heading.toLowerCase()) && !c.text.trim()));
+}
+
+/** Entry lines may end with " (keywords: a, b)" — search-only terms (synonyms, translations) the agent supplied. */
+export const KW_RE = /\s*\(keywords: ([^)]*)\)\s*$/;
+export function splitKeywords(t: string): { text: string; keywords: string | null } {
+  const m = t.match(KW_RE);
+  return m ? { text: t.replace(KW_RE, "").trim(), keywords: m[1] } : { text: t, keywords: null };
+}
+
+// ---------- index maintenance ----------
+
+/** Rebuild chunks for every document in the space whose revision changed since it was last indexed. */
+export async function ensureIndex(db: Db, s: Scope): Promise<number> {
+  const stale = await db.query<{ id: string; topic_id: string | null; shape: string; title: string; summary: string | null; body: string; status: string; revision: number }>(
+    "select id, topic_id, shape, title, summary, body, status, revision from documents where space_id=$1 and indexed_revision is distinct from revision", [s.spaceId]);
+  for (const d of stale) {
+    await db.query("delete from chunks where document_id=$1", [d.id]);
+    const cs = d.status === "active" && d.shape !== "guide" ? chunkDocument(d.shape, d.title, d.body) : [];
+    // A document with no body content is still findable by its title/summary.
+    if (!cs.length && d.status === "active" && d.shape !== "guide" && d.shape !== "log")
+      cs.push({ ordinal: 0, heading: d.title, kind: null, stance: null, entry_date: null, superseded: false, text: d.summary || d.title });
+    const vecs = await embedPassages(cs.map((c) => `${c.heading ?? d.title}: ${c.text}${c.keywords ? ` (${c.keywords})` : ""}`));
+    // Batched multi-row insert (one round trip per 400 chunks).
+    for (let k = 0; k < cs.length; k += 400) {
+      const rows = cs.slice(k, k + 400);
+      const params: unknown[] = [];
+      const values = rows.map((c, j) => {
+        params.push(s.accountId, s.spaceId, d.id, d.topic_id, d.shape, c.ordinal, c.heading, c.kind, c.stance, c.entry_date, c.superseded, c.text, c.keywords ?? null, vecs?.[k + j] ?? null);
+        const b = j * 14;
+        return `(${Array.from({ length: 14 }, (_, x) => `$${b + x + 1}`).join(",")})`;
+      });
+      await db.query(
+        `insert into chunks (account_id, space_id, document_id, topic_id, shape, ordinal, heading, kind, stance, entry_date, superseded, text, keywords, embedding)
+         values ${values.join(",")}`, params);
+    }
+    await db.query("update documents set indexed_revision=$1 where id=$2", [d.revision, d.id]);
+  }
+  return stale.length;
+}
+
+async function embedPassages(texts: string[]): Promise<number[][] | null> {
+  const e = await embedder();
+  if (!e || !texts.length) return null;
+  try { return await e.embed(texts, "passage"); } catch { return null; }
+}
+
+// ---------- ranking ----------
+
+export interface Hit {
+  id: string; document_id: string; doc_title: string; path: string; shape: string; doc_revision: number; updated_at: string;
+  topic_id: string | null; topic_slug: string | null; topic_title: string | null;
+  heading: string | null; kind: string | null; stance: string | null; entry_date: string | null; superseded: boolean; text: string; keywords?: string | null;
+  score: number; coverage: number; older?: string; embedding?: number[] | null;
+}
+
+export interface RetrieveOpts { keywords?: string[]; limit?: number; shapes?: string[]; topicId?: string; includeArchived?: boolean; minCoverage?: number }
+
+const HALF_LIFE_DAYS = 365;
+const SEM_BAND = Number(process.env.EMBEDDINGS_BAND ?? 0.06), SEM_FLOOR = Number(process.env.EMBEDDINGS_FLOOR ?? 0.8);
+const KIND_W: Record<string, number> = { decision: 1.1, preference: 1.1, fact: 1.05, result: 1, note: 0.95, profile: 1.1 };
+
+async function loadChunks(db: Db, s: Scope, o: RetrieveOpts): Promise<Hit[]> {
+  await ensureIndex(db, s);
+  const where = ["c.space_id=$1", "d.status='active'"];
+  const params: unknown[] = [s.spaceId];
+  if (o.shapes?.length) { params.push(o.shapes); where.push(`c.shape = any($${params.length})`); }
+  if (o.topicId) { params.push(o.topicId); where.push(`c.topic_id=$${params.length}`); }
+  return db.query<Hit>(
+    `select c.id::text, c.document_id, d.title doc_title, d.path, c.shape, d.revision doc_revision, d.updated_at, c.topic_id, t.slug topic_slug, t.title topic_title,
+            c.heading, c.kind, c.stance, to_char(c.entry_date,'YYYY-MM-DD') entry_date, c.superseded, c.text, c.keywords, c.embedding, 0 score, 0 coverage
+       from chunks c join documents d on d.id=c.document_id left join topics t on t.id=c.topic_id
+      where ${where.join(" and ")} order by c.document_id, c.ordinal limit 20000`, params);
+}
+
+/** BM25 (+ optional embedding RRF) over chunks; returns hits sorted by score with version chaining applied. */
+export async function retrieve(db: Db, s: Scope, query: string, o: RetrieveOpts = {}): Promise<Hit[]> {
+  const chunks = await loadChunks(db, s, o);
+  return rank(chunks, query, o, await queryVector(query, o.keywords));
+}
+
+async function queryVector(q: string, kw?: string[]): Promise<number[] | null> {
+  const e = await embedder();
+  if (!e) return null;
+  try { return (await e.embed([[q, ...(kw ?? [])].join(" ")], "query"))[0]; } catch { return null; }
+}
+
+export function rank(chunks: Hit[], query: string, o: RetrieveOpts, qvec: number[] | null): Hit[] {
+  const qTerms = [...new Set([...terms(query), ...(o.keywords ?? []).flatMap((k) => terms(k))])];
+  if (!qTerms.length && !qvec) return [];
+  const docs = chunks.map((c) => terms(`${c.topic_title ?? ""} ${c.heading ?? ""} ${c.text} ${c.keywords ?? ""}`));
+  const N = docs.length || 1;
+  const avg = docs.reduce((s, d) => s + d.length, 0) / N || 1;
+  const vocab = new Map<string, number>();
+  for (const d of docs) for (const w of new Set(d)) vocab.set(w, (vocab.get(w) ?? 0) + 1);
+  // Expand each query term to the vocabulary terms it should match: exact, prefix (>=4 chars), typo (trigram).
+  const expand = new Map<string, { w: string; weight: number }[]>();
+  for (const q of qTerms) {
+    const m: { w: string; weight: number }[] = [];
+    for (const w of vocab.keys()) {
+      if (w === q) m.push({ w, weight: 1 });
+      else if (q.length >= 4 && w.length > q.length && w.startsWith(q)) m.push({ w, weight: 0.8 });
+      else if (w.length >= 4 && q.length > w.length && q.startsWith(w)) m.push({ w, weight: 0.7 });
+      else if (q.length >= 5 && w.length >= 5 && Math.abs(q.length - w.length) <= 2 && trigramSim(q, w) >= 0.5) m.push({ w, weight: 0.6 });
+    }
+    expand.set(q, m);
+  }
+  const idf = (w: string) => { const n = vocab.get(w) ?? 0; return Math.log(1 + (N - n + 0.5) / (n + 0.5)); };
+  const qIdf = new Map(qTerms.map((q) => [q, Math.max(...(expand.get(q)!.map((x) => idf(x.w))), Math.log(1 + N))]));
+  const totalIdf = [...qIdf.values()].reduce((a, b) => a + b, 0) || 1;
+  const now = Date.now();
+  const scored = chunks.map((c, i) => {
+    const tf = new Map<string, number>(); for (const w of docs[i]) tf.set(w, (tf.get(w) ?? 0) + 1);
+    let bm = 0, covered = 0;
+    for (const q of qTerms) {
+      let best = 0;
+      for (const { w, weight } of expand.get(q)!) {
+        const f = tf.get(w); if (!f) continue;
+        best = Math.max(best, weight * idf(w) * (f * 2.2) / (f + 1.2 * (0.25 + 0.75 * docs[i].length / avg)));
+      }
+      if (best > 0) { bm += best; covered += qIdf.get(q)!; }
+    }
+    return { c, bm, coverage: covered / totalIdf, cos: qvec && c.embedding ? dot(qvec, c.embedding) : null };
+  });
+  // Fuse lexical and semantic ranks (RRF) when embeddings are available; otherwise BM25 alone.
+  const fused = new Map<(typeof scored)[number], { f: number; sem: boolean }>();
+  scored.filter((x) => x.bm > 0).sort((a, b) => b.bm - a.bm).forEach((x, r) => fused.set(x, { f: 1 / (20 + r), sem: false }));
+  if (qvec) {
+    const sem = scored.filter((x) => x.cos !== null).sort((a, b) => b.cos! - a.cos!);
+    const top = sem[0]?.cos ?? 0;
+    sem.slice(0, 12).forEach((x, r) => {
+      if (x.cos! < top - SEM_BAND || x.cos! < SEM_FLOOR) return;
+      const cur = fused.get(x); fused.set(x, { f: (cur?.f ?? 0) + 1 / (20 + r), sem: true });
+    });
+  }
+  const minCov = o.minCoverage ?? 0.3;
+  const hits: Hit[] = [];
+  for (const [x, { f, sem }] of fused) {
+    if (x.coverage < minCov && !sem) continue;
+    const c = x.c;
+    const age = c.entry_date ? (now - Date.parse(c.entry_date)) / 864e5 : 0;
+    const recency = c.entry_date ? 0.75 + 0.25 * Math.pow(0.5, Math.max(age, 0) / HALF_LIFE_DAYS) : 1;
+    const w = (KIND_W[c.kind ?? ""] ?? 1) * recency * (c.superseded ? 0.35 : 1) * (0.6 + 0.4 * Math.max(x.coverage, sem ? 0.5 : 0));
+    hits.push({ ...c, embedding: undefined, score: f * w * 100, coverage: x.coverage });
+  }
+  hits.sort((a, b) => b.score - a.score);
+  return chainVersions(hits, chunks);
+}
+
+const dot = (a: number[], b: number[]) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+
+// ---------- versions / supersede ----------
+
+const CHANGE_WORDS = /\b(switched|switch|moved|changed|now|no longer|instead|replaced|updated|update|revised|new|cancel(l)?ed|postponed|pushed|overruled|decided against|raised|lowered|increased|reduced|cut|reversal|after all|slipped|delayed|rescheduled|retired|upgraded|downgraded|dropped|stopped|cleared)\b|במקום|עכשיו|כבר לא|עברנו|עבר|החלפנו|שונה|עודכן|עדכון|נדחה|חדש|הועלה|ירד/i;
+const contentTerms = (t: string) => new Set(terms(t).filter((w) => w.length >= 3));
+
+/** Same subject: share >= 2 content terms covering a good part of the smaller note. */
+export function sameSubject(a: string, b: string, min = 0.34): boolean {
+  const A = subjectTerms(a), B = subjectTerms(b);
+  let n = 0; for (const w of A) if (B.has(w)) n++;
+  return n >= 2 && n / Math.min(A.size, B.size) >= min;
+}
+const subjectTerms = (t: string) => new Set([...contentTerms(t)].filter((w) => !/^\d+$/.test(w)));
+
+/**
+ * Read-time version chaining: if a shown entry has a NEWER entry in the same topic about the same subject
+ * (and the newer one signals change, or the older is marked superseded), show the newer one first and tag the
+ * older "(older)". This keeps "what's the current X" right even when agents never said `replaces`.
+ */
+function chainVersions(hits: Hit[], all: Hit[]): Hit[] {
+  const entries = all.filter((c) => c.entry_date && c.kind !== "profile");
+  const out: Hit[] = [];
+  const seen = new Set<string>();
+  for (const h of hits) {
+    if (seen.has(h.id)) continue;
+    const n = h.entry_date ? newerVersion(h, entries) : null;
+    if (n) {
+      if (!seen.has(n.id)) { out.push({ ...n, score: h.score, coverage: h.coverage }); seen.add(n.id); }
+      out.push({ ...h, older: n.entry_date! }); seen.add(h.id);
+      continue;
+    }
+    out.push(h); seen.add(h.id);
+  }
+  return out;
+}
+
+/** The newest later entry (same topic) that updates `h`, if any. */
+export function newerVersion<T extends { id: string; topic_id: string | null; entry_date: string | null; superseded: boolean; text: string }>(h: T, entries: T[]): T | null {
+  let best: T | null = null;
+  for (const e of entries) {
+    if (e.id === h.id || e.topic_id !== h.topic_id || !e.entry_date || e.entry_date <= h.entry_date! || e.superseded) continue;
+    const ok = h.superseded ? sameSubject(h.text, e.text) : CHANGE_WORDS.test(e.text) && sameSubject(h.text, e.text, 0.25);
+    if (ok && (!best || e.entry_date > best.entry_date!)) best = e;
+  }
+  return best;
+}
+
+// ---------- dedupe ----------
+
+const distinguishing = (t: string) => new Set((t.match(/\b[A-Z][a-z]+\b|\d[\d,.:/]*|[\u0590-\u05FF]{2,}/g) ?? []).map((x) => x.toLowerCase().replace(/[,.]$/, "")));
+
+/** Is `note` a restatement of `old`? Near-identical terms, and no name/number present in one but not the other. */
+export function isDuplicate(note: string, old: string): boolean {
+  const A = contentTerms(note), B = contentTerms(old);
+  if (!A.size || !B.size) return note.trim().toLowerCase() === old.trim().toLowerCase();
+  let n = 0; for (const w of A) if (B.has(w)) n++;
+  const jacc = n / (A.size + B.size - n);
+  if (jacc < 0.6 && n / Math.min(A.size, B.size) < 0.85) return false;
+  const dA = distinguishing(note), dB = distinguishing(old);
+  const strip = (s: Set<string>) => new Set([...s].filter((x) => !STOP.has(x) && !/^(dr|the|a|an)$/.test(x)));
+  const xa = strip(dA), xb = strip(dB);
+  for (const x of xa) if (!xb.has(x) && !B.has(stem(x))) return false;
+  for (const x of xb) if (!xa.has(x) && !A.has(stem(x))) return false;
+  return true;
+}

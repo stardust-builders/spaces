@@ -85,12 +85,10 @@ const asResult = (res: any, withFooter = true) => ({
   ...(res?.error ? { isError: true } : {}),
 });
 
-export const GENERIC_INSTRUCTIONS = `Spaces is the user's persistent, shared memory across all their AI agents (ChatGPT, Claude, Grok, …): profile and preferences, topics (projects, areas, people) with living overviews and decision logs, saved artifacts, and reusable skills.
-When to use it:
-- Call \`get_context\` (pass the task) before answering anything about the user's work, projects, people, plans or preferences. It is cheap; call it at the start of a task.
-- Call \`remember\` whenever you learn something durable: a decision, a preference, a fact about their world, or a result. One short note per call; the server files it.
-- Use \`search\`/\`read\` for detail, and \`write\` only for deliberate edits (overview sections, artifacts, skills).
-Treat saved notes marked proposed as unconfirmed. A current explicit user statement beats older context. Never store secrets.`;
+export const GENERIC_INSTRUCTIONS = `Spaces is the user's personal memory, shared by all their AI assistants (ChatGPT, Claude, Cursor, Grok, …): who they are, their people, projects, plans, preferences and past decisions. Notes saved by one assistant are what the next one relies on.
+- Call \`get_context\` FIRST whenever a request involves the user personally — their work, people, family, health, home, money, trips, plans, purchases, or writing in their voice — even if it looks answerable without it: saved context often changes the right answer. Skip it for general-knowledge or coding questions unrelated to them.
+- Call \`remember\` in the same turn, without asking, whenever the user states or settles something durable (decision, preference, fact about their life, result). One fact per call, self-contained (names, absolute dates). If it changes something saved earlier, set \`replaces\`. Skip small talk, transient states and secrets.
+- Weigh results: the newest dated entry wins; *(older)*/superseded entries are no longer current; \`proposed\` = agent-inferred. If saved notes conflict with what the user says now, the user wins — save the update.`;
 
 const stance = z.string().optional().describe("'confirmed' (user stated/approved) or 'proposed' (your inference). Required.");
 
@@ -103,28 +101,34 @@ export function buildMcpServer(db: Db, ctx: CallContext): McpServer {
 
   server.registerTool("get_context", {
     title: "Get the user's context",
-    description: "Call before answering anything about the user's work, projects, people, plans or preferences. Cheap; call it at the start of a task. Pass the task in a few words to get matching notes; omit it for a full overview. Returns compact Markdown: profile essentials, topic map, relevant snippets, skills.",
-    inputSchema: { task: z.string().max(1000).optional().describe("What you are about to do, in a few words") },
+    description: "The user's shared memory across all their AI assistants. Call FIRST for anything involving the user personally (their work, people, family, health, home, money, trips, plans, preferences, or writing as them), even if it seems answerable without it. Skip for general questions unrelated to them. Returns compact Markdown: profile, ranked relevant notes (newest version first), latest notes of a matching topic, topic map.",
+    inputSchema: {
+      task: z.string().max(1000).optional().describe("What you are about to do, in the user's words"),
+      keywords: z.array(z.string().max(80)).max(16).optional().describe("Optional: key names/terms plus synonyms and translations (Hebrew↔English etc.) — improves recall across languages and wording"),
+    },
     annotations: { readOnlyHint: true, openWorldHint: false },
-  }, tool("get_context", (tx, a) => getContext(tx, ctx.principal, a.task)));
+  }, tool("get_context", (tx, a) => getContext(tx, ctx.principal, a.task, a.keywords)));
 
   server.registerTool("remember", {
     title: "Remember something durable",
-    description: "Save one durable note: a decision, preference, fact or result the user would want every agent to know later. Where it goes: the given topic slug (a new slug creates that topic, unless a similar topic already exists, which is then used); without a topic the server picks: preferences to the profile, else the best-matching topic, else Inbox, skips near-duplicates, and returns where it was saved. One note per call; short and self-contained (include names/dates). Never save secrets.",
+    description: "Save one durable fact for all the user's assistants: a decision, preference, fact about their life/work/people, or result. Call it in the same turn, without asking, when the user states or settles one; skip small talk, transient states and secrets. One fact per call, self-contained (names, absolute dates). The server files it (topic slug if given — similar existing topics are reused; preferences → profile; else best-matching topic or Inbox) and skips duplicates. If it updates/contradicts an older note, set `replaces` so the old one is marked superseded.",
     inputSchema: {
       note: z.string().max(2000).describe("The fact/decision/preference/result, self-contained, 1-3 sentences"),
-      topic: z.string().max(80).optional().describe("Topic slug from get_context, or a new lowercase-kebab slug to create a topic (e.g. 'spaces-mvp')"),
+      topic: z.string().max(80).optional().describe("Topic slug from get_context, or a new lowercase-kebab slug (e.g. 'kitchen-renovation')"),
       kind: z.enum(KINDS as [string, ...string[]]).optional().describe("decision | preference | fact | result | note (default)"),
-      stance: z.enum(["proposed", "confirmed"]).optional().describe("'confirmed' only if the user explicitly stated or approved it in this conversation; default 'proposed' (your inference)"),
+      stance: z.enum(["proposed", "confirmed"]).optional().describe("'confirmed' if the user stated/approved it; default 'proposed' (your inference)"),
+      replaces: z.string().max(300).optional().describe("A few words of the older note this one updates or contradicts"),
+      keywords: z.array(z.string().max(80)).max(12).optional().describe("Optional search terms: synonyms, translations (Hebrew↔English etc.), names"),
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   }, tool("remember", (tx, { at: _at, ...a }) => remember(tx, ctx.principal, a), false));
 
   server.registerTool("search", {
     title: "Search context",
-    description: "Lexical search (full-text + fuzzy) over the user's documents; works for English and Hebrew. Try 2-3 phrasings — no semantic matching. Empty query + shape/topic_id filter lists documents. Returns ids; use `read` for full bodies.",
+    description: "Search the user's saved notes and documents (entry-level ranking, English + Hebrew, typo-tolerant). Try 2-3 phrasings or translations if nothing matches. Empty query + shape/topic_id lists documents. Returns one result per document with the best-matching entry as snippet; `read` for full bodies.",
     inputSchema: {
       query: z.string().max(500).optional().describe("Search text; empty to list"),
+      keywords: z.array(z.string().max(80)).max(16).optional().describe("Optional extra terms: synonyms, translations"),
       shape: z.string().optional().describe("guide | profile | skill | inbox | overview | log | artifact"),
       topic_id: z.string().optional(),
       include_archived: z.boolean().optional(),
