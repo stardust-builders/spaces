@@ -53,7 +53,7 @@ const logDoc = parse(await a.callTool({ name: "read", arguments: { id: rem1.id }
 check("remember appends (proposed, dated) and dedupes", rem1.status === "saved" && rem1.where === `/topics/smoke-${run}/log` && rem2.status === "duplicate"
   && new RegExp(`^- \\d{4}-\\d{2}-\\d{2} · proposed · decision — Smoke ${run}`, "m").test(logDoc.body), `${rem1.status}/${rem2.status} -> ${rem1.where}`);
 const newSlug = `newtopic-${Date.now() % 100000}`;
-const rem3 = parse(await a.callTool({ name: "remember", arguments: { note: "Smoke: remember with a new slug creates the topic.", topic: newSlug, kind: "fact" } }));
+const rem3 = parse(await a.callTool({ name: "remember", arguments: { note: `Smoke ${newSlug}: remember with a new slug creates the topic.`, topic: newSlug, kind: "fact" } }));
 const remC = parse(await a.callTool({ name: "remember", arguments: { note: `Smoke ${run}: user confirmed oak.`, topic: `smoke-${run}`, stance: "confirmed" } }));
 check("remember accepts stance=confirmed", remC.status === "saved" && remC.stance === "confirmed", remC.stance);
 const toolsFull = (await a.listTools()).tools;

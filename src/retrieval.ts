@@ -307,7 +307,7 @@ export function newerVersion<T extends Versioned>(h: T, entries: T[]): T | null 
 
 // ---------- dedupe ----------
 
-const distinguishing = (t: string) => new Set((t.match(/\b[A-Z][a-z]+\b|\d[\d,.:/]*|[\u0590-\u05FF]{2,}/g) ?? []).map((x) => x.toLowerCase().replace(/[,.]$/, "")));
+const distinguishing = (t: string) => new Set((t.match(/\b[A-Z][a-z]+\b|\b[\p{L}]*\d[\p{L}\d,.:/]*|[\u0590-\u05FF]{2,}/gu) ?? []).map((x) => x.toLowerCase().replace(/[,.]$/, "")));
 
 /** Is `note` a restatement of `old`? Near-identical terms, and no name/number present in one but not the other. */
 export function isDuplicate(note: string, old: string): boolean {

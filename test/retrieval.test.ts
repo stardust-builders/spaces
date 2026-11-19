@@ -93,3 +93,10 @@ describe("chunks isolation", () => {
     await expect(scoped(db, A, (tx) => tx.query("insert into chunks (account_id, space_id, document_id, shape, ordinal, text) select $1,$2,id,'log',0,'x' from documents limit 1", [B.accountId, B.spaceId]))).rejects.toThrow();
   });
 });
+
+describe("dedupe identifiers", () => {
+  it("notes differing only in an id/code are not duplicates", () => {
+    expect(isDuplicate("Smoke mwn9aqqw: chose quartz countertops.", "Smoke mwn98jiy: chose quartz countertops.")).toBe(false);
+    expect(isDuplicate("Smoke mwn9aqqw: chose quartz countertops", "Smoke mwn9aqqw: chose quartz countertops.")).toBe(true);
+  });
+});
