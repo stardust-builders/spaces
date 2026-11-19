@@ -1,30 +1,12 @@
-import { createAccount, write, type Principal } from "../../src/core";
+import { write, type Principal } from "../../src/core";
+import { resolveAccount as resolveIdentity } from "../../src/identity";
 import { db } from "./db";
 import { scoped } from "../../src/scope";
 import { agentLabel } from "../../src/agents";
 
-/**
- * Same mapping rules as the MCP server (src/oauth.ts): accounts.external_id = WorkOS user id;
- * on first login an unclaimed account with the same email is claimed, otherwise a new account + space is created.
- */
-export async function resolveAccount(sub: string, email: string | null): Promise<string> {
-  const d = db();
-  const [byId] = await d.query("select id from accounts where external_id=$1", [sub]);
-  if (byId) return byId.id;
-  if (email) {
-    const [claimed] = await d.query(
-      "update accounts set external_id=$1 where id=(select id from accounts where lower(email)=$2 and external_id is null order by created_at limit 1) returning id",
-      [sub, email.toLowerCase()]);
-    if (claimed) return claimed.id;
-  }
-  try {
-    return (await createAccount(d, { email: email?.toLowerCase() ?? undefined, externalId: sub })).accountId;
-  } catch (e: any) {
-    if (e?.code !== "23505") throw e;
-    const [row] = await d.query("select id from accounts where external_id=$1", [sub]);
-    return row.id;
-  }
-}
+/** Same mapping as the MCP server: see resolveAccount() in src/identity.ts. */
+export const resolveAccount = (sub: string, email: string | null, emailVerified = true) =>
+  resolveIdentity(db(), { sub, email, emailVerified, issuer: "web" });
 
 async function principal(accountId: string): Promise<Principal> {
   const [sp] = await db().query("select id from spaces where account_id=$1 order by created_at limit 1", [accountId]);
