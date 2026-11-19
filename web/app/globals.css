@@ -270,7 +270,8 @@ dialog.sheet[open] .dlg-panel{animation:up .2s ease-out}
   .card-f{padding:var(--s3) var(--s4)}
   .section{margin-top:var(--s8)}
   .morelink{min-height:44px;min-width:44px;justify-content:center}
-  .ph-crumbs a{min-height:44px}
+  .ph-crumbs a{min-height:44px;min-width:44px}
+  .item-meta a{display:inline-flex;align-items:center;min-height:44px;margin:-12px 0}
   .menu-item{min-height:44px}
   .tab{min-height:44px;padding:0 10px}
   .tabs .tab svg{display:none}

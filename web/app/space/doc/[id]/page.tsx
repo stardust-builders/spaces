@@ -5,6 +5,7 @@ import { agentDirectory, entriesWithAuthors } from "@/lib/data";
 import { renderMarkdown, stripFrontmatter } from "@/lib/markdown";
 import { cleanMarkdown, displayTitle } from "@/lib/content";
 import { lineDiff } from "@/lib/diff";
+import { LOG_LINE } from "../../../../../src/manage";
 import { ago, shortDate } from "@/lib/format";
 import { AgentIcon, Badge, ButtonLink, Card, CardHeader, Icon, PageHeader, StanceBadge } from "@/components/ui";
 import { EntryItem } from "@/components/space/EntryItem";
@@ -13,6 +14,8 @@ import { ConfirmDocButton } from "@/components/space/TopicMenu";
 import { toEntryView } from "@/components/space/views";
 
 const uuid = /^[0-9a-f-]{36}$/i;
+/** Log storage lines ("- 2026-11-05 · confirmed · decision — text") read as "Nov 5 · decision: text" in diffs. */
+const humanLine = (s: string) => { const m = s.match(LOG_LINE); return m ? `${shortDate(`${m[1]}T12:00:00Z`)} · ${m[3]}${m[2] === "proposed" ? " (proposed)" : ""}: ${m[4]}` : s.replace(/^# (.*) — log$/, "$1 notes"); };
 const KIND: Record<string, string> = {
   create: "created it", append: "added a note", replace: "rewrote it", replace_section: "updated a section", meta: "changed its status", confirm: "confirmed it",
   confirm_entry: "confirmed a note", edit_entry: "edited a note", delete_entry: "removed a note", restore: "restored an older version",
@@ -71,7 +74,7 @@ export default async function Doc({ params, searchParams }: { params: Promise<{ 
           <div className="card-b">
             <p className="mut sm" style={{ marginBottom: 12 }}>{who(view.agent_client_id).name} · {shortDate(view.created_at)} · {prev ? `changes from version ${view.revision - 1}` : "first version"}</p>
             <div className="diff" role="region" aria-label={`Changes in version ${view.revision}`}>
-              {(prev ? lineDiff(prev.body, view.body, 3) : view.body.split("\n").map((s: string) => ({ t: "add", s }))).map((l: any, i: number) => <div key={i} className={l.t}>{l.s || " "}</div>)}
+              {(prev ? lineDiff(prev.body, view.body, 3) : view.body.split("\n").map((s: string) => ({ t: "add", s }))).map((l: any, i: number) => <div key={i} className={l.t}>{(isLog ? humanLine(l.s) : l.s) || " "}</div>)}
             </div>
           </div>
         </Card>

@@ -231,7 +231,7 @@ export function Menu({ items, label = "More actions", icon = "more", align = "ri
             const inner = <>{it.icon && <Icon name={it.icon} size={16} />}{it.label}</>;
             return "href" in it
               ? <Link key={i} role="menuitem" className={c} href={it.href} onClick={() => setOpen(false)}>{inner}</Link>
-              : <button key={i} role="menuitem" type="button" className={c} onClick={() => { setOpen(false); it.onSelect(); }}>{inner}</button>;
+              : <button key={i} role="menuitem" type="button" className={c} onClick={() => { setOpen(false); btn.current?.focus(); it.onSelect(); }}>{inner}</button>;
           })}
         </div>
       )}
