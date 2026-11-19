@@ -80,7 +80,11 @@ export async function getContext(db: Db, p: Principal, task?: string): Promise<s
 
 // ---------- remember ----------
 
-export interface RememberInput { note: string; topic?: string; kind?: string; stance?: string }
+export interface RememberInput {
+  note: string; topic?: string; kind?: string; stance?: string;
+  /** Internal only (not in the MCP schema): ISO date to back-date the note, used by eval fixtures. */
+  at?: string;
+}
 
 async function ensureLog(db: Db, p: Principal, topic: { id: string; slug: string; title: string }) {
   const [log] = await db.query("select id from documents where topic_id=$1 and shape='log' and status='active'", [topic.id]);
@@ -173,7 +177,8 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
     const [dup] = await db.query("select x, similarity(x, $1) s from unnest($2::text[]) x order by s desc limit 1", [note, recent]);
     if (dup && dup.s >= 0.6) return { status: "duplicate", where: target.where, id: d.id, revision: d.revision, existing: dup.x };
   }
-  const line = `- ${new Date().toISOString().slice(0, 10)} · ${stance} · ${kind} — ${note}`;
+  const day = input.at && !isNaN(Date.parse(input.at)) ? new Date(input.at).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
+  const line = `- ${day} · ${stance} · ${kind} — ${note}`;
   const body = target.where === "/profile" ? appendToSection(d.body, "Remembered", line) : `${d.body.replace(/\s+$/, "")}\n${line}\n`;
   const revision = d.revision + 1;
   await db.query("update documents set body=$1, revision=$2, updated_at=now() where id=$3", [body, revision, d.id]);

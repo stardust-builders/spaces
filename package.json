@@ -10,7 +10,9 @@
     "admin": "tsx scripts/admin.ts",
     "migrate": "tsx scripts/admin.ts migrate",
     "bundle": "esbuild api/index.ts --bundle --platform=node --format=esm --target=node20 --minify --external:@electric-sql/pglite --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" --outfile=.deploy/api/index.mjs",
-    "smoke:remote": "tsx scripts/remote-smoke.ts"
+    "smoke:remote": "tsx scripts/remote-smoke.ts",
+    "eval": "tsx scripts/evals/run.ts",
+    "eval:agents": "tsx scripts/evals/run.ts --agents"
   },
   "keywords": [],
   "author": "",

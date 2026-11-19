@@ -6,3 +6,4 @@ export/
 .deploy
 .secrets
 .deploy-web
+scripts/evals/results/*/raw/

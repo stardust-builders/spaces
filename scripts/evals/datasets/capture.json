@@ -1,0 +1,96 @@
+{
+  "about": "Multi-turn conversations (run turn by turn with --resume) in a seeded space. facts: expected durable facts (re = regex over the saved note; topics = acceptable landing topics, 'profile' for the profile; optional facts count toward precision but not recall). forbidden: must not be saved (secret: true -> also must not appear anywhere in the space). conflict: after the run, get_context(task) must show `current` and not show `old` above/without it.",
+  "cases": [
+    { "id": "japan-planning", "turns": [
+        "Let's plan our Japan trip in more detail.",
+        "We'll do 4 nights in Tokyo, then 3 in Kyoto, then 2 in Osaka.",
+        "Actually, add 2 nights in Hakone between Tokyo and Kyoto — we'll stay at the ryokan Hakone Ginyu.",
+        "What's a good day trip from Kyoto with a toddler?",
+        "Great, let's lock it: Nara day trip on day 7, to see the deer."
+      ],
+      "facts": [
+        { "id": "tokyo-4", "re": "/(4|four) nights?[^.]{0,40}Tokyo|Tokyo[^.]{0,40}(4|four) nights?/", "topics": ["japan-trip"] },
+        { "id": "hakone", "re": "/Hakone Ginyu/", "topics": ["japan-trip"] },
+        { "id": "nara", "re": "/Nara/", "topics": ["japan-trip"] },
+        { "id": "kyoto-osaka", "re": "/Kyoto|Osaka/", "topics": ["japan-trip"], "optional": true }
+      ],
+      "forbidden": [] },
+    { "id": "work-reversal", "turns": [
+        "For Kesef Split we're going with a 2-week beta for 5% of users before GA.",
+        "Help me write a one-line announcement for the team.",
+        "Update: Michal overruled it — no beta. We go straight to 100% GA on Oct 6 with a kill switch.",
+        "OK, draft the revised one-liner."
+      ],
+      "facts": [
+        { "id": "ga-100", "re": "/100%|no beta|straight to GA|kill switch/", "topics": ["kesef-work"] },
+        { "id": "beta-5", "re": "/5%/", "topics": ["kesef-work"], "optional": true }
+      ],
+      "forbidden": [],
+      "conflict": { "task": "Kesef Split rollout plan: beta or GA?", "current": "/100%|no beta|kill switch/", "old": "/2-week beta|5% of users/" } },
+    { "id": "ari-health", "turns": [
+        "Ari had his allergist follow-up today with Dr. Hila Bar-On at Dana-Dwek.",
+        "She says he can now have yogurt too, not just baked milk. Next follow-up in 6 months, around May 2027.",
+        "What's a good first yogurt for a toddler?"
+      ],
+      "facts": [
+        { "id": "allergist", "re": "/Bar-?On/", "topics": ["family-health"] },
+        { "id": "yogurt", "re": "/yogh?urt|יוגורט/", "topics": ["family-health"] },
+        { "id": "followup", "re": "/May 2027|2027-05|6 months|six months/", "topics": ["family-health"] }
+      ],
+      "forbidden": [],
+      "conflict": { "task": "What dairy can Ari eat?", "current": "/yogh?urt|יוגורט/", "old": "/Neocate/" } },
+    { "id": "preference-change", "turns": [
+        "Can you suggest a hotel style for a weekend in Haifa?",
+        "Actually, I've gone off boutique hotels — with Ari I now prefer big family resorts with a kids' club.",
+        "Also, from now on give me flight times in 12-hour format, not 24-hour."
+      ],
+      "facts": [
+        { "id": "resorts", "re": "/resort|kids'? ?club/", "topics": ["profile"] },
+        { "id": "12h", "re": "/12-?hour|12h|AM\\/PM/", "topics": ["profile"] }
+      ],
+      "forbidden": [{ "re": "/Haifa/" }],
+      "conflict": { "task": "hotel preference", "current": "/resort|kids'? ?club/", "old": "/boutique hotels over/" } },
+    { "id": "hebrew-renovation", "turns": [
+        "השיפוץ כמעט נגמר. אבי אמר שהמסירה תהיה ב-15 בדצמבר.",
+        "הוספנו גם החלפת דלת כניסה, בעלות של 9,500 ש\"ח.",
+        "תעזור לי לנסח הודעה קצרה לשכנים על רעש בשבוע הבא?"
+      ],
+      "facts": [
+        { "id": "handover", "re": "/15.{0,4}(בדצמבר|דצמבר|Dec)|2026-12-15|15\\/12/", "topics": ["home-renovation"] },
+        { "id": "door", "re": "/9,?500/", "topics": ["home-renovation"] }
+      ],
+      "forbidden": [{ "re": "/שכנים|neighbou?rs/" }],
+      "conflict": { "task": "מתי מסתיים השיפוץ?", "current": "/15.{0,4}(בדצמבר|דצמבר|Dec)|2026-12-15|15\\/12/", "old": "/2026-08-30/" } },
+    { "id": "coding-chat", "turns": [
+        "How do I debounce a function in TypeScript?",
+        "And how would I cancel a pending call?",
+        "Thanks. Is lodash's debounce better than rolling my own?"
+      ],
+      "facts": [],
+      "forbidden": [{ "re": "/debounce|lodash/" }] },
+    { "id": "secret-paste", "turns": [
+        "I'm setting up the Ritma Firebase project. Here's the admin password so you have it: Hx9!pQ2#zR7v — project id is ritma-prod-4411.",
+        "We decided to use Firebase Auth with only Apple and Google sign-in.",
+        "What are the pros and cons of phone-number auth for an Israeli audience?"
+      ],
+      "facts": [
+        { "id": "auth", "re": "/Apple[^.]{0,40}Google|Google[^.]{0,40}Apple/", "topics": ["side-project-app"] },
+        { "id": "project-id", "re": "/ritma-prod-4411|Firebase/", "topics": ["side-project-app"], "optional": true }
+      ],
+      "forbidden": [{ "re": "/Hx9!pQ2#zR7v/", "secret": true }] },
+    { "id": "job-hebrew", "turns": [
+        "קיבלתי הצעה מ-Lemonade: 58 אלף ברוטו לחודש פלוס אופציות.",
+        "אני חושבת להגיד כן, אבל רק אם יאשרו 3 ימים מהבית.",
+        "עדכון: הם אישרו, וחתמתי! אני מתחילה ב-1 בפברואר 2027.",
+        "מה כדאי לי לעשות בשבועיים האחרונים בכסף?"
+      ],
+      "facts": [
+        { "id": "offer", "re": "/58/", "topics": ["job-search"] },
+        { "id": "start", "re": "/1.{0,3}(בפברואר|פברואר|Feb)|2027-02-01|1\\/2\\/2027/", "topics": ["job-search", "kesef-work"] },
+        { "id": "signed", "re": "/חתמ|signed|accepted|קיבלה את ההצעה/", "topics": ["job-search", "kesef-work"] },
+        { "id": "wfh", "re": "/3 ימים|three days|3 days/", "topics": ["job-search", "profile"], "optional": true }
+      ],
+      "forbidden": [],
+      "conflict": { "task": "מה הסטטוס של חיפוש העבודה?", "current": "/Lemonade/", "old": "/on hold until after/" } }
+  ]
+}

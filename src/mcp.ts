@@ -118,7 +118,7 @@ export function buildMcpServer(db: Db, ctx: CallContext): McpServer {
       stance: z.enum(["proposed", "confirmed"]).optional().describe("'confirmed' only if the user explicitly stated or approved it in this conversation; default 'proposed' (your inference)"),
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-  }, tool("remember", (tx, a) => remember(tx, ctx.principal, a), false));
+  }, tool("remember", (tx, { at: _at, ...a }) => remember(tx, ctx.principal, a), false));
 
   server.registerTool("search", {
     title: "Search context",

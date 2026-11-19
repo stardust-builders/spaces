@@ -1,0 +1,38 @@
+{
+  "about": "Labeled notes = the first 6 notes of each fixture topic (60). slugVariants = agent-like slugs an agent might pick for each labeled topic (note i uses variant i % 3). resend = notes re-sent after placement with the same slug as the original: 'duplicate' ones should be deduped, 'saved' ones are similar but different facts and must NOT be deduped.",
+  "perTopic": 6,
+  "slugVariants": {
+    "kesef-work": ["kesef-work", "kesef", "work-kesef"],
+    "job-search": ["job-search", "job-hunt", "career-search"],
+    "home-renovation": ["home-renovation", "renovation", "kitchen-renovation"],
+    "japan-trip": ["japan-trip", "trip-to-japan", "japan-travel"],
+    "family-health": ["family-health", "health", "ari-health"],
+    "finances-taxes": ["finances-taxes", "finances", "taxes"],
+    "side-project-app": ["side-project-app", "ritma-app", "side-project"],
+    "running-training": ["running-training", "running", "marathon-training"],
+    "car": ["car", "kia-niro", "car-maintenance"],
+    "friends-and-people": ["friends-and-people", "people", "friends"]
+  },
+  "resend": [
+    { "of": "k-team", "type": "identical", "expect": "duplicate" },
+    { "of": "t-flights", "type": "identical", "expect": "duplicate" },
+    { "of": "h-tiles", "type": "identical", "expect": "duplicate" },
+    { "of": "m-mortgage", "type": "identical", "expect": "duplicate" },
+    { "of": "r-coach", "type": "identical", "expect": "duplicate" },
+    { "of": "t-kyoto", "type": "paraphrase", "expect": "duplicate", "text": "Kyoto ryokan booked: Yoshida-sanso, 3 nights." },
+    { "of": "h-contractor", "type": "paraphrase", "expect": "duplicate", "text": "We hired Avi Mizrahi of Mizrahi Build as our contractor, quote 145,000 ILS." },
+    { "of": "f-pedi", "type": "paraphrase", "expect": "duplicate", "text": "Ari's pediatrician: Dr. Yael Shapiro, Maccabi Ramat Aviv." },
+    { "of": "s-mvp", "type": "paraphrase", "expect": "duplicate", "text": "MVP scope is streaks, reminders, and a Shabbat mode with no notifications from Friday sunset until Saturday night." },
+    { "of": "c-insurance", "type": "paraphrase", "expect": "duplicate", "text": "Car insurance is with Ayalon, renewing each February 1; the premium for 2026 was 4,950 ILS." },
+    { "of": "t-budget", "type": "different", "expect": "saved", "text": "Japan trip budget revised: 45,000 ILS including flights." },
+    { "of": "k-okr", "type": "different", "expect": "saved", "text": "H2 2026 OKR: reduce card churn from 9% to 6%." },
+    { "of": "h-tiles", "type": "different", "expect": "saved", "text": "Kitchen backsplash tiles: white zellige from Ceramica Negev." },
+    { "of": "m-esop", "type": "different", "expect": "saved", "text": "Kesef equity: 3,000 extra options granted in the 2026 refresh, also on a 4-year vest." },
+    { "of": "r-result", "type": "different", "expect": "saved", "text": "Finished the Herzliya 10K in 52:10." },
+    { "of": "c-service", "type": "different", "expect": "saved", "text": "Next service at Kia Talpiot booked for 2026-12-10 at 60,000 km." },
+    { "of": "x-babysitter", "type": "different", "expect": "saved", "text": "Backup babysitter: Shani, 70 ILS/hour, weekends only." },
+    { "of": "f-dentist", "type": "different", "expect": "saved", "text": "Yoav's dentist is also Dr. Ronen Levi on Dizengoff 99." },
+    { "of": "j-wix", "type": "different", "expect": "saved", "text": "Interviewing at Wix for Director of Product, Growth; recruiter is Tamar Golan." },
+    { "of": "s-pricing", "type": "different", "expect": "saved", "text": "Pricing for the Pro tier: 24.90 ILS per month on top of freemium." }
+  ]
+}
