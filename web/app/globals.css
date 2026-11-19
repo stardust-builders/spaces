@@ -50,7 +50,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;box
 .grow{flex:1;min-width:0}
 .row{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
 .stack{display:flex;flex-direction:column;gap:var(--s3)}
-.skip{position:absolute;left:-9999px;top:8px;z-index:100;background:var(--ink);color:var(--paper);padding:10px 14px;border-radius:8px}
+.skip{position:absolute;left:-9999px;top:8px;z-index:100;background:var(--ink);color:var(--paper);padding:0 14px;min-height:44px;display:inline-flex;align-items:center;border-radius:8px}
 .skip:focus{left:8px}
 
 /* ---------- logo ---------- */
@@ -153,8 +153,9 @@ a.card:hover{border-color:var(--line-2);box-shadow:var(--shadow)}
 .copyfield code{flex:1;min-width:0;padding:11px 12px;font:13.5px/1.4 var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:center}
 .copyfield .btn{border-radius:0 9px 9px 0;border:0;border-left:1px solid var(--line-2);height:auto;min-height:var(--tap);box-shadow:none}
 .codeblock{position:relative;border:1px solid var(--line);border-radius:var(--r);background:#fbf8f2}
-.codeblock pre{font:13px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;padding:14px 16px;padding-right:96px;color:#3b362f}
-.codeblock .btn{position:absolute;top:8px;right:8px}
+.codeblock{display:flex;flex-direction:column}
+.codeblock pre{font:13px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;padding:4px 16px 14px;color:#3b362f}
+.codeblock .btn{order:-1;align-self:flex-end;margin:8px 8px 0}
 
 /* ---------- tabs ---------- */
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:var(--s6);overflow-x:auto;scrollbar-width:none}
@@ -233,7 +234,7 @@ dialog.sheet[open] .dlg-panel{animation:up .2s ease-out}
 .md .tablewrap{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:10px;background:var(--white)}
 .md table{border-collapse:collapse;font-size:var(--fs-md);min-width:100%}
 .md th{text-align:left;font-weight:600;background:var(--paper-2);color:var(--ink-2)}
-.md td,.md th{border-bottom:1px solid var(--line);padding:8px 12px;vertical-align:top}
+.md td,.md th{border-bottom:1px solid var(--line);padding:8px 12px;vertical-align:top;min-width:7.5em}
 .md tr:last-child td{border-bottom:0}
 .md input[type=checkbox]{margin-right:6px}
 
@@ -268,7 +269,8 @@ dialog.sheet[open] .dlg-panel{animation:up .2s ease-out}
   .card-b{padding:var(--s3) var(--s4)}
   .card-f{padding:var(--s3) var(--s4)}
   .section{margin-top:var(--s8)}
-  .morelink{min-height:44px}
+  .morelink{min-height:44px;min-width:44px;justify-content:center}
+  .ph-crumbs a{min-height:44px}
   .menu-item{min-height:44px}
   .tab{min-height:44px}
   .seg a,.seg button{min-height:44px}

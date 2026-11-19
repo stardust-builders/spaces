@@ -142,7 +142,7 @@ export async function topicCards(tx: Db, who: WhoFn, opts: { status?: "active" |
     const es = r.log ? parseLog(r.log) : [];
     return {
       id: r.id, slug: r.slug, title: r.title, status: r.status, updatedAt: new Date(r.updated_at).toISOString(),
-      summary: (r.summary && !/^unsorted notes/i.test(r.summary) ? r.summary : "") || (r.overview ? firstLine(r.overview) : "") || (es.length ? es[es.length - 1].text : ""),
+      summary: (r.summary && !/^unsorted notes/i.test(r.summary) ? r.summary : "") || (r.overview ? firstLine(r.overview) : "") || (es.find((e) => e.stance === "confirmed") ?? es[es.length - 1])?.text || "",
       entries: es.length, proposed: es.filter((e) => e.stance === "proposed").length, artifacts: r.artifacts,
       lastWho: r.last_agent ? who(r.last_agent) : null, isInbox: r.slug === "inbox",
     };

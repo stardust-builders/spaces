@@ -29,16 +29,20 @@ export default async function Topic({ params }: { params: Promise<{ slug: string
          from documents d left join revisions r on r.document_id=d.id and r.revision=d.revision
         where d.topic_id=$1 order by d.updated_at desc`, [t.id]);
     const log = docs.find((d: any) => d.shape === "log" && d.status === "active");
-    return { t, docs, who, entries: log ? await entriesWithAuthors(tx, who, log) : [], log };
+    const ov = docs.find((d: any) => d.shape === "overview" && d.status === "active");
+    // Who wrote the overview's content (a confirm by you doesn't make you the author).
+    const [author] = ov ? await tx.query("select agent_client_id, created_at from revisions where document_id=$1 and change_kind not in ('confirm','meta') order by revision desc limit 1", [ov.id]) : [];
+    return { t, docs, who, entries: log ? await entriesWithAuthors(tx, who, log) : [], log, author };
   });
   if (!data) notFound();
-  const { t, docs, who, entries, log } = data;
+  const { t, docs, who, entries, log, author } = data;
   const inbox = t.slug === "inbox";
   const title = inbox ? "Unsorted" : t.title;
   const overview = docs.find((d: any) => d.shape === "overview" && d.status === "active");
   const artifacts = docs.filter((d: any) => d.shape === "artifact");
   const ovBody = overview ? cleanMarkdown(overview.body) : "";
-  const ovWho = overview ? who(overview.agent_client_id) : null;
+  const ovWho = author ? who(author.agent_client_id) : overview ? who(overview.agent_client_id) : null;
+  const confirmedByYou = overview && overview.stance === "confirmed" && ovWho?.kind !== "you" && who(overview.agent_client_id).kind === "you";
   const newestConfirmed = entries.filter((e) => e.stance === "confirmed" && e.at).map((e) => e.at!).sort().pop();
   const stale = overview && newestConfirmed && new Date(newestConfirmed) > new Date(overview.updated_at);
   const proposed = entries.filter((e) => e.stance === "proposed");
@@ -62,7 +66,7 @@ export default async function Topic({ params }: { params: Promise<{ slug: string
                 {overview ? (
                   <>
                     <div className="prov" style={{ marginBottom: 12 }}>
-                      {ovWho && <AgentIcon kind={ovWho.kind} size="sm" />}<span>Updated by {ovWho?.name} · {ago(overview.updated_at)}</span>
+                      {ovWho && <AgentIcon kind={ovWho.kind} size="sm" />}<span>Written by {ovWho?.name} · {ago(author?.created_at ?? overview.updated_at)}{confirmedByYou ? " · confirmed by you" : ""}</span>
                       {overview.stance === "proposed" && <><StanceBadge stance="proposed" /><ConfirmDocButton id={overview.id} rev={overview.revision} /></>}
                     </div>
                     {stale && <div className="notice info"><Icon name="info" size={16} /><span>The log below has newer confirmed notes than this overview. Ask an agent to “update the {t.title} overview”, or edit it yourself.</span></div>}

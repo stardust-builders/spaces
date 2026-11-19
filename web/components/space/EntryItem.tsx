@@ -43,14 +43,14 @@ export function EntryItem({ e, variant = "review", showPlace = true }: { e: Entr
     <li className={`item ${stance}${state === "gone" ? " gone" : ""}${pending ? " pending" : ""}`} aria-busy={pending}>
       {variant === "review" && (e.whoKind ? <AgentIcon kind={e.whoKind} /> : <span className="agent-ic"><Icon name="file" size={14} /></span>)}
       <div className="item-body">
-        <div className="item-meta">
+        <p className="item-meta">
           {variant === "timeline" && e.whoKind && <AgentIcon kind={e.whoKind} size="sm" />}
           <b>{e.whoName ?? "An agent"}</b>
           {showPlace && e.place && <><span className="sep" />{e.placeHref ? <Link href={e.placeHref}>{e.place}</Link> : <span>{e.place}</span>}</>}
           <span className="sep" /><span>{e.when}</span>
           {KIND[e.kind] && <span className="badge badge-quiet">{KIND[e.kind]}</span>}
           {variant === "timeline" && stance === "proposed" && <span className="badge badge-proposed"><Icon name="clock" size={12} strokeWidth={2.2} />Needs review</span>}
-        </div>
+        </p>
         {!editing && <p className="item-text">{text}</p>}
         {editing ? (
           <form className="item-edit" onSubmit={(ev) => { ev.preventDefault(); void act("edit"); }}>
@@ -70,7 +70,7 @@ export function EntryItem({ e, variant = "review", showPlace = true }: { e: Entr
               <Icon name="edit" size={15} />{e.stance === "proposed" && variant === "review" ? "Edit & confirm" : "Edit"}
             </button>
             {variant === "review"
-              ? <button type="button" className="btn btn-ghost btn-sm" onClick={() => act("delete")} disabled={pending}><Icon name="x" size={15} />Discard</button>
+              ? <button type="button" className="btn btn-ghost btn-sm" aria-label="Discard" onClick={() => act("delete")} disabled={pending}><Icon name="x" size={15} /><span className="hide-m">Discard</span></button>
               : <Menu label="More actions for this note" items={[{ label: "Delete note…", icon: "trash", danger: true, onSelect: () => setDel(true) }]} />}
           </div>
         )}
@@ -95,7 +95,7 @@ export function DocItem({ d }: { d: DocView }) {
     <li className={`item${gone ? " gone" : ""}${pending ? " pending" : ""}`}>
       <AgentIcon kind={d.whoKind} />
       <div className="item-body">
-        <div className="item-meta"><b>{d.whoName}</b><span className="sep" /><span>{d.isNew ? `created a ${d.shapeLabel}` : `changed the ${d.shapeLabel}`}</span><span className="sep" /><span>{d.when}</span></div>
+        <p className="item-meta"><b>{d.whoName}</b><span className="sep" /><span>{d.isNew ? `created a ${d.shapeLabel}` : `changed the ${d.shapeLabel}`}</span><span className="sep" /><span>{d.when}</span></p>
         <p className="item-text"><Link href={d.href} className="textlink" style={{ fontWeight: 600 }}>{d.title}</Link></p>
         {d.preview && <p className="mut sm" style={{ marginTop: 4 }}>{d.preview}</p>}
         <details className="rdoc" style={{ padding: 0, border: 0 }}>
@@ -109,7 +109,7 @@ export function DocItem({ d }: { d: DocView }) {
             <Icon name="check" size={15} strokeWidth={2.2} />Confirm
           </button>
           <Link className="btn btn-secondary btn-sm" href={`${d.href}?edit=1`}><Icon name="edit" size={15} />Edit</Link>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDisc(true)} disabled={pending}><Icon name="x" size={15} />Discard</button>
+          <button type="button" className="btn btn-ghost btn-sm" aria-label="Discard" onClick={() => setDisc(true)} disabled={pending}><Icon name="x" size={15} /><span className="hide-m">Discard</span></button>
         </div>
       </div>
       <ConfirmDialog open={disc} onClose={() => setDisc(false)} action={discardDoc} fields={fields} title={d.isNew ? "Discard this new page?" : "Discard this change?"}

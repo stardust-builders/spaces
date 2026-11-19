@@ -27,7 +27,7 @@ export function ChangeLine({ c, showWhen = true }: { c: Change; showWhen?: boole
   return (
     <li className="feed-item">
       <AgentIcon kind={c.who.kind} size="sm" />
-      <div className="feed-text">
+      <p className="feed-text">
         <b>{c.who.name}</b> {c.verb}{c.target ? <> <Link href={c.href}>{c.target}</Link></> : null}
         {c.snippet && <q className="feed-quote">{c.snippet.length > 220 ? `${c.snippet.slice(0, 220)}…` : c.snippet}</q>}
         {showWhen && (
@@ -36,7 +36,7 @@ export function ChangeLine({ c, showWhen = true }: { c: Change; showWhen?: boole
             {c.stance === "proposed" && c.who.kind !== "you" && <><span aria-hidden="true">·</span><span style={{ color: "var(--warn)" }}>needs review</span></>}
           </span>
         )}
-      </div>
+      </p>
     </li>
   );
 }

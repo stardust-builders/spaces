@@ -50,6 +50,7 @@ export default function Onboarding({ state, onboarded, defaultName, email }: { s
             <li aria-current={step === 2 ? "step" : undefined} className={step === 2 ? "on" : ""}><span>2</span>Connect agents</li>
           </ol>
         )}
+        {onboarded && <span aria-hidden="true" />}
         {onboarded || step === 2
           ? <Link className="btn btn-ghost btn-sm" href="/space">Your space<Icon name="arrowRight" size={15} /></Link>
           : <a className="btn btn-ghost btn-sm" href="/auth/logout" title={email ?? undefined}>Sign out</a>}

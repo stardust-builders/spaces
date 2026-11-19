@@ -136,12 +136,12 @@ a.stat:hover{border-color:var(--line-2)}
 
 /* review page */
 .rgroup{margin-bottom:var(--s6)}
-.rgroup .card-h a{text-decoration:none;color:inherit}
+.rgroup .card-h a{text-decoration:none;color:inherit;display:inline-flex;align-items:center;min-height:44px}
 .rgroup .card-h a:hover{text-decoration:underline;text-underline-offset:4px}
 .rdoc{padding:var(--s4) 0;border-top:1px solid var(--line)}
 .rdoc:first-child{border-top:0}
 .rdoc details{margin-top:var(--s3)}
-.rdoc summary{cursor:pointer;font-size:var(--fs-sm);color:var(--acc-ink);font-weight:500;min-height:32px;display:inline-flex;align-items:center;gap:4px;list-style:none}
+.rdoc summary{cursor:pointer;font-size:var(--fs-sm);color:var(--acc-ink);font-weight:500;min-height:44px;display:inline-flex;align-items:center;gap:4px;list-style:none}
 .rdoc summary::-webkit-details-marker{display:none}
 .rdoc .diff{margin-top:var(--s2);max-height:420px;overflow:auto}
 
@@ -176,7 +176,7 @@ a.stat:hover{border-color:var(--line-2)}
 .versions a[aria-current=true]{background:var(--paper-2);margin:0 calc(-1 * var(--s6));padding:10px var(--s6)}
 .versions .grow b{font-weight:500;font-size:var(--fs-md)}
 .versions .grow small{display:block;color:var(--mut);font-size:var(--fs-xs)}
-details.disclose summary{cursor:pointer;font-size:var(--fs-sm);color:var(--mut);min-height:40px;display:flex;align-items:center;gap:6px;list-style:none}
+details.disclose summary{cursor:pointer;font-size:var(--fs-sm);color:var(--mut);min-height:44px;display:flex;align-items:center;gap:6px;list-style:none}
 details.disclose summary::-webkit-details-marker{display:none}
 details.disclose[open] summary svg{transform:rotate(90deg)}
 dl.meta{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;font-size:var(--fs-sm);margin:var(--s2) 0 0}
@@ -241,6 +241,9 @@ dl.meta dd{font-family:var(--mono);font-size:12.5px;overflow-wrap:anywhere;color
   .key .k-cell small{display:inline;margin-right:4px}
   .key .acts{grid-column:2/3;grid-row:1/span 4;flex-direction:column;align-self:center}
   .filters .field{max-width:none}
+  .stat{min-height:44px;align-items:center}
+  .hide-m{display:none}
+  .items>.item>.agent-ic{display:none}
   .feed-reads{padding-left:0}
   .day h2{top:calc(56px + var(--safe-t))}
 }
