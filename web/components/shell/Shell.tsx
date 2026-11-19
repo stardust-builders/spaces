@@ -48,7 +48,7 @@ export function Shell({ spaceName, email, name, counts, children }: { spaceName:
           {main.map((it) => <NavItem key={it.href} item={it} path={path} />)}
         </nav>
         <div className="side-foot">
-          <Link href="/start" className="side-item connect"><span className="ic"><Icon name="plus" size={18} /></span><span className="lbl">Connect another agent</span></Link>
+          <Link href="/start" className="side-item connect"><span className="ic"><Icon name="link" size={18} /></span><span className="lbl">Connect another agent</span></Link>
           <NavItem item={{ href: "/space/settings", label: "Settings", icon: "settings" }} path={path} />
           <Menu up align="left" label="Account menu" triggerClass="side-user" trigger={<>
             <span className="avatar">{who[0]?.toUpperCase()}</span>
@@ -67,7 +67,7 @@ export function Shell({ spaceName, email, name, counts, children }: { spaceName:
 
       <header className="topbar">
         <Link className="topbar-space" href="/space"><i className="logo-dot" aria-hidden="true" /><span>{spaceName}</span></Link>
-        <Link href="/start" className="iconbtn" aria-label="Connect another agent" title="Connect another agent"><Icon name="plus" /></Link>
+        <Link href="/start" className="btn btn-secondary btn-sm" title="Connect another agent"><Icon name="link" size={16} />Connect agent</Link>
       </header>
 
       <main id="main" className="main" tabIndex={-1}>
@@ -89,7 +89,7 @@ export function Shell({ spaceName, email, name, counts, children }: { spaceName:
               <Icon name={it.icon} size={20} /><span className="grow">{it.label}</span>{it.count ? <span className="side-n">{it.count}</span> : null}<Icon name="chevronRight" size={16} />
             </Link>
           ))}
-          <Link href="/start" className="sheet-item"><Icon name="plus" size={20} /><span className="grow">Connect another agent</span><Icon name="chevronRight" size={16} /></Link>
+          <Link href="/start" className="sheet-item"><Icon name="link" size={20} /><span className="grow">Connect another agent</span><Icon name="chevronRight" size={16} /></Link>
           <div className="sheet-sep" />
           <div className="sheet-who"><span className="avatar">{who[0]?.toUpperCase()}</span><span className="grow"><b>{name || "Your account"}</b><small>{email}</small></span></div>
           <a href="/auth/logout" className="sheet-item"><Icon name="logout" size={20} /><span className="grow">Sign out</span></a>
