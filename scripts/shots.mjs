@@ -34,15 +34,19 @@ const PAGES = [
   ["topics-archived", "demo", "/space/topics?all=1"],
   ["topic", "demo", "/space/topics/kitchen-renovation"],
   ["topic-inbox", "demo", "/space/topics/inbox"],
-  ["doc-artifact", "demo", { from: "/space/topics/kitchen-renovation", link: "Contractor quote comparison" }],
+  ["doc-artifact", "demo", { from: "/space/topics/kitchen-renovation", css: 'a[href^="/space/doc/"]:has-text("Contractor quote comparison")' }],
   ["doc-overview-edit", "demo", { from: "/space/topics/kitchen-renovation", link: "Edit" }],
-  ["doc-log-history", "demo", { from: "/space/topics/kitchen-renovation", link: "History", nth: 1, suffix: "?rev=2" }],
+  ["doc-log-history", "demo", { from: "/space/topics/kitchen-renovation", link: "Version history of the notes", suffix: "?rev=2" }],
   ["skills", "demo", "/space/skills"],
-  ["skill", "demo", { from: "/space/skills", link: "weekly-review" }],
+  ["skill", "demo", { from: "/space/skills", css: 'a[href^="/space/doc/"]:has-text("Weekly review")' }],
   ["agents", "demo", "/space/agents"],
-  ["keys", "demo", "/space/keys"],
+  ["keys", "demo", "/space/settings/keys"],
+  ["activity", "demo", "/space/activity"],
+  ["activity-filtered", "demo", "/space/activity?topic=kitchen-renovation"],
+  ["settings-export", "demo", "/space/settings/export"],
+  ["settings-account", "demo", "/space/settings/account"],
   ["settings", "demo", "/space/settings"],
-  ["export", "demo", "/space/export"],
+  ["export", "demo", { download: "/space/export" }],
   ["notfound", "demo", "/space/topics/does-not-exist"],
   ["admin", "demo", "/admin"],
   ["space-new", "new", "/space"],
@@ -50,7 +54,8 @@ const PAGES = [
   ["topics-new", "new", "/space/topics"],
   ["skills-new", "new", "/space/skills"],
   ["agents-new", "new", "/space/agents"],
-  ["keys-new", "new", "/space/keys"],
+  ["keys-new", "new", "/space/settings/keys"],
+  ["activity-new", "new", "/space/activity"],
   ["profile-new", "new", "/space/profile"],
   ["admin-new", "new", "/admin"],
   ["privacy", null, "/privacy"],
@@ -169,9 +174,20 @@ for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
     hops = [];
     const entry = { name, viewport: vpName, who: who ?? "signed-out" };
     try {
+      if (target?.download) {
+        // A file download, not a page: check status + type + size (no screenshot).
+        const res = await ctx.request.get(BASE + target.download);
+        const body = await res.body();
+        Object.assign(entry, { path: target.download, status: res.status(), firstStatus: res.status(), contentType: res.headers()["content-type"],
+          disposition: res.headers()["content-disposition"], bytes: body.length, zip: body.subarray(0, 2).toString() === "PK", consoleErrors, pageErrors, failedRequests: failed });
+        report.pages.push(entry);
+        console.log(`${vpName.padEnd(7)} ${name.padEnd(20)} ${res.status()} download ${entry.contentType} ${body.length}B`);
+        await page.close();
+        continue;
+      }
       if (typeof target === "object") {
         await page.goto(target.from, { waitUntil: "networkidle" });
-        const links = page.getByRole("link", { name: target.link, exact: true });
+        const links = target.css ? page.locator(target.css) : page.getByRole("link", { name: target.link, exact: true });
         const href = await links.nth(target.nth ?? 0).getAttribute("href");
         path = href.replace(/\?.*$/, "") + (target.suffix ?? (href.includes("?") ? href.slice(href.indexOf("?")) : ""));
       }

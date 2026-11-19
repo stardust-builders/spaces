@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CopyButton } from "./Copy";
+import { CopyButton } from "./ui/client";
+import { Icon } from "./ui/Icon";
 
 type Act = {
   agents: { id: string; name: string; lastSeen: string }[];
@@ -10,9 +11,13 @@ type Act = {
 };
 
 const VERB: Record<string, string> = { remember: "saved a note", write: "updated a page", get_context: "read your space", search: "searched your space", read: "opened a page" };
-const ago = (iso: string) => { const s = (Date.now() - Date.parse(iso)) / 1000; return s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)}m ago` : `${Math.floor(s / 3600)}h ago`; };
+const ago = (iso: string) => {
+  const s = (Date.now() - Date.parse(iso)) / 1000;
+  return s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`;
+};
+const fresh = (iso?: string | null) => !!iso && Date.now() - Date.parse(iso) < 3600e3;
 
-/** Connect step: live list of agent calls + the guided "tell one agent, ask another" check. Polls /api/activity. */
+/** Live first-run check: polls /api/activity and ticks off "tell one agent, ask another". */
 export default function LiveCheck({ initial, topic }: { initial: { id: string; name: string }[]; topic?: string }) {
   const [a, setA] = useState<Act | null>(null);
   const [, tick] = useState(0);
@@ -31,33 +36,35 @@ export default function LiveCheck({ initial, topic }: { initial: { id: string; n
   const fact = topic ? `For ${topic}: the next milestone is due Friday.` : "I prefer short answers with the key point first.";
   const tell = `Remember this in Spaces: ${fact}`;
   const ask = topic ? `What's the latest on ${topic}? Check Spaces.` : "What do you know about how I like answers? Check Spaces.";
-  return (
-    <div className="live">
-      <div className="status">
-        {agents.length
-          ? agents.map((x) => <span key={x.id} className="ok">{x.name} connected</span>)
-          : <span>No agents connected yet. They&apos;ll show up here after their first call.</span>}
+  const step = (done: boolean, n: number, title: string, status: string | null, say: string) => (
+    <li className={done ? "done" : ""}>
+      <span className="step-n" aria-hidden="true">{done ? <Icon name="check" size={14} strokeWidth={2.4} /> : n}</span>
+      <div className="step-b">
+        <b>{title}</b>{done && <span className="sr"> (done)</span>}
+        {status && <span className="live-status">{status}</span>}
+        <div className="say"><code>{say}</code><CopyButton text={say} label="Copy" ariaLabel={`Copy: ${say}`} /></div>
       </div>
-      <h3 className="serif">Try it: tell one agent, ask another</h3>
+    </li>
+  );
+  return (
+    <div className="live" aria-live="polite">
+      <div className="live-agents">
+        {agents.length
+          ? agents.slice(0, 6).map((x) => <span key={x.id} className="chip"><span className="dot dot-ok" />{x.name}</span>)
+          : <span className="mut sm"><span className="pulse" aria-hidden="true" />Waiting for your first agent. It appears here after its first request.</span>}
+      </div>
+      <h3>Try it: tell one agent, ask another</h3>
       <ol className="steps">
-        <li className={c?.told ? "done" : ""}>
-          <div><b>Tell one agent</b>{c?.told && <em> ✓ {c.told.agent} saved it {ago(c.told.at)}</em>}</div>
-          <div className="say"><code>{tell}</code><CopyButton className="ocopy" text={tell} label="Copy" /></div>
-        </li>
-        <li className={c?.done ? "done" : ""}>
-          <div><b>Ask a different agent</b>{c?.asked && <em> ✓ {c.asked.agent} picked it up {ago(c.asked.at)}</em>}</div>
-          <div className="say"><code>{ask}</code><CopyButton className="ocopy" text={ask} label="Copy" /></div>
-        </li>
+        {step(!!c?.told, 1, "Tell one agent", c?.told ? `${c.told.agent} saved it ${ago(c.told.at)}` : null, tell)}
+        {step(!!c?.done, 2, "Ask a different agent", c?.asked ? `${c.asked.agent} picked it up ${ago(c.asked.at)}` : null, ask)}
       </ol>
-      {c?.done && <p className="win">It works: your agents now share one memory. <Link href="/space">Open your space →</Link></p>}
+      {c?.done && fresh(c.asked?.at) && <p className="win"><Icon name="check" size={16} strokeWidth={2.4} />It works: your agents now share one memory.</p>}
       {!!a?.calls.length && (
-        <ul className="feedmini" aria-live="polite">
-          {a.calls.slice(0, 6).map((x, i) => (
-            <li key={x.at + i}><b>{x.agent}</b> {VERB[x.tool] ?? x.tool}{x.ok ? "" : " (failed)"}<time>{ago(x.at)}</time></li>
-          ))}
+        <ul className="feedmini" aria-label="Latest requests">
+          {a.calls.slice(0, 4).map((x, i) => <li key={x.at + i}><b>{x.agent}</b> {VERB[x.tool] ?? x.tool}{x.ok ? "" : " (failed)"}<time>{ago(x.at)}</time></li>)}
         </ul>
       )}
-      {!c?.done && <p className="mut sm" style={{ marginTop: 10 }}>Already set up? <Link href="/space">Go to your space →</Link></p>}
+      <Link className="btn btn-secondary btn-block" href="/space" style={{ marginTop: 16 }}>Go to your space<Icon name="arrowRight" size={16} /></Link>
     </div>
   );
 }

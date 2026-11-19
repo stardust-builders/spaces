@@ -1,8 +1,11 @@
 export const MCP_URL = "https://spaces-phi-nine.vercel.app/mcp";
-export const SETUP_PROMPT = `Add the Spaces MCP server so you can read and write my shared context.
-The server is available over HTTP at ${MCP_URL} (OAuth).
-Configure it for the agent I'm using, then authenticate to it.
-Once connected, call the get_context tool and follow its instructions.`;
+export const SETUP_PROMPT = `Connect to my Spaces memory: an MCP server at ${MCP_URL}
+(transport: Streamable HTTP, authentication: OAuth). Add it to the app you're running in and sign in when asked.
+
+Once connected:
+- At the start of every task, call get_context with a few words about the task, and use what it returns.
+- When I tell you something durable (a preference, a decision, a fact about me or my projects), save it with remember: one short, self-contained note per call.
+- To look something up, use search and read. Use write only for deliberate edits to a page.`;
 export const WORKOS_CLIENT_ID = process.env.WORKOS_CLIENT_ID ?? "client_01M7QHP9BNDM7RCBW19E8TBTQ9";
 // Optional older AuthKit client kept as a sign-in fallback (/auth/login?via=fallback) while moving environments.
 export const WORKOS_FALLBACK_CLIENT_ID = process.env.WORKOS_FALLBACK_CLIENT_ID || null;

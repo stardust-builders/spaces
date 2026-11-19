@@ -1,110 +1,109 @@
 "use client";
 import Link from "next/link";
 import { useState, type KeyboardEvent } from "react";
-import { CopyButton } from "./Copy";
-import { M } from "./Marks";
+import { Icon } from "./ui/Icon";
+import { ConnectGuide } from "./start/ConnectGuide";
 import LiveCheck from "./LiveCheck";
-import { MCP_URL, SETUP_PROMPT } from "@/lib/config";
 import type { SpaceState } from "@/lib/spaces";
 
-const AGENTS = ["ChatGPT", "Claude", "Claude Code", "Grok", "Cursor"];
-const USES = [["work", "Work"], ["personal", "Personal"], ["both", "Both"]] as const;
+const USES = [["work", "Work"], ["personal", "Personal life"], ["both", "Both"]] as const;
 
-export default function Onboarding({ state, defaultName, email }: { state: SpaceState; defaultName: string; email: string | null }) {
+/** /start. Not yet set up: step 1 (about you) then step 2 (connect). Already set up: just "Connect another agent". */
+export default function Onboarding({ state, onboarded, defaultName, email }: { state: SpaceState; onboarded: boolean; defaultName: string; email: string | null }) {
+  const [step, setStep] = useState<1 | 2>(onboarded ? 2 : 1);
   const [name, setName] = useState(defaultName);
+  const [about, setAbout] = useState(state.about.aboutLine ?? "");
   const [use, setUse] = useState<string>(state.about.use ?? "both");
-  const [topics, setTopics] = useState<string[]>(state.topics);
+  const [topics, setTopics] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
-  const [agents, setAgents] = useState<string[]>(state.about.agents ?? []);
-  const [saved, setSaved] = useState(state.onboarded);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const addTopic = () => {
     const t = draft.replace(/,/g, " ").trim();
-    if (t && !topics.some((x) => x.toLowerCase() === t.toLowerCase())) setTopics([...topics, t]);
+    if (t && !topics.some((x) => x.toLowerCase() === t.toLowerCase()) && topics.length < 8) setTopics([...topics, t]);
     setDraft("");
   };
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addTopic(); }
     if (e.key === "Backspace" && !draft && topics.length) setTopics(topics.slice(0, -1));
   };
-  const dirty = () => setSaved(false);
 
   async function save() {
     setBusy(true); setError("");
     const all = draft.trim() ? [...topics, draft.trim()] : topics;
-    if (draft.trim()) { setTopics(all); setDraft(""); }
-    const r = await fetch("/api/onboard", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ spaceName: name, use, topics: all, agents }) });
+    const first = name.trim().split(/\s+/)[0];
+    const r = await fetch("/api/onboard", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ spaceName: first ? `${first}'s space` : "My space", name: name.trim(), about, use, topics: all, agents: [] }) }).catch(() => null);
     setBusy(false);
-    if (r.ok) setSaved(true);
-    else setError(r.status === 401 ? "Your session expired. Sign in again." : "Couldn't save. Try again.");
+    if (r?.ok) { setTopics(all); setDraft(""); setStep(2); window.scrollTo({ top: 0 }); }
+    else setError(r?.status === 401 ? "Your session expired. Sign in again." : "Couldn't save. Check your connection and try again.");
   }
-
-  const step = saved ? 3 : name.trim() ? 2 : 1;
-  const S = (n: number, label: string) => (
-    <span className={step > n ? "done" : step === n ? "on" : ""}><i>{step > n ? "✓" : n}</i>{label}</span>
-  );
 
   return (
     <div className="onb">
-      <div className="opage">
-        <nav className="onav">
-          <Link className="ologo serif" href="/"><i />Spaces</Link>
-          <div className="stepper">{S(1, "Name")}{S(2, "About you")}{S(3, "Connect agents")}</div>
-          <a className="signout" href="/auth/logout" title={email ?? undefined}>Sign out</a>
-        </nav>
-        <div className="grid">
-          <form className="card" onSubmit={(e) => { e.preventDefault(); save(); }}>
-            <h1 className="serif">{state.onboarded ? "Your space" : "Create your space"}</h1>
-            <p className="mut" style={{ marginTop: 6 }}>A few answers so your agents don&apos;t start from zero.</p>
-            <label htmlFor="n">Name your space</label>
-            <input id="n" className="field serif" value={name} maxLength={80} onChange={(e) => { setName(e.target.value); dirty(); }} />
-            <label id="use-l">What will you use it for?</label>
-            <div className="opts" role="radiogroup" aria-labelledby="use-l">
-              {USES.map(([v, l]) => (
-                <button key={v} type="button" role="radio" aria-checked={use === v} className={`opt${use === v ? " on" : ""}`} onClick={() => { setUse(v); dirty(); }}>{l}</button>
-              ))}
+      <header className="onb-nav">
+        <Link className="logo" href={onboarded ? "/space" : "/"}><i />Spaces</Link>
+        {!onboarded && (
+          <ol className="stepper" aria-label="Setup steps">
+            <li aria-current={step === 1 ? "step" : undefined} className={step > 1 ? "done" : "on"}><span>{step > 1 ? <Icon name="check" size={12} strokeWidth={2.6} /> : 1}</span>About you</li>
+            <li aria-current={step === 2 ? "step" : undefined} className={step === 2 ? "on" : ""}><span>2</span>Connect agents</li>
+          </ol>
+        )}
+        {onboarded || step === 2
+          ? <Link className="btn btn-ghost btn-sm" href="/space">Your space<Icon name="arrowRight" size={15} /></Link>
+          : <a className="btn btn-ghost btn-sm" href="/auth/logout" title={email ?? undefined}>Sign out</a>}
+      </header>
+
+      <main id="main" className="onb-main">
+        {step === 1 ? (
+          <form className="card onb-card onb-about" onSubmit={(e) => { e.preventDefault(); save(); }}>
+            <span className="eyebrow">Step 1 of 2</span>
+            <h1>Tell your agents <em>who you are</em></h1>
+            <p className="mut">A few lines so ChatGPT, Claude and the rest don&apos;t start from zero. You can change all of it later.</p>
+            <div className="field">
+              <label htmlFor="ob-name">Your name</label>
+              <input id="ob-name" className="input" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
             </div>
-            <label htmlFor="t">What are you working on these days?</label>
-            <div className="tags">
-              {topics.map((t) => (
-                <span key={t} className="tag">{t}{!state.topics.includes(t) && <button type="button" aria-label={`Remove ${t}`} onClick={() => { setTopics(topics.filter((x) => x !== t)); dirty(); }} style={{ border: 0, background: "none", marginLeft: 6, cursor: "pointer", color: "#8a5a3c" }}>×</button>}</span>
-              ))}
-              <input id="t" className="tagin" placeholder={topics.length ? "+ add topic" : "e.g. Product launch, Hiring, Marathon"} value={draft}
-                onChange={(e) => { setDraft(e.target.value); dirty(); }} onKeyDown={onKey} onBlur={addTopic} />
+            <div className="field">
+              <label htmlFor="ob-about">A few facts about you <span className="mut" style={{ fontWeight: 400 }}>(optional)</span></label>
+              <textarea id="ob-about" className="textarea" rows={3} maxLength={400} value={about} onChange={(e) => setAbout(e.target.value)}
+                placeholder="e.g. Product designer in Lisbon, two kids, training for a half marathon. I like short answers." />
             </div>
-            <label id="ag-l">Which agents do you use?</label>
-            <div className="opts" role="group" aria-labelledby="ag-l">
-              {AGENTS.map((a) => (
-                <button key={a} type="button" aria-pressed={agents.includes(a)} className={`opt${agents.includes(a) ? " on" : ""}`}
-                  onClick={() => { setAgents(agents.includes(a) ? agents.filter((x) => x !== a) : [...agents, a]); dirty(); }}>{a}</button>
-              ))}
+            <div className="field">
+              <span className="label" id="ob-use">Mostly for</span>
+              <div className="seg" role="radiogroup" aria-labelledby="ob-use">
+                {USES.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={use === v} aria-pressed={use === v} onClick={() => setUse(v)}>{l}</button>)}
+              </div>
             </div>
-            <div className="foot">
-              {error ? <span className="err">{error}</span> : <span className="mut">Saved in your space as <code style={{ fontSize: 12.5 }}>profile.md</code></span>}
-              <button className="obtn" disabled={busy || !name.trim()}>{busy ? "Saving…" : saved ? "Saved ✓" : "Save & continue"}</button>
+            <div className="field">
+              <label htmlFor="ob-topics">What are you working on? <span className="mut" style={{ fontWeight: 400 }}>(optional)</span></label>
+              <div className="tags">
+                {topics.map((t) => (
+                  <span key={t} className="tag">{t}<button type="button" aria-label={`Remove ${t}`} onClick={() => setTopics(topics.filter((x) => x !== t))}><Icon name="x" size={12} strokeWidth={2.4} /></button></span>
+                ))}
+                <input id="ob-topics" className="tagin" placeholder={topics.length ? "Add another" : "e.g. Kitchen renovation, Job search"} value={draft}
+                  onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} onBlur={addTopic} aria-describedby="ob-topics-hint" />
+              </div>
+              <span className="hint" id="ob-topics-hint">Each becomes a topic your agents keep notes in. Press Enter to add.</span>
             </div>
+            {error && <p className="err-text" role="alert">{error}</p>}
+            <button className="btn btn-primary btn-lg btn-block" disabled={busy || !name.trim()}>{busy ? <span className="spin" aria-hidden="true" /> : null}Continue<Icon name="arrowRight" size={16} /></button>
           </form>
-          <div className="card" style={{ opacity: saved ? 1 : 0.92 }}>
-            <h2 className="serif">Connect your agents</h2>
-            <p className="mut" style={{ marginTop: 4 }}>Paste one prompt into your coding agent. It sets up Spaces and signs in for you.</p>
-            <div className="prompt">
-              <div className="ph"><span className="lbl">For coding agents</span>
-                <span className="marks"><M id="claude" size={14} color="#d9673e" /><M id="openai" size={14} /><M id="grok" size={12} /><M id="cube" size={14} color="#4a5578" /></span></div>
-              <pre>{SETUP_PROMPT}</pre>
-              <CopyButton className="obtn big" text={SETUP_PROMPT} label="Copy prompt" />
+        ) : (
+          <>
+            <div className="onb-head">
+              {!onboarded && <span className="eyebrow">Step 2 of 2</span>}
+              <h1>{onboarded ? <>Connect <em>another</em> agent</> : <>Connect your <em>agents</em></>}</h1>
+              <p className="mut">Add Spaces once in each app you use. They all read and write the same memory, and every note is signed by the agent that saved it.</p>
             </div>
-            <div className="or"><span>or add it to a chat app</span></div>
-            <div className="url"><code>{MCP_URL}</code><CopyButton className="ocopy" text={MCP_URL} label="Copy URL" /></div>
-            <div className="hints">
-              <div><M id="openai" size={14} /><b>ChatGPT</b><span>Settings → Apps → Developer mode → Create app</span></div>
-              <div><M id="claude" size={14} color="#d9673e" /><b>Claude</b><span>Settings → Connectors → Add custom connector</span></div>
+            <div className="onb-grid">
+              <section className="card onb-card" aria-labelledby="cg-h"><h2 id="cg-h" className="sr">Setup instructions</h2><ConnectGuide /></section>
+              <section className="card onb-card" aria-labelledby="lc-h"><h2 id="lc-h">Check that it works</h2><LiveCheck initial={state.agents} topic={topics[0] ?? state.topics.find((t) => t !== "Inbox")} /></section>
             </div>
-            <LiveCheck initial={state.agents} topic={topics[0]} />
-          </div>
-        </div>
-      </div>
+          </>
+        )}
+      </main>
     </div>
   );
 }

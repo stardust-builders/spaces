@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import "./globals.css";
 import "./app.css";
+import "./marketing.css";
 import { MarkDefs } from "@/components/Marks";
 import { ToastProvider, UrlToast } from "@/components/ui/client";
 

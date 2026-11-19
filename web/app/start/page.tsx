@@ -1,14 +1,14 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
-import { getState } from "@/lib/spaces";
+import { getState, isAccountOnboarded } from "@/lib/spaces";
 import Onboarding from "@/components/Onboarding";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Connect your agents · Spaces" };
 
 export default async function Start() {
   const s = await getSession();
-  if (!s) redirect("/auth/login?next=/start");
-  const state = await getState(s.accountId);
-  const first = s.name?.split(" ")[0];
-  return <Onboarding state={state} defaultName={state.onboarded ? state.spaceName : first ? `${first}'s space` : "My space"} email={s.email} />;
+  if (!s) redirect("/auth/login?next=/start&signup=1");
+  const [state, onboarded] = await Promise.all([getState(s.accountId), isAccountOnboarded(s.accountId)]);
+  return <Onboarding state={state} onboarded={onboarded} defaultName={s.name ?? ""} email={s.email} />;
 }
