@@ -112,7 +112,7 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
   const prof = await profileDoc(db, p);
   const all = t ? await retrieve(db, p, t, { keywords, shapes: ["log", "inbox", "overview", "artifact", "profile"] }) : [];
   const essentials = (prof && profileEssentials(prof.body, CAP.profile, all.filter((h) => h.entry_date))) || "";
-  parts.push("## About the user", essentials || "(empty)");
+  parts.push("## Profile", essentials || "(empty)");
   const topics = await topicList(db, p);
   const shown = new Set<string>();
 
@@ -213,6 +213,8 @@ async function similarTopic(db: Db, p: Principal, slug: string): Promise<TopicRe
     const have = slugWords(`${t.slug.replace(/-/g, " ")} ${t.title}`);
     let n = 0; for (const w of want) if (have.has(w)) n++;
     if (!n) continue;
+    const nums = (x: Set<string>) => [...x].filter((w) => /\d/.test(w)).sort().join();
+    if (nums(want) !== nums(have)) continue; // q3-launch ≠ q4-launch, trip-2026 ≠ trip-2027
     const s = n / Math.min(want.size, have.size) + n / (want.size + have.size - n);
     if (n / Math.min(want.size, have.size) >= 0.5 && (!best || s > best.s)) best = { t, s };
   }
