@@ -88,3 +88,10 @@ export function starterOverview(title: string): string {
   return [`# ${title}`, "", `_Started ${day} during onboarding. Agents: keep this page current; log decisions and facts with remember._`, "",
     "## Current state", "", "- (nothing yet)", "", "## Goals", "", "## Open questions", "", "## Next steps", ""].join("\n");
 }
+
+/** Has this account set up its space? (See isOnboarded in lib/data.ts for the signal.) */
+export async function isAccountOnboarded(accountId: string): Promise<boolean> {
+  const { isOnboarded } = await import("./data");
+  const p = await principal(accountId);
+  return scoped(db(), p, (tx) => isOnboarded(tx));
+}

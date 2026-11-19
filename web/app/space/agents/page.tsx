@@ -1,39 +1,42 @@
-import { requireCtx, inSpace, ago } from "@/lib/space";
-import { agentLabel } from "../../../../src/agents";
-import { renameAgent } from "../actions";
+import { requireCtx, inSpace } from "@/lib/space";
+import { listAgents } from "@/lib/data";
+import { ago } from "@/lib/format";
+import { AgentIcon, ButtonLink, Card, Dot, EmptyState, PageHeader } from "@/components/ui";
+import { RenameAgent } from "@/components/space/Forms";
+
+export const metadata = { title: "Agents · Spaces" };
 
 export default async function Agents() {
   const c = await requireCtx();
-  const agents = await inSpace(c, (tx) => tx.query(
-    `select a.*, (select count(*) from calls k where k.account_id=a.account_id and k.agent_id=a.agent_id and k.ts > now() - interval '7 days')::int calls7,
-            (select count(*) from revisions r where r.agent_client_id=a.agent_id)::int writes
-       from agents a where a.agent_id not like 'web%' and a.agent_id<>'system' order by a.last_seen desc`));
+  const agents = await inSpace(c, (tx) => listAgents(tx));
   return (
-    <div className="wrap">
-      <header className="ph1"><h1 className="serif">Agents</h1>
-        <p className="mut">Every app that has connected to your space. Names come from the app; rename them so the history reads well (e.g. “Claude on laptop”).</p></header>
-      {!agents.length && <p className="mut">No agents yet. <a className="lnk" href="/start#connect">Connect one</a>.</p>}
-      <table className="hist wide">
-        <thead><tr><th>Name</th><th>App reports</th><th>Last seen</th><th>Calls (7d)</th><th>Edits</th></tr></thead>
-        <tbody>
-          {agents.map((a: any) => (
-            <tr key={a.agent_id}>
-              <td>
-                <form action={renameAgent} className="inline">
-                  <input type="hidden" name="agent" value={a.agent_id} /><input type="hidden" name="back" value="/space/agents" />
-                  <input name="name" className="field sm" defaultValue={agentLabel(a.agent_id, a.client_name, a.display_name)} maxLength={40} aria-label="Agent name" />
-                  <button className="lnk">Rename</button>
-                </form>
-              </td>
-              <td className="mut sm">{a.client_name ?? "—"}{a.client_version ? ` ${a.client_version}` : ""}<br /><code className="sm">{a.agent_id.replace(/^oauth:/, "")}</code></td>
-              <td className="mut">{ago(a.last_seen)}</td>
-              <td>{a.calls7}</td>
-              <td>{a.writes}</td>
-            </tr>
+    <>
+      <PageHeader title="Agents" description="Every app that has connected to your space. Rename them so your history reads well, like “Claude on my laptop”."
+        actions={agents.length ? <ButtonLink href="/start" variant="primary" icon="plus">Connect another agent</ButtonLink> : undefined} />
+      {!agents.length ? (
+        <EmptyState icon="agents" title="No agents connected yet" action={<ButtonLink href="/start" variant="primary" iconRight="arrowRight">Connect an agent</ButtonLink>}>
+          Add Spaces to ChatGPT, Claude, Claude Code, Cursor or Grok. Each one shows up here after its first request.
+        </EmptyState>
+      ) : (
+        <div className="agent-cards">
+          {agents.map((a) => (
+            <Card key={a.id} as="article" className="agent-card" aria-label={a.name}>
+              <div className="top">
+                <AgentIcon kind={a.kind} size="lg" />
+                <span className="grow"><b>{a.name}</b><small><Dot ok={a.healthy} label={a.healthy ? "Active" : "Idle"} />{a.healthy ? "Active" : "Idle"} · last seen {ago(a.lastSeen)}</small></span>
+              </div>
+              <dl>
+                <div><dt>Requests (7 days)</dt><dd>{a.calls7}</dd></div>
+                <div><dt>Edits</dt><dd>{a.writes}</dd></div>
+                <div><dt>Connected</dt><dd>{a.firstSeen ? ago(a.firstSeen) : "–"}</dd></div>
+              </dl>
+              <RenameAgent id={a.id} name={a.name} />
+              {a.clientName && <p className="mut sm">Reports itself as {a.clientName}{a.clientVersion ? ` ${a.clientVersion}` : ""}</p>}
+            </Card>
           ))}
-        </tbody>
-      </table>
-      <p className="mut sm" style={{ marginTop: 16 }}>To disconnect an app, remove the Spaces connector in that app. Access keys can be revoked under Access keys.</p>
-    </div>
+        </div>
+      )}
+      <p className="mut sm" style={{ marginTop: 24, maxWidth: "62ch" }}>To disconnect an app, remove the Spaces connector inside that app. Apps that use an access key stop working when you revoke the key in Settings → Access keys.</p>
+    </>
   );
 }

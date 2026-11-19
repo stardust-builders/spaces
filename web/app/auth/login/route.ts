@@ -1,6 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { WORKOS_CLIENT_ID, WORKOS_FALLBACK_CLIENT_ID } from "@/lib/config";
+import { getSession } from "@/lib/session";
+import { isAccountOnboarded } from "@/lib/spaces";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +13,12 @@ export async function GET(req: NextRequest) {
   const state = randomBytes(16).toString("base64url");
   const challenge = createHash("sha256").update(verifier).digest("base64url");
   const next = req.nextUrl.searchParams.get("next");
+  // Already signed in: skip the identity provider.
+  const session = await getSession().catch(() => null);
+  if (session && req.nextUrl.searchParams.get("via") !== "fallback") {
+    const to = next && /^\/(?!\/)[\w\-/?=&.%]*$/.test(next) ? next : (await isAccountOnboarded(session.accountId).catch(() => true)) ? "/space" : "/start";
+    return NextResponse.redirect(`${origin}${to}`);
+  }
   const clientId = req.nextUrl.searchParams.get("via") === "fallback" && WORKOS_FALLBACK_CLIENT_ID ? WORKOS_FALLBACK_CLIENT_ID : WORKOS_CLIENT_ID;
   const url = new URL("https://api.workos.com/user_management/authorize");
   url.search = new URLSearchParams({
@@ -24,7 +32,7 @@ export async function GET(req: NextRequest) {
     ...(req.nextUrl.searchParams.get("signup") ? { screen_hint: "sign-up" } : {}),
   }).toString();
   const res = NextResponse.redirect(url);
-  res.cookies.set("spaces_pkce", JSON.stringify({ verifier, state, clientId, next: next && /^\/(?!\/)[\w\-/?=&.%]*$/.test(next) ? next : "/start" }), {
+  res.cookies.set("spaces_pkce", JSON.stringify({ verifier, state, clientId, next: next && /^\/(?!\/)[\w\-/?=&.%]*$/.test(next) ? next : "" }), {
     httpOnly: true, secure: true, sameSite: "lax", path: "/auth", maxAge: 600,
   });
   return res;

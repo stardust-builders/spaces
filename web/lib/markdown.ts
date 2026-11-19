@@ -17,7 +17,8 @@ const md = new Marked({
 });
 
 export function renderMarkdown(src: string): string {
-  return md.parse(src ?? "", { async: false }) as string;
+  return (md.parse(src ?? "", { async: false }) as string)
+    .replace(/<table>/g, '<div class="tablewrap" tabindex="0"><table>').replace(/<\/table>/g, "</table></div>");
 }
 
 /** Drop a leading frontmatter block (skills) for display. */

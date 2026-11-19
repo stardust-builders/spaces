@@ -1,11 +1,21 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireCtx, inSpace, agentNames, nameOf, ago } from "@/lib/space";
+import { requireCtx, inSpace } from "@/lib/space";
+import { agentDirectory, entriesWithAuthors } from "@/lib/data";
 import { renderMarkdown } from "@/lib/markdown";
-import { parseLog, LOG_LINE } from "../../../../../src/manage";
-import { Entries } from "@/components/Entries";
-import { Danger } from "@/components/SpaceUi";
-import { deleteTopic, topicStatus, confirmDoc } from "../../actions";
+import { cleanMarkdown, displayTitle } from "@/lib/content";
+import { ago, plural } from "@/lib/format";
+import { Badge, ButtonLink, Card, CardHeader, EmptyState, Icon, PageHeader, StanceBadge, AgentIcon } from "@/components/ui";
+import { EntryItem } from "@/components/space/EntryItem";
+import { ConfirmAllButton } from "@/components/space/ConfirmAll";
+import { TopicMenu, ConfirmDocButton } from "@/components/space/TopicMenu";
+import { toEntryView } from "@/components/space/views";
+
+const STATUS: Record<string, string> = { active: "Active", paused: "Paused", done: "Done", archived: "Archived" };
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  return { title: `${decodeURIComponent((await params).slug).replace(/-/g, " ")} · Spaces` };
+}
 
 export default async function Topic({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -13,77 +23,100 @@ export default async function Topic({ params }: { params: Promise<{ slug: string
   const data = await inSpace(c, async (tx) => {
     const [t] = await tx.query("select * from topics where slug=$1", [decodeURIComponent(slug)]);
     if (!t) return null;
+    const who = await agentDirectory(tx);
     const docs = await tx.query(
-      `select d.id, d.shape, d.title, d.slug, d.body, d.revision, d.status, d.updated_at, r.agent_client_id, r.stance
+      `select d.id, d.shape, d.title, d.body, d.revision, d.status, d.updated_at, r.agent_client_id, r.stance
          from documents d left join revisions r on r.document_id=d.id and r.revision=d.revision
-        where d.topic_id=$1 order by d.shape, d.updated_at desc`, [t.id]);
-    return { t, docs, names: await agentNames(tx) };
+        where d.topic_id=$1 order by d.updated_at desc`, [t.id]);
+    const log = docs.find((d: any) => d.shape === "log" && d.status === "active");
+    return { t, docs, who, entries: log ? await entriesWithAuthors(tx, who, log) : [], log };
   });
   if (!data) notFound();
-  const { t, docs, names } = data;
+  const { t, docs, who, entries, log } = data;
+  const inbox = t.slug === "inbox";
+  const title = inbox ? "Unsorted" : t.title;
   const overview = docs.find((d: any) => d.shape === "overview" && d.status === "active");
-  const log = docs.find((d: any) => d.shape === "log" && d.status === "active");
   const artifacts = docs.filter((d: any) => d.shape === "artifact");
-  const back = `/space/topics/${t.slug}`;
-  const logRest = log ? log.body.split("\n").filter((l: string) => !LOG_LINE.test(l)).join("\n").replace(/^# .*\n/, "").trim() : "";
+  const ovBody = overview ? cleanMarkdown(overview.body) : "";
+  const ovWho = overview ? who(overview.agent_client_id) : null;
+  const newestConfirmed = entries.filter((e) => e.stance === "confirmed" && e.at).map((e) => e.at!).sort().pop();
+  const stale = overview && newestConfirmed && new Date(newestConfirmed) > new Date(overview.updated_at);
+  const proposed = entries.filter((e) => e.stance === "proposed");
+  const sorted = [...entries].reverse();
+
   return (
-    <div className="wrap">
-      <header className="ph1">
-        <div className="crumbs"><Link href="/space/topics">Topics</Link></div>
-        <h1 className="serif">{t.title} {t.status !== "active" && <span className="pill">{t.status}</span>}</h1>
-        {t.summary && <p className="mut">{t.summary}</p>}
-        <div className="bar">
-          <form action={topicStatus} className="inline">
-            <input type="hidden" name="id" value={t.id} /><input type="hidden" name="back" value={back} />
-            <select name="status" defaultValue={t.status} className="field sm">
-              {["active", "paused", "done", "archived"].map((s) => <option key={s}>{s}</option>)}
-            </select>
-            <button className="lnk">Set status</button>
-          </form>
-          <form action={deleteTopic}>
-            <input type="hidden" name="id" value={t.id} />
-            <Danger question={`Delete “${t.title}” permanently, with its overview, log, artifacts and all history? This can't be undone.`}>Delete topic</Danger>
-          </form>
+    <>
+      <PageHeader crumbs={[{ href: "/space/topics", label: "Topics" }]}
+        title={<>{title}{t.status !== "active" && <Badge tone="quiet">{STATUS[t.status]}</Badge>}</>}
+        description={inbox ? "Notes agents saved without a clear topic. Confirm the ones worth keeping, or ask an agent to file them under a topic." : t.summary || undefined}
+        actions={!inbox && <TopicMenu id={t.id} title={t.title} status={t.status} />} />
+
+      <div className="topic-layout">
+        <div className="col">
+          {!inbox && (
+            <Card aria-labelledby="ov-h">
+              <CardHeader title={<span id="ov-h">Overview</span>}>
+                {overview && <ButtonLink href={`/space/doc/${overview.id}?edit=1`} size="sm" variant="ghost" icon="edit">Edit</ButtonLink>}
+              </CardHeader>
+              <div className="card-b">
+                {overview ? (
+                  <>
+                    <div className="prov" style={{ marginBottom: 12 }}>
+                      {ovWho && <AgentIcon kind={ovWho.kind} size="sm" />}<span>Updated by {ovWho?.name} · {ago(overview.updated_at)}</span>
+                      {overview.stance === "proposed" && <><StanceBadge stance="proposed" /><ConfirmDocButton id={overview.id} rev={overview.revision} /></>}
+                    </div>
+                    {stale && <div className="notice info"><Icon name="info" size={16} /><span>The log below has newer confirmed notes than this overview. Ask an agent to “update the {t.title} overview”, or edit it yourself.</span></div>}
+                    {ovBody ? <div className="md" dangerouslySetInnerHTML={{ __html: renderMarkdown(ovBody) }} />
+                      : <p className="mut sm">No overview yet. Agents write a short summary of where things stand here.</p>}
+                  </>
+                ) : <p className="mut sm">No overview yet. Agents write a short summary of where things stand here.</p>}
+              </div>
+            </Card>
+          )}
+
+          <Card aria-labelledby="log-h">
+            <CardHeader title={<span id="log-h">{inbox ? "Notes" : "Decisions & notes"}</span>}>
+              {proposed.length > 1 && log && <ConfirmAllButton ids={[log.id]} n={proposed.length} label={title} />}
+            </CardHeader>
+            <div className="card-b">
+              {sorted.length ? (
+                <ul className="items timeline">
+                  {sorted.map((e) => <EntryItem key={`${e.docId}:${e.line}`} e={toEntryView(e)} variant="timeline" showPlace={false} />)}
+                </ul>
+              ) : <EmptyState small icon="sparkle" title="No notes yet">When an agent records a decision or fact about {title}, it appears here with who saved it and when.</EmptyState>}
+            </div>
+          </Card>
         </div>
-      </header>
 
-      {overview && (
-        <section className="doc">
-          <div className="dh"><h2 className="serif">Overview</h2>
-            <span className="prov">rev {overview.revision} · {nameOf(names, overview.agent_client_id)} · <span className={`pill ${overview.stance}`}>{overview.stance}</span> · {ago(overview.updated_at)}</span>
-            <span className="acts">
-              {overview.stance === "proposed" && <form action={confirmDoc}><input type="hidden" name="id" value={overview.id} /><input type="hidden" name="rev" value={overview.revision} /><input type="hidden" name="back" value={back} /><button className="lnk ok">Confirm</button></form>}
-              <Link className="lnk" href={`/space/doc/${overview.id}?edit=1`}>Edit</Link>
-              <Link className="lnk" href={`/space/doc/${overview.id}`}>History</Link>
-            </span>
-          </div>
-          <div className="md" dangerouslySetInnerHTML={{ __html: renderMarkdown(overview.body.replace(/^# .*\n/, "")) }} />
-        </section>
-      )}
-
-      {log && (
-        <section className="doc">
-          <div className="dh"><h2 className="serif">Log</h2>
-            <span className="prov">rev {log.revision} · last by {nameOf(names, log.agent_client_id)} · {ago(log.updated_at)}</span>
-            <span className="acts"><Link className="lnk" href={`/space/doc/${log.id}`}>History</Link></span>
-          </div>
-          <Entries docId={log.id} rev={log.revision} entries={parseLog(log.body)} back={back} />
-          {logRest && <div className="md" dangerouslySetInnerHTML={{ __html: renderMarkdown(logRest) }} />}
-        </section>
-      )}
-
-      {artifacts.length > 0 && (
-        <section className="doc">
-          <div className="dh"><h2 className="serif">Artifacts</h2></div>
-          <ul className="tlist">
-            {artifacts.map((a: any) => (
-              <li key={a.id}><Link href={`/space/doc/${a.id}`}><b>{a.title}</b></Link>
-                {a.status !== "active" && <span className="pill">{a.status}</span>}
-                <span className="mut sm">{nameOf(names, a.agent_client_id)} · <span className={`pill ${a.stance}`}>{a.stance}</span> · {ago(a.updated_at)}</span></li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </div>
+        <div className="col">
+          <Card aria-labelledby="facts-h">
+            <CardHeader level={3} title={<span id="facts-h">At a glance</span>} />
+            <div className="card-b">
+              <dl className="meta" style={{ marginTop: 0 }}>
+                <dt>Status</dt><dd style={{ fontFamily: "inherit" }}>{STATUS[t.status]}</dd>
+                <dt>Notes</dt><dd style={{ fontFamily: "inherit" }}>{entries.length}{proposed.length ? ` (${proposed.length} to review)` : ""}</dd>
+                <dt>Updated</dt><dd style={{ fontFamily: "inherit" }}>{ago(t.updated_at)}</dd>
+                <dt>Started</dt><dd style={{ fontFamily: "inherit" }}>{ago(t.created_at)}</dd>
+              </dl>
+            </div>
+          </Card>
+          <Card aria-labelledby="art-h">
+            <CardHeader level={3} title={<span id="art-h">Pages</span>} />
+            <div className="card-b">
+              {artifacts.length ? (
+                <ul className="side-list">
+                  {artifacts.map((a: any) => (
+                    <li key={a.id}><Link href={`/space/doc/${a.id}`}><Icon name="file" size={16} /><span className="grow"><b>{displayTitle(a.title, a.body)}</b>
+                      <small>{who(a.agent_client_id).name} · {ago(a.updated_at)}{a.stance === "proposed" ? " · needs review" : ""}{a.status !== "active" ? " · archived" : ""}</small></span></Link></li>
+                  ))}
+                </ul>
+              ) : <p className="mut sm">Comparisons, drafts and plans your agents save for {title} show up here.</p>}
+            </div>
+          </Card>
+          {log && <p className="mut sm"><Link className="textlink" href={`/space/doc/${log.id}`}>Version history of the notes</Link>{overview && <> · <Link className="textlink" href={`/space/doc/${overview.id}`}>of the overview</Link></>}</p>}
+          {!inbox && <p className="mut sm">{plural(entries.length, "note")} · {plural(artifacts.length, "page")}</p>}
+        </div>
+      </div>
+    </>
   );
 }

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { WORKOS_CLIENT_ID, WORKOS_FALLBACK_CLIENT_ID } from "@/lib/config";
 import { encodeSession, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
-import { resolveAccount } from "@/lib/spaces";
+import { isAccountOnboarded, resolveAccount } from "@/lib/spaces";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +33,9 @@ export async function GET(req: NextRequest) {
   const accountId = await resolveAccount(user.id, email, user.email_verified !== false);
   const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || null;
 
-  const res = NextResponse.redirect(`${origin}${pkce.next}`);
+  // No explicit destination: people with a set-up space go to it, everyone else to setup.
+  const next = pkce.next || ((await isAccountOnboarded(accountId).catch(() => true)) ? "/space" : "/start");
+  const res = NextResponse.redirect(`${origin}${next}`);
   res.cookies.set(SESSION_COOKIE, encodeSession({ sub: user.id, accountId, email, name }), sessionCookieOptions);
   res.cookies.set("spaces_pkce", "", { path: "/auth", maxAge: 0 });
   return res;
