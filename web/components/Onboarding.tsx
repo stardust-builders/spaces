@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState, type KeyboardEvent } from "react";
 import { Icon } from "./ui/Icon";
 import { ConnectGuide } from "./start/ConnectGuide";
-import LiveCheck from "./LiveCheck";
+import LiveCheck, { useActivity } from "./LiveCheck";
 import type { SpaceState } from "@/lib/spaces";
 
 const USES = [["work", "Work"], ["personal", "Personal life"], ["both", "Both"]] as const;
@@ -18,6 +18,7 @@ export default function Onboarding({ state, onboarded, defaultName, email }: { s
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const activity = useActivity(step === 2);
 
   const addTopic = () => {
     const t = draft.replace(/,/g, " ").trim();
@@ -96,11 +97,11 @@ export default function Onboarding({ state, onboarded, defaultName, email }: { s
             <div className="onb-head">
               {!onboarded && <span className="eyebrow">Step 2 of 2</span>}
               <h1>{onboarded ? <>Connect <em>another</em> agent</> : <>Connect your <em>agents</em></>}</h1>
-              <p className="mut">Add Spaces once in each app you use. They all read and write the same memory, and every note is signed by the agent that saved it.</p>
+              <p className="mut">Pick your app and follow the steps. It takes about a minute, and every app you add shares the same memory.</p>
             </div>
             <div className="onb-grid">
-              <section className="card onb-card" aria-labelledby="cg-h"><h2 id="cg-h" className="sr">Setup instructions</h2><ConnectGuide /></section>
-              <section className="card onb-card" aria-labelledby="lc-h"><h2 id="lc-h">Check that it works</h2><LiveCheck initial={state.agents} topic={topics[0] ?? state.topics.find((t) => t !== "Inbox")} /></section>
+              <section className="card onb-card" aria-labelledby="cg-h"><h2 id="cg-h" className="sr">Setup instructions</h2><ConnectGuide activity={activity} /></section>
+              <section className="card onb-card" aria-labelledby="lc-h"><h2 id="lc-h">Check that it works</h2><LiveCheck a={activity} initial={state.agents} topic={topics[0] ?? state.topics.find((t) => t !== "Inbox")} /></section>
             </div>
           </>
         )}
