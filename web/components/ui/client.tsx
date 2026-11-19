@@ -126,6 +126,8 @@ export function Dialog({ open, onClose, title, children, sheet, labelledBy, desc
       (opener.current as HTMLElement | null)?.focus?.();
     }
   }, [open, initialFocus]);
+  // Dialogs that are unmounted instead of closed still hand focus back to whatever opened them.
+  useEffect(() => () => { const o = opener.current as HTMLElement | null; if (o?.isConnected) setTimeout(() => o.focus(), 0); }, []);
   return (
     <dialog ref={ref} className={`dlg${sheet ? " sheet" : ""}`} aria-labelledby={labelledBy ?? (title ? tid : undefined)} aria-describedby={describedBy}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
