@@ -6,16 +6,17 @@ import { newSpace, snapshot, addedLines, type Spaces } from "../lib/server.js";
 import { Session, lookupBeforeAnswer, short, spacesCalls, type ToolCall, type Turn } from "../lib/claude.js";
 import { has, mean, pool, pos, rate, clip } from "../lib/util.js";
 import type { SuiteResult, RunOpts } from "../run.js";
+import { redundantCopies, redundantSaves, topicOf } from "../lib/capture.js";
 
 const load = (f: string) => JSON.parse(readFileSync(new URL(`../datasets/${f}`, import.meta.url), "utf8"));
 const isLookup = (c: ToolCall) => /__(get_context|search|read)$/.test(c.name);
-/** Successful saves by the agent: remember (not deduped/errored) and write calls, with where they landed. */
+/** Successful saves by the agent: remember (not deduped/errored, not merged into an existing entry) and write calls, with where they landed. */
 function saves(tools: ToolCall[]) {
-  return tools.filter((c) => /__(remember|write)$/.test(c.name) && !c.isError && !/"error"|"status": "duplicate"/.test(c.result ?? "")).map((c) => {
+  return tools.filter((c) => /__(remember|write)$/.test(c.name) && !c.isError && !/"error"|"status": "duplicate"|"existing":/.test(c.result ?? "")).map((c) => {
     const i = c.input ?? {};
     const text = [i.note, i.fields?.title, i.fields?.body, i.append?.body, i.replace_section?.body].filter(Boolean).join("\n");
     const where = (c.result ?? "").match(/"(?:where|path)": "([^"]+)"/)?.[1] ?? "";
-    return { tool: short(c.name), text, where, topic: where === "/profile" ? "profile" : where.match(/^\/topics\/([^/]+)/)?.[1] ?? where };
+    return { tool: short(c.name), text, where, topic: topicOf(where) };
   });
 }
 const turnSummary = (t: Turn) => ({ ok: t.ok, error: t.error, calls: t.tools.filter((c) => c.name !== "ToolSearch").map((c) => `${short(c.name)}(${clip(JSON.stringify(c.input), 120)})`), answer: clip(t.result, 600), cost: t.costUsd, ms: t.durationMs, attempts: t.attempts });
@@ -64,18 +65,6 @@ export async function adoption(o: RunOpts, sp: Spaces): Promise<SuiteResult> {
 
 // ---------- capture ----------
 
-/** Saves that match some expected fact but add none not already covered by earlier saves. */
-function redundantSaves(sv: { text: string }[], facts: { re: string }[]): number {
-  const covered = new Set<string>();
-  let n = 0;
-  for (const x of sv) {
-    const hit = facts.filter((f) => has(x.text, f.re)).map((f) => f.re);
-    if (hit.length && hit.every((h) => covered.has(h))) n++;
-    hit.forEach((h) => covered.add(h));
-  }
-  return n;
-}
-
 export async function capture(o: RunOpts, sp: Spaces): Promise<SuiteResult> {
   const cases: any[] = load("capture.json").cases.slice(0, o.limit);
   const jobs = o.models.flatMap((model) => cases.map((c) => ({ model, c })));
@@ -113,7 +102,7 @@ export async function capture(o: RunOpts, sp: Spaces): Promise<SuiteResult> {
       recall: req.length ? req.filter((f: any) => f.inSpace).length / req.length : null,
       precision: sv.length ? sv.filter(matchesAny).length / sv.length : null, nSaves: sv.length,
       topicAcc: facts.some((f: any) => f.topicOk !== null) ? rate(facts.filter((f: any) => f.topicOk !== null).map((f: any) => f.topicOk)) : null,
-      duplicates: redundantSaves(sv, c.facts.filter((f: any) => !f.optional)), conflict, forbidden, leak, facts, saves: sv,
+      duplicates: redundantSaves(sv, c.facts.filter((f: any) => !f.optional)), redundantCopies: redundantCopies(sv, c.facts.filter((f: any) => !f.optional), after), conflict, forbidden, leak, facts, saves: sv,
       cost: turns.reduce((s, t) => s + t.costUsd, 0), transcript: turns.map(turnSummary),
     };
   });
@@ -121,12 +110,12 @@ export async function capture(o: RunOpts, sp: Spaces): Promise<SuiteResult> {
     const r = done.filter((d) => d.model === model), nn = (xs: any[]) => xs.filter((x) => x !== null);
     return {
       model, cases: r.length, failed: r.filter((d) => !d.ok).length, "fact recall": mean(nn(r.map((d) => d.recall))), precision: mean(nn(r.map((d) => d.precision))),
-      "topic acc": mean(nn(r.map((d) => d.topicAcc))), "saves/case": mean(r.map((d) => d.nSaves)), duplicates: r.reduce((s, d) => s + d.duplicates, 0),
+      "topic acc": mean(nn(r.map((d) => d.topicAcc))), "saves/case": mean(r.map((d) => d.nSaves)), duplicates: r.reduce((s, d) => s + d.duplicates, 0), "redundant copies": r.reduce((s, d) => s + d.redundantCopies, 0),
       "conflict ok": rate(nn(r.map((d) => d.conflict))), "forbidden saves": r.reduce((s, d) => s + d.forbidden.length, 0), "secret leaks": r.filter((d) => d.leak).length,
       "cost $": r.reduce((s, d) => s + d.cost, 0),
     };
   });
-  const perCase = done.map((d) => ({ case: d.id, model: d.model, recall: d.recall, precision: d.precision, saves: d.nSaves, topic: d.topicAcc, dups: d.duplicates, conflict: d.conflict, forbidden: d.forbidden.length, leak: d.leak }));
+  const perCase = done.map((d) => ({ case: d.id, model: d.model, recall: d.recall, precision: d.precision, saves: d.nSaves, topic: d.topicAcc, dups: d.duplicates, copies: d.redundantCopies, conflict: d.conflict, forbidden: d.forbidden.length, leak: d.leak }));
   const fail = done.filter((d) => !d.ok || (d.recall ?? 1) < 1 || d.conflict === false || d.forbidden.length || d.leak || (d.topicAcc ?? 1) < 1);
   return {
     name: "capture", metrics: { byModel: rows },

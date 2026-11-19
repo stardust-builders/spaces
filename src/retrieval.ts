@@ -1,4 +1,5 @@
 import type { Db } from "./db.js";
+import { createHash } from "node:crypto";
 import { embedder } from "./embed.js";
 
 /**
@@ -19,7 +20,7 @@ const STOP = new Set(("a an and are as at be been but by can could did do does d
   "he through until via get got tell remind know need want like please help thing things best "
   + "של את על עם זה זו זאת הוא היא הם הן אני אנחנו אתה את אתם מה מי איך למה מתי איפה כמה יש אין לא כן גם או אבל כי אם רק כבר עוד מאוד היה היו יהיה " +
   "לי לך לו לה לנו להם שלי שלך שלו שלה שלנו שלהם אצל כל ממש תזכיר תגיד בבקשה").split(/\s+/));
-const HE_PREFIX = /^[והבלמשכ]{1,2}(?=[\u0590-\u05FF]{3,})/;
+const HE_PREFIX_CHARS = "והבלמשכ";
 
 function stem(w: string): string {
   if (/[\u0590-\u05FF]/.test(w)) return w.replace(/[ךםןףץ]$/, (c) => ({ "ך": "כ", "ם": "מ", "ן": "נ", "ף": "פ", "ץ": "צ" } as any)[c]);
@@ -31,18 +32,32 @@ function stem(w: string): string {
   return w;
 }
 
-/** Significant terms (lowercased, stemmed). Hebrew words also yield their prefix-stripped form. */
-export function terms(s: string): string[] {
-  const out: string[] = [];
+/**
+ * Significant terms grouped per source word (lowercased, stemmed). A Hebrew word also yields its forms with a
+ * one- and a two-letter prefix stripped (ו/ה/ב/ל/מ/ש/כ): "השיפוץ" → השיפוצ, שיפוצ, יפוצ — the one-letter form
+ * matters when the second letter belongs to the root (ש in שיפוץ). Variants of one word count as one query term.
+ */
+export function termGroups(s: string): string[][] {
+  const out: string[][] = [];
   for (const raw of s.toLowerCase().replace(/['’]s\b/g, "").split(/[^\p{L}\p{N}]+/u)) {
     if (!raw || STOP.has(raw)) continue;
-    if (/^\d+$/.test(raw)) { if (raw.length >= 2) out.push(raw); continue; }
+    if (/^\d+$/.test(raw)) { if (raw.length >= 2) out.push([raw]); continue; }
     if (raw.length < 2) continue;
-    const w = stem(raw);
-    out.push(w);
-    if (HE_PREFIX.test(raw)) { const s2 = stem(raw.replace(HE_PREFIX, "")); if (!STOP.has(s2)) out.push(s2); }
+    const g = [stem(raw)];
+    for (let k = 1; k <= 2; k++) {
+      const rest = raw.slice(k);
+      if (!HE_PREFIX_CHARS.includes(raw[k - 1]) || !/^[\u0590-\u05FF]{3,}$/.test(rest)) break;
+      const s2 = stem(rest);
+      if (!STOP.has(rest) && !g.includes(s2)) g.push(s2);
+    }
+    out.push(g);
   }
   return out;
+}
+
+/** Significant terms (lowercased, stemmed). Hebrew words also yield their prefix-stripped forms. */
+export function terms(s: string): string[] {
+  return termGroups(s).flat();
 }
 
 const trigrams = (w: string) => { const p = `  ${w} `; const g = new Set<string>(); for (let i = 0; i < p.length - 2; i++) g.add(p.slice(i, i + 3)); return g; };
@@ -185,7 +200,9 @@ async function queryVector(q: string, kw?: string[]): Promise<number[] | null> {
 }
 
 export function rank(chunks: Hit[], query: string, o: RetrieveOpts, qvec: number[] | null): Hit[] {
-  const qTerms = [...new Set([...terms(query), ...(o.keywords ?? []).flatMap((k) => terms(k))])];
+  // Query terms grouped per source word (Hebrew prefix variants of one word form one group, scored once).
+  const qGroups = [...new Map([...termGroups(query), ...(o.keywords ?? []).flatMap((k) => termGroups(k))].map((g) => [g.join(" "), g])).values()];
+  const qTerms = [...new Set(qGroups.flat())];
   if (!qTerms.length && !qvec) return [];
   const docs = chunks.map((c) => terms(`${c.topic_title ?? ""} ${c.heading ?? ""} ${c.text} ${c.keywords ?? ""}`));
   const N = docs.length || 1;
@@ -206,19 +223,22 @@ export function rank(chunks: Hit[], query: string, o: RetrieveOpts, qvec: number
   }
   const idf = (w: string) => { const n = vocab.get(w) ?? 0; return Math.log(1 + (N - n + 0.5) / (n + 0.5)); };
   const qIdf = new Map(qTerms.map((q) => [q, Math.max(...(expand.get(q)!.map((x) => idf(x.w))), Math.log(1 + N))]));
-  const totalIdf = [...qIdf.values()].reduce((a, b) => a + b, 0) || 1;
+  const gIdf = qGroups.map((g) => Math.max(...g.map((q) => qIdf.get(q)!)));
+  const totalIdf = gIdf.reduce((a, b) => a + b, 0) || 1;
   const now = Date.now();
   const scored = chunks.map((c, i) => {
     const tf = new Map<string, number>(); for (const w of docs[i]) tf.set(w, (tf.get(w) ?? 0) + 1);
     let bm = 0, covered = 0;
-    for (const q of qTerms) {
-      let best = 0;
-      for (const { w, weight } of expand.get(q)!) {
+    qGroups.forEach((g, gi) => {
+      let best = 0, match = 0;
+      for (const q of g) for (const { w, weight } of expand.get(q)!) {
         const f = tf.get(w); if (!f) continue;
         best = Math.max(best, weight * idf(w) * (f * 2.2) / (f + 1.2 * (0.25 + 0.75 * docs[i].length / avg)));
+        match = Math.max(match, weight);
       }
-      if (best > 0) { bm += best; covered += qIdf.get(q)!; }
-    }
+      // A fuzzy (prefix/typo) match only partly covers the query word.
+      if (best > 0) { bm += best; covered += gIdf[gi] * (match >= 0.8 ? 1 : match); }
+    });
     return { c, bm, coverage: covered / totalIdf, cos: qvec && c.embedding ? dot(qvec, c.embedding) : null };
   });
   // Fuse lexical and semantic ranks (RRF) when embeddings are available; otherwise BM25 alone.
@@ -250,7 +270,7 @@ const dot = (a: number[], b: number[]) => { let s = 0; for (let i = 0; i < a.len
 
 // ---------- versions / supersede ----------
 
-const CHANGE_WORDS = /\b(switched|switch|moved|changed|now|no longer|instead|replaced|updated|update|revised|new|cancel(l)?ed|postponed|pushed|overruled|decided against|raised|lowered|increased|reduced|cut|reversal|after all|slipped|delayed|rescheduled|retired|upgraded|downgraded|dropped|stopped|cleared)\b|במקום|עכשיו|כבר לא|עברנו|עבר|החלפנו|שונה|עודכן|עדכון|נדחה|חדש|הועלה|ירד/i;
+export const CHANGE_WORDS = /\b(switched|switch|moved|changed|now|no longer|instead|replaced|updated|updates?|revised|new|cancel(l)?ed|postponed|pushed|overruled|decided against|raised|lowered|increased|reduced|cut|reversal|after all|slipped|delayed|rescheduled|retired|upgraded|downgraded|dropped|stopped|cleared|accepted|signed|declined|is over)\b|במקום|עכשיו|כבר לא|עברנו|עבר|החלפנו|שונה|עודכן|עדכון|נדחה|חדש|הועלה|ירד|חתמ|אישרו|סוכם|בוטל/i;
 const contentTerms = (t: string) => new Set(terms(t).filter((w) => w.length >= 3));
 
 /** Same subject: share >= 2 content terms covering a good part of the smaller note. */
@@ -285,11 +305,12 @@ function chainVersions(hits: Hit[], all: Hit[]): Hit[] {
 
 /** Does `e` (any topic, same day or later) explicitly update `h`? Used for profile lines vs. notes filed elsewhere. */
 export function updates(e: Versioned, h: Versioned): boolean {
-  return !!e.entry_date && !!h.entry_date && e.entry_date >= h.entry_date && e.id !== h.id && !e.superseded && CHANGE_WORDS.test(e.text) && sameSubject(h.text, e.text, 0.25);
+  return !!e.entry_date && !!h.entry_date && e.entry_date >= h.entry_date && e.id !== h.id && !e.superseded && CHANGE_WORDS.test(e.text) && sameSubject(subjectText(h), subjectText(e), 0.25);
 }
 
-/** The newest later entry (same topic) that updates `h`, if any. */
-type Versioned = { id: string; document_id?: string; ordinal?: number; topic_id: string | null; entry_date: string | null; superseded: boolean; text: string };
+type Versioned = { id: string; document_id?: string; ordinal?: number; topic_id: string | null; entry_date: string | null; superseded: boolean; text: string; keywords?: string | null };
+/** Entry text plus the agent's keywords (translations, names): lets a Hebrew note and its English update share a subject. */
+const subjectText = (h: Versioned) => (h.keywords ? `${h.text} ${h.keywords}` : h.text);
 /** Is `e` saved after `h`? Later date, or same day further down the same document. */
 const later = (e: Versioned, h: Versioned) => e.entry_date! > h.entry_date! ||
   (e.entry_date === h.entry_date && e.document_id !== undefined && e.document_id === h.document_id && (e.ordinal ?? 0) > (h.ordinal ?? 0));
@@ -299,7 +320,7 @@ export function newerVersion<T extends Versioned>(h: T, entries: T[]): T | null 
   let best: T | null = null;
   for (const e of entries) {
     if (e.id === h.id || e.topic_id !== h.topic_id || !e.entry_date || e.superseded || !later(e, h)) continue;
-    const ok = h.superseded ? sameSubject(h.text, e.text) : CHANGE_WORDS.test(e.text) && sameSubject(h.text, e.text, 0.25);
+    const ok = h.superseded ? sameSubject(subjectText(h), subjectText(e)) : CHANGE_WORDS.test(e.text) && sameSubject(subjectText(h), subjectText(e), 0.25);
     if (ok && (!best || later(e, best))) best = e;
   }
   return best;
@@ -307,7 +328,7 @@ export function newerVersion<T extends Versioned>(h: T, entries: T[]): T | null 
 
 // ---------- dedupe ----------
 
-const distinguishing = (t: string) => new Set((t.match(/\b[A-Z][a-z]+\b|\b[\p{L}]*\d[\p{L}\d,.:/]*|[\u0590-\u05FF]{2,}/gu) ?? []).map((x) => x.toLowerCase().replace(/[,.]$/, "")));
+const distinguishing = (t: string) => new Set((t.match(/\b[A-Z][a-z]+\b|\b[\p{L}]*\d[\p{L}\d,.:/]*|[\u0590-\u05FF]{2,}/gu) ?? []).map((x) => x.toLowerCase().replace(/[,.:;/]+$/, "")));
 
 /** Is `note` a restatement of `old`? Near-identical terms, and no name/number present in one but not the other. */
 export function isDuplicate(note: string, old: string): boolean {
@@ -323,3 +344,43 @@ export function isDuplicate(note: string, old: string): boolean {
   for (const x of xb) if (!xa.has(x) && !A.has(stem(x))) return false;
   return true;
 }
+
+/**
+ * Does `big` already say everything `small` says? Nearly all of small's content terms appear in big, every number/date
+ * of small is in big, and neither adds a negation or (for small) a change word the other lacks ("not", "moved to").
+ * Used to skip a note that only restates an earlier one, and to merge a note that extends an earlier one.
+ */
+export function covers(big: string, small: string): boolean {
+  const S = contentTerms(small), B = contentTerms(big);
+  if (S.size < 3) return false;
+  let n = 0; for (const w of S) if (B.has(w)) n++;
+  if (n / S.size < 0.85) return false;
+  const dS = distinguishing(small), dB = distinguishing(big);
+  // Every number/date and name of small must be in big (a sentence-initial capital is not a name).
+  const midSentence = distinguishing(small.replace(/(^|[.!?:;]\s+)[A-Z][a-z]+/g, "$1"));
+  for (const x of dS) if ((/\d/.test(x) || midSentence.has(x)) && !dB.has(x) && !B.has(stem(x))) return false;
+  // Negations must agree on what they negate: "Dana is vegetarian" is not covered by "Dana is no longer vegetarian".
+  const nS = negated(small), nB = negated(big);
+  for (const w of nB) if (S.has(w) && !nS.has(w)) return false;
+  for (const w of nS) if (!nB.has(w)) return false;
+  const ch = small.match(CHANGE_WORDS);
+  if (ch && !big.toLowerCase().includes(ch[0].toLowerCase())) return false;
+  return true;
+}
+
+/** Content terms within three words after a negation ("has not yet decided" → decid). */
+function negated(t: string): Set<string> {
+  const out = new Set<string>();
+  const re = /(?:\b(?:not|no|never|without|nor)\b|n't\b|(?:^|\s)(?:לא|אין|בלי|טרם)(?=\s))((?:\s+[^\s]+){1,3})/gi;
+  for (const m of t.matchAll(re)) for (const w of contentTerms(m[1])) out.add(w);
+  return out;
+}
+
+// ---------- entry ids ----------
+
+/** Stable short id of a dated entry (survives reindexing): what `remember` returns and accepts in `replaces`. */
+export function entryId(e: { document_id: string; entry_date: string | null; text: string }): string {
+  return "n_" + createHash("sha256").update(`${e.document_id}|${e.entry_date ?? ""}|${e.text}`).digest("hex").slice(0, 10);
+}
+export const ENTRY_ID_RE = /\bn_[0-9a-f]{10}\b/;
+
