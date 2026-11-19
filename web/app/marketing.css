@@ -131,6 +131,7 @@
 @media (max-width:767px){
   .onb{padding:0 16px 48px}
   .onb-nav{grid-template-columns:1fr auto;padding:12px 0}
+  .onb-nav>span[aria-hidden]{display:none}
   .stepper{grid-column:1/-1;grid-row:2;justify-content:center;gap:20px;font-size:var(--fs-sm)}
   .onb-card{padding:var(--s5) var(--s4)}
   .onb-card h1,.onb-head h1{font-size:30px}
