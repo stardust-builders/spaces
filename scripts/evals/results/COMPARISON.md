@@ -25,3 +25,18 @@ Agent suites (adoption / capture / cross-agent) were measured on the baseline; t
 
 Embeddings (local multilingual-e5-small, free): get_context recall 0.64 → 0.70, paraphrase 0.33 → 0.53, Hebrew↔English still ~0.
 Cross-language recall needs either agents passing `keywords` (new, measured in the live agent run) or a stronger hosted embedding model.
+
+## Agent suites, v0.3 live re-run (haiku, `v03-20261119-1501`, commit 5323e6a)
+
+| suite | metric | baseline (haiku) | v0.3 (haiku) |
+|---|---|---|---|
+| adoption | get_context when relevant / false positives | 1.0 / 0 | 1.0 / 0 |
+| | saves durable statements | 0.88 | 1.00 |
+| | answer used the facts | 0.86 | 0.82 |
+| capture | fact recall | 0.90 | 1.00 |
+| | after a reversal, new value shown first | 0/5 | 3/5 |
+| | topic accuracy | 0.93 | 0.71 (preferences and a project note filed under the wrong topic) |
+| | duplicate saves | 0 | 2 (job-hebrew: the offer saved 3 ways) |
+| cross-agent | A saves → B answers with it | 0.83 | 1.00 |
+
+Single sample per case; agent numbers are noisy. Open: topic routing for preferences (should go to Profile), near-duplicate saves within one conversation, Hebrew reversal ordering.
