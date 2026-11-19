@@ -12,7 +12,7 @@ Agent suites (adoption / capture / cross-agent) were measured on the baseline; t
 | | stale fact shown above/without current | 0.35 | 0.12 |
 | | search recall | 0.24 | 0.49 |
 | | noise items on unrelated queries | 0.42 | 0.33 |
-| | get_context size (mean tokens) | ~600 | ~780 |
+| | get_context size (mean / p95 tokens) | 710 / 898 | 783 / 1004 |
 | organization | topic freshness (latest facts visible) | 0.03 | 1.00 |
 | | stale shown for a topic | 0.44 | 0.11 |
 | | routing with agent-chosen slugs | 0.65 (10 twin topics) | 0.93 (2 twins) |
