@@ -210,7 +210,7 @@ export async function recentChanges(tx: Db, who: WhoFn, opts: { limit?: number; 
 
 function firstAdded(lines: string[]): string | undefined {
   for (const l of lines) {
-    if (/^#{1,6} /.test(l) || /^\|?\s*-{3,}/.test(l) || /^_.*_$/.test(l.trim())) continue;
+    if (/^#{1,6} /.test(l) || /^\s*\|/.test(l) || /^-{3,}/.test(l) || /^_.*_$/.test(l.trim()) || /^\s*[-*]?\s*(name|uses this space for|agents|ongoing topics):/i.test(l)) continue;
     const m = l.match(LOG_LINE);
     const s = (m ? m[4] : l).replace(/^\s*([-*+]|\d+\.)\s+/, "").replace(/[*_`#>|]/g, " ").replace(/\s+/g, " ").trim();
     if (s.length > 2) return s;

@@ -34,7 +34,7 @@ export default async function Home() {
         <header className="home-h"><div><span className="eyebrow">Your space</span><h1>{c.spaceName}</h1>
           <p className="lede">This is where everything your AI agents learn about you will live: your profile, your projects and the decisions you make along the way.</p></div></header>
         <EmptyState icon="agents" title="Connect your first agent"
-          action={<ButtonLink href="/start" variant="primary" size="lg" iconRight="arrowRight">{d.onboarded ? "Connect an agent" : "Set up your space"}</ButtonLink>}>
+          action={<ButtonLink href="/start" variant="primary" size="lg" iconRight="arrowRight">{d.onboarded ? "Connect an agent" : "Get started"}</ButtonLink>}>
           Add Spaces to ChatGPT, Claude, Cursor or any MCP app. Then just talk as usual: facts, preferences and decisions show up here, signed by the agent that saved them.
         </EmptyState>
         <div className="topic-grid" style={{ marginTop: 32 }} aria-label="What will appear here">

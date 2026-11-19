@@ -44,7 +44,7 @@ export default async function Topic({ params }: { params: Promise<{ slug: string
   const ovWho = author ? who(author.agent_client_id) : overview ? who(overview.agent_client_id) : null;
   const confirmedByYou = overview && overview.stance === "confirmed" && ovWho?.kind !== "you" && who(overview.agent_client_id).kind === "you";
   const newestConfirmed = entries.filter((e) => e.stance === "confirmed" && e.at).map((e) => e.at!).sort().pop();
-  const stale = overview && newestConfirmed && new Date(newestConfirmed) > new Date(overview.updated_at);
+  const stale = overview && newestConfirmed && new Date(newestConfirmed) > new Date(author?.created_at ?? overview.updated_at);
   const proposed = entries.filter((e) => e.stance === "proposed");
   const sorted = [...entries].reverse();
 

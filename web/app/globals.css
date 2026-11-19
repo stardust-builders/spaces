@@ -272,6 +272,7 @@ dialog.sheet[open] .dlg-panel{animation:up .2s ease-out}
   .morelink{min-height:44px;min-width:44px;justify-content:center}
   .ph-crumbs a{min-height:44px}
   .menu-item{min-height:44px}
-  .tab{min-height:44px}
+  .tab{min-height:44px;padding:0 10px}
+  .tabs .tab svg{display:none}
   .seg a,.seg button{min-height:44px}
 }

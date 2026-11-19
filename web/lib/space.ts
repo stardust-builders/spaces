@@ -15,7 +15,10 @@ export async function requireCtx(next = "/space"): Promise<Ctx> {
   if (!session) redirect(`/auth/login?next=${encodeURIComponent(next)}`);
   const [sp] = await db().query("select id, name from spaces where account_id=$1 order by created_at limit 1", [session.accountId]);
   if (!sp) redirect("/auth/logout");
-  return { session, spaceName: sp.name, p: { accountId: session.accountId, spaceId: sp.id, actorAccountId: session.accountId, agentClientId: "web" } };
+  // "Personal" is the name createAccount gives every space; the user never chose it, so show something personal instead.
+  const first = session.name?.trim().split(/\s+/)[0];
+  const spaceName = sp.name === "Personal" ? (first ? `${first}'s space` : "Your space") : sp.name;
+  return { session, spaceName, p: { accountId: session.accountId, spaceId: sp.id, actorAccountId: session.accountId, agentClientId: "web" } };
 }
 
 /** Run with Postgres row-level security confined to the signed-in user's space. */

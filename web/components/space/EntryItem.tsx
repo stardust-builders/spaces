@@ -66,7 +66,7 @@ export function EntryItem({ e, variant = "review", showPlace = true }: { e: Entr
         ) : (
           <div className="item-acts">
             {stance === "proposed" && <button type="button" className="btn btn-confirm btn-sm" onClick={() => act("confirm")} disabled={pending}><Icon name="check" size={15} strokeWidth={2.2} />Confirm</button>}
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditing(true)} disabled={pending}>
+            <button type="button" className={`btn ${stance === "proposed" ? "btn-secondary" : "btn-ghost"} btn-sm`} onClick={() => setEditing(true)} disabled={pending}>
               <Icon name="edit" size={15} />{e.stance === "proposed" && variant === "review" ? "Edit & confirm" : "Edit"}
             </button>
             {variant === "review"
@@ -95,7 +95,7 @@ export function DocItem({ d }: { d: DocView }) {
     <li className={`item${gone ? " gone" : ""}${pending ? " pending" : ""}`}>
       <AgentIcon kind={d.whoKind} />
       <div className="item-body">
-        <p className="item-meta"><b>{d.whoName}</b><span className="sep" /><span>{d.isNew ? `created a ${d.shapeLabel}` : `changed the ${d.shapeLabel}`}</span><span className="sep" /><span>{d.when}</span></p>
+        <p className="item-meta"><b>{d.whoName}</b><span className="sep" /><span>{d.isNew ? `created ${/^[aeiou]/.test(d.shapeLabel) ? "an" : "a"} ${d.shapeLabel}` : `changed the ${d.shapeLabel}`}</span><span className="sep" /><span>{d.when}</span></p>
         <p className="item-text"><Link href={d.href} className="textlink" style={{ fontWeight: 600 }}>{d.title}</Link></p>
         {d.preview && <p className="mut sm" style={{ marginTop: 4 }}>{d.preview}</p>}
         <details className="rdoc" style={{ padding: 0, border: 0 }}>

@@ -15,7 +15,7 @@ export const toEntryView = (e: Entry | ReviewEntry): EntryView => ({
 
 const SHAPE: Record<string, string> = { overview: "overview", artifact: "page", skill: "skill", profile: "profile" };
 export const toDocView = (d: ReviewDoc): DocView => ({
-  id: d.id, revision: d.revision, title: d.title, href: d.shape === "profile" ? "/space/profile" : `/space/doc/${d.id}`,
+  id: d.id, revision: d.revision, title: d.shape === "overview" ? `${d.topic ?? d.title} overview` : d.title, href: d.shape === "profile" ? "/space/profile" : `/space/doc/${d.id}`,
   whoName: d.who.name, whoKind: d.who.kind, when: ago(d.at), isNew: d.isNew, shapeLabel: SHAPE[d.shape] ?? "page",
   diff: d.isNew ? d.body.split("\n").slice(0, 60).map((s) => ({ t: "add" as const, s })) : lineDiff(d.prev ?? "", d.body),
   preview: d.isNew ? firstLine(d.body) : "",

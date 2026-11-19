@@ -189,7 +189,7 @@ dl.meta dd{font-family:var(--mono);font-size:12.5px;overflow-wrap:anywhere;color
 .danger-zone{border-color:var(--bad-line)}
 .danger-zone .card-h h2{color:var(--bad)}
 .keys{list-style:none}
-.key{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr)) auto;gap:var(--s3);align-items:center;padding:12px 0;border-top:1px solid var(--line);font-size:var(--fs-md)}
+.key{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr)) 190px;gap:var(--s3);align-items:center;padding:12px 0;border-top:1px solid var(--line);font-size:var(--fs-md)}
 .key:first-child{border-top:0}
 .key.head{font-size:var(--fs-xs);color:var(--mut);text-transform:uppercase;letter-spacing:.06em;font-weight:600;padding-top:0}
 .key .k-label{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:8px}

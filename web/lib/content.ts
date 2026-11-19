@@ -31,7 +31,7 @@ const stripMd = (s: string) => s.replace(/^\s*([-*+]|\d+\.)\s+/, "").replace(/[*
 
 /** First meaningful line of a cleaned document (for card summaries). */
 export function firstLine(body: string): string {
-  for (const l of cleanMarkdown(body, { dropLog: true }).split("\n")) {
+  for (const l of cleanMarkdown((body ?? "").replace(/^---\n[\s\S]*?\n---\n?/, ""), { dropLog: true }).split("\n")) {
     if (!l.trim() || /^#{1,6} /.test(l) || /^\|/.test(l) || /^---/.test(l)) continue;
     const s = stripMd(l);
     if (s) return s;
