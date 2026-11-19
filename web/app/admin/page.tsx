@@ -7,7 +7,7 @@ import { agentLabel } from "../../../src/agents";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin · Spaces", robots: { index: false } };
 
-const admins = () => (process.env.ADMIN_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+const admins = () => (process.env.ADMIN_EMAILS ?? "michaelimas98@gmail.com").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 const n = (x: any) => Number(x ?? 0).toLocaleString("en-US");
 const mb = (b: any) => { const x = Number(b ?? 0); return x < 1048576 ? `${(x / 1024).toFixed(0)} KB` : `${(x / 1048576).toFixed(1)} MB`; };
 const t = (d: any) => new Date(d).toLocaleString("en-GB", { timeZone: "UTC", dateStyle: "short", timeStyle: "short" });
