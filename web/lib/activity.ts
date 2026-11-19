@@ -16,6 +16,7 @@ export interface Activity {
  *  "tell one agent, ask another" check: a successful write by agent A followed by a read from a different agent B. */
 export async function activity(accountId: string, sinceIso?: string): Promise<Activity> {
   const [sp] = await db().query("select id from spaces where account_id=$1 order by created_at limit 1", [accountId]);
+  if (!sp) throw new Error("no space for this account");
   return scoped(db(), { accountId, spaceId: sp.id }, async (tx) => {
     const ag = await tx.query("select agent_id, client_name, display_name, last_seen from agents where agent_id not like 'web%' order by last_seen desc limit 20");
     const names = new Map<string, string>(ag.map((a: any) => [a.agent_id, agentLabel(a.agent_id, a.client_name, a.display_name)]));

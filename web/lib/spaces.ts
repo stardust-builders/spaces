@@ -1,5 +1,6 @@
 import { write, type Principal } from "../../src/core";
 import { resolveAccount as resolveIdentity } from "../../src/identity";
+import { redirect } from "next/navigation";
 import { db } from "./db";
 import { scoped } from "../../src/scope";
 import { agentLabel } from "../../src/agents";
@@ -10,6 +11,8 @@ export const resolveAccount = (sub: string, email: string | null, emailVerified 
 
 async function principal(accountId: string): Promise<Principal> {
   const [sp] = await db().query("select id from spaces where account_id=$1 order by created_at limit 1", [accountId]);
+  // Stale session for a deleted account: sign out instead of a 500 (same as requireCtx).
+  if (!sp) redirect("/auth/logout");
   return { accountId, spaceId: sp.id, actorAccountId: accountId, agentClientId: "web:onboarding" };
 }
 
