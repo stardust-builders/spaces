@@ -149,7 +149,7 @@ async function embedPassages(texts: string[]): Promise<number[][] | null> {
 export interface Hit {
   id: string; document_id: string; doc_title: string; path: string; shape: string; doc_revision: number; updated_at: string;
   topic_id: string | null; topic_slug: string | null; topic_title: string | null;
-  heading: string | null; kind: string | null; stance: string | null; entry_date: string | null; superseded: boolean; text: string; keywords?: string | null;
+  ordinal?: number; heading: string | null; kind: string | null; stance: string | null; entry_date: string | null; superseded: boolean; text: string; keywords?: string | null;
   score: number; coverage: number; older?: string; embedding?: number[] | null;
 }
 
@@ -167,7 +167,7 @@ async function loadChunks(db: Db, s: Scope, o: RetrieveOpts): Promise<Hit[]> {
   if (o.topicId) { params.push(o.topicId); where.push(`c.topic_id=$${params.length}`); }
   return db.query<Hit>(
     `select c.id::text, c.document_id, d.title doc_title, d.path, c.shape, d.revision doc_revision, d.updated_at, c.topic_id, t.slug topic_slug, t.title topic_title,
-            c.heading, c.kind, c.stance, to_char(c.entry_date,'YYYY-MM-DD') entry_date, c.superseded, c.text, c.keywords, c.embedding, 0 score, 0 coverage
+            c.ordinal, c.heading, c.kind, c.stance, to_char(c.entry_date,'YYYY-MM-DD') entry_date, c.superseded, c.text, c.keywords, c.embedding, 0 score, 0 coverage
        from chunks c join documents d on d.id=c.document_id left join topics t on t.id=c.topic_id
       where ${where.join(" and ")} order by c.document_id, c.ordinal limit 20000`, params);
 }
@@ -283,13 +283,24 @@ function chainVersions(hits: Hit[], all: Hit[]): Hit[] {
   return out;
 }
 
+/** Does `e` (any topic, same day or later) explicitly update `h`? Used for profile lines vs. notes filed elsewhere. */
+export function updates(e: Versioned, h: Versioned): boolean {
+  return !!e.entry_date && !!h.entry_date && e.entry_date >= h.entry_date && e.id !== h.id && !e.superseded && CHANGE_WORDS.test(e.text) && sameSubject(h.text, e.text, 0.25);
+}
+
 /** The newest later entry (same topic) that updates `h`, if any. */
-export function newerVersion<T extends { id: string; topic_id: string | null; entry_date: string | null; superseded: boolean; text: string }>(h: T, entries: T[]): T | null {
+type Versioned = { id: string; document_id?: string; ordinal?: number; topic_id: string | null; entry_date: string | null; superseded: boolean; text: string };
+/** Is `e` saved after `h`? Later date, or same day further down the same document. */
+const later = (e: Versioned, h: Versioned) => e.entry_date! > h.entry_date! ||
+  (e.entry_date === h.entry_date && e.document_id !== undefined && e.document_id === h.document_id && (e.ordinal ?? 0) > (h.ordinal ?? 0));
+
+/** The newest later entry (same topic) that updates `h`, if any. */
+export function newerVersion<T extends Versioned>(h: T, entries: T[]): T | null {
   let best: T | null = null;
   for (const e of entries) {
-    if (e.id === h.id || e.topic_id !== h.topic_id || !e.entry_date || e.entry_date <= h.entry_date! || e.superseded) continue;
+    if (e.id === h.id || e.topic_id !== h.topic_id || !e.entry_date || e.superseded || !later(e, h)) continue;
     const ok = h.superseded ? sameSubject(h.text, e.text) : CHANGE_WORDS.test(e.text) && sameSubject(h.text, e.text, 0.25);
-    if (ok && (!best || e.entry_date > best.entry_date!)) best = e;
+    if (ok && (!best || later(e, best))) best = e;
   }
   return best;
 }

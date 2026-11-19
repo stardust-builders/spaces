@@ -1,6 +1,6 @@
-# Spaces eval report — v03-embeddings-local
+# Spaces eval report — v03
 
-commit `76948b0+dirty` · 2026-11-19T07:48:52.542Z · suites: retrieval · models: sonnet, haiku · 18s
+commit `186541f+dirty` · 2026-11-19T07:53:04.029Z · suites: retrieval, organization · models: sonnet, haiku · 9s
 
 ## How to read
 - Everything is measured through public behavior only (get_context / search / remember / write, and the real MCP endpoint for agents), so results stay comparable when storage or ranking changes.
@@ -17,35 +17,35 @@ commit `76948b0+dirty` · 2026-11-19T07:48:52.542Z · suites: retrieval · model
 
 | method | n | recall | hit@1 | hit@3 | hit@5 | MRR | P@5 | stale-rate | neg items | neg chars |
 |---|---|---|---|---|---|---|---|---|---|---|
-| get_context | 90 | 0.67 | 0.51 | 0.63 | 0.65 | 0.57 | 0.30 | 0.12 | 0.33 | 2572 |
-| search | 90 | 0.50 | 0.53 | 0.55 | 0.55 | 0.54 | 0.41 | 0.12 | 0 | 0 |
-| search(any) | 90 | 0.53 | 0.53 | 0.58 | 0.58 | 0.55 | 0.33 | 0.12 | 0.33 | 55.75 |
+| get_context | 90 | 0.64 | 0.49 | 0.58 | 0.60 | 0.53 | 0.28 | 0.12 | 0.33 | 2572 |
+| search | 90 | 0.49 | 0.50 | 0.53 | 0.53 | 0.51 | 0.39 | 0.06 | 0 | 0 |
+| search(any) | 90 | 0.49 | 0.51 | 0.54 | 0.54 | 0.53 | 0.32 | 0.06 | 0.33 | 55.75 |
 
 ### By category (recall / hit@k / MRR / P@5 / stale-rate)
 
 | cat | method | n | recall | hit@1 | hit@5 | MRR | P@5 | stale-rate | neg items |
 |---|---|---|---|---|---|---|---|---|---|
-| entity | get_context | 15 | 1 | 1 | 1 | 1 | 0.63 | – | – |
-| entity | search | 15 | 1 | 1 | 1 | 1 | 0.91 | – | – |
+| entity | get_context | 15 | 1 | 1 | 1 | 1 | 0.64 | – | – |
+| entity | search | 15 | 1 | 1 | 1 | 1 | 0.93 | – | – |
 | entity | search(any) | 15 | 1 | 1 | 1 | 1 | 0.68 | – | – |
-| paraphrase | get_context | 15 | 0.53 | 0.20 | 0.47 | 0.30 | 0.23 | – | – |
-| paraphrase | search | 15 | 0.20 | 0.20 | 0.20 | 0.20 | 0.17 | – | – |
-| paraphrase | search(any) | 15 | 0.27 | 0.20 | 0.27 | 0.23 | 0.20 | – | – |
+| paraphrase | get_context | 15 | 0.33 | 0.07 | 0.27 | 0.13 | 0.08 | – | – |
+| paraphrase | search | 15 | 0.07 | 0.07 | 0.07 | 0.07 | 0.03 | – | – |
+| paraphrase | search(any) | 15 | 0.07 | 0.07 | 0.07 | 0.07 | 0.03 | – | – |
 | he->en | get_context | 8 | 0 | 0 | 0 | 0 | 0 | – | – |
 | he->en | search | 8 | 0 | 0 | 0 | 0 | 0 | – | – |
 | he->en | search(any) | 8 | 0 | 0 | 0 | 0 | 0 | – | – |
-| en->he | get_context | 8 | 0 | 0 | 0 | 0 | 0 | – | – |
+| en->he | get_context | 8 | 0.13 | 0 | 0 | 0 | 0 | – | – |
 | en->he | search | 8 | 0 | 0 | 0 | 0 | 0 | – | – |
 | en->he | search(any) | 8 | 0 | 0 | 0 | 0 | 0 | – | – |
 | date-number | get_context | 10 | 1 | 0.90 | 1 | 0.95 | 0.41 | – | – |
 | date-number | search | 10 | 0.90 | 0.90 | 0.90 | 0.90 | 0.61 | – | – |
 | date-number | search(any) | 10 | 0.90 | 0.90 | 0.90 | 0.90 | 0.53 | – | – |
-| current | get_context | 14 | 0.93 | 0.64 | 0.79 | 0.70 | 0.17 | 0.14 | – |
-| current | search | 14 | 0.71 | 0.71 | 0.71 | 0.71 | 0.44 | 0.14 | – |
-| current | search(any) | 14 | 0.79 | 0.71 | 0.79 | 0.75 | 0.29 | 0.14 | – |
-| multi | get_context | 8 | 0.77 | 0.50 | 1 | 0.73 | 0.48 | 0 | – |
-| multi | search | 8 | 0.29 | 0.50 | 0.75 | 0.63 | 0.46 | 0 | – |
-| multi | search(any) | 8 | 0.29 | 0.50 | 0.75 | 0.63 | 0.42 | 0 | – |
+| current | get_context | 14 | 0.93 | 0.57 | 0.79 | 0.67 | 0.19 | 0.14 | – |
+| current | search | 14 | 0.79 | 0.71 | 0.79 | 0.75 | 0.45 | 0.07 | – |
+| current | search(any) | 14 | 0.79 | 0.71 | 0.79 | 0.75 | 0.29 | 0.07 | – |
+| multi | get_context | 8 | 0.77 | 0.63 | 0.88 | 0.73 | 0.50 | 0 | – |
+| multi | search | 8 | 0.25 | 0.50 | 0.63 | 0.56 | 0.48 | 0 | – |
+| multi | search(any) | 8 | 0.29 | 0.63 | 0.75 | 0.69 | 0.57 | 0 | – |
 | negative | get_context | 12 | – | – | – | – | – | – | 0.33 |
 | negative | search | 12 | – | – | – | – | – | – | 0 |
 | negative | search(any) | 12 | – | – | – | – | – | – | 0.33 |
@@ -54,17 +54,20 @@ commit `76948b0+dirty` · 2026-11-19T07:48:52.542Z · suites: retrieval · model
 
 | chars mean | chars p95 | tokens mean | tokens p95 |
 |---|---|---|---|
-| 2978 | 3981 | 745 | 995 |
+| 3133 | 4017 | 783 | 1004 |
 
-### get_context misses (recall < 1, stale, or items on negatives) (31)
+### get_context misses (recall < 1, stale, or items on negatives) (32)
 
-- `p02` (paraphrase) "how much did we hand the builder upfront" — recall 0.00, rank –; top: - 2026-02-11 · home-renovation · decision — Hired contractor Avi Mizrahi (Mizrahi Build); his quote was 145,000 ILS.
+- `p02` (paraphrase) "how much did we hand the builder upfront" — recall 0.00, rank –; top: (none)
+- `p04` (paraphrase) "my thyroid medication dose" — recall 0.00, rank –; top: (none)
 - `p06` (paraphrase) "who takes care of the dog while we travel abroad" — recall 0.00, rank –; top: (none)
 - `p08` (paraphrase) "fastest time for 21 km" — recall 0.00, rank –; top: - 2025-12-08 · running-training · decision — Goal: the Tel Aviv half marathon (21.1 km) on 2026-02-27, target sub-2:00.
-- `p09` (paraphrase) "what can my partner not eat" — recall 0.00, rank –; top: - 2025-12-30 · family-health · fact — Ari has a cow's milk protein allergy and drinks Neocate formula.
+- `p09` (paraphrase) "what can my partner not eat" — recall 0.00, rank –; top: - 2025-12-03 · friends-and-people · fact — Yoav (Dana's partner) teaches high-school physics at Ironi Alef.
 - `p10` (paraphrase) "do we need entry papers for Tokyo" — recall 0.00, rank –; top: - 2026-05-17 · japan-trip · decision — Tokyo hotel: Hotel Niwa in Suidobashi, family room with a crib.
-- `p11` (paraphrase) "home loan lender and rate" — recall 0.00, rank –; top: - 2026-01-15 · kesef-work · decision — H1 2026 OKR: raise card activation rate from 41% to 55%.
+- `p11` (paraphrase) "home loan lender and rate" — recall 0.00, rank –; top: (none)
+- `p12` (paraphrase) "who can open our flat if we lose our keys" — recall 0.00, rank –; top: (none)
 - `p13` (paraphrase) "mobile data plan abroad" — recall 0.00, rank –; top: (none)
+- `p15` (paraphrase) "how tall is the baby now" — recall 0.00, rank –; top: - 2026-09-17 · friends-and-people · fact — New babysitter Adi replaces Lihi (who started army service); 65 ILS/hour.
 - `h01` (he->en) "מי רואה החשבון שלנו?" — recall 0.00, rank –; top: - 2026-06-25 · kesef-work · result — שיעור ההמרה של Kesef Split בבטא: 18% מהמשתמשים פיצלו חשבון בשבוע הראשון.
 - `h02` (he->en) "באיזה מלון נלון בטוקיו?" — recall 0.00, rank –; top: (none)
 - `h03` (he->en) "מי הקבלן של השיפוץ?" — recall 0.00, rank –; top: (none)
@@ -73,19 +76,60 @@ commit `76948b0+dirty` · 2026-11-19T07:48:52.542Z · suites: retrieval · model
 - `h06` (he->en) "איזה ביטוח נסיעות לקחנו ליפן?" — recall 0.00, rank –; top: (none)
 - `h07` (he->en) "מתי הלידה של ארי ובאיזה בית חולים?" — recall 0.00, rank –; top: (none)
 - `h08` (he->en) "איפה עושים טיפול לרכב?" — recall 0.00, rank –; top: - 2026-05-27 · car · fact — טסט שנתי לרכב צריך לעשות עד 2026-06-30.
-- `x01` (en->he) "Who is Yoav's physiotherapist?" — recall 0.00, rank –; top: - 2025-12-03 · friends-and-people · fact — Yoav (Dana's partner) teaches high-school physics at Ironi Alef.
-- `x02` (en->he) "Which daycare does Ari attend?" — recall 0.00, rank –; top: - 2026-09-09 · family-health · result — Ari at 18 months: 82 cm and 11.2 kg.
+- `x01` (en->he) "Who is Yoav's physiotherapist?" — recall 0.00, rank –; top: - 2026-06-20 · friends-and-people · fact — Yoav's birthday is July 14 (born 1990).
+- `x02` (en->he) "Which daycare does Ari attend?" — recall 0.00, rank –; top: - 2026-10-11 · japan-trip · fact — Osaka day plan: Kaiyukan aquarium for Ari.
 - `x03` (en->he) "What countertop did we choose?" — recall 0.00, rank –; top: - Renovation cost breakdown — | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagariyat Ha'Ir | | Countertop | 18,500 | | Bathroo…
 - `x04` (en->he) "Who is our electrician?" — recall 0.00, rank –; top: - Renovation cost breakdown — | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagariyat Ha'Ir | | Countertop | 18,500 | | Bathroo…
-- `x05` (en->he) "When is the board presentation about Split?" — recall 0.00, rank –; top: - 2026-06-02 · kesef-work · decision — Reversal: Split goes with Stripe after all, because Tranzila cannot do recurring split payouts.
-- `x06` (en->he) "What is the monthly family budget?" — recall 0.00, rank –; top: - Finances and taxes — Accounts, mortgage, pension, tax reports, family budget. (id `0a36083b-b7b2-424e-8bf9-283731e957fc`)
+- `x06` (en->he) "What is the monthly family budget?" — recall 0.00, rank –; top: - Finances and taxes — Accounts, mortgage, pension, tax reports, family budget. (id `abc55b95-3d51-46dc-9f38-275cf9e94536`)
 - `x07` (en->he) "Which innovation authority grant did we apply for?" — recall 0.00, rank –; top: (none)
 - `x08` (en->he) "Who is Dana's mentor?" — recall 0.00, rank –; top: - 2026-01-26 · japan-trip · fact — Travelling: Dana, Yoav and Ari; Pita stays with Dana's parents in Ra'anana.
-- `c13` (current) "are we replacing the car" — recall 1.00, rank 4, STALE; top: - Car — The family car: insurance, service, charging, future plans. (id `471cf9fd-578e-4d03-ba43-71577bc90a5d`)
+- `c08` (current) "when will the renovation be finished" — recall 1.00, rank –, STALE; top: - Home renovation — Kitchen + guest bathroom + balcony renovation of the apartment. (id `01b789df-04dc-487c-8ff4-d008e9dd3d2e`)
 - `c14` (current) "can Ari have milk products" — recall 0.00, rank –, STALE; top: - 2025-12-30 · family-health · fact — Ari has a cow's milk protein allergy and drinks Neocate formula.
 - `m02` (multi) "who is on Dana's squad and who is her manager" — recall 0.50, rank 3; top: - 2026-07-01 · kesef-work · fact — Opened a req for a senior PM in the Lending squad; Dana is the hiring manager.
-- `m05` (multi) "running coach, watch and shoes" — recall 0.67, rank 1; top: - 2025-12-28 · running-training · fact — Coach is Itai from the Run TLV club; group runs Tue/Thu 06:00 in Yarkon Park.
-- `m07` (multi) "Ritma beta results: testers, retention, feedback" — recall 0.67, rank 2; top: - 2026-11-02 · side-project-app · decision — App Store launch target for Ritma: 2027-01-15.
-- `m08` (multi) "bank, mortgage and pension providers" — recall 0.33, rank 2; top: - Finances and taxes — Accounts, mortgage, pension, tax reports, family budget. (id `0a36083b-b7b2-424e-8bf9-283731e957fc`)
+- `m05` (multi) "running coach, watch and shoes" — recall 0.67, rank 1; top: - 2026-08-26 · running-training · decision — Switched running shoes to Hoka Mach 6 after the Novablast caused shin pain.
+- `m08` (multi) "bank, mortgage and pension providers" — recall 0.00, rank –; top: - Finances and taxes — Accounts, mortgage, pension, tax reports, family budget. (id `abc55b95-3d51-46dc-9f38-275cf9e94536`)
 - `n06` (negative) "when did the Berlin Wall fall" — recall NaN, rank –, 3 items; top: - 2026-03-18 · friends-and-people · fact — Best friend Maya Rosen moved to Berlin in March 2026 and works at N26.
 - `n08` (negative) "מה זה מספר ראשוני" — recall NaN, rank –, 1 items; top: - 2026-06-25 · kesef-work · result — שיעור ההמרה של Kesef Split בבטא: 18% מהמשתמשים פיצלו חשבון בשבוע הראשון.
+
+## organization
+
+### Placement (60 labeled notes)
+
+| variant | notes | routing acc | purity | inbox rate | topics (expected) | dup topics |
+|---|---|---|---|---|---|---|
+| no topic · empty space | 60 | 0 | 0.12 | 0.98 | 0 (10) | 0 |
+| no topic · topics exist | 60 | 0.45 | 0.53 | 0.28 | 10 (10) | 2 |
+| agent slugs (3 variants/topic) | 60 | 0.93 | 1 | 0 | 12 (10) | 2 |
+
+### Duplicate-note detection (correct = deduped for identical/paraphrase, saved for different)
+
+| type | n | expect | correct |
+|---|---|---|---|
+| identical | 5 | duplicate | 1 |
+| paraphrase | 5 | duplicate | 1 |
+| different | 10 | saved | 1 |
+
+### Overview freshness (get_context with task = topic name)
+
+| topics | latest-fact visibility | stale-shown rate |
+|---|---|---|
+| 10 | 1 | 0.11 |
+
+### Freshness per topic
+
+| topic | latest | latest shown | superseded | stale shown | missing |
+|---|---|---|---|---|---|
+| kesef-work | 4 | 1 | 2 | false |  |
+| job-search | 3 | 1 | 1 | false |  |
+| home-renovation | 3 | 1 | 2 | false |  |
+| japan-trip | 3 | 1 | 1 | false |  |
+| family-health | 4 | 1 | 3 | false |  |
+| finances-taxes | 2 | 1 | 0 | – |  |
+| side-project-app | 3 | 1 | 2 | false |  |
+| running-training | 3 | 1 | 1 | false |  |
+| car | 2 | 1 | 1 | false |  |
+| friends-and-people | 2 | 1 | 1 | true |  |
+
+### Dedupe errors (0)
+
+_none_

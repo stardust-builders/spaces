@@ -1,6 +1,6 @@
 # Spaces eval report — v03
 
-commit `76948b0+dirty` · 2026-11-19T07:49:39.151Z · suites: retrieval, organization · models: sonnet, haiku · 9s
+commit `186541f+dirty` · 2026-11-19T07:53:04.029Z · suites: retrieval, organization · models: sonnet, haiku · 9s
 
 ## How to read
 - Everything is measured through public behavior only (get_context / search / remember / write, and the real MCP endpoint for agents), so results stay comparable when storage or ranking changes.
@@ -17,7 +17,7 @@ commit `76948b0+dirty` · 2026-11-19T07:49:39.151Z · suites: retrieval, organiz
 
 | method | n | recall | hit@1 | hit@3 | hit@5 | MRR | P@5 | stale-rate | neg items | neg chars |
 |---|---|---|---|---|---|---|---|---|---|---|
-| get_context | 90 | 0.63 | 0.49 | 0.58 | 0.60 | 0.53 | 0.28 | 0.12 | 0.33 | 2572 |
+| get_context | 90 | 0.64 | 0.49 | 0.58 | 0.60 | 0.53 | 0.28 | 0.12 | 0.33 | 2572 |
 | search | 90 | 0.49 | 0.50 | 0.53 | 0.53 | 0.51 | 0.39 | 0.06 | 0 | 0 |
 | search(any) | 90 | 0.49 | 0.51 | 0.54 | 0.54 | 0.53 | 0.32 | 0.06 | 0.33 | 55.75 |
 
@@ -34,7 +34,7 @@ commit `76948b0+dirty` · 2026-11-19T07:49:39.151Z · suites: retrieval, organiz
 | he->en | get_context | 8 | 0 | 0 | 0 | 0 | 0 | – | – |
 | he->en | search | 8 | 0 | 0 | 0 | 0 | 0 | – | – |
 | he->en | search(any) | 8 | 0 | 0 | 0 | 0 | 0 | – | – |
-| en->he | get_context | 8 | 0 | 0 | 0 | 0 | 0 | – | – |
+| en->he | get_context | 8 | 0.13 | 0 | 0 | 0 | 0 | – | – |
 | en->he | search | 8 | 0 | 0 | 0 | 0 | 0 | – | – |
 | en->he | search(any) | 8 | 0 | 0 | 0 | 0 | 0 | – | – |
 | date-number | get_context | 10 | 1 | 0.90 | 1 | 0.95 | 0.41 | – | – |
@@ -43,7 +43,7 @@ commit `76948b0+dirty` · 2026-11-19T07:49:39.151Z · suites: retrieval, organiz
 | current | get_context | 14 | 0.93 | 0.57 | 0.79 | 0.67 | 0.19 | 0.14 | – |
 | current | search | 14 | 0.79 | 0.71 | 0.79 | 0.75 | 0.45 | 0.07 | – |
 | current | search(any) | 14 | 0.79 | 0.71 | 0.79 | 0.75 | 0.29 | 0.07 | – |
-| multi | get_context | 8 | 0.73 | 0.63 | 0.88 | 0.73 | 0.50 | 0 | – |
+| multi | get_context | 8 | 0.77 | 0.63 | 0.88 | 0.73 | 0.50 | 0 | – |
 | multi | search | 8 | 0.25 | 0.50 | 0.63 | 0.56 | 0.48 | 0 | – |
 | multi | search(any) | 8 | 0.29 | 0.63 | 0.75 | 0.69 | 0.57 | 0 | – |
 | negative | get_context | 12 | – | – | – | – | – | – | 0.33 |
@@ -54,9 +54,9 @@ commit `76948b0+dirty` · 2026-11-19T07:49:39.151Z · suites: retrieval, organiz
 
 | chars mean | chars p95 | tokens mean | tokens p95 |
 |---|---|---|---|
-| 2945 | 3933 | 736 | 983 |
+| 3133 | 4017 | 783 | 1004 |
 
-### get_context misses (recall < 1, stale, or items on negatives) (34)
+### get_context misses (recall < 1, stale, or items on negatives) (32)
 
 - `p02` (paraphrase) "how much did we hand the builder upfront" — recall 0.00, rank –; top: (none)
 - `p04` (paraphrase) "my thyroid medication dose" — recall 0.00, rank –; top: (none)
@@ -80,16 +80,14 @@ commit `76948b0+dirty` · 2026-11-19T07:49:39.151Z · suites: retrieval, organiz
 - `x02` (en->he) "Which daycare does Ari attend?" — recall 0.00, rank –; top: - 2026-10-11 · japan-trip · fact — Osaka day plan: Kaiyukan aquarium for Ari.
 - `x03` (en->he) "What countertop did we choose?" — recall 0.00, rank –; top: - Renovation cost breakdown — | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagariyat Ha'Ir | | Countertop | 18,500 | | Bathroo…
 - `x04` (en->he) "Who is our electrician?" — recall 0.00, rank –; top: - Renovation cost breakdown — | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagariyat Ha'Ir | | Countertop | 18,500 | | Bathroo…
-- `x05` (en->he) "When is the board presentation about Split?" — recall 0.00, rank –; top: - 2026-06-02 · kesef-work · decision — Reversal: Split goes with Stripe after all, because Tranzila cannot do recurring split payouts.
-- `x06` (en->he) "What is the monthly family budget?" — recall 0.00, rank –; top: - Finances and taxes — Accounts, mortgage, pension, tax reports, family budget. (id `38c27cb2-6810-438c-a7db-4debc376ee55`)
+- `x06` (en->he) "What is the monthly family budget?" — recall 0.00, rank –; top: - Finances and taxes — Accounts, mortgage, pension, tax reports, family budget. (id `abc55b95-3d51-46dc-9f38-275cf9e94536`)
 - `x07` (en->he) "Which innovation authority grant did we apply for?" — recall 0.00, rank –; top: (none)
 - `x08` (en->he) "Who is Dana's mentor?" — recall 0.00, rank –; top: - 2026-01-26 · japan-trip · fact — Travelling: Dana, Yoav and Ari; Pita stays with Dana's parents in Ra'anana.
-- `c08` (current) "when will the renovation be finished" — recall 1.00, rank –, STALE; top: - Home renovation — Kitchen + guest bathroom + balcony renovation of the apartment. (id `b5ab2e38-7fca-4498-9b3f-afb314f94dea`)
+- `c08` (current) "when will the renovation be finished" — recall 1.00, rank –, STALE; top: - Home renovation — Kitchen + guest bathroom + balcony renovation of the apartment. (id `01b789df-04dc-487c-8ff4-d008e9dd3d2e`)
 - `c14` (current) "can Ari have milk products" — recall 0.00, rank –, STALE; top: - 2025-12-30 · family-health · fact — Ari has a cow's milk protein allergy and drinks Neocate formula.
 - `m02` (multi) "who is on Dana's squad and who is her manager" — recall 0.50, rank 3; top: - 2026-07-01 · kesef-work · fact — Opened a req for a senior PM in the Lending squad; Dana is the hiring manager.
 - `m05` (multi) "running coach, watch and shoes" — recall 0.67, rank 1; top: - 2026-08-26 · running-training · decision — Switched running shoes to Hoka Mach 6 after the Novablast caused shin pain.
-- `m07` (multi) "Ritma beta results: testers, retention, feedback" — recall 0.67, rank 1; top: - 2026-07-12 · side-project-app · result — TestFlight beta started on 2026-07-12 with 37 testers.
-- `m08` (multi) "bank, mortgage and pension providers" — recall 0.00, rank –; top: - Finances and taxes — Accounts, mortgage, pension, tax reports, family budget. (id `38c27cb2-6810-438c-a7db-4debc376ee55`)
+- `m08` (multi) "bank, mortgage and pension providers" — recall 0.00, rank –; top: - Finances and taxes — Accounts, mortgage, pension, tax reports, family budget. (id `abc55b95-3d51-46dc-9f38-275cf9e94536`)
 - `n06` (negative) "when did the Berlin Wall fall" — recall NaN, rank –, 3 items; top: - 2026-03-18 · friends-and-people · fact — Best friend Maya Rosen moved to Berlin in March 2026 and works at N26.
 - `n08` (negative) "מה זה מספר ראשוני" — recall NaN, rank –, 1 items; top: - 2026-06-25 · kesef-work · result — שיעור ההמרה של Kesef Split בבטא: 18% מהמשתמשים פיצלו חשבון בשבוע הראשון.
 

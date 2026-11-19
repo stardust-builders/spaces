@@ -1,6 +1,6 @@
 import type { Db } from "./db.js";
 import { checkQuota, write, type Principal } from "./core.js";
-import { ensureIndex, isDuplicate, newerVersion, retrieve, sameSubject, terms, splitKeywords, SUPERSEDED, type Hit } from "./retrieval.js";
+import { ensureIndex, isDuplicate, newerVersion, updates, retrieve, sameSubject, terms, splitKeywords, SUPERSEDED, type Hit } from "./retrieval.js";
 import { SLUG_RE } from "./config.js";
 
 /** Agent-reliability layer: compact, ranked context + one-call write-back. */
@@ -13,13 +13,13 @@ const INBOX = { slug: "inbox", title: "Inbox", summary: "Unsorted notes from age
 const HEADER = "Saved by the user's AI agents. Newest dated entry wins; *(older)* or superseded = no longer current; `proposed` = agent-inferred. What the user says now overrides this.";
 
 /** Profile body without H1, empty sections, superseded lines; agent-remembered entries compact and newest first. */
-export function profileEssentials(body: string, cap = CAP.profile): string {
+export function profileEssentials(body: string, cap = CAP.profile, elsewhere: Hit[] = []): string {
   const out: string[] = [];
   let pending: string | null = null;
-  let remembered: { id: string; topic_id: null; entry_date: string | null; superseded: boolean; text: string; line: string }[] | null = null;
+  let remembered: { id: string; document_id: string; ordinal: number; topic_id: null; entry_date: string | null; superseded: boolean; text: string; line: string }[] | null = null;
   const flushRemembered = () => {
     // Newest first; drop preferences a later entry explicitly changed (e.g. aisle seat → window seat).
-    if (remembered?.length) out.push(...remembered.filter((r) => !r.entry_date || !newerVersion(r, remembered!)).reverse().map((r) => r.line));
+    if (remembered?.length) out.push(...remembered.filter((r) => !r.entry_date || (!newerVersion(r, remembered!) && !elsewhere.some((e) => e.shape !== "profile" && updates(e, r)))).reverse().map((r) => r.line));
     remembered = null;
   };
   for (const line of body.split("\n")) {
@@ -30,7 +30,7 @@ export function profileEssentials(body: string, cap = CAP.profile): string {
     const e = line.match(/^- (\d{4}-\d{2}-\d{2}) · (\w+) · (\w+) — (.*)$/);
     const text = e ? splitKeywords(e[4]).text : line;
     const shown = e ? `- ${text} (${e[1]}${e[2] === "proposed" ? ", proposed" : ""})` : line;
-    if (remembered) remembered.push({ id: String(remembered.length), topic_id: null, entry_date: e?.[1] ?? null, superseded: false, text, line: shown });
+    if (remembered) remembered.push({ id: String(remembered.length), document_id: "profile", ordinal: remembered.length, topic_id: null, entry_date: e?.[1] ?? null, superseded: false, text, line: shown });
     else out.push(shown);
   }
   flushRemembered();
@@ -110,16 +110,22 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
   await ensureIndex(db, p);
   const parts: string[] = [`# Spaces context${t ? ` for: ${t.slice(0, 120)}` : ""}`, HEADER];
   const prof = await profileDoc(db, p);
-  const essentials = (prof && profileEssentials(prof.body)) || "";
+  const all = t ? await retrieve(db, p, t, { keywords, shapes: ["log", "inbox", "overview", "artifact", "profile"] }) : [];
+  const essentials = (prof && profileEssentials(prof.body, CAP.profile, all.filter((h) => h.entry_date))) || "";
   parts.push("## About the user", essentials || "(empty)");
   const topics = await topicList(db, p);
   const shown = new Set<string>();
 
   if (t) {
-    const all = await retrieve(db, p, t, { keywords, shapes: ["log", "inbox", "overview", "artifact", "profile"] });
     const hits = diversify(all.filter((h) => !(h.shape === "profile" && essentials.includes(h.text.slice(0, 60)))), CAP.hits);
     hits.forEach((h) => shown.add(h.id));
-    const topic = matchTopic(`${t} ${(keywords ?? []).join(" ")}`, topics);
+    // Topic digest: a topic named in the task, else the topic most of the top hits come from.
+    let topic = matchTopic(`${t} ${(keywords ?? []).join(" ")}`, topics);
+    if (!topic) {
+      const top = hits.slice(0, 4).map((h) => h.topic_id).filter(Boolean);
+      const lead = top.find((id) => top.filter((x) => x === id).length >= 2);
+      topic = topics.find((x) => x.id === lead && x.slug !== "inbox") ?? null;
+    }
     parts.push("## Relevant", hits.length ? hits.map((h) => hitLine(h)).join("\n")
       : topic ? `(see ${topic.title} below)` : "(no saved notes match this task — if it is about the user, try `search` with other words; otherwise answer normally)");
     if (topic) {
@@ -152,7 +158,7 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
 async function latestEntries(db: Db, p: Principal, topicId: string | null, n: number): Promise<Hit[]> {
   return db.query<Hit>(
     `select c.id::text, c.document_id, d.title doc_title, d.path, c.shape, d.revision doc_revision, d.updated_at, c.topic_id, t.slug topic_slug, t.title topic_title,
-            c.heading, c.kind, c.stance, to_char(c.entry_date,'YYYY-MM-DD') entry_date, c.superseded, c.text, 0 score, 0 coverage
+            c.ordinal, c.heading, c.kind, c.stance, to_char(c.entry_date,'YYYY-MM-DD') entry_date, c.superseded, c.text, 0 score, 0 coverage
        from chunks c join documents d on d.id=c.document_id left join topics t on t.id=c.topic_id
       where c.space_id=$1 and d.status='active' and c.entry_date is not null and not c.superseded and c.shape in ('log','inbox')
         and ($2::uuid is null or c.topic_id=$2) order by c.entry_date desc, c.id desc limit $3`, [p.spaceId, topicId, n]);

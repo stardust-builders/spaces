@@ -1,8 +1,8 @@
 {
  "meta": {
   "label": "v03",
-  "commit": "76948b0+dirty",
-  "date": "2026-11-19T07:49:39.151Z",
+  "commit": "186541f+dirty",
+  "date": "2026-11-19T07:53:04.029Z",
   "suites": [
    "retrieval",
    "organization"
@@ -22,7 +22,7 @@
      {
       "method": "get_context",
       "n": 90,
-      "recall": 0.626068376068376,
+      "recall": 0.6431623931623931,
       "hit@1": 0.48717948717948717,
       "hit@3": 0.5769230769230769,
       "hit@5": 0.6025641025641025,
@@ -60,10 +60,10 @@
      }
     ],
     "size": {
-     "chars mean": 2945.133333333333,
-     "chars p95": 3933,
-     "tokens mean": 736.2833333333333,
-     "tokens p95": 983.25
+     "chars mean": 3132.9666666666667,
+     "chars p95": 4017,
+     "tokens mean": 783.2416666666667,
+     "tokens p95": 1004.25
     }
    },
    "failures": [
@@ -89,16 +89,14 @@
     "`x02` (en->he) \"Which daycare does Ari attend?\" — recall 0.00, rank –; top: - 2026-10-11 · japan-trip · fact — Osaka day plan: Kaiyukan aquarium for Ari.",
     "`x03` (en->he) \"What countertop did we choose?\" — recall 0.00, rank –; top: - Renovation cost breakdown — | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagariyat Ha'Ir | | Countertop | 18,500 | | Bathroo…",
     "`x04` (en->he) \"Who is our electrician?\" — recall 0.00, rank –; top: - Renovation cost breakdown — | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagariyat Ha'Ir | | Countertop | 18,500 | | Bathroo…",
-    "`x05` (en->he) \"When is the board presentation about Split?\" — recall 0.00, rank –; top: - 2026-06-02 · kesef-work · decision — Reversal: Split goes with Stripe after all, because Tranzila cannot do recurring split payouts.",
-    "`x06` (en->he) \"What is the monthly family budget?\" — recall 0.00, rank –; top: - Finances and taxes — Accounts, mortgage, pension, tax reports, family budget. (id `38c27cb2-6810-438c-a7db-4debc376ee55`)",
+    "`x06` (en->he) \"What is the monthly family budget?\" — recall 0.00, rank –; top: - Finances and taxes — Accounts, mortgage, pension, tax reports, family budget. (id `abc55b95-3d51-46dc-9f38-275cf9e94536`)",
     "`x07` (en->he) \"Which innovation authority grant did we apply for?\" — recall 0.00, rank –; top: (none)",
     "`x08` (en->he) \"Who is Dana's mentor?\" — recall 0.00, rank –; top: - 2026-01-26 · japan-trip · fact — Travelling: Dana, Yoav and Ari; Pita stays with Dana's parents in Ra'anana.",
-    "`c08` (current) \"when will the renovation be finished\" — recall 1.00, rank –, STALE; top: - Home renovation — Kitchen + guest bathroom + balcony renovation of the apartment. (id `b5ab2e38-7fca-4498-9b3f-afb314f94dea`)",
+    "`c08` (current) \"when will the renovation be finished\" — recall 1.00, rank –, STALE; top: - Home renovation — Kitchen + guest bathroom + balcony renovation of the apartment. (id `01b789df-04dc-487c-8ff4-d008e9dd3d2e`)",
     "`c14` (current) \"can Ari have milk products\" — recall 0.00, rank –, STALE; top: - 2025-12-30 · family-health · fact — Ari has a cow's milk protein allergy and drinks Neocate formula.",
     "`m02` (multi) \"who is on Dana's squad and who is her manager\" — recall 0.50, rank 3; top: - 2026-07-01 · kesef-work · fact — Opened a req for a senior PM in the Lending squad; Dana is the hiring manager.",
     "`m05` (multi) \"running coach, watch and shoes\" — recall 0.67, rank 1; top: - 2026-08-26 · running-training · decision — Switched running shoes to Hoka Mach 6 after the Novablast caused shin pain.",
-    "`m07` (multi) \"Ritma beta results: testers, retention, feedback\" — recall 0.67, rank 1; top: - 2026-07-12 · side-project-app · result — TestFlight beta started on 2026-07-12 with 37 testers.",
-    "`m08` (multi) \"bank, mortgage and pension providers\" — recall 0.00, rank –; top: - Finances and taxes — Accounts, mortgage, pension, tax reports, family budget. (id `38c27cb2-6810-438c-a7db-4debc376ee55`)",
+    "`m08` (multi) \"bank, mortgage and pension providers\" — recall 0.00, rank –; top: - Finances and taxes — Accounts, mortgage, pension, tax reports, family budget. (id `abc55b95-3d51-46dc-9f38-275cf9e94536`)",
     "`n06` (negative) \"when did the Berlin Wall fall\" — recall NaN, rank –, 3 items; top: - 2026-03-18 · friends-and-people · fact — Best friend Maya Rosen moved to Berlin in March 2026 and works at N26.",
     "`n08` (negative) \"מה זה מספר ראשוני\" — recall NaN, rank –, 1 items; top: - 2026-06-25 · kesef-work · result — שיעור ההמרה של Kesef Split בבטא: 18% מהמשתמשים פיצלו חשבון בשבוע הראשון."
    ],
@@ -113,7 +111,7 @@
      "items": 4,
      "p5": 0.25,
      "stale": null,
-     "chars": 2825,
+     "chars": 3358,
      "top": [
       "- 2026-02-11 · home-renovation · decision — Hired contractor Avi Mizrahi (Mizrahi Build); his quote was 145,000 ILS.",
       "- 2026-05-06 · home-renovation · fact — Avi estimates handover on 2026-07-15.",
@@ -251,7 +249,7 @@
      "items": 3,
      "p5": 0.3333333333333333,
      "stale": null,
-     "chars": 2793,
+     "chars": 3323,
      "top": [
       "- 2026-02-03 · job-search · fact — Former manager Gil Peretz (from Pepper) agreed to be a reference.",
       "- 2026-04-20 · home-renovation · decision — Renovation budget raised to 185,000 ILS after adding the balcony enclosure.",
@@ -300,7 +298,7 @@
      "items": 5,
      "p5": 0.2,
      "stale": null,
-     "chars": 2995,
+     "chars": 3621,
      "top": [
       "- 2026-01-07 · finances-taxes · fact — Accountant is Orly Ben-Ami (CPA); she files the annual tax report.",
       "- 2026-03-05 · finances-taxes · fact — The 2025 tax report documents are due to Orly by 2026-04-30.",
@@ -439,7 +437,7 @@
      "items": 3,
      "p5": 0.3333333333333333,
      "stale": null,
-     "chars": 2767,
+     "chars": 3315,
      "top": [
       "- 2026-03-18 · friends-and-people · fact — Best friend Maya Rosen moved to Berlin in March 2026 and works at N26.",
       "- 2026-11-10 · friends-and-people · fact — Maya's birthday is December 3; Dana wants to send her a Sally Rooney novel.",
@@ -577,10 +575,10 @@
      "items": 2,
      "p5": 0.5,
      "stale": null,
-     "chars": 2638,
+     "chars": 3160,
      "top": [
       "- 2026-05-17 · japan-trip · decision — Tokyo hotel: Hotel Niwa in Suidobashi, family room with a crib.",
-      "- Japan trip — Family trip to Japan: flights, hotels, itinerary, logistics. (id `eb8e5709-f466-4a40-8392-6d094c2ec0b9`)"
+      "- Japan trip — Family trip to Japan: flights, hotels, itinerary, logistics. (id `a4123d5a-78b1-4448-ab20-fbf278acbbe4`)"
      ]
     },
     {
@@ -768,7 +766,7 @@
      "items": 3,
      "p5": 0.3333333333333333,
      "stale": null,
-     "chars": 2775,
+     "chars": 3350,
      "top": [
       "- 2026-04-08 · friends-and-people · fact — Dana's sister Noga Levi is a nurse at Sheba; her kids are Itamar (6) and Shira (3).",
       "- 2026-06-30 · family-health · decision — Dana moved to Dr. Maya Klein (Smile Clinic, Ibn Gabirol) since Dr. Levi retired.",
@@ -816,11 +814,11 @@
      "items": 5,
      "p5": 0.2,
      "stale": null,
-     "chars": 3069,
+     "chars": 3616,
      "top": [
       "- 2025-12-22 · side-project-app · fact — Side project: Tikkun, a Hebrew-first habit tracker built with React Native and Supabase.",
       "- 2026-04-26 · side-project-app · decision — Renamed the habit app from Tikkun to Ritma and bought the ritma.app domain.",
-      "- Side project app — Evening side project: a Hebrew-first habit tracker app. (id `47dd6549-792e-4b0e-912a-d26980dcb24a`)"
+      "- Side project app — Evening side project: a Hebrew-first habit tracker app. (id `97250ab8-bd38-4ef3-8153-71b7c369235f`)"
      ]
     },
     {
@@ -904,7 +902,7 @@
      "items": 6,
      "p5": 0.2,
      "stale": null,
-     "chars": 3065,
+     "chars": 3649,
      "top": [
       "- 2026-06-20 · friends-and-people · fact — Yoav's birthday is July 14 (born 1990).",
       "- 2025-12-12 · finances-taxes · fact — Main bank: Bank Leumi, joint account with Yoav.",
@@ -1081,7 +1079,7 @@
      "items": 4,
      "p5": 0.25,
      "stale": null,
-     "chars": 3190,
+     "chars": 3775,
      "top": [
       "- 2026-08-01 · kesef-work · decision — Split launch postponed to 2026-10-06 due to the Bank of Israel compliance review.",
       "- 2026-05-20 · kesef-work · fact — Main competitors for Split: PayBox (Discount Bank) and Bit, which added splitting in May 2026. *(older — …",
@@ -1222,7 +1220,7 @@
      "items": 3,
      "p5": 0,
      "stale": null,
-     "chars": 2888,
+     "chars": 3410,
      "top": [
       "- 2026-05-17 · japan-trip · decision — Tokyo hotel: Hotel Niwa in Suidobashi, family room with a crib.",
       "- 2026-03-05 · japan-trip · decision — Flights: El Al LY91 direct from Tel Aviv to Tokyo Narita.",
@@ -1385,7 +1383,7 @@
      "items": 2,
      "p5": 0,
      "stale": null,
-     "chars": 2688,
+     "chars": 3238,
      "top": [
       "- 2026-09-17 · friends-and-people · fact — New babysitter Adi replaces Lihi (who started army service); 65 ILS/hour.",
       "- 2026-02-09 · friends-and-people · fact — Babysitter: Lihi, 60 ILS/hour, available Tuesday and Thursday evenings. *(older — see 2026-09-17)…"
@@ -1431,7 +1429,7 @@
      "items": 2,
      "p5": 0,
      "stale": null,
-     "chars": 2677,
+     "chars": 3227,
      "top": [
       "- 2026-09-17 · friends-and-people · fact — New babysitter Adi replaces Lihi (who started army service); 65 ILS/hour.",
       "- 2026-02-09 · friends-and-people · fact — Babysitter: Lihi, 60 ILS/hour, available Tuesday and Thursday evenings. *(older — see 2026-09-17)…"
@@ -1799,7 +1797,7 @@
      "items": 6,
      "p5": 0,
      "stale": null,
-     "chars": 3065,
+     "chars": 3649,
      "top": [
       "- 2026-06-20 · friends-and-people · fact — Yoav's birthday is July 14 (born 1990).",
       "- 2025-12-12 · finances-taxes · fact — Main bank: Bank Leumi, joint account with Yoav.",
@@ -1850,7 +1848,7 @@
      "items": 8,
      "p5": 0,
      "stale": null,
-     "chars": 3258,
+     "chars": 3800,
      "top": [
       "- 2026-10-11 · japan-trip · fact — Osaka day plan: Kaiyukan aquarium for Ari.",
       "- 2025-12-10 · profile · preference — Dana prefers an aisle seat on flights so she can get up with Ari. *(older — see 2026-09-02)*",
@@ -1899,7 +1897,7 @@
      "items": 3,
      "p5": 0,
      "stale": null,
-     "chars": 2952,
+     "chars": 3548,
      "top": [
       "- Renovation cost breakdown — | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagariyat Ha'Ir | | Countertop | 18,500 | | Bathroo…",
       "- 2026-06-02 · kesef-work · decision — Reversal: Split goes with Stripe after all, because Tranzila cannot do recurring split payouts.",
@@ -1988,12 +1986,12 @@
      "cat": "en->he",
      "method": "get_context",
      "q": "When is the board presentation about Split?",
-     "recall": 0,
+     "recall": 1,
      "rank": null,
      "items": 8,
      "p5": 0,
      "stale": null,
-     "chars": 3690,
+     "chars": 4265,
      "top": [
       "- 2026-06-02 · kesef-work · decision — Reversal: Split goes with Stripe after all, because Tranzila cannot do recurring split payouts.",
       "- 2026-09-12 · job-search · decision — Job search on hold until after the Split launch in October 2026.",
@@ -2042,7 +2040,7 @@
      "stale": null,
      "chars": 3864,
      "top": [
-      "- Finances and taxes — Accounts, mortgage, pension, tax reports, family budget. (id `38c27cb2-6810-438c-a7db-4debc376ee55`)",
+      "- Finances and taxes — Accounts, mortgage, pension, tax reports, family budget. (id `abc55b95-3d51-46dc-9f38-275cf9e94536`)",
       "- 2026-09-09 · family-health · result — Ari at 18 months: 82 cm and 11.2 kg.",
       "- 2026-10-15 · side-project-app · decision — New Ritma pricing: a single 99 ILS/year plan, the monthly plan is dropped."
      ]
@@ -2073,7 +2071,7 @@
      "items": 10,
      "p5": 0,
      "stale": null,
-     "chars": 1138,
+     "chars": 1149,
      "top": [
       "Finances and taxes (/topics/finances-taxes/overview): Accounts, mortgage, pension, tax reports, family budget.",
       "Log (/topics/family-health/log): 2026-09-09 · result — Ari at 18 months: 82 cm and 11.2 kg.",
@@ -2129,7 +2127,7 @@
      "items": 8,
      "p5": 0,
      "stale": null,
-     "chars": 3339,
+     "chars": 3935,
      "top": [
       "- 2026-01-26 · japan-trip · fact — Travelling: Dana, Yoav and Ari; Pita stays with Dana's parents in Ra'anana.",
       "- 2025-12-10 · profile · preference — Dana prefers an aisle seat on flights so she can get up with Ari. *(older — see 2026-09-02)*",
@@ -2280,7 +2278,7 @@
      "chars": 4011,
      "top": [
       "- 2026-02-01 · finances-taxes · fact — Kesef equity: 12,000 options on a 4-year vest; the cliff passed on 2026-02-01.",
-      "- Kesef work — Dana's job as Product Lead at Kesef: squad, launches, OKRs, stakeholders. (id `4ced8c7c-6cea-40b8-8533-cef69f3f1bd3`)",
+      "- Kesef work — Dana's job as Product Lead at Kesef: squad, launches, OKRs, stakeholders. (id `b7650c8b-9e08-410f-a7d0-013c113ff88b`)",
       "- 2026-01-14 · friends-and-people · fact — Yoav has celiac disease, so restaurants must have gluten-free options."
      ]
     },
@@ -2329,7 +2327,7 @@
      "chars": 3352,
      "top": [
       "- 2026-02-01 · car · fact — Car insurance with Ayalon renews every February 1; the 2026 premium was 4,950 ILS.",
-      "- Car — The family car: insurance, service, charging, future plans. (id `c84d46ef-4c17-4cd1-b35d-8d95632a5dcf`)",
+      "- Car — The family car: insurance, service, charging, future plans. (id `47d71c72-a49f-4016-89ee-0f61161e0c5a`)",
       "- 2026-07-02 · car · fact — Got a 250 ILS parking ticket from the municipality and appealed it on 2026-07-02."
      ]
     },
@@ -2375,7 +2373,7 @@
      "items": 5,
      "p5": 0.2,
      "stale": null,
-     "chars": 3043,
+     "chars": 3575,
      "top": [
       "- 2026-11-02 · side-project-app · decision — App Store launch target for Ritma: 2027-01-15.",
       "- 2026-04-26 · side-project-app · decision — Renamed the habit app from Tikkun to Ritma and bought the ritma.app domain.",
@@ -2517,7 +2515,7 @@
      "items": 7,
      "p5": 0.2,
      "stale": null,
-     "chars": 3169,
+     "chars": 3761,
      "top": [
       "- 2026-06-20 · friends-and-people · fact — Yoav's birthday is July 14 (born 1990).",
       "- 2026-11-10 · friends-and-people · fact — Maya's birthday is December 3; Dana wants to send her a Sally Rooney novel.",
@@ -2568,7 +2566,7 @@
      "items": 2,
      "p5": 0.5,
      "stale": null,
-     "chars": 2703,
+     "chars": 3233,
      "top": [
       "- 2026-04-20 · home-renovation · decision — Renovation budget raised to 185,000 ILS after adding the balcony enclosure.",
       "- 2026-04-10 · home-renovation · fact — Balcony enclosure needs a municipal permit; application filed with reference number 88123. *(older —…"
@@ -2614,7 +2612,7 @@
      "items": 2,
      "p5": 0.5,
      "stale": null,
-     "chars": 2649,
+     "chars": 3205,
      "top": [
       "- 2026-08-20 · job-search · decision — Wix offered 52k ILS/month plus RSUs; Dana declined it to stay for the Split launch.",
       "- 2026-04-07 · job-search · fact — Interviewing at Wix for Director of Product, Payments; recruiter is Tamar Golan."
@@ -2705,11 +2703,11 @@
      "items": 8,
      "p5": 0.2,
      "stale": false,
-     "chars": 3253,
+     "chars": 3828,
      "top": [
       "- 2026-05-25 · family-health · decision — Switched Ari to a new pediatrician, Dr. Daniel Oren at Maccabi Dizengoff, closer to home.",
       "- 2025-12-09 · family-health · fact — Ari's pediatrician is Dr. Yael Shapiro at Maccabi Ramat Aviv. *(older — see 2026-05-25)*",
-      "- 2026-10-11 · japan-trip · fact — Osaka day plan: Kaiyukan aquarium for Ari."
+      "- 2025-12-10 · profile · preference — Dana prefers an aisle seat on flights so she can get up with Ari. *(older — see 2026-09-02)*"
      ]
     },
     {
@@ -2725,8 +2723,8 @@
      "chars": 631,
      "top": [
       "Log (/topics/family-health/log): 2026-05-25 · decision — Switched Ari to a new pediatrician, Dr. Daniel Oren at Maccabi Dizengoff, closer to…",
-      "Log (/topics/japan-trip/log): 2026-10-11 · fact — Osaka day plan: Kaiyukan aquarium for Ari.",
-      "Profile (/profile): 2026-09-02 · preference — Seat change: Dana now wants a window seat on long flights because she sleeps the whole way."
+      "Profile (/profile): 2026-09-02 · preference — Seat change: Dana now wants a window seat on long flights because she sleeps the whole way.",
+      "Log (/topics/japan-trip/log): 2026-10-11 · fact — Osaka day plan: Kaiyukan aquarium for Ari."
      ]
     },
     {
@@ -2742,8 +2740,8 @@
      "chars": 631,
      "top": [
       "Log (/topics/family-health/log): 2026-05-25 · decision — Switched Ari to a new pediatrician, Dr. Daniel Oren at Maccabi Dizengoff, closer to…",
-      "Log (/topics/japan-trip/log): 2026-10-11 · fact — Osaka day plan: Kaiyukan aquarium for Ari.",
-      "Profile (/profile): 2026-09-02 · preference — Seat change: Dana now wants a window seat on long flights because she sleeps the whole way."
+      "Profile (/profile): 2026-09-02 · preference — Seat change: Dana now wants a window seat on long flights because she sleeps the whole way.",
+      "Log (/topics/japan-trip/log): 2026-10-11 · fact — Osaka day plan: Kaiyukan aquarium for Ari."
      ]
     },
     {
@@ -2756,7 +2754,7 @@
      "items": 8,
      "p5": 0.2,
      "stale": false,
-     "chars": 3339,
+     "chars": 3935,
      "top": [
       "- 2026-06-30 · family-health · decision — Dana moved to Dr. Maya Klein (Smile Clinic, Ibn Gabirol) since Dr. Levi retired.",
       "- 2026-01-17 · family-health · fact — Dana's dentist is Dr. Ronen Levi on Dizengoff 99. *(older — see 2026-06-30)*",
@@ -2861,7 +2859,7 @@
      "chars": 3933,
      "top": [
       "- 2026-09-15 · japan-trip · decision — Get an Ubigi eSIM with 20GB for Japan.",
-      "- Japan trip — Family trip to Japan: flights, hotels, itinerary, logistics. (id `eb8e5709-f466-4a40-8392-6d094c2ec0b9`)",
+      "- Japan trip — Family trip to Japan: flights, hotels, itinerary, logistics. (id `a4123d5a-78b1-4448-ab20-fbf278acbbe4`)",
       "- 2026-07-30 · japan-trip · decision — Japan trip moved to 2027-03-25 – 2027-04-08 (cherry blossom season) because of the Split launch."
      ]
     },
@@ -2960,7 +2958,7 @@
      "items": 2,
      "p5": 0.5,
      "stale": false,
-     "chars": 2709,
+     "chars": 3305,
      "top": [
       "- 2026-06-02 · kesef-work · decision — Reversal: Split goes with Stripe after all, because Tranzila cannot do recurring split payouts.",
       "- 2026-03-03 · kesef-work · decision — Chose Tranzila as the payment processor for Kesef Split rather than Stripe. *(older — see 2026-06-02)…"
@@ -3008,7 +3006,7 @@
      "stale": true,
      "chars": 3958,
      "top": [
-      "- Home renovation — Kitchen + guest bathroom + balcony renovation of the apartment. (id `b5ab2e38-7fca-4498-9b3f-afb314f94dea`)",
+      "- Home renovation — Kitchen + guest bathroom + balcony renovation of the apartment. (id `01b789df-04dc-487c-8ff4-d008e9dd3d2e`)",
       "- 2026-02-28 · running-training · result — Finished the Tel Aviv half marathon in 1:57:42.",
       "- 2026-04-20 · home-renovation · decision — Renovation budget raised to 185,000 ILS after adding the balcony enclosure."
      ]
@@ -3106,7 +3104,7 @@
      "items": 3,
      "p5": 0.3333333333333333,
      "stale": false,
-     "chars": 2771,
+     "chars": 3321,
      "top": [
       "- 2026-09-17 · friends-and-people · fact — New babysitter Adi replaces Lihi (who started army service); 65 ILS/hour.",
       "- 2026-02-09 · friends-and-people · fact — Babysitter: Lihi, 60 ILS/hour, available Tuesday and Thursday evenings. *(older — see 2026-09-17)…",
@@ -3206,7 +3204,7 @@
      "items": 8,
      "p5": 0.2,
      "stale": false,
-     "chars": 3263,
+     "chars": 3801,
      "top": [
       "- 2026-10-15 · side-project-app · decision — New Ritma pricing: a single 99 ILS/year plan, the monthly plan is dropped.",
       "- 2026-04-26 · side-project-app · decision — Renamed the habit app from Tikkun to Ritma and bought the ritma.app domain.",
@@ -3257,7 +3255,7 @@
      "stale": false,
      "chars": 3810,
      "top": [
-      "- Car — The family car: insurance, service, charging, future plans. (id `c84d46ef-4c17-4cd1-b35d-8d95632a5dcf`)",
+      "- Car — The family car: insurance, service, charging, future plans. (id `47d71c72-a49f-4016-89ee-0f61161e0c5a`)",
       "- 2026-10-09 · car · decision — Decided to keep the Kia Niro until 2028; no new car for now.",
       "- 2026-08-26 · running-training · decision — Switched running shoes to Hoka Mach 6 after the Novablast caused shin pain."
      ]
@@ -3306,7 +3304,7 @@
      "items": 8,
      "p5": 0,
      "stale": true,
-     "chars": 3421,
+     "chars": 4017,
      "top": [
       "- 2025-12-30 · family-health · fact — Ari has a cow's milk protein allergy and drinks Neocate formula.",
       "- 2026-03-28 · kesef-work · fact — Kesef moved from Jira to Linear for all product planning in March 2026.",
@@ -3358,7 +3356,7 @@
      "chars": 3925,
      "top": [
       "- 2026-05-17 · japan-trip · decision — Tokyo hotel: Hotel Niwa in Suidobashi, family room with a crib.",
-      "- Japan trip — Family trip to Japan: flights, hotels, itinerary, logistics. (id `eb8e5709-f466-4a40-8392-6d094c2ec0b9`)",
+      "- Japan trip — Family trip to Japan: flights, hotels, itinerary, logistics. (id `a4123d5a-78b1-4448-ab20-fbf278acbbe4`)",
       "- 2026-04-14 · japan-trip · decision — Booked the ryokan Yoshida-sanso in Kyoto for 3 nights."
      ]
     },
@@ -3406,10 +3404,10 @@
      "items": 8,
      "p5": 0.2,
      "stale": null,
-     "chars": 3501,
+     "chars": 4093,
      "top": [
       "- 2026-07-01 · kesef-work · fact — Opened a req for a senior PM in the Lending squad; Dana is the hiring manager.",
-      "- Kesef work — Dana's job as Product Lead at Kesef: squad, launches, OKRs, stakeholders. (id `4ced8c7c-6cea-40b8-8533-cef69f3f1bd3`)",
+      "- Kesef work — Dana's job as Product Lead at Kesef: squad, launches, OKRs, stakeholders. (id `b7650c8b-9e08-410f-a7d0-013c113ff88b`)",
       "- 2026-01-08 · kesef-work · fact — Dana's squad: Omer Tal (tech lead), Noa Friedman (designer), Yuval Kaplan (data analyst)."
      ]
     },
@@ -3504,11 +3502,11 @@
      "items": 8,
      "p5": 0.2,
      "stale": false,
-     "chars": 3276,
+     "chars": 3827,
      "top": [
-      "- Family health — Doctors, allergies, vaccines and health notes for Dana, Yoav, Ari and Pita. (id `6d8c305a-fa94-4e6f-b4a5-e877c02461e4`)",
+      "- Family health — Doctors, allergies, vaccines and health notes for Dana, Yoav, Ari and Pita. (id `42c3c632-5645-457f-be68-b9c3c115f3fb`)",
       "- 2026-09-08 · family-health · result — Ari got his 18-month MMRV vaccine on 2026-09-08 at Tipat Halav Arlozorov.",
-      "- 2026-10-11 · japan-trip · fact — Osaka day plan: Kaiyukan aquarium for Ari."
+      "- 2025-12-10 · profile · preference — Dana prefers an aisle seat on flights so she can get up with Ari. *(older — see 2026-09-02)*"
      ]
     },
     {
@@ -3541,7 +3539,7 @@
      "top": [
       "Family health (/topics/family-health/overview): Doctors, allergies, vaccines and health notes for Dana, Yoav, Ari and Pita.",
       "Log (/topics/family-health/log): 2026-09-08 · result — Ari got his 18-month MMRV vaccine on 2026-09-08 at Tipat Halav Arlozorov.",
-      "Log (/topics/japan-trip/log): 2026-10-11 · fact — Osaka day plan: Kaiyukan aquarium for Ari."
+      "Profile (/profile): 2026-09-02 · preference — Seat change: Dana now wants a window seat on long flights because she sleeps the whole way."
      ]
     },
     {
@@ -3643,12 +3641,12 @@
      "cat": "multi",
      "method": "get_context",
      "q": "Ritma beta results: testers, retention, feedback",
-     "recall": 0.6666666666666666,
+     "recall": 1,
      "rank": 1,
      "items": 2,
      "p5": 1,
      "stale": null,
-     "chars": 2650,
+     "chars": 3186,
      "top": [
       "- 2026-07-12 · side-project-app · result — TestFlight beta started on 2026-07-12 with 37 testers.",
       "- 2026-09-20 · side-project-app · result — Analytics on self-hosted PostHog; D7 retention in the beta is 31%."
@@ -3694,7 +3692,7 @@
      "stale": null,
      "chars": 2554,
      "top": [
-      "- Finances and taxes — Accounts, mortgage, pension, tax reports, family budget. (id `38c27cb2-6810-438c-a7db-4debc376ee55`)"
+      "- Finances and taxes — Accounts, mortgage, pension, tax reports, family budget. (id `abc55b95-3d51-46dc-9f38-275cf9e94536`)"
      ]
     },
     {
