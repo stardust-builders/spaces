@@ -1,11 +1,12 @@
-/** Offline, deterministic suites: retrieval + organization. Only public behavior: getContext/remember/search/write. */
+/** Offline, deterministic suites: retrieval + organization + capture replay. Only public behavior: getContext/remember/search/write. */
 import { readFileSync } from "node:fs";
 import type { Db } from "../../../src/db.js";
 import type { Principal } from "../../../src/core.js";
 import { search, write } from "../../../src/core.js";
 import { getContext, remember } from "../../../src/context.js";
 import { ALL, NOTES, TOPICS, byKey } from "../fixtures/space.js";
-import { freshDb, newSpace } from "../lib/server.js";
+import { addedLines, freshDb, newSpace, snapshot } from "../lib/server.js";
+import { redundantCopies, redundantSaves, topicOf, type Save } from "../lib/capture.js";
 import { has, mean, pct, pos, rate, clip } from "../lib/util.js";
 import type { SuiteResult, RunOpts } from "../run.js";
 
@@ -167,5 +168,66 @@ export async function organization(o: RunOpts): Promise<SuiteResult> {
     ],
     failures: { title: "Dedupe errors", items: dd.filter((d) => !d.ok).map((d) => `${d.type} of \`${d.of}\`: expected ${d.expect}, got ${d.got}${d.text ? ` — "${clip(d.text, 90)}"` : ""}`) },
     cases: [...caseLog, { dedupe: dd }, { freshness: fresh }],
+  };
+}
+
+// ---------- capture replay ----------
+
+/**
+ * Replays the exact `remember` calls agents made in a recorded live capture run (datasets/capture-replay.json) on a
+ * freshly seeded space with the CURRENT server, then scores them like the live capture suite: where each expected
+ * fact landed, redundant copies, and whether get_context shows the new value first after a change of mind.
+ * Agent behaviour is held fixed, so this isolates server-side filing / dedupe / ranking.
+ */
+export async function captureReplay(o: RunOpts): Promise<SuiteResult> {
+  const rec = load("capture-replay.json");
+  const defs: any[] = load("capture.json").cases;
+  const db = await freshDb();
+  const done = [];
+  for (const [id, inputs] of Object.entries(rec.cases as Record<string, any[]>).slice(0, o.limit)) {
+    done.push(await replayCase(db, defs.find((c) => c.id === id), inputs));
+  }
+  const nn = (xs: any[]) => xs.filter((x) => x !== null);
+  const summary = {
+    "topic acc": mean(nn(done.map((d) => d.topicAcc))), duplicates: done.reduce((s, d) => s + d.duplicates, 0),
+    "redundant copies": done.reduce((s, d) => s + d.redundantCopies, 0), "fact recall": mean(nn(done.map((d) => d.recall))),
+    "conflict ok": `${done.filter((d) => d.conflict === true).length}/${done.filter((d) => d.conflict !== null).length}`,
+  };
+  const rows = done.map((d) => ({ case: d.id, saves: d.saves.length, topic: d.topicAcc, dups: d.duplicates, copies: d.redundantCopies, conflict: d.conflict, recall: d.recall }));
+  const fail = done.filter((d) => (d.topicAcc ?? 1) < 1 || d.redundantCopies || d.conflict === false || (d.recall ?? 1) < 1);
+  return {
+    name: "capture-replay", metrics: { summary, source: rec.source },
+    tables: [{ title: `Capture replay (agent saves from ${rec.source})`, rows: [summary] }, { title: "Per case", rows }],
+    failures: { title: "Problems", items: fail.map((d) => `\`${d.id}\`: wrong topic: ${d.facts.filter((f: any) => f.topicOk === false).map((f: any) => `${f.id}→${f.topic}`).join(", ") || "none"}; copies ${d.redundantCopies}; conflict ${d.conflict}; results: ${d.saves.map((s: any) => `[${s.topic}] ${clip(s.text, 50)}`).join(" | ")}`) },
+    cases: done,
+  };
+}
+
+export async function replayCase(db: Db, c: any, inputs: any[]) {
+  const seed = await newSpace(db, { seed: true });
+  const p: Principal = { ...seed, agentClientId: "replay-agent" };
+  const before = await snapshot(db, p);
+  const results: any[] = [];
+  for (const { at: _at, ...input } of inputs) results.push(await db.transaction((tx) => remember(tx, p, input)));
+  const after = await snapshot(db, p);
+  const diff = addedLines(before, after).map((x) => x.line).join("\n");
+  const saves: Save[] = inputs.map((x, i) => ({ r: results[i], text: x.note as string }))
+    .filter(({ r }) => !r.error && r.status !== "duplicate" && !r.existing)
+    .map(({ r, text }) => ({ text, where: r.where, topic: topicOf(r.where) }));
+  const facts = c.facts.map((f: any) => {
+    const m = saves.filter((x) => has(x.text, f.re));
+    return { id: f.id, optional: !!f.optional, inSpace: has(diff, f.re), topicOk: m.length ? f.topics.includes(m[0].topic) : null, topic: m[0]?.topic };
+  });
+  const req = c.facts.filter((f: any) => !f.optional);
+  let conflict: boolean | null = null;
+  if (c.conflict) {
+    const md = await getContext(db, p, c.conflict.task);
+    conflict = has(md, c.conflict.current) && (!has(md, c.conflict.old) || pos(md, c.conflict.current) < pos(md, c.conflict.old));
+  }
+  return {
+    id: c.id, saves, results: results.map((r) => ({ status: r.status ?? r.error, where: r.where, superseded: r.superseded?.text?.slice(0, 80), notes: r.notes })),
+    recall: req.length ? facts.filter((f: any) => !f.optional && f.inSpace).length / req.length : null,
+    topicAcc: facts.some((f: any) => f.topicOk !== null) ? rate(facts.filter((f: any) => f.topicOk !== null).map((f: any) => f.topicOk)) : null,
+    duplicates: redundantSaves(saves, req), redundantCopies: redundantCopies(saves, req, after), conflict, facts,
   };
 }

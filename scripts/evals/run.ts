@@ -1,6 +1,6 @@
 /**
  * Spaces eval runner.
- *   npm run eval                      offline suites (retrieval, organization)
+ *   npm run eval                      offline suites (retrieval, organization, capture-replay)
  *   npm run eval -- --agents          + agent suites (adoption, capture, cross-agent) via Claude Code headless
  *   flags: --suite=a,b --models=sonnet,haiku --limit=N --concurrency=N --label=name
  * Writes scripts/evals/results/<label>-<YYYYMMDD-HHMM>/{results.json,report.md} and results/latest.{json,md}.
@@ -17,7 +17,7 @@ export interface SuiteResult {
   failures: { title: string; items: string[] }; cases: any[];
 }
 
-const OFFLINE = ["retrieval", "organization"], AGENT = ["adoption", "capture", "cross-agent"];
+const OFFLINE = ["retrieval", "organization", "capture-replay"], AGENT = ["adoption", "capture", "cross-agent"];
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split("=")[1];
 const agents = process.argv.includes("--agents");
 const suites = arg("suite")?.split(",") ?? (agents ? [...OFFLINE, ...AGENT] : OFFLINE);
@@ -42,10 +42,10 @@ mkdirSync(outDir, { recursive: true });
 
 const results: SuiteResult[] = [];
 const t0 = Date.now();
-const { retrieval, organization } = await import("./suites/offline.js");
+const { retrieval, organization, captureReplay } = await import("./suites/offline.js");
 for (const s of suites.filter((s) => OFFLINE.includes(s))) {
   console.log(`▶ ${s}`);
-  results.push(await (s === "retrieval" ? retrieval : organization)(o));
+  results.push(await ({ retrieval, organization, "capture-replay": captureReplay } as any)[s](o));
 }
 const agentSuites = suites.filter((s) => AGENT.includes(s));
 if (agentSuites.length) {

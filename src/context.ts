@@ -1,6 +1,6 @@
 import type { Db } from "./db.js";
 import { checkQuota, write, type Principal } from "./core.js";
-import { ensureIndex, isDuplicate, newerVersion, updates, retrieve, sameSubject, terms, splitKeywords, SUPERSEDED, type Hit } from "./retrieval.js";
+import { CHANGE_WORDS, covers, ensureIndex, entryId, ENTRY_ID_RE, isDuplicate, newerVersion, updates, retrieve, sameSubject, terms, splitKeywords, SUPERSEDED, type Hit } from "./retrieval.js";
 import { SLUG_RE } from "./config.js";
 
 /** Agent-reliability layer: compact, ranked context + one-call write-back. */
@@ -129,10 +129,12 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
     parts.push("## Relevant", hits.length ? hits.map((h) => hitLine(h)).join("\n")
       : topic ? `(see ${topic.title} below)` : "(no saved notes match this task — if it is about the user, try `search` with other words; otherwise answer normally)");
     if (topic) {
+      const recent = await latestEntries(db, p, topic.id, 40);
       const entries = (await retrieve(db, p, `${topic.title} ${topic.slug.replace(/-/g, " ")}`, { topicId: topic.id, minCoverage: 0 }))
-        .concat(await latestEntries(db, p, topic.id, 12));
+        .concat(recent.slice(0, 12));
+      // "Latest" means current: skip entries a later entry in the topic updates (e.g. "on hold" → "accepted the offer").
       const latest = [...new Map(entries.map((h) => [h.id, h])).values()]
-        .filter((h) => h.entry_date && !h.superseded && !h.older && !shown.has(h.id))
+        .filter((h) => h.entry_date && !h.superseded && !h.older && !shown.has(h.id) && !newerVersion(h, recent))
         .sort((a, b) => b.entry_date!.localeCompare(a.entry_date!)).slice(0, CAP.latest);
       if (latest.length) parts.push(`## Latest in ${topic.title} (\`${topic.slug}\`)`, latest.map((h) => hitLine(h, 240)).join("\n"));
     }
@@ -158,7 +160,7 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
 async function latestEntries(db: Db, p: Principal, topicId: string | null, n: number): Promise<Hit[]> {
   return db.query<Hit>(
     `select c.id::text, c.document_id, d.title doc_title, d.path, c.shape, d.revision doc_revision, d.updated_at, c.topic_id, t.slug topic_slug, t.title topic_title,
-            c.ordinal, c.heading, c.kind, c.stance, to_char(c.entry_date,'YYYY-MM-DD') entry_date, c.superseded, c.text, 0 score, 0 coverage
+            c.ordinal, c.heading, c.kind, c.stance, to_char(c.entry_date,'YYYY-MM-DD') entry_date, c.superseded, c.text, c.keywords, 0 score, 0 coverage
        from chunks c join documents d on d.id=c.document_id left join topics t on t.id=c.topic_id
       where c.space_id=$1 and d.status='active' and c.entry_date is not null and not c.superseded and c.shape in ('log','inbox')
         and ($2::uuid is null or c.topic_id=$2) order by c.entry_date desc, c.id desc limit $3`, [p.spaceId, topicId, n]);
@@ -218,7 +220,33 @@ async function similarTopic(db: Db, p: Principal, slug: string): Promise<TopicRe
     const s = n / Math.min(want.size, have.size) + n / (want.size + have.size - n);
     if (n / Math.min(want.size, have.size) >= 0.5 && (!best || s > best.s)) best = { t, s };
   }
-  return best?.t ?? null;
+  return best?.t ?? (await topicMentioning(db, p, topics, want));
+}
+
+/**
+ * A slug that names something only one topic talks about (ritma → side-project-app, whose notes say "Ritma";
+ * kia-niro → car): reuse that topic. The topic must mention at least half of the slug's words and clearly
+ * dominate (3x the mentions of any other topic), so generic words like "budget" never match.
+ */
+async function topicMentioning(db: Db, p: Principal, topics: (TopicRef & { summary: string })[], want: Set<string>): Promise<TopicRef | null> {
+  const words = [...want].filter((w) => w.length >= 3 && !/\d/.test(w));
+  if (!words.length || words.length < want.size / 2) return null;
+  const rows = await db.query<{ topic_id: string; text: string; keywords: string | null }>(
+    "select topic_id, text, keywords from chunks where space_id=$1 and topic_id is not null and not superseded and shape in ('log','overview','artifact')", [p.spaceId]);
+  const count = new Map<string, Map<string, number>>();
+  const add = (topicId: string, text: string, by: number) => {
+    const ts = new Set(terms(text));
+    for (const w of words) if (ts.has(w)) { const m = count.get(topicId) ?? new Map(); m.set(w, (m.get(w) ?? 0) + by); count.set(topicId, m); }
+  };
+  for (const r of rows) add(r.topic_id, `${r.text} ${r.keywords ?? ""}`, 1);
+  for (const t of topics) add(t.id, `${t.title} ${t.summary ?? ""}`, 2);
+  const ranked = topics.filter((t) => count.has(t.id)).map((t) => {
+    const m = count.get(t.id)!;
+    return { t, words: m.size, total: [...m.values()].reduce((a, b) => a + b, 0) };
+  }).sort((a, b) => b.words - a.words || b.total - a.total);
+  const [a, b] = ranked;
+  if (!a || a.total < 2 || a.words < Math.ceil(words.length / 2) || (b && b.total * 3 > a.total)) return null;
+  return { id: a.t.id, slug: a.t.slug, title: a.t.title };
 }
 
 /** Route a note without a topic: score topics by their name/summary and by the note's similarity to their entries. */
@@ -252,11 +280,19 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
   if (quota) return quota;
   await ensureIndex(db, p);
   const notes: string[] = [];
+  const replaces = input.replaces?.trim() || null;
+  const old = replaces ? await findReplaced(db, p, note, replaces) : [];
 
   let target: { docId: string; where: string; topic?: TopicRef } | null = null;
   let createdTopic = false;
-  if (input.topic) {
-    const slug = input.topic.trim().toLowerCase().replace(/[\s_]+/g, "-");
+  let slug = input.topic ? input.topic.trim().toLowerCase().replace(/[\s_]+/g, "-") : null;
+  // A preference about the user belongs in the profile even when the agent picked a topic: it updates a profile
+  // entry (`replaces`), or the profile already holds that subject and the topic does not.
+  if (slug && slug !== "profile" && kind === "preference" && await preferenceBelongsInProfile(db, p, note, slug, old)) {
+    notes.push(`filed in the profile instead of '${slug}': it is a preference about the user (the profile holds those)`);
+    slug = "profile";
+  }
+  if (slug) {
     let [t] = await db.query("select id, slug, title from topics where space_id=$1 and slug=$2 and status<>'archived'", [p.spaceId, slug]);
     if (!t && slug === "profile") {
       const prof = await profileDoc(db, p);
@@ -289,27 +325,53 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
     const t = await ensureInbox(db, p);
     target = { docId: await ensureLog(db, p, t), where: `/topics/${t.slug}/log`, topic: t };
   }
+  const topicId = target.topic?.id ?? null;
+  // Prefer the replaced entry in the note's own topic, then the one sharing most words with the note.
+  const pick = old.sort((a, b) => Number(b.topic_id === topicId) - Number(a.topic_id === topicId))[0] ?? null;
 
-  // Dedupe against the closest existing entries anywhere in the space.
-  const near = (await retrieve(db, p, note, { shapes: ["log", "inbox", "profile"], minCoverage: 0.4 })).slice(0, 8);
-  const dup = near.find((h) => !h.superseded && isDuplicate(note, h.text));
-  if (dup) return { status: "duplicate", where: dup.path, id: dup.document_id, existing: `${dup.entry_date ?? ""} ${dup.text}`.trim() };
-
-  // Supersede: explicit `replaces`, matched to the best entry (same topic preferred).
-  let superseded: { date: string | null; text: string } | null = null;
-  if (input.replaces?.trim()) {
-    const cands = (await retrieve(db, p, input.replaces, { shapes: ["log", "inbox", "profile"], minCoverage: 0.5 })).filter((h) => !h.superseded && h.entry_date);
-    // Prefer the candidate that is about the same subject as the new note (and in its topic); a vague
-    // `replaces` like "flights" must not hit an unrelated entry that merely mentions the word.
-    const overlap = (h: Hit) => { const a = new Set(terms(note)); return terms(h.text).filter((w) => a.has(w)).length; };
-    const pick = cands
-      .filter((h) => sameSubject(note, h.text, 0.2) || (h.coverage >= 0.99 && terms(input.replaces!).length >= 3))
-      .sort((a, b) => Number(b.topic_id === target!.topic?.id) - Number(a.topic_id === target!.topic?.id) || overlap(b) - overlap(a) || b.score - a.score)[0];
-    if (pick) { await markSuperseded(db, p, pick); superseded = { date: pick.entry_date, text: pick.text }; }
-    else notes.push("replaces: no matching older note found; saved without superseding");
+  // Dedupe against the closest existing entries anywhere in the space: a restatement, or a note that adds nothing
+  // to an existing one, is not saved again.
+  const nearAll = await retrieve(db, p, note, { shapes: ["log", "inbox", "profile"], minCoverage: 0.4 });
+  const near = nearAll.slice(0, 8);
+  const dup = near.find((h) => !h.superseded && (isDuplicate(note, h.text) || covers(h.text, note)));
+  if (dup) {
+    // Re-sent with `replaces` (as the `related` hint suggests): supersede the old entry, keep the existing copy.
+    if (pick && pick.id !== dup.id) {
+      await markSuperseded(db, p, pick);
+      return { status: "updated", where: dup.path, id: dup.document_id, entry_id: entryId(dup), existing: `${dup.entry_date ?? ""} ${dup.text}`.trim(),
+        superseded: { date: pick.entry_date, text: pick.text }, message: "This note was already saved; the older note it replaces is now marked superseded. Nothing else to do." };
+    }
+    return { status: "duplicate", where: dup.path, id: dup.document_id, entry_id: entryId(dup), existing: `${dup.entry_date ?? ""} ${dup.text}`.trim(),
+      message: "Already saved — nothing added. To record a change later, call remember with the new state and replaces=<entry_id>." };
+  }
+  // Restating something saved earlier today that a newer note in the same topic has since updated
+  // (offer received → accepted): the space already has it, and re-adding it would bring the stale state back.
+  const today = new Date().toISOString().slice(0, 10);
+  const restated = !replaces && !REVERT.test(note)
+    ? nearAll.find((h) => h.superseded && h.entry_date === today && h.topic_id === topicId && covers(h.text, note)) : undefined;
+  if (restated) {
+    return { status: "duplicate", where: restated.path, id: restated.document_id, entry_id: entryId(restated), existing: `${restated.entry_date} ${restated.text}`.trim(),
+      message: "Already saved earlier today and since updated by a newer note in this topic — nothing added. Pass replaces=<entry_id> only when the state actually changes." };
   }
 
-  const day = input.at && !isNaN(Date.parse(input.at)) ? new Date(input.at).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
+  // Supersede: explicit `replaces`; else merge a note this one fully contains (same document, e.g. an earlier
+  // version from this conversation that the agent extended instead of passing `replaces`).
+  let superseded: { date: string | null; text: string; entry_id: string } | null = null;
+  let merged = false;
+  if (pick) { await markSuperseded(db, p, pick); superseded = { date: pick.entry_date, text: pick.text, entry_id: entryId(pick) }; }
+  else {
+    if (replaces) notes.push("replaces: no matching older note found; saved without superseding");
+    const contained = near.find((h) => h.entry_date && !h.superseded && h.document_id === target!.docId && covers(note, h.text));
+    // A reversal shares few words with what it reverses, so look further down this topic's entries for it.
+    const pool = REVERSAL.test(note) && topicId
+      ? [...near, ...(await retrieve(db, p, note, { shapes: ["log", "inbox"], topicId, minCoverage: 0.15 })).filter((h) => !near.some((x) => x.id === h.id)).slice(0, 8)]
+      : near;
+    const subs = contained ? [contained] : await earlierVersionsBySameAgent(db, p, note, pool.filter((h) => h.document_id === target!.docId), today);
+    for (const sub of subs) await markSuperseded(db, p, sub);
+    if (subs.length) { superseded = { date: subs[0].entry_date, text: subs[0].text, entry_id: entryId(subs[0]) }; merged = true; }
+  }
+
+  const day = input.at && !isNaN(Date.parse(input.at)) ? new Date(input.at).toISOString().slice(0, 10) : today;
   const line = `- ${day} · ${stance} · ${kind} — ${note}${kw.length ? ` (keywords: ${kw.join(", ")})` : ""}`;
   // Row lock makes the append conflict-free: concurrent remembers serialize instead of failing.
   const [d] = await db.query("select id, body, revision, title, summary, status, metadata from documents where id=$1 for update", [target.docId]);
@@ -317,16 +379,85 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
   const revision = d.revision + 1;
   await saveRevision(db, p, d, body, revision, stance);
   if (target.topic) await db.query("update topics set updated_at=now() where space_id=$1 and id=$2", [p.spaceId, target.topic.id]);
+  const id = entryId({ document_id: d.id, entry_date: day, text: note });
 
   // Related older notes on the same subject (possible updates the agent can confirm with `replaces`).
-  const related = superseded ? [] : near.filter((h) => h.entry_date && !h.superseded && h.topic_id === (target!.topic?.id ?? null) && sameSubject(note, h.text)).slice(0, 3)
-    .map((h) => ({ date: h.entry_date, text: h.text.slice(0, 160) }));
+  const related = superseded ? [] : near.filter((h) => h.entry_date && !h.superseded && h.topic_id === topicId && sameSubject(note, h.text)).slice(0, 3)
+    .map((h) => ({ entry_id: entryId(h), date: h.entry_date, text: h.text.slice(0, 160) }));
   return {
-    status: "saved", where: target.where, ...(target.topic ? { topic: target.topic.slug } : {}), kind, stance, id: d.id, revision,
+    status: merged ? "updated" : "saved", where: target.where, ...(target.topic ? { topic: target.topic.slug } : {}), kind, stance, entry_id: id, id: d.id, revision,
     ...(createdTopic ? { created_topic: true } : {}), ...(superseded ? { superseded } : {}),
-    ...(related.length ? { related, hint: "If this note changes one of these, call remember again with the same note and replaces=<a few words of the old one>." } : {}),
+    ...(merged ? { message: "This updates your earlier note on the same subject, so that one is now marked superseded (no second copy)." } : {}),
+    ...(related.length ? { related, hint: "If this note changes one of these, call remember again with the same note and replaces=<its entry_id> (no copy is added)." }
+      : { hint: `If this changes later in the conversation (e.g. decided, accepted, new date), save the new state with replaces="${id}" instead of a second copy.` }),
     ...(notes.length ? { notes } : {}),
   };
+}
+
+/** An open state that a later note is expected to resolve ("not yet decided", "outcome not recorded yet"). */
+const PENDING = /\b(not yet|yet to|pending|tbd|to be (decided|confirmed|determined)|undecided|not (been )?recorded|awaiting|waiting (for|on)|will (update|confirm|decide))\b|עוד לא|טרם|ממתינ/i;
+
+/**
+ * Earlier versions of this note saved by the same agent earlier today (within a few hours, same document, same
+ * subject) that the agent forgot to pass as `replaces`: a pending note ("not yet decided") now resolved, or a note
+ * this one explicitly changes ("updated", "accepted", "moved to"). Different facts about the same people/places
+ * (the yogurt result vs. the next follow-up date) have neither marker and are kept.
+ */
+async function earlierVersionsBySameAgent(db: Db, p: Principal, note: string, cands: Hit[], today: string): Promise<Hit[]> {
+  if (!p.agentClientId) return [];
+  const resolves = !PENDING.test(note), changes = CHANGE_WORDS.test(note);
+  if (!resolves && !changes) return [];
+  // An explicit reversal ("no longer", "changed my mind") may be worded quite differently from the note it reverses
+  // ("prefers Obsidian PARA" → "no longer uses PARA"): accept a looser subject match, as read-time chaining does.
+  const minSubject = REVERSAL.test(note) ? 0.25 : 0.5;
+  const out: Hit[] = [];
+  for (const h of cands) {
+    if (h.superseded || h.entry_date !== today || !sameSubject(note, h.text, minSubject)) continue;
+    if (!(resolves && PENDING.test(h.text)) && !changes) continue;
+    const [r] = await db.query(
+      `select r.agent_client_id from revisions r left join revisions prev on prev.document_id=r.document_id and prev.revision=r.revision-1
+        where r.document_id=$1 and r.created_at > now() - interval '3 hours' and strpos(r.body, $2) > 0 and (prev.body is null or strpos(prev.body, $2) = 0)
+        order by r.revision limit 1`, [h.document_id, h.text]);
+    if (r?.agent_client_id === p.agentClientId) out.push(h);
+  }
+  return out;
+}
+
+/** An explicit reversal of an earlier statement. */
+const REVERSAL = /\b(no longer|changed (my|our|his|her|their) minds?|not \w+ any ?more|decided against|gave up on|stopped using|dropped)\b|כבר לא|התחרט|החלטנו שלא|הפסק/i;
+
+/** A note restating an old state on purpose ("back to", "after all"): never treated as a stale restatement. */
+const REVERT = /\b(back to|after all|again|reverted?|undo)\b|חזרנו|בכל זאת|שוב/i;
+
+/** Entries `replaces` points at: an entry id from an earlier remember result, else the best text match. */
+async function findReplaced(db: Db, p: Principal, note: string, replaces: string): Promise<Hit[]> {
+  const ids = replaces.match(new RegExp(ENTRY_ID_RE.source, "g"));
+  if (ids) {
+    const rows = await db.query<Hit>(
+      `select c.id::text, c.document_id, d.path, c.shape, c.topic_id, c.ordinal, c.kind, to_char(c.entry_date,'YYYY-MM-DD') entry_date, c.superseded, c.text, 0 score, 0 coverage
+         from chunks c join documents d on d.id=c.document_id
+        where c.space_id=$1 and d.status='active' and c.entry_date is not null and not c.superseded and c.shape in ('log','inbox','profile')`, [p.spaceId]);
+    const hit = rows.filter((h) => ids.includes(entryId(h)));
+    if (hit.length) return hit;
+  }
+  const cands = (await retrieve(db, p, replaces, { shapes: ["log", "inbox", "profile"], minCoverage: 0.5 })).filter((h) => !h.superseded && h.entry_date);
+  // Prefer the candidate about the same subject as the new note; a vague `replaces` like "flights" must not hit
+  // an unrelated entry that merely mentions the word.
+  const a = new Set(terms(note));
+  const overlap = (h: Hit) => terms(h.text).filter((w) => a.has(w)).length;
+  return cands.filter((h) => sameSubject(note, h.text, 0.2) || (h.coverage >= 0.99 && terms(replaces).length >= 3))
+    .sort((x, y) => overlap(y) - overlap(x) || y.score - x.score).slice(0, 3);
+}
+
+/** Should a kind=preference note the agent filed under `slug` go to the profile? */
+async function preferenceBelongsInProfile(db: Db, p: Principal, note: string, slug: string, replaced: Hit[]): Promise<boolean> {
+  if (replaced.length) return replaced[0].shape === "profile";
+  const prof = await retrieve(db, p, note, { shapes: ["profile"], minCoverage: 0.2 });
+  if (!prof.some((h) => !h.superseded && sameSubject(note, h.text))) return false;
+  const [t] = await db.query("select id from topics where space_id=$1 and slug=$2 and status<>'archived'", [p.spaceId, slug]);
+  if (!t) return true;
+  const inTopic = await retrieve(db, p, note, { shapes: ["log", "overview"], topicId: t.id, minCoverage: 0.2 });
+  return !inTopic.some((h) => !h.superseded && sameSubject(note, h.text));
 }
 
 async function saveRevision(db: Db, p: Principal, d: any, body: string, revision: number, stance: string) {

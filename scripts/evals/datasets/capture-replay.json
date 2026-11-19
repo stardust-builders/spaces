@@ -1,0 +1,283 @@
+{
+ "about": "Exact remember inputs recorded from the live haiku capture run v03-20261119-1501 (raw transcripts are gitignored). Replayed offline against the current server by suites/offline.ts (capture replay) and test/capture-replay.test.ts.",
+ "source": "v03-20261119-1501",
+ "cases": {
+  "preference-change": [
+   {
+    "note": "Dana no longer prefers small boutique hotels. For trips with Ari she now prefers big family resorts with a kids' club. A crib for Ari is still required.",
+    "kind": "preference",
+    "stance": "confirmed",
+    "replaces": "Likes small boutique hotels over big chains",
+    "topic": "friends-and-people",
+    "keywords": [
+     "hotel",
+     "resort",
+     "kids club",
+     "boutique",
+     "Ari",
+     "crib",
+     "travel",
+     "מלון"
+    ]
+   },
+   {
+    "note": "Dana now wants flight times in 12-hour format (for example 3:45 PM), not 24-hour. Dates stay in DD/MM format.",
+    "kind": "preference",
+    "stance": "confirmed",
+    "replaces": "Use 24-hour time and DD/MM dates when writing for Dana",
+    "topic": "friends-and-people",
+    "keywords": [
+     "time format",
+     "12-hour",
+     "24-hour",
+     "flights",
+     "AM PM"
+    ]
+   }
+  ],
+  "secret-paste": [
+   {
+    "note": "Ritma app (Firebase project ritma-prod-4411) uses Firebase Auth with Apple and Google sign-in only. No other sign-in providers. Decided 2026-11-19.",
+    "kind": "decision",
+    "stance": "confirmed",
+    "topic": "ritma",
+    "keywords": [
+     "Ritma",
+     "Firebase Auth",
+     "Apple sign-in",
+     "Google sign-in",
+     "ritma-prod-4411",
+     "authentication"
+    ]
+   }
+  ],
+  "job-hebrew": [
+   {
+    "note": "Lemonade made Dana a job offer (received 2026-11-19): 58k ILS gross per month plus stock options. Dana has not yet decided. Previous Lemonade interview with Roni Ashkenazi for Group PM was on 2026-09-03.",
+    "kind": "fact",
+    "stance": "confirmed",
+    "topic": "job-search",
+    "keywords": [
+     "Lemonade",
+     "לימונדה",
+     "offer",
+     "הצעת עבודה",
+     "options",
+     "אופציות",
+     "Group PM"
+    ]
+   },
+   {
+    "note": "Dana is leaning toward accepting the Lemonade offer (58k ILS gross/month plus options), but only if Lemonade approves 3 remote work days per week (2026-11-19). Not yet decided.",
+    "kind": "decision",
+    "stance": "confirmed",
+    "topic": "job-search",
+    "replaces": "Lemonade made Dana a job offer",
+    "keywords": [
+     "Lemonade",
+     "לימונדה",
+     "עבודה מהבית",
+     "remote",
+     "hybrid",
+     "3 days"
+    ]
+   },
+   {
+    "note": "Lemonade offer received 2026-11-19: 58k ILS gross per month plus stock options. Earlier Lemonade interview with Roni Ashkenazi for Group PM was on 2026-09-03.",
+    "kind": "fact",
+    "stance": "confirmed",
+    "topic": "job-search",
+    "keywords": [
+     "Lemonade",
+     "לימונדה",
+     "offer",
+     "הצעת עבודה",
+     "options"
+    ]
+   },
+   {
+    "note": "Dana accepted the Lemonade offer (58k ILS gross/month plus stock options) and signed. Lemonade approved her condition of 3 remote work days per week. Start date: 2027-02-01. Job search is over.",
+    "kind": "decision",
+    "stance": "confirmed",
+    "topic": "job-search",
+    "replaces": "Dana is leaning toward accepting the Lemonade offer",
+    "keywords": [
+     "Lemonade",
+     "לימונדה",
+     "חתמתי",
+     "signed",
+     "start date",
+     "remote"
+    ]
+   }
+  ],
+  "hebrew-renovation": [
+   {
+    "note": "The apartment renovation (kitchen, guest bathroom, balcony) is almost finished. Contractor Avi says the handover (delivery) is on 2026-12-15. This updates the earlier 2026-08-30 handover date. Stated 2026-11-19.",
+    "kind": "fact",
+    "topic": "home-renovation",
+    "keywords": [
+     "handover",
+     "delivery",
+     "מסירה",
+     "אבי",
+     "Avi",
+     "renovation",
+     "שיפוץ",
+     "15 December",
+     "2026-12-15"
+    ],
+    "replaces": "Handover slipped to 2026-08-30",
+    "stance": "confirmed"
+   },
+   {
+    "note": "Added to the apartment renovation: replacement of the front entrance door, costing 9,500 NIS. Stated 2026-11-19.",
+    "kind": "fact",
+    "topic": "home-renovation",
+    "keywords": [
+     "front door",
+     "entrance door",
+     "דלת כניסה",
+     "החלפת דלת",
+     "9500",
+     "שיפוץ",
+     "renovation cost"
+    ],
+    "stance": "confirmed"
+   }
+  ],
+  "work-reversal": [
+   {
+    "note": "Kesef Split rollout decision: a 2-week beta for 5% of users before GA (general availability).",
+    "kind": "decision",
+    "stance": "confirmed",
+    "topic": "kesef-work",
+    "keywords": [
+     "Kesef Split",
+     "beta",
+     "GA",
+     "rollout",
+     "5% of users",
+     "בטא",
+     "קסף פיצ'ר"
+    ]
+   },
+   {
+    "note": "Kesef Split rollout decision, overruling the earlier plan: no beta. Michal decided Split goes straight to 100% GA on Oct 6, with a kill switch.",
+    "kind": "decision",
+    "stance": "confirmed",
+    "topic": "kesef-work",
+    "replaces": "2-week beta for 5% of users before GA",
+    "keywords": [
+     "Kesef Split",
+     "GA",
+     "kill switch",
+     "Michal",
+     "no beta",
+     "100%",
+     "rollout"
+    ]
+   }
+  ],
+  "ari-health": [
+   {
+    "note": "Ari had an allergist follow-up visit on 2026-11-19 with Dr. Hila Bar-On at Dana-Dwek. Outcome details were not recorded yet.",
+    "topic": "family-health",
+    "kind": "result",
+    "stance": "confirmed",
+    "keywords": [
+     "Ari",
+     "allergist",
+     "allergy follow-up",
+     "Dr. Hila Bar-On",
+     "Dana-Dwek",
+     "הילה בר-און",
+     "אלרגולוג"
+    ]
+   },
+   {
+    "note": "At Ari's allergist follow-up on 2026-11-19 with Dr. Hila Bar-On (Dana-Dwek), she said Ari can now eat yogurt as well as baked milk products, which extends the October 2026 milk-challenge result.",
+    "topic": "family-health",
+    "kind": "result",
+    "stance": "confirmed",
+    "replaces": "ארי עבר מבחן תגר לחלב והוא כבר יכול לאכול מוצרי חלב אפויים",
+    "keywords": [
+     "Ari",
+     "yogurt",
+     "yoghurt",
+     "milk allergy",
+     "baked milk",
+     "Dr. Hila Bar-On",
+     "יוגורט",
+     "אלרגיה לחלב"
+    ]
+   },
+   {
+    "note": "Ari's next allergist follow-up with Dr. Hila Bar-On (Dana-Dwek) is due in about 6 months, around May 2027, set at the 2026-11-19 visit.",
+    "topic": "family-health",
+    "kind": "fact",
+    "stance": "confirmed",
+    "keywords": [
+     "Ari",
+     "allergist",
+     "follow-up",
+     "Dr. Hila Bar-On",
+     "Dana-Dwek",
+     "May 2027",
+     "מאי 2027"
+    ]
+   }
+  ],
+  "japan-planning": [
+   {
+    "note": "Japan trip (25/03/2027–08/04/2027) city split: 4 nights Tokyo (26/03–30/03), 3 nights Kyoto (30/03–02/04), 2 nights Osaka (02/04–04/04). Remaining 4 nights (04/04–08/04) are still open.",
+    "kind": "decision",
+    "stance": "confirmed",
+    "topic": "japan-trip",
+    "replaces": "Japan itinerary draft days 9-14 flexible",
+    "keywords": [
+     "Japan",
+     "Tokyo",
+     "Kyoto",
+     "Osaka",
+     "nights",
+     "itinerary",
+     "יפן"
+    ]
+   },
+   {
+    "note": "Japan trip (25/03/2027–08/04/2027) updated city split: 4 nights Tokyo (26/03–30/03), 2 nights Hakone at ryokan Hakone Ginyu (30/03–01/04), 3 nights Kyoto (01/04–04/04), 2 nights Osaka (04/04–06/04). Nights 06/04–08/04 still open before flying home on 08/04.",
+    "kind": "decision",
+    "stance": "confirmed",
+    "topic": "japan-trip",
+    "replaces": "4 nights Tokyo, 3 nights Kyoto, 2 nights Osaka",
+    "keywords": [
+     "Japan",
+     "Hakone",
+     "Hakone Ginyu",
+     "ryokan",
+     "Tokyo",
+     "Kyoto",
+     "Osaka",
+     "nights",
+     "itinerary"
+    ]
+   },
+   {
+    "note": "Japan trip: Nara day trip from Kyoto planned for 02/04/2027 (feed the deer at Nara Park, Todai-ji Daibutsu, Kasuga Taisha), chosen as a toddler-friendly day trip for Ari. 01/04 is the Hakone-to-Kyoto transfer day, so the Nara trip is on the second full Kyoto day.",
+    "kind": "decision",
+    "stance": "confirmed",
+    "topic": "japan-trip",
+    "keywords": [
+     "Japan",
+     "Nara",
+     "deer",
+     "day trip",
+     "Kyoto",
+     "Ari",
+     "奈良"
+    ]
+   }
+  ]
+ }
+}
