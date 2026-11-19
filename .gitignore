@@ -2,7 +2,7 @@ node_modules
 dist
 .data
 .env
-export/
+/export/
 .deploy
 .secrets
 .deploy-web
