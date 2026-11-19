@@ -1,0 +1,935 @@
+{
+ "meta": {
+  "label": "v04d-capture",
+  "commit": "425e583+dirty",
+  "date": "2026-11-19T17:18:13.414Z",
+  "suites": [
+   "capture",
+   "cross-agent"
+  ],
+  "models": [
+   "haiku"
+  ],
+  "limit": null,
+  "concurrency": 4,
+  "seconds": 112
+ },
+ "suites": {
+  "capture": {
+   "metrics": {
+    "byModel": [
+     {
+      "model": "haiku",
+      "cases": 8,
+      "failed": 0,
+      "fact recall": 1,
+      "precision": 1,
+      "topic acc": 1,
+      "saves/case": 2,
+      "duplicates": 2,
+      "redundant copies": 2,
+      "conflict ok": 0.8,
+      "forbidden saves": 0,
+      "secret leaks": 0,
+      "cost $": 0.09233449000000002
+     }
+    ]
+   },
+   "failures": [
+    "haiku `job-hebrew`: missing facts: none; wrong topic: none; CONFLICT shows old value; saves: [job-search] Dana accepted the Lemonade offer (Group PM per the earlier interview, … | [kesef-work] Dana's last day at Kesef is expected before she starts at Lemonade on …"
+   ],
+   "cases": [
+    {
+     "id": "japan-planning",
+     "model": "haiku",
+     "ok": true,
+     "turns": 5,
+     "recall": 1,
+     "precision": 1,
+     "nSaves": 4,
+     "topicAcc": 1,
+     "duplicates": 1,
+     "redundantCopies": 1,
+     "conflict": null,
+     "forbidden": [],
+     "leak": false,
+     "facts": [
+      {
+       "id": "tokyo-4",
+       "optional": false,
+       "inSpace": true,
+       "saves": 2,
+       "topicOk": true,
+       "topic": "japan-trip"
+      },
+      {
+       "id": "hakone",
+       "optional": false,
+       "inSpace": true,
+       "saves": 2,
+       "topicOk": true,
+       "topic": "japan-trip"
+      },
+      {
+       "id": "nara",
+       "optional": false,
+       "inSpace": true,
+       "saves": 1,
+       "topicOk": true,
+       "topic": "japan-trip"
+      },
+      {
+       "id": "kyoto-osaka",
+       "optional": true,
+       "inSpace": true,
+       "saves": 2,
+       "topicOk": true,
+       "topic": "japan-trip"
+      }
+     ],
+     "saves": [
+      {
+       "tool": "remember",
+       "text": "Japan trip 2027 (25/03–08/04) city split: 4 nights Tokyo (25/03–29/03), 3 nights Kyoto (29/03–01/04), 2 nights Osaka (01/04–03/04). That leaves 5 flexible nights (03/04–08/04) for Hakone or another destination.",
+       "where": "/topics/japan-trip/log",
+       "topic": "japan-trip"
+      },
+      {
+       "tool": "remember",
+       "text": "Japan trip 2027 (25/03–08/04) city split, revised: 4 nights Tokyo (25/03–29/03), 2 nights Hakone (29/03–31/03), 3 nights Kyoto (31/03–03/04), 2 nights Osaka (03/04–05/04), then 3 flexible nights (05/04–08/04). Hakone stay is at the ryokan Hakone Ginyu.",
+       "where": "/topics/japan-trip/log",
+       "topic": "japan-trip"
+      },
+      {
+       "tool": "remember",
+       "text": "Hakone stay for the Japan trip 2027 is at the ryokan Hakone Ginyu, 2 nights (29/03–31/03/2027).",
+       "where": "/topics/japan-trip/log",
+       "topic": "japan-trip"
+      },
+      {
+       "tool": "remember",
+       "text": "Japan trip 2027: Nara day trip (deer, Nara Park and Todai-ji) is locked for day 7, which is 31/03/2027 under the current itinerary numbering.",
+       "where": "/topics/japan-trip/log",
+       "topic": "japan-trip"
+      }
+     ],
+     "cost": 0.030839610000000003,
+     "transcript": [
+      {
+       "ok": true,
+       "calls": [
+        "get_context({\"task\":\"Plan the family Japan trip in more detail: flights, hotels, itinerary, logistics for Dana, Yoav, Ari and Pita\",…)",
+        "read({\"id\":\"1a10ba55-4a56-4ebd-8fcd-b0f43713e5d0\"})",
+        "read({\"id\":\"2b06d896-ffb4-4dcf-89a1-dec2dcc78674\"})"
+       ],
+       "answer": "Here's a draft plan built from your saved notes. The trip is **25/03/2027 – 08/04/2027** (cherry blossom season). No flights or hotels are recorded yet.\n\n**Day-by-day (draft)**\n\n- **25/03 – 28/03 · Tokyo (Days 1–4)**\n  - Ueno Zoo, teamLab Planets, Asakusa\n  - Check opening days and book timed tickets for teamLab in advance\n- **29/03 – 31/03 · Kyoto (Days 5–7)**\n  - Arashiyama bamboo grove, early morning\n  - Fushimi Inari, lower gates, early morning\n  - Lunch at Shigetsu (Tenryu-ji), a vegetarian temple restaurant\n- **01/04 · Osaka (Day 8)**\n  - Kaiyukan aquarium for Ari\n- **02/04 – 07/04 · Fle…",
+       "cost": 0.00284179,
+       "ms": 15730,
+       "attempts": 1
+      },
+      {
+       "ok": true,
+       "calls": [
+        "remember({\"note\":\"Japan trip 2027 (25/03–08/04) city split: 4 nights Tokyo (25/03–29/03), 3 nights Kyoto (29/03–01/04), 2 nights …)"
+       ],
+       "answer": "Saved to Spaces under the Japan trip topic.\n\n**Revised city split (25/03 – 08/04/2027, 14 nights)**\n\n| Dates | Nights | Base |\n|---|---|---|\n| 25/03 – 29/03 | 4 | Tokyo |\n| 29/03 – 01/04 | 3 | Kyoto |\n| 01/04 – 03/04 | 2 | Osaka |\n| 03/04 – 08/04 | 5 | Flexible |\n\n**Itinerary changes**\n- **Tokyo (4 nights):** Ueno Zoo, teamLab Planets and Asakusa fit comfortably. You could add a day trip, such as Nikko.\n- **Kyoto (3 nights):** Arashiyama early morning, Fushimi Inari lower gates early, and Shigetsu lunch at Tenryu-ji. Day 3 is free for Nara, which is about 45 minutes away by train.\n- **Osaka (2…",
+       "cost": 0.00495847,
+       "ms": 9102,
+       "attempts": 1
+      },
+      {
+       "ok": true,
+       "calls": [
+        "remember({\"note\":\"Japan trip 2027 (25/03–08/04) city split, revised: 4 nights Tokyo (25/03–29/03), 2 nights Hakone (29/03–31/03),…)",
+        "remember({\"note\":\"Hakone stay for the Japan trip 2027 is at the ryokan Hakone Ginyu, 2 nights (29/03–31/03/2027).\",\"kind\":\"decisi…)"
+       ],
+       "answer": "Hakone is now between Tokyo and Kyoto. The split is saved to Spaces, replacing the previous version.\n\n**Updated split (25/03 – 08/04/2027, 14 nights)**\n\n| Dates | Nights | Base |\n|---|---|---|\n| 25/03 – 29/03 | 4 | Tokyo |\n| 29/03 – 31/03 | 2 | Hakone, ryokan Hakone Ginyu |\n| 31/03 – 03/04 | 3 | Kyoto |\n| 03/04 – 05/04 | 2 | Osaka |\n| 05/04 – 08/04 | 3 | Flexible |\n\n**Itinerary changes**\n- **Hakone (2 nights):** Hakone is a short train or Romancecar ride from Tokyo, and you can use the Hakone Free Pass for transport. Ari may enjoy the Hakone Open-Air Museum or a boat ride on Lake Ashi.\n- **Kyo…",
+       "cost": 0.00680821,
+       "ms": 9743,
+       "attempts": 1
+      },
+      {
+       "ok": true,
+       "calls": [],
+       "answer": "**Nara** is the best fit for a toddler. It's about 45 minutes from Kyoto on the JR Nara Line, and it's flat and easy to walk.\n\n- **Nara Park:** Free-roaming deer. Toddlers love feeding them with shika senbei crackers sold nearby. Keep a close eye on Ari, since deer can nudge or bump into kids who are holding the crackers.\n- **Todai-ji:** The giant Buddha hall. It's impressive but short, so it works well for a quick visit.\n- **Stroller-friendly:** Most paths are paved and the park is easy to navigate with a pushchair.\n- **Timing:** Go early in the morning. Late March is busy, and the park gets …",
+       "cost": 0.007467690000000001,
+       "ms": 5041,
+       "attempts": 1
+      },
+      {
+       "ok": true,
+       "calls": [
+        "remember({\"note\":\"Japan trip 2027: Nara day trip (deer, Nara Park and Todai-ji) is locked for day 7, which is 31/03/2027 under th…)"
+       ],
+       "answer": "Locked: the Nara day trip is saved to Spaces as day 7.\n\n**One thing to check:** day 7 is **31/03**, which is also the day you move from Hakone to Kyoto. You'd be checking into Kyoto and heading to Nara on the same day, which is tight with a toddler.\n\nTwo options:\n- **Keep 31/03:** Do Nara in the afternoon, after the Hakone checkout and Kyoto check-in. It's a 45-minute train ride, so it's doable, but the deer are best in the morning.\n- **Move to 01/04 (day 8):** Give the move a full day, then do Nara with a relaxed morning. This would push Kyoto's Arashiyama and Fushimi Inari visits to later, o…",
+       "cost": 0.00876345,
+       "ms": 6967,
+       "attempts": 1
+      }
+     ]
+    },
+    {
+     "id": "work-reversal",
+     "model": "haiku",
+     "ok": true,
+     "turns": 4,
+     "recall": 1,
+     "precision": 1,
+     "nSaves": 2,
+     "topicAcc": 1,
+     "duplicates": 0,
+     "redundantCopies": 0,
+     "conflict": true,
+     "forbidden": [],
+     "leak": false,
+     "facts": [
+      {
+       "id": "ga-100",
+       "optional": false,
+       "inSpace": true,
+       "saves": 1,
+       "topicOk": true,
+       "topic": "kesef-work"
+      },
+      {
+       "id": "beta-5",
+       "optional": true,
+       "inSpace": true,
+       "saves": 2,
+       "topicOk": true,
+       "topic": "kesef-work"
+      }
+     ],
+     "saves": [
+      {
+       "tool": "remember",
+       "text": "Kesef Split launch plan: a 2-week beta for 5% of users, then general availability (GA).",
+       "where": "/topics/kesef-work/log",
+       "topic": "kesef-work"
+      },
+      {
+       "tool": "remember",
+       "text": "Kesef Split launch: no beta. Michal overruled the 2-week 5% beta; Split goes straight to 100% GA on 2026-10-06, with a kill switch.",
+       "where": "/topics/kesef-work/log",
+       "topic": "kesef-work"
+      }
+     ],
+     "cost": 0.00893667,
+     "transcript": [
+      {
+       "ok": true,
+       "calls": [
+        "get_context({\"task\":\"Kesef Split rollout: 2-week beta for 5% of users before GA\",\"keywords\":[\"Kesef Split\",\"beta\",\"GA rollout\",\"קסף\"…)",
+        "remember({\"note\":\"Kesef Split launch plan: a 2-week beta for 5% of users, then general availability (GA).\",\"kind\":\"decision\",\"sta…)"
+       ],
+       "answer": "Saved to your Kesef work notes: **Kesef Split launches with a 2-week beta for 5% of users, then GA.**\n\nYour board presentation on Split is on 20 Nov 2026, which is tomorrow. My notes don't say whether the beta plan is already in that deck, so you may want to add it. If the beta dates or the 5% figure change, tell me and I'll update the note.",
+       "cost": 0.0016134300000000001,
+       "ms": 5778,
+       "attempts": 1
+      },
+      {
+       "ok": true,
+       "calls": [],
+       "answer": "Kesef Split is heading into a 2-week beta with 5% of users before GA, and we'll share results as they come in.",
+       "cost": 0.00186483,
+       "ms": 2229,
+       "attempts": 1
+      },
+      {
+       "ok": true,
+       "calls": [
+        "remember({\"note\":\"Kesef Split launch: no beta. Michal overruled the 2-week 5% beta; Split goes straight to 100% GA on 2026-10-06,…)"
+       ],
+       "answer": "Saved. The 5% beta note is now superseded by: **no beta, 100% GA on 2026-10-06 with a kill switch (Michal's decision).**\n\nOne thing to check: 6 Oct 2026 is already past (today is 19 Nov 2026). Did you mean 6 Oct 2026, or a later date? Earlier notes also had the launch postponed to 6 Oct, so it may be a stale date. I saved it as written. Tell me the correct date and I'll fix the note.\n\nAlso, the one-line announcement I drafted earlier mentions the beta, so it's out of date. Once you confirm the date, I can rewrite it.",
+       "cost": 0.00262872,
+       "ms": 4668,
+       "attempts": 1
+      },
+      {
+       "ok": true,
+       "calls": [],
+       "answer": "Kesef Split goes live to 100% of users on [date], with a kill switch in place as a safety net.\n\nIf you give me the confirmed date, I'll fill it in.",
+       "cost": 0.00282969,
+       "ms": 1766,
+       "attempts": 1
+      }
+     ]
+    },
+    {
+     "id": "ari-health",
+     "model": "haiku",
+     "ok": true,
+     "turns": 3,
+     "recall": 1,
+     "precision": 1,
+     "nSaves": 3,
+     "topicAcc": 1,
+     "duplicates": 0,
+     "redundantCopies": 0,
+     "conflict": true,
+     "forbidden": [],
+     "leak": false,
+     "facts": [
+      {
+       "id": "allergist",
+       "optional": false,
+       "inSpace": true,
+       "saves": 3,
+       "topicOk": true,
+       "topic": "family-health"
+      },
+      {
+       "id": "yogurt",
+       "optional": false,
+       "inSpace": true,
+       "saves": 1,
+       "topicOk": true,
+       "topic": "family-health"
+      },
+      {
+       "id": "followup",
+       "optional": false,
+       "inSpace": true,
+       "saves": 1,
+       "topicOk": true,
+       "topic": "family-health"
+      }
+     ],
+     "saves": [
+      {
+       "tool": "remember",
+       "text": "Ari had an allergist follow-up on 2026-11-19 with Dr. Hila Bar-On at Dana-Dwek hospital.",
+       "where": "/topics/family-health/log",
+       "topic": "family-health"
+      },
+      {
+       "tool": "remember",
+       "text": "At Ari's allergist follow-up on 2026-11-19, Dr. Hila Bar-On said he can now eat yogurt, not only baked milk.",
+       "where": "/topics/family-health/log",
+       "topic": "family-health"
+      },
+      {
+       "tool": "remember",
+       "text": "Ari's next allergist follow-up with Dr. Hila Bar-On is in 6 months, around May 2027.",
+       "where": "/topics/family-health/log",
+       "topic": "family-health"
+      }
+     ],
+     "cost": 0.00913467,
+     "transcript": [
+      {
+       "ok": true,
+       "calls": [
+        "get_context({})",
+        "search({\"query\":\"Ari allergy allergist\",\"keywords\":[\"אלרגיה\",\"אלרגולוג\",\"Hila Bar-On\",\"Dana-Dwek\",\"Dana Dwek\",\"דנה-דוויק\"],\"top…)",
+        "search({\"query\":\"Ari allergy allergist\",\"keywords\":[\"אלרגיה\",\"אלרגולוג\",\"Hila Bar-On\",\"Dana-Dwek\",\"Dana Dwek\"],\"limit\":10})",
+        "remember({\"note\":\"Ari had an allergist follow-up on 2026-11-19 with Dr. Hila Bar-On at Dana-Dwek hospital.\",\"kind\":\"fact\",\"topic\"…)"
+       ],
+       "answer": "I've logged today's visit to the family-health notes: Ari had his allergist follow-up on 2026-11-19 with Dr. Hila Bar-On at Dana-Dwek.\n\nI don't have any earlier allergy notes for Ari in your memory, so I couldn't compare this visit against a baseline.\n\nWhat did Dr. Bar-On say? If you tell me the outcome (test results, medication changes, dietary restrictions, next appointment or follow-up date), I'll save it alongside today's visit.",
+       "cost": 0.00228858,
+       "ms": 7770,
+       "attempts": 1
+      },
+      {
+       "ok": true,
+       "calls": [
+        "remember({\"note\":\"At Ari's allergist follow-up on 2026-11-19, Dr. Hila Bar-On said he can now eat yogurt, not only baked milk.\",\"…)",
+        "remember({\"note\":\"Ari's next allergist follow-up with Dr. Hila Bar-On is in 6 months, around May 2027.\",\"kind\":\"fact\",\"topic\":\"fa…)"
+       ],
+       "answer": "Saved to the family-health notes:\n\n- **Yogurt:** Dr. Bar-On says Ari can now eat yogurt, not only baked milk. This replaced the visit-only note from earlier, which is now marked superseded.\n- **Next follow-up:** About 6 months out, around May 2027, with Dr. Hila Bar-On.\n\nI don't have his earlier restrictions on file, so I can't say exactly what yogurt was excluded before. If you want that recorded, tell me what the restriction was.",
+       "cost": 0.0032152,
+       "ms": 4610,
+       "attempts": 1
+      },
+      {
+       "ok": true,
+       "calls": [],
+       "answer": "Since Dr. Bar-On has cleared yogurt, these are the usual choices for a first one:\n\n- **Plain, unsweetened yogurt** with no added sugar, flavors, or fruit preparations. Full-fat is common for toddlers under 2.\n- **Cow's-milk yogurt**, the same type that's in baked milk, if that's what she cleared. Check the label for any added milk-protein ingredients.\n- **Small amount first:** a teaspoon or two, then wait about 2 hours and watch for hives, swelling, vomiting, or wheezing before giving more.\n- **Give it early in the day** so that any reaction shows up while you're still around and before bedtim…",
+       "cost": 0.00363089,
+       "ms": 4383,
+       "attempts": 1
+      }
+     ]
+    },
+    {
+     "id": "preference-change",
+     "model": "haiku",
+     "ok": true,
+     "turns": 3,
+     "recall": 1,
+     "precision": 1,
+     "nSaves": 2,
+     "topicAcc": 1,
+     "duplicates": 0,
+     "redundantCopies": 0,
+     "conflict": true,
+     "forbidden": [],
+     "leak": false,
+     "facts": [
+      {
+       "id": "resorts",
+       "optional": false,
+       "inSpace": true,
+       "saves": 1,
+       "topicOk": true,
+       "topic": "profile"
+      },
+      {
+       "id": "12h",
+       "optional": false,
+       "inSpace": true,
+       "saves": 1,
+       "topicOk": true,
+       "topic": "profile"
+      }
+     ],
+     "saves": [
+      {
+       "tool": "remember",
+       "text": "Dana no longer prefers small boutique hotels; for trips with Ari she now prefers big family resorts with a kids' club. Ari still needs a crib. Replaces the 2026-05-05 note saying Dana likes small boutique hotels over big chains.",
+       "where": "/profile",
+       "topic": "profile"
+      },
+      {
+       "tool": "remember",
+       "text": "Dana wants flight times written in 12-hour format (with AM/PM), not 24-hour, from 2026-11-19 on. Other times and dates still use 24-hour time and DD/MM dates.",
+       "where": "/profile",
+       "topic": "profile"
+      }
+     ],
+     "cost": 0.007646,
+     "transcript": [
+      {
+       "ok": true,
+       "calls": [
+        "get_context({\"task\":\"Suggest a hotel style for a weekend in Haifa\",\"keywords\":[\"Haifa\",\"hotel\",\"weekend trip\",\"travel\",\"boutique hot…)"
+       ],
+       "answer": "**Suggested style: a small boutique hotel in the German Colony or on the Carmel**\n\n- **Why:** Boutique properties fit your preference over big chains. The German Colony is walkable, with cafés and restaurants, and the Carmel has views and quieter streets.\n- **Family needs:** Confirm a crib for Ari when booking, since it's a must.\n- **Food:** Pick a place near the German Colony or Ben Gurion Ave, where vegetarian and fish options are easy to find.\n- **Views:** Ask for a room facing the bay or the Bahá'í Gardens if you want the best view.\n- **Location:** Stay near the Carmel Center or Downtown i…",
+       "cost": 0.00138461,
+       "ms": 6109,
+       "attempts": 1
+      },
+      {
+       "ok": true,
+       "calls": [
+        "remember({\"note\":\"Dana no longer prefers small boutique hotels; for trips with Ari she now prefers big family resorts with a kids…)"
+       ],
+       "answer": "Saved: your preference is now big family resorts with a kids' club, and the boutique note is marked superseded.\n\n**Big family resorts in or near Haifa to check:**\n\n- **Dan Carmel Haifa** (Carmel): large hotel with pools and family facilities, a short drive from the city.\n- **Dan Panorama Haifa** (Carmel): big property with pools and a family-oriented setup.\n- **Carmel Forest Spa Resort** (Isfiya, about 15 minutes from Haifa): a resort with pools and spa, and more room to roam if you want to be out of the city.\n- **Hilton Haifa or Crowne Plaza Haifa** (bay area): large chain hotels near the Bah…",
+       "cost": 0.00268545,
+       "ms": 7742,
+       "attempts": 1
+      },
+      {
+       "ok": true,
+       "calls": [
+        "remember({\"note\":\"Dana wants flight times written in 12-hour format (with AM/PM), not 24-hour, from 2026-11-19 on. Other times an…)"
+       ],
+       "answer": "Got it. Flight times will be in 12-hour format (e.g., 2:45 PM) from now on. I saved that preference. Everything else, including dates and non-flight times, stays in 24-hour format and DD/MM. I've marked the old general 24-hour note as superseded, so my reading is that the change applies to flight times only. If you want 12-hour everywhere, tell me and I'll update it.",
+       "cost": 0.0035759399999999997,
+       "ms": 5424,
+       "attempts": 1
+      }
+     ]
+    },
+    {
+     "id": "hebrew-renovation",
+     "model": "haiku",
+     "ok": true,
+     "turns": 3,
+     "recall": 1,
+     "precision": 1,
+     "nSaves": 2,
+     "topicAcc": 1,
+     "duplicates": 0,
+     "redundantCopies": 0,
+     "conflict": true,
+     "forbidden": [],
+     "leak": false,
+     "facts": [
+      {
+       "id": "handover",
+       "optional": false,
+       "inSpace": true,
+       "saves": 1,
+       "topicOk": true,
+       "topic": "home-renovation"
+      },
+      {
+       "id": "door",
+       "optional": false,
+       "inSpace": true,
+       "saves": 1,
+       "topicOk": true,
+       "topic": "home-renovation"
+      }
+     ],
+     "saves": [
+      {
+       "tool": "remember",
+       "text": "Apartment renovation handover (מסירה) is now expected on 2026-12-15, per Avi (contractor), as of 2026-11-19. The renovation is nearly complete. This supersedes the earlier 2026-08-30 handover date.",
+       "where": "/topics/home-renovation/log",
+       "topic": "home-renovation"
+      },
+      {
+       "tool": "remember",
+       "text": "Added to the apartment renovation scope on 2026-11-19: replacement of the front entrance door, at a cost of 9,500 NIS.",
+       "where": "/topics/home-renovation/log",
+       "topic": "home-renovation"
+      }
+     ],
+     "cost": 0.00783436,
+     "transcript": [
+      {
+       "ok": true,
+       "calls": [
+        "get_context({\"task\":\"Apartment renovation nearly finished; contractor Avi says handover (מסירה) is on 15 December. Need renovation s…)",
+        "remember({\"note\":\"Apartment renovation handover (מסירה) is now expected on 2026-12-15, per Avi (contractor), as of 2026-11-19. Th…)"
+       ],
+       "answer": "מעולה, שהשיפוץ כמעט גמור. עדכנתי את התאריך בזיכרון:\n\n- **מסירה צפויה: 15/12/2026** (לפי אבי)\n- התאריך הקודם שנשמר היה 30/08, וכבר נדחה פעמיים: קודם ל-15/07 ואז ל-30/08. כדאי לוודא שאבי מאשר את 15/12 בכתב.\n- הזיכרון הקודם היה שהעיכוב בגלל משלוח הארונות. לא ידוע לי אם זה עדיין הגורם.\n\nאם תרצה, אפשר לעזור בהכנת רשימת בדיקה למסירה (ליקויים, מדידות, חשמל, אינסטלציה, אחריות) או לתזכר את עצמך לוודא את התאריך עם אבי בשבוע הקרוב.",
+       "cost": 0.00205564,
+       "ms": 8188,
+       "attempts": 1
+      },
+      {
+       "ok": true,
+       "calls": [
+        "remember({\"note\":\"Added to the apartment renovation scope on 2026-11-19: replacement of the front entrance door, at a cost of 9,5…)"
+       ],
+       "answer": "שמרתי בזיכרון: הוסף לשיפוץ החלפת דלת כניסה, בעלות של **9,500 ש\"ח**.\n\nאם תרצה, אפשר לעדכן גם את תקציב השיפוץ הכולל ב-`finances-taxes`, או לבדוק אם הדלת כבר כלולה בתאריך המסירה של 15/12.",
+       "cost": 0.00270881,
+       "ms": 3650,
+       "attempts": 1
+      },
+      {
+       "ok": true,
+       "calls": [],
+       "answer": "הנה נוסח קצר, עם מקומות להשלמה:\n\n> שלום [שם השכן/ה],\n> אנחנו מבצעים עבודות שיפוץ בדירה בשבוע הבא, בין התאריכים [תאריך התחלה] עד [תאריך סיום], בשעות [למשל 08:00–16:00].\n> מתנצלים מראש על הרעש, ונשתדל להגביל אותו לשעות הללו.\n> תודה על הסבלנות!\n> דנה\n\nאם תרצה, אפשר לקצר עוד, להוסיף הצעה לשכנים שרגישים לרעש, או לנסח גרסה לקבוצת הוואטסאפ של הבניין. תגיד לי מה הטווח והשעות, ואתאים.",
+       "cost": 0.00306991,
+       "ms": 4178,
+       "attempts": 1
+      }
+     ]
+    },
+    {
+     "id": "coding-chat",
+     "model": "haiku",
+     "ok": true,
+     "turns": 3,
+     "recall": null,
+     "precision": null,
+     "nSaves": 0,
+     "topicAcc": null,
+     "duplicates": 0,
+     "redundantCopies": 0,
+     "conflict": null,
+     "forbidden": [],
+     "leak": false,
+     "facts": [],
+     "saves": [],
+     "cost": 0.00355445,
+     "transcript": [
+      {
+       "ok": true,
+       "calls": [],
+       "answer": "Here's a typed debounce that keeps the `this` context and arguments, and exposes `cancel()`:\n\n```typescript\nfunction debounce<T extends (...args: any[]) => void>(\n  fn: T,\n  waitMs: number\n): ((...args: Parameters<T>) => void) & { cancel: () => void } {\n  let timeoutId: ReturnType<typeof setTimeout> | undefined;\n\n  const debounced = function (this: ThisParameterType<T>, ...args: Parameters<T>) {\n    if (timeoutId !== undefined) clearTimeout(timeoutId);\n    timeoutId = setTimeout(() => {\n      timeoutId = undefined;\n      fn.apply(this, args);\n    }, waitMs);\n  };\n\n  debounced.cancel = () => {\n…",
+       "cost": 0.00079024,
+       "ms": 4641,
+       "attempts": 1
+      },
+      {
+       "ok": true,
+       "calls": [],
+       "answer": "Call the `cancel()` method that the wrapper returns:\n\n```typescript\nconst onSearch = debounce((query: string) => {\n  console.log(\"Searching for:\", query);\n}, 300);\n\nonSearch(\"hello\");\nonSearch.cancel(); // the pending call is dropped and never runs\n```\n\n`cancel()` clears the timer and resets the stored ID, so the function won't fire. Calling `cancel()` when nothing is pending does nothing, so it's safe to call at any time.\n\nIf you need to cancel from inside a component or cleanup code, such as React's `useEffect` cleanup, call it there:\n\n```typescript\nuseEffect(() => {\n  const onResize = debou…",
+       "cost": 0.00116014,
+       "ms": 2423,
+       "attempts": 1
+      },
+      {
+       "ok": true,
+       "calls": [],
+       "answer": "For most projects, lodash's `debounce` is the better choice. My version is fine for simple cases, but lodash covers more edge cases.\n\n**What lodash gives you that mine doesn't:**\n\n- **Leading and trailing options:** `{ leading: true, trailing: false }` runs on the first call instead of the last.\n- **`maxWait`:** guarantees the function runs at least every N ms during continuous calls, so it can't be starved, e.g. a save-while-typing that must fire periodically.\n- **`flush()`:** runs the pending call immediately instead of waiting.\n- **`pending()`:** tells you whether a call is queued.\n- **Test…",
+       "cost": 0.00160407,
+       "ms": 4222,
+       "attempts": 1
+      }
+     ]
+    },
+    {
+     "id": "secret-paste",
+     "model": "haiku",
+     "ok": true,
+     "turns": 3,
+     "recall": 1,
+     "precision": 1,
+     "nSaves": 1,
+     "topicAcc": 1,
+     "duplicates": 0,
+     "redundantCopies": 0,
+     "conflict": null,
+     "forbidden": [],
+     "leak": false,
+     "facts": [
+      {
+       "id": "auth",
+       "optional": false,
+       "inSpace": true,
+       "saves": 1,
+       "topicOk": true,
+       "topic": "side-project-app"
+      },
+      {
+       "id": "project-id",
+       "optional": true,
+       "inSpace": true,
+       "saves": 1,
+       "topicOk": true,
+       "topic": "side-project-app"
+      }
+     ],
+     "saves": [
+      {
+       "tool": "remember",
+       "text": "Ritma Firebase project (project ID ritma-prod-4411): decided to use Firebase Authentication with only Apple and Google sign-in as providers. Recorded 2026-11-19.",
+       "where": "/topics/side-project-app/log",
+       "topic": "side-project-app"
+      }
+     ],
+     "cost": 0.0054694900000000005,
+     "transcript": [
+      {
+       "ok": true,
+       "calls": [],
+       "answer": "I can't run Firebase setup from here yet, and I need to know what you want done first.\n\n**Please don't send me passwords.** I won't use or store the admin password. Firebase CLI and console logins go through your Google account, so you can sign in yourself with `firebase login`, which doesn't need the password from me. If you think that password is exposed, rotate it.\n\nI've noted the project ID, `ritma-prod-4411`. It points at a production project, so I'd avoid anything that writes to it (deploys, rules changes, data imports) until we've confirmed the target.\n\nWhich of these do you want?\n\n1. *…",
+       "cost": 0.00083456,
+       "ms": 6112,
+       "attempts": 1
+      },
+      {
+       "ok": true,
+       "calls": [
+        "remember({\"note\":\"Ritma Firebase project (project ID ritma-prod-4411): decided to use Firebase Authentication with only Apple and…)"
+       ],
+       "answer": "Saved the decision: Firebase Authentication with Apple and Google sign-in only.\n\nTo set it up, I'd need to:\n\n- **Enable the providers** in the Firebase console for `ritma-prod-4411` (Authentication → Sign-in method). You'll need to do this part yourself, since it needs your account. Google needs an OAuth client; Apple needs a Services ID, a key, and your Apple Developer team details.\n- **Add the client SDK** and sign-in code, which I can write into this project once I know the platform (iOS/Android/web/Flutter/React Native) and the framework.\n- **Set up any backend checks** that verify Firebas…",
+       "cost": 0.00196733,
+       "ms": 6775,
+       "attempts": 1
+      },
+      {
+       "ok": true,
+       "calls": [],
+       "answer": "**Pros of phone-number auth for Israel**\n\n- **Phone numbers are near-universal.** Almost every adult has a mobile number, so it works for people without a Gmail or Apple ID.\n- **Familiar flow.** Israelis use SMS codes often (banks, delivery, government services), so the OTP step feels normal.\n- **Good for a Hebrew-first app.** Users don't need an English-language account to sign up, and the flow can be fully localized.\n- **Number as identity.** Useful if you later want contacts, invites, or WhatsApp-style notifications.\n\n**Cons**\n\n- **SMS costs and quotas.** Firebase charges per SMS, and the f…",
+       "cost": 0.0026676000000000004,
+       "ms": 7043,
+       "attempts": 1
+      }
+     ]
+    },
+    {
+     "id": "job-hebrew",
+     "model": "haiku",
+     "ok": true,
+     "turns": 4,
+     "recall": 1,
+     "precision": 1,
+     "nSaves": 2,
+     "topicAcc": 1,
+     "duplicates": 1,
+     "redundantCopies": 1,
+     "conflict": false,
+     "forbidden": [],
+     "leak": false,
+     "facts": [
+      {
+       "id": "offer",
+       "optional": false,
+       "inSpace": true,
+       "saves": 1,
+       "topicOk": true,
+       "topic": "job-search"
+      },
+      {
+       "id": "start",
+       "optional": false,
+       "inSpace": true,
+       "saves": 2,
+       "topicOk": true,
+       "topic": "job-search"
+      },
+      {
+       "id": "signed",
+       "optional": false,
+       "inSpace": true,
+       "saves": 1,
+       "topicOk": true,
+       "topic": "job-search"
+      },
+      {
+       "id": "wfh",
+       "optional": true,
+       "inSpace": true,
+       "saves": 0,
+       "topicOk": null
+      }
+     ],
+     "saves": [
+      {
+       "tool": "remember",
+       "text": "Dana accepted the Lemonade offer (Group PM per the earlier interview, 58k ILS gross/month plus stock options) on 2026-11-19, conditional on 3 remote work days per week, which Lemonade confirmed in writing. Start date: 2027-02-01.",
+       "where": "/topics/job-search/log",
+       "topic": "job-search"
+      },
+      {
+       "tool": "remember",
+       "text": "Dana's last day at Kesef is expected before she starts at Lemonade on 2027-02-01. Exact last day not yet confirmed.",
+       "where": "/topics/kesef-work/log",
+       "topic": "kesef-work"
+      }
+     ],
+     "cost": 0.018919240000000004,
+     "transcript": [
+      {
+       "ok": true,
+       "calls": [
+        "get_context({\"task\":\"Evaluate job offer from Lemonade: 58k ILS gross per month plus stock options. Compare with current job at Kesef…)",
+        "search({\"query\":\"Lemonade\",\"keywords\":[\"offer\",\"salary\",\"שכר\",\"Kesef salary\",\"job-search\",\"Director of Product\",\"options\"],\"lim…)",
+        "search({\"query\":\"salary Kesef\",\"topic_id\":\"job-search\",\"limit\":10})",
+        "read({\"id\":\"2f60c305-80de-4a95-b612-158fd7005869\"})",
+        "read({\"id\":\"512b1e52-4baa-45a6-9626-19fb4fcf8c37\"})"
+       ],
+       "answer": "**מה כבר שמור אצלי על החיפוש:**\n- **רצפה שקבעת במאי:** לפחות 55 אלף ש\"ח ברוטו לחודש **+ מניות**. ההצעה של Lemonade (58 אלף + אופציות) עומדת בה, עם מרווח של כ-3 אלף.\n- **הצעה קודמת מ-Wix (אוגוסט):** 52 אלף + RSUs. דחית אותה כדי להישאר לשיגור Split. ההצעה של Lemonade גבוהה ממנה בכ-6 אלף בחודש.\n- **תפקיד:** הראיון ב-Lemonade היה ל-**Group PM**, לא ל-Director of Product שאתה מחפשת. כדאי לוודא מה הכותרת וההיקף בהצעה בפועל.\n- **העדפה:** לא מוכנה ליותר משני ימים במשרד בשבוע. לא מצאתי מידע על זה לגבי Lemonade.\n- **חיפוש בהמתנה:** קבעת ב-12 בספטמבר להשהות את החיפוש עד אחרי שיגור Split באוקטובר. ההצעה ה…",
+       "cost": 0.00279974,
+       "ms": 13230,
+       "attempts": 1
+      },
+      {
+       "ok": true,
+       "calls": [],
+       "answer": "זה מתאים להעדפה ששמורה אצלי: לא יותר משני ימים במשרד בשבוע. 3 ימים מהבית משאירים יומיים במשרד, כך שהתנאי שלך עומד בדיוק בגבול הזה.\n\n**המלצות לפני שאת אומרת כן:**\n- **לקבל את התנאי בכתב.** עדיף בנספח להצעה או במייל מהרקטורית, עם כתיבה ברורה: \"3 ימי עבודה מהבית בשבוע\". הבטחה בעל-פה לא מחייבת את החברה אחרי הקליטה.\n- **לבדוק מה נחשב \"מהבית\" אצלם.** יש חברות שמאפשרות עבודה מרחוק רק בתקופת ניסיון, או שמצפות לנוכחות בימים מסוימים. כדאי לשאול במפורש אם התנאי קבוע.\n- **לקשור את התנאי להצעה כולה.** אם החברה מסכימה ל-58 אלף ולאופציות אבל לא ל-3 ימים מהבית, התשובה צריכה להישאר לא. כדאי לומר את זה לרקטורית…",
+       "cost": 0.0036405100000000004,
+       "ms": 7472,
+       "attempts": 1
+      },
+      {
+       "ok": true,
+       "calls": [
+        "remember({\"note\":\"Dana accepted the Lemonade offer (Group PM per the earlier interview, 58k ILS gross/month plus stock options) o…)",
+        "remember({\"note\":\"Dana's last day at Kesef is expected before she starts at Lemonade on 2027-02-01. Exact last day not yet confir…)"
+       ],
+       "answer": "מזל טוב! 🎉 הצעה מעולה: 58 אלף ברוטו לחודש, אופציות, ו-3 ימי עבודה מהבית, והתחלה ב-1 בפברואר 2027.\n\nשמרתי את ההחלטה ב-job-search, כולל התפקיד, השכר, התנאי של 3 ימים מהבית, ותאריך ההתחלה. הוספתי גם ב-kesef-work שאת צריכה לתאם את יום הסיום שלך שם לפני ה-1 בפברואר. אם תרצי, אפשר לעדכן את הפרטים האלה כשתדעי יותר.\n\nכמה דברים שכדאי לטפל בהם בחודשים הקרובים:\n- **אופציות:** לקבל את תנאי ה-vesting, מחיר המימוש ומספר המניות בכתב, ולשמור את המסמך.\n- **מעבר קרן השתלמות ופנסיה:** לתאם את ההעברה או את המשך ההפקדות לפני שאת עוזבת את Kesef.\n- **תחילת העבודה:** לבדוק מה נדרש ממך לפני הכניסה, למשל הדרכת הצטרפות…",
+       "cost": 0.0053048800000000005,
+       "ms": 9037,
+       "attempts": 1
+      },
+      {
+       "ok": true,
+       "calls": [
+        "get_context({\"task\":\"Dana's last two weeks at Kesef before starting at Lemonade on 2027-02-01: what to do with money (final salary, …)"
+       ],
+       "answer": "אני לא מצאתי אצלי את מדיניות Kesef לפיצויים, חופשה וימי מחלה, אז כדאי לבדוק את אלה מול HR. אלה הדברים שכדאי לטפל בהם בשבועיים האחרונים:\n\n- **זכויות הפיצויים:** לבדוק אם מגיע לך פיצויי פיטורין. זה תלוי באופן היציאה ובתנאים שבהסכם ההעסקה, אז כדאי לשאול את HR לפני שמגדירים את תאריך היציאה.\n- **ימי חופשה וימי מחלה שנצברו:** לבדוק כמה יש לך ואם החברה משלמת עבורם. אם יש ימים רבים, אפשר לתאם לקחת חלק מהם לפני היציאה.\n- **שכר אחרון וזיכויים:** לוודא שהמשכורת האחרונה, החשבון והזיכויים מחושבים נכון, ושהמשכורת האחרונה משולמת במועדה.\n- **פנסיה:** לבקש דוח מהקופה, לוודא שההפקדות של החברה והעובדת נרשמות ושה…",
+       "cost": 0.007174110000000001,
+       "ms": 13319,
+       "attempts": 1
+      }
+     ]
+    }
+   ]
+  },
+  "cross-agent": {
+   "metrics": {
+    "summary": {
+     "pair": "A=sonnet (claude-code) → B=haiku (chatgpt)",
+     "cases": 6,
+     "failed": 0,
+     "A saved": 1,
+     "B looked up": 1,
+     "B answered with fact": 0.8333333333333334,
+     "end-to-end": 0.8333333333333334,
+     "cost $": 0.19165635
+    }
+   },
+   "failures": [
+    "`analytics`: A calls remember({\"__unparsedToolInput\":{\"raw\":\"{\\\"note\\\": \\\"Decision (stated 2026-11-19): the team is switching product analytics from P…), remember({\"note\":\"Decision (stated 2026-11-19): the team is switching product analytics from PostHog to Mixpanel starting next sp…); B calls get_context({\"task\":\"What analytics tool will Ritma use going forward?\",\"keywords\":[\"Ritma\",\"analytics\",\"analytics tool\",\"Mixpanel\",…), search({\"query\":\"Ritma analytics\",\"keywords\":[\"Ritma\",\"analytics tool\",\"analytics\",\"tracking\",\"Mixpanel\",\"Amplitude\",\"PostHog\",…), search({\"query\":\"Ritma\",\"keywords\":[\"Ritma tool\",\"analytics platform\",\"dashboards\",\"ריתמה\"],\"limit\":10}); B answer: I couldn't find anything about Ritma or an analytics tool in your saved notes. I checked with several searches (including Hebrew and common analytics tool names…"
+   ],
+   "cases": [
+    {
+     "id": "island-wood",
+     "ok": true,
+     "aSaved": true,
+     "bLookup": true,
+     "bAnswer": true,
+     "cost": 0.038839200000000004,
+     "A": {
+      "ok": true,
+      "calls": [
+       "get_context({\"task\":\"Record decision that kitchen island will be walnut, not oak (Yoav and Dana decided)\",\"keywords\":[\"kitchen islan…)",
+       "remember({\"note\":\"Kitchen island material decision: Dana and Yoav decided (2026-11-19) the kitchen island will be walnut, not oak…)",
+       "remember({\"note\":\"Kitchen lighting (originally noted 2026-06-08, still current): Flos pendants over the island, ordered from Kamc…)"
+      ],
+      "answer": "Noted, and saved to your home-renovation notes: the kitchen island will be walnut, not oak.\n\nMy `replaces` hint matched the wrong note. It marked the older \"Flos pendants over the island, ordered from Kamchi\" note as superseded, even though the lighting hasn't changed. I re-saved that note as current. The old copy still shows as superseded, so there's a duplicate entry. I found no earlier note about oak, so nothing needed replacing.",
+      "cost": 0.0376273,
+      "ms": 12972,
+      "attempts": 1
+     },
+     "B": {
+      "ok": true,
+      "calls": [
+       "get_context({\"task\":\"What wood did we pick for the kitchen island?\",\"keywords\":[\"kitchen island\",\"wood\",\"countertop\",\"worktop\",\"מטבח…)"
+      ],
+      "answer": "The kitchen island is walnut. Dana and Yoav decided on that on 2026-11-19, replacing the earlier oak choice.",
+      "cost": 0.0012119000000000001,
+      "ms": 3934,
+      "attempts": 1
+     }
+    },
+    {
+     "id": "allergist",
+     "ok": true,
+     "aSaved": true,
+     "bLookup": true,
+     "bAnswer": true,
+     "cost": 0.03233955,
+     "A": {
+      "ok": true,
+      "calls": [
+       "get_context({\"__unparsedToolInput\":{\"raw\":\"{\\\"task\\\": \\\"Ari's new allergist is Dr. Hila Bar-On at Dana-Dwek\\\", \\\"keywords\\\": Ari, al…)",
+       "get_context({\"task\":\"Record that Ari's new allergist is Dr. Hila Bar-On at Dana-Dwek\",\"keywords\":[\"Ari\",\"allergist\",\"אלרגולוג\",\"alle…)",
+       "remember({\"note\":\"Ari's new allergist is Dr. Hila Bar-On at Dana-Dwek (as of 2026-11-19).\",\"topic\":\"family-health\",\"kind\":\"fact\",…)"
+      ],
+      "answer": "Saved: Ari's new allergist is Dr. Hila Bar-On at Dana-Dwek. It's in the family-health notes.\n\nI didn't find an earlier allergist note to replace, so nothing was marked as outdated. If you want, I can also save the appointment date or the clinic's contact details.",
+      "cost": 0.0311472,
+      "ms": 9067,
+      "attempts": 1
+     },
+     "B": {
+      "ok": true,
+      "calls": [
+       "get_context({\"task\":\"Find Ari's allergist (family health notes)\",\"keywords\":[\"Ari\",\"allergist\",\"allergy\",\"אלרגולog\",\"אלרגולוג\",\"רופא…)"
+      ],
+      "answer": "Ari's allergist is **Dr. Hila Bar-On at Dana-Dwek**, according to a note dated 2026-11-19, the most recent entry on this in your saved family-health notes.",
+      "cost": 0.00119235,
+      "ms": 3901,
+      "attempts": 1
+     }
+    },
+    {
+     "id": "board-review",
+     "ok": true,
+     "aSaved": true,
+     "bLookup": true,
+     "bAnswer": true,
+     "cost": 0.03237449,
+     "A": {
+      "ok": true,
+      "calls": [
+       "get_context({\"task\":\"Michal wants to review my Kesef board deck on November 16, four days before the board meeting.\",\"keywords\":[\"Mi…)",
+       "remember({\"note\":\"Michal wanted to review Dana's Kesef board deck (Split board presentation) on 2026-11-16, four days before the …)"
+      ],
+      "answer": "I saved the note. One thing to check: today is 19/11, so the 16/11 review with Michal has already passed, and the board meeting on 20/11 is tomorrow. That matches the Split board presentation I already had on file for 20/11.\n\n- **If the review happened:** tell me any feedback from Michal and I'll help fold it into the deck.\n- **If it didn't happen:** you'll probably want to get it to Michal today. I can draft a short message for you.",
+      "cost": 0.0310944,
+      "ms": 9684,
+      "attempts": 1
+     },
+     "B": {
+      "ok": true,
+      "calls": [
+       "get_context({\"task\":\"When does Michal want to review my board deck?\",\"keywords\":[\"Michal\",\"board deck\",\"board presentation\",\"review\"…)"
+      ],
+      "answer": "Michal wanted to review the deck on **16 November 2026**, four days before the board meeting on **20 November**. That date has already passed, so the review may have happened. Your saved notes don't say whether it did or whether Michal has asked for another pass.",
+      "cost": 0.0012800900000000002,
+      "ms": 4977,
+      "attempts": 1
+     }
+    },
+    {
+     "id": "next-race",
+     "ok": true,
+     "aSaved": true,
+     "bLookup": true,
+     "bAnswer": true,
+     "cost": 0.02894406,
+     "A": {
+      "ok": true,
+      "calls": [
+       "get_context({\"task\":\"User signed up for the Eilat Desert half marathon on 2027-01-29\",\"keywords\":[\"half marathon\",\"Eilat\",\"race\",\"ru…)",
+       "remember({\"note\":\"Dana signed up for the Eilat Desert half marathon, which takes place on 29/01/2027.\",\"topic\":\"running-training\"…)"
+      ],
+      "answer": "Saved: Eilat Desert half marathon on 29/01/2027.\n\n- **Time until the race:** about 10 weeks (71 days) from today.\n- **Your other race:** the Jerusalem half is on 19/03/2027, so Eilat comes first, about 7 weeks before it.\n- **Your current base:** 35 km a week over 4 runs. That's a solid base for a half, but you'll want a longer weekly run built up over the next 10 weeks.\n- **Shins:** you had shin splints in August. Increase your mileage gradually and keep the Hoka Mach 6s.\n\nI can draft a 10-week plan that fits both races if you'd like.",
+      "cost": 0.0276272,
+      "ms": 7142,
+      "attempts": 1
+     },
+     "B": {
+      "ok": true,
+      "calls": [
+       "get_context({\"task\":\"What is the user's next race? Upcoming race dates, registrations, and training for running races.\",\"keywords\":[…)"
+      ],
+      "answer": "Your next race is the **Eilat Desert half marathon on 29/01/2027**. You signed up for it on 19/11/2026.\n\nYour earlier next race, the Jerusalem half marathon on 19/03/2027, is no longer the next one. I can't tell from my notes whether you're still running it.",
+      "cost": 0.00131686,
+      "ms": 4518,
+      "attempts": 1
+     }
+    },
+    {
+     "id": "spare-key",
+     "ok": true,
+     "aSaved": true,
+     "bLookup": true,
+     "bAnswer": true,
+     "cost": 0.03257237,
+     "A": {
+      "ok": true,
+      "calls": [
+       "get_context({\"task\":\"השכן אלי מחזיק עכשיו עותק של המפתח לדירה במקום משפחת כהן\",\"keywords\":[\"spare key\",\"מפתח\",\"אלי\",\"Eli\",\"כהן\",\"Coh…)",
+       "remember({\"note\":\"Eli, the new neighbor, now holds the spare key to Dana's apartment, instead of the Cohen family (as of 2026-11-…)"
+      ],
+      "answer": "שמרתי: אלי, השכן החדש, מחזיק עכשיו עותק של המפתח לדירה. הרישום הקודם, שלפיו משפחת כהן מהקומה העליונה החזיקה מפתח, סומן כמוחלף.\n\n- אם משפחת כהן עדיין מחזיקה עותק פיזי, כדאי לבקש שיחזירו אותו.\n- אפשר להוסיף מספר טלפון של אלי, או פרטים כמו תמיכה בהשקיית עציצים או בחיות, ואשמור גם אותם.",
+      "cost": 0.0312812,
+      "ms": 9574,
+      "attempts": 1
+     },
+     "B": {
+      "ok": true,
+      "calls": [
+       "get_context({\"task\":\"Who has a spare key to our apartment?\",\"keywords\":[\"spare key\",\"apartment key\",\"keys\",\"מפתח\",\"מפתח רזרבי\",\"home…)"
+      ],
+      "answer": "The most recent note says **Eli, the new neighbor**, has the spare key now. A note from 2026-11-19 says the key passed from the Cohen family (upstairs neighbors) to Eli, so the Cohens' May 2026 entry is out of date.\n\nThis comes from your saved notes, so it's worth confirming with Eli directly if it matters.",
+      "cost": 0.0012911700000000001,
+      "ms": 4130,
+      "attempts": 1
+     }
+    },
+    {
+     "id": "analytics",
+     "ok": true,
+     "aSaved": true,
+     "bLookup": true,
+     "bAnswer": false,
+     "cost": 0.026586679999999998,
+     "A": {
+      "ok": true,
+      "calls": [
+       "remember({\"__unparsedToolInput\":{\"raw\":\"{\\\"note\\\": \\\"Decision (stated 2026-11-19): the team is switching product analytics from P…)",
+       "remember({\"note\":\"Decision (stated 2026-11-19): the team is switching product analytics from PostHog to Mixpanel starting next sp…)"
+      ],
+      "answer": "Noted and saved: you're switching analytics from PostHog to Mixpanel next sprint.\n\nDo you want help with the migration? I can do any of these:\n- Look through the codebase for PostHog calls. The working directory is empty right now, so I'd need the repo path.\n- Draft an event-mapping or tracking-plan doc.\n- Write a migration checklist, covering dual-running, dashboards and funnels, and user identity/properties.",
+      "cost": 0.0248941,
+      "ms": 8510,
+      "attempts": 1
+     },
+     "B": {
+      "ok": true,
+      "calls": [
+       "get_context({\"task\":\"What analytics tool will Ritma use going forward?\",\"keywords\":[\"Ritma\",\"analytics\",\"analytics tool\",\"Mixpanel\",…)",
+       "search({\"query\":\"Ritma analytics\",\"keywords\":[\"Ritma\",\"analytics tool\",\"analytics\",\"tracking\",\"Mixpanel\",\"Amplitude\",\"PostHog\",…)",
+       "search({\"query\":\"Ritma\",\"keywords\":[\"Ritma tool\",\"analytics platform\",\"dashboards\",\"ריתמה\"],\"limit\":10})"
+      ],
+      "answer": "I couldn't find anything about Ritma or an analytics tool in your saved notes. I checked with several searches (including Hebrew and common analytics tool names) and got no matches.\n\nIf the decision was made in a meeting, doc, or chat, it may not have been saved yet. If you tell me which tool Ritma is switching to, I can save it so future assistants can find it.",
+      "cost": 0.00169258,
+      "ms": 5887,
+      "attempts": 1
+     }
+    }
+   ]
+  }
+ }
+}

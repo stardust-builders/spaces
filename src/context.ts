@@ -362,7 +362,11 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
   else {
     if (replaces) notes.push("replaces: no matching older note found; saved without superseding");
     const contained = near.find((h) => h.entry_date && !h.superseded && h.document_id === target!.docId && covers(note, h.text));
-    const subs = contained ? [contained] : await earlierVersionsBySameAgent(db, p, note, near.filter((h) => h.document_id === target!.docId), today);
+    // A reversal shares few words with what it reverses, so look further down this topic's entries for it.
+    const pool = REVERSAL.test(note) && topicId
+      ? [...near, ...(await retrieve(db, p, note, { shapes: ["log", "inbox"], topicId, minCoverage: 0.15 })).filter((h) => !near.some((x) => x.id === h.id)).slice(0, 8)]
+      : near;
+    const subs = contained ? [contained] : await earlierVersionsBySameAgent(db, p, note, pool.filter((h) => h.document_id === target!.docId), today);
     for (const sub of subs) await markSuperseded(db, p, sub);
     if (subs.length) { superseded = { date: subs[0].entry_date, text: subs[0].text, entry_id: entryId(subs[0]) }; merged = true; }
   }
@@ -403,9 +407,12 @@ async function earlierVersionsBySameAgent(db: Db, p: Principal, note: string, ca
   if (!p.agentClientId) return [];
   const resolves = !PENDING.test(note), changes = CHANGE_WORDS.test(note);
   if (!resolves && !changes) return [];
+  // An explicit reversal ("no longer", "changed my mind") may be worded quite differently from the note it reverses
+  // ("prefers Obsidian PARA" → "no longer uses PARA"): accept a looser subject match, as read-time chaining does.
+  const minSubject = REVERSAL.test(note) ? 0.25 : 0.5;
   const out: Hit[] = [];
   for (const h of cands) {
-    if (h.superseded || h.entry_date !== today || !sameSubject(note, h.text, 0.5)) continue;
+    if (h.superseded || h.entry_date !== today || !sameSubject(note, h.text, minSubject)) continue;
     if (!(resolves && PENDING.test(h.text)) && !changes) continue;
     const [r] = await db.query(
       `select r.agent_client_id from revisions r left join revisions prev on prev.document_id=r.document_id and prev.revision=r.revision-1
@@ -415,6 +422,9 @@ async function earlierVersionsBySameAgent(db: Db, p: Principal, note: string, ca
   }
   return out;
 }
+
+/** An explicit reversal of an earlier statement. */
+const REVERSAL = /\b(no longer|changed (my|our|his|her|their) minds?|not \w+ any ?more|decided against|gave up on|stopped using|dropped)\b|כבר לא|התחרט|החלטנו שלא|הפסק/i;
 
 /** A note restating an old state on purpose ("back to", "after all"): never treated as a stale restatement. */
 const REVERT = /\b(back to|after all|again|reverted?|undo)\b|חזרנו|בכל זאת|שוב/i;
