@@ -112,6 +112,8 @@ async function topicId(slug: string) {
 }
 const must = (r: any, what: string) => { if (r?.error) throw new Error(`seed ${what}: ${JSON.stringify(r)}`); return r; };
 async function section(a: Agent, t: number, path: string, heading: string, body: string, stance = "proposed") {
+  const [d0] = await db.query("select 1 from documents where space_id=$1 and path=$2", [demo.spaceId, path]);
+  if (!d0) { console.warn(`seed: skip section, no document at ${path}`); return null; }
   const d = await doc(path);
   return must(await call(a, t, "write", { id: d.id, expected_revision: d.revision, stance, replace_section: { heading, body } }), `section ${path}#${heading}`);
 }
@@ -255,6 +257,7 @@ await web(ago(9, 1), async (tx, p) => {
 });
 await web(ago(6, 2), async (tx, p) => {
   const [d] = await tx.query("select id, revision, body from documents where space_id=$1 and path='/topics/family-health/log'", [demo.spaceId]);
+  if (!d) return null;
   const e = manage.parseLog(d.body).find((x) => x.stance === "proposed");
   return e ? manage.updateEntry(tx, p, { id: d.id, expected_revision: d.revision, line: e.line, action: "confirm" }) : null;
 });
