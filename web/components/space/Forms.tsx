@@ -26,7 +26,6 @@ export function RenameSpace({ name }: { name: string }) {
         <input id="space-name" name="name" className="input" defaultValue={name} maxLength={80} required />
         <SubmitButton>Save</SubmitButton>
       </div>
-      <span className="hint">Shown at the top of your space. Agents see it too.</span>
     </ActionForm>
   );
 }

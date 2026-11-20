@@ -1,32 +1,50 @@
-import { QUOTAS } from "../../../../src/config";
+import Link from "next/link";
 import { requireCtx, inSpace } from "@/lib/space";
-import { bytes } from "@/lib/format";
-import { Card, CardHeader } from "@/components/ui";
-import { RenameSpace } from "@/components/space/Forms";
+import { listAgents } from "@/lib/data";
+import { DeleteAccount, RenameAgent, RenameSpace } from "@/components/space/Forms";
 
 export const metadata = { title: "Settings · Spaces" };
 
 export default async function Settings() {
   const c = await requireCtx();
-  const [st] = await inSpace(c, (tx) => tx.query("select bytes_used::bigint bytes, (select count(*) from documents where shape<>'guide')::int docs from spaces where id=$1", [c.p.spaceId]));
-  const used = Number(st.bytes);
-  const pct = Math.min(100, (used / QUOTAS.spaceBytes) * 100);
+  const agents = await inSpace(c, (tx) => listAgents(tx));
+
   return (
     <>
-      <Card className="settings-sec" aria-labelledby="s-h">
-        <CardHeader title={<span id="s-h">Your space</span>} />
-        <div className="card-b">
-          <p>You have one space. Keep work and personal things apart with topics inside it.</p>
-          <RenameSpace name={c.spaceName} />
+      <section className="simple-section" aria-label="Space name">
+        <RenameSpace name={c.spaceName} />
+      </section>
+      <section className="simple-section" aria-labelledby="agents-heading">
+        <h2 id="agents-heading">Connected agents</h2>
+        {agents.length ? (
+          <ul className="settings-agents">
+            {agents.map((agent) => (
+              <li key={agent.id}>
+                <details className="simple-details">
+                  <summary>{agent.name}<span className="sr">, rename agent</span></summary>
+                  <RenameAgent id={agent.id} name={agent.name} />
+                </details>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="mut sm">No agents connected yet.</p>}
+      </section>
+      <section className="simple-section" aria-labelledby="data-heading">
+        <h2 id="data-heading">Data</h2>
+        <div className="settings-actions">
+          <a className="btn btn-secondary" href="/space/export" download>Export data</a>
+          <Link className="morelink" href="/space/settings/keys">Access keys</Link>
         </div>
-      </Card>
-      <Card className="settings-sec" aria-labelledby="u-h">
-        <CardHeader title={<span id="u-h">Storage</span>} />
-        <div className="card-b">
-          <div className="meter" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} aria-label="Storage used"><span style={{ width: `${Math.max(pct, 1)}%` }} /></div>
-          <p className="mut sm">{bytes(used)} of {bytes(QUOTAS.spaceBytes)} used by {st.docs} pages, including every earlier version.</p>
-        </div>
-      </Card>
+      </section>
+      <section className="simple-section" aria-labelledby="account-heading">
+        <h2 id="account-heading">Account</h2>
+        {c.session.email && <p className="mut">{c.session.email}</p>}
+        <a className="morelink" href="/auth/logout">Sign out</a>
+        <details className="simple-details">
+          <summary>Delete account</summary>
+          <DeleteAccount />
+        </details>
+      </section>
     </>
   );
 }

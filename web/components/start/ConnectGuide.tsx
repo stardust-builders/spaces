@@ -4,7 +4,7 @@ import { M } from "../Marks";
 import { Icon } from "../ui/Icon";
 import { CopyButton, CopyField } from "../ui/client";
 import type { Act } from "../LiveCheck";
-import { MCP_URL, SETUP_PROMPT } from "@/lib/config";
+import { MCP_URL } from "@/lib/config";
 
 // One-click links. They carry only the public server URL, never a key or token.
 const CLAUDE_LINK = `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Spaces&connectorUrl=${encodeURIComponent(MCP_URL)}`;
@@ -22,7 +22,7 @@ const Code = ({ text, label = "Copy" }: { text: string; label?: string }) => (
 );
 const OneClick = ({ href, children, hint, secondary }: { href: string; children: ReactNode; hint: ReactNode; secondary?: boolean }) => (
   <div className="oneclick">
-    <a className={`btn ${secondary ? "btn-secondary" : "btn-primary"} btn-lg btn-block`} href={href} target="_blank" rel="noopener noreferrer">
+    <a className={`btn ${secondary ? "btn-secondary" : "btn-primary"}`} href={href} target="_blank" rel="noopener noreferrer">
       {children}<Icon name="external" size={16} />
     </a>
     <small>{hint}</small>
@@ -46,29 +46,36 @@ type Agent = {
 };
 const AGENTS: Agent[] = [
   { id: "claude", name: "Claude", mark: "claude", color: "#c75a33", who: "Claude's", match: /claude(?!\s*code)/i, steps: [
-    <><OneClick href={CLAUDE_LINK} hint="Opens claude.ai with Spaces filled in. If the form opens empty, tap the button again.">Add to Claude</OneClick></>,
-    <>Keep the detected sign-in option and click <b>Add</b>. Then click <b>Connect</b> and sign in to Spaces with the code we email you.</>,
+    <><OneClick href={CLAUDE_LINK} hint="If the form is empty, open the link again.">Add to Claude</OneClick></>,
+    <>Click <b>Add</b>, then <b>Connect</b> and sign in to Spaces.</>,
     <>In a chat, open the <b>+</b> menu → <b>Connectors</b> and turn on <b>Spaces</b>.</>,
   ], manual: <>
     <p>On claude.ai or Claude Desktop: <b>Customize → Connectors → + Add → Custom → Web</b>. Name it <b>Spaces</b>, paste the URL, then <b>Continue</b> and <b>Add</b>:</p>
     <Url />
-  </>, note: <>Phone app: you can&apos;t add connectors inside it. Add Spaces once on claude.ai (your phone&apos;s browser works) and it shows up in the app. The free plan allows one custom connector.</> },
+  </>, note: <>On your phone, add Spaces at claude.ai in your browser.</> },
 
   { id: "chatgpt", name: "ChatGPT", mark: "openai", who: "ChatGPT's", match: /chatgpt|openai/i,
     prompt: `@Spaces ${FIRST_PROMPT}`, promptHint: <>If pasting doesn&apos;t pick it, type <b>@</b>, choose <b>Spaces</b>, then paste the rest.</>, steps: [
-    <><OneClick secondary href={CHATGPT_LINK} hint="Opens the Plugins page on chatgpt.com (on the web, not the app).">Open ChatGPT Plugins</OneClick></>,
+    <><OneClick secondary href={CHATGPT_LINK} hint="On the web at chatgpt.com.">Open ChatGPT Plugins</OneClick></>,
     <>Tap <b>+</b> → <b>Add custom MCP server</b>. Name it <b>Spaces</b> and paste the server URL:<Url /></>,
     <>Set <b>Authentication</b> to <b>OAuth</b>, tick <b>I understand and want to continue</b>, click <b>Create as a plugin</b>, and sign in to Spaces.</>,
     <>In a chat, type <b>@</b> and pick <b>Spaces</b>.</>,
-  ], note: <>Custom MCP servers need a plan that allows them (Pro, Business, Enterprise or Edu). On Pro, ChatGPT may allow only read actions, so saving notes can be limited. Older accounts: <b>Settings → Apps → Advanced settings → Developer mode → Create app</b>, same fields. Transport, if asked: <b>Streamable HTTP</b>.</> },
+  ], note: <>ChatGPT requires a plan with custom MCP support.</> },
+
+  { id: "grok", name: "Grok", mark: "grok", color: "#111", who: "Grok's", match: /grok|xai/i, steps: [
+    <OneClick secondary href="https://grok.com/connectors" hint="On the web at grok.com.">Open Grok connectors</OneClick>,
+    <>Click <b>New Connector</b> → <b>Custom</b>, name it <b>Spaces</b>, and paste the server URL.<Url /></>,
+    <>Sign in to Spaces with OAuth.</>,
+    <>In a chat, ask Grok to use Spaces.</>,
+  ], note: <>Grok Business/Enterprise: a team admin adds the connector first in console.x.ai → Connectors.</> },
 
   { id: "claude-code", name: "Claude Code", mark: "claudecode", color: "#c75a33", who: "Claude Code's", match: /claude\s*code/i, steps: [
     <>In your terminal, run:<Code text={CC_CMD} label="Copy command" /><small className="step-hint"><code className="mono">--scope user</code> makes Spaces available in every project.</small></>,
     <>Start <b>claude</b>, type <b>/mcp</b>, pick <b>spaces</b> → <b>Authenticate</b>, and sign in in the browser.</>,
-  ], note: <>Already added Spaces on claude.ai? If Claude Code is logged in with the same Claude account, Spaces may already be listed under claude.ai connectors in <b>/mcp</b>.</> },
+  ], note: <>If you added Spaces on claude.ai, check <b>/mcp</b> first.</> },
 
   { id: "cursor", name: "Cursor", mark: "cube", color: "#4a5578", who: "Cursor's", match: /cursor/i, steps: [
-    <><OneClick href={CURSOR_LINK} hint="Needs Cursor installed on this computer. On your phone? Open this page on that computer.">Add to Cursor</OneClick></>,
+    <><OneClick href={CURSOR_LINK} hint="Open this link on the computer with Cursor installed.">Add to Cursor</OneClick></>,
     <>Confirm the install in Cursor. Then click <b>Needs login</b> (or <b>Connect</b>) next to <b>spaces</b> and sign in.</>,
     <>Ask in Cursor&apos;s <b>Agent</b> chat.</>,
   ], manual: <>
@@ -90,9 +97,9 @@ const AGENTS: Agent[] = [
   { id: "other", name: "Other", mark: "plug", who: "your agent's", steps: [
     <>Add a remote MCP server. Transport: <b>Streamable HTTP</b>. URL:<Url /></>,
     <>Authentication: <b>OAuth</b>, then sign in to Spaces. Apps that only take a header can use an access key instead (<b>Settings → Access keys</b>) as <code className="mono">Authorization: Bearer spc_…</code>.</>,
-  ], note: <><b>Grok:</b> open its connectors (custom MCP) settings, add a connector with this URL and <b>OAuth</b>, then sign in.</> },
+  ], note: <>Works with any app that supports custom (remote) MCP connectors, e.g. Instinct (Settings → MCP connections, if your account has it).</> },
 ];
-const ALIAS: Record<string, string> = { grok: "other", "vs-code": "vscode", code: "vscode", claudecode: "claude-code", openai: "chatgpt" };
+const ALIAS: Record<string, string> = { grok: "grok", "vs-code": "vscode", code: "vscode", claudecode: "claude-code", openai: "chatgpt" };
 const tabFromHash = () => { const h = location.hash.slice(1).toLowerCase(); const id = ALIAS[h] ?? h; return AGENTS.some((x) => x.id === id) ? id : null; };
 
 /** Agent calls newer than `since` (allowing 60 s of clock skew); prefer one from the chosen client. */
@@ -150,18 +157,13 @@ export function ConnectGuide({ activity }: { activity: Act | null }) {
         </p>
 
         <section className="prompt-box first-prompt" aria-labelledby={`${base}-fp`}>
-          <div className="prompt-h"><Icon name="sparkle" size={16} /><span className="grow"><b id={`${base}-fp`}>First prompt to try</b><small>Paste it into {a.id === "other" ? "your agent" : a.name} to see it use Spaces.</small></span></div>
+          <div className="prompt-h"><b id={`${base}-fp`}>First prompt to try</b></div>
           <div className="say"><code>{prompt}</code><CopyButton text={prompt} label="Copy" ariaLabel="Copy the first prompt" /></div>
           {a.promptHint && <small className="step-hint">{a.promptHint}</small>}
         </section>
-        {a.note && <p className="connect-note"><Icon name="info" size={16} /><span>{a.note}</span></p>}
+        {a.note && <p className="connect-note">{a.note}</p>}
       </div>
 
-      <details className="disclose setup-prompt">
-        <summary><Icon name="chevronRight" size={14} />Or let your agent set it up</summary>
-        <p className="mut sm">Paste this into Claude Code, Cursor or any agent that can add MCP servers.</p>
-        <Code text={SETUP_PROMPT} label="Copy prompt" />
-      </details>
     </div>
   );
 }

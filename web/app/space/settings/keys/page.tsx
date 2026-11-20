@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireCtx, inSpace } from "@/lib/space";
 import { MCP_URL } from "@/lib/config";
 import { ago, shortDate } from "@/lib/format";
@@ -12,6 +13,7 @@ export default async function Keys() {
   const state = (k: any) => k.revoked_at ? "revoked" : k.expires_at && new Date(k.expires_at) < new Date() ? "expired" : "active";
   return (
     <>
+      <Link className="morelink" href="/space/settings">← Back to settings</Link>
       <Card className="settings-sec" aria-labelledby="nk-h">
         <CardHeader title={<span id="nk-h">New access key</span>} />
         <div className="card-b">

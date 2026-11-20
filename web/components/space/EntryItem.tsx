@@ -17,7 +17,7 @@ const KIND: Record<string, string> = { decision: "Decision", preference: "Prefer
 
 /**
  * One log entry. variant "review": Confirm / Edit & confirm / Discard as buttons.
- * variant "timeline": Confirm (if proposed) + Edit, delete tucked in the "…" menu behind a dialog.
+ * variant "timeline": Confirm (if proposed), with Edit and Delete in the "…" menu behind a dialog.
  * Optimistic: confirmed/discarded items fade out (review) or flip state (timeline) immediately; errors revert.
  */
 export function EntryItem({ e, variant = "review", showPlace = true }: { e: EntryView; variant?: "review" | "timeline"; showPlace?: boolean }) {
@@ -35,23 +35,22 @@ export function EntryItem({ e, variant = "review", showPlace = true }: { e: Entr
     if (optimistic) setState(optimistic);
     const r = await run(entryAction, formOf({ ...fields, action, ...(action === "edit" ? { text, wasProposed: e.stance === "proposed" ? "1" : "" } : {}) }));
     if (!r?.ok) setState("idle");
-    else if (action === "edit") { setEditing(false); if (variant === "review") setState("gone"); }
+    else if (action === "edit") { setEditing(false); setState(variant === "review" ? "gone" : "confirmed"); }
     return r;
   };
 
   return (
-    <li className={`item ${stance}${state === "gone" ? " gone" : ""}${pending ? " pending" : ""}`} aria-busy={pending}>
+    <li className={`item ${variant === "timeline" ? "note-item " : ""}${stance}${state === "gone" ? " gone" : ""}${pending ? " pending" : ""}`} aria-busy={pending}>
       {variant === "review" && (e.whoKind ? <AgentIcon kind={e.whoKind} /> : <span className="agent-ic"><Icon name="file" size={14} /></span>)}
       <div className="item-body">
+        {variant === "timeline" && !editing && <p className="item-text">{text}</p>}
         <p className="item-meta">
-          {variant === "timeline" && e.whoKind && <AgentIcon kind={e.whoKind} size="sm" />}
           <b>{e.whoName ?? "An agent"}</b>
           {showPlace && e.place && <><span className="sep" />{e.placeHref ? <Link href={e.placeHref}>{e.place}</Link> : <span>{e.place}</span>}</>}
-          <span className="sep" /><span>{e.when}</span>
-          {KIND[e.kind] && <span className="badge badge-quiet">{KIND[e.kind]}</span>}
-          {variant === "timeline" && stance === "proposed" && <span className="badge badge-proposed"><Icon name="clock" size={12} strokeWidth={2.2} />Needs review</span>}
+          <span className="sep" /><time dateTime={e.date}>{variant === "timeline" ? e.date : e.when}</time>
+          {variant === "review" && KIND[e.kind] && <span className="badge badge-quiet">{KIND[e.kind]}</span>}
         </p>
-        {!editing && <p className="item-text">{text}</p>}
+        {variant === "review" && !editing && <p className="item-text">{text}</p>}
         {editing ? (
           <form className="item-edit" onSubmit={(ev) => { ev.preventDefault(); void act("edit"); }}>
             <label htmlFor={tid} className="sr">Edit note</label>
@@ -65,13 +64,16 @@ export function EntryItem({ e, variant = "review", showPlace = true }: { e: Entr
           </form>
         ) : (
           <div className="item-acts">
-            {stance === "proposed" && <button type="button" className="btn btn-confirm btn-sm" onClick={() => act("confirm")} disabled={pending}><Icon name="check" size={15} strokeWidth={2.2} />Confirm</button>}
-            <button type="button" className={`btn ${stance === "proposed" ? "btn-secondary" : "btn-ghost"} btn-sm`} onClick={() => setEditing(true)} disabled={pending}>
-              <Icon name="edit" size={15} />{e.stance === "proposed" && variant === "review" ? "Edit & confirm" : "Edit"}
-            </button>
-            {variant === "review"
-              ? <button type="button" className="btn btn-ghost btn-sm" aria-label="Discard" onClick={() => act("delete")} disabled={pending}><Icon name="x" size={15} /><span className="hide-m">Discard</span></button>
-              : <Menu label="More actions for this note" items={[{ label: "Delete note…", icon: "trash", danger: true, onSelect: () => setDel(true) }]} />}
+            {stance === "proposed" && <button type="button" className={`btn ${variant === "timeline" ? "btn-ghost" : "btn-confirm"} btn-sm`} onClick={() => act("confirm")} disabled={pending}><Icon name="check" size={15} strokeWidth={2.2} />Confirm</button>}
+            {variant === "review" ? <>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditing(true)} disabled={pending}>
+                <Icon name="edit" size={15} />Edit &amp; confirm
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" aria-label="Discard" onClick={() => act("delete")} disabled={pending}><Icon name="x" size={15} /><span className="hide-m">Discard</span></button>
+            </> : <Menu label="More actions for this note" items={[
+              { label: stance === "proposed" ? "Edit & confirm" : "Edit", icon: "edit", onSelect: () => { if (!pending) setEditing(true); } },
+              { label: stance === "proposed" ? "Discard…" : "Delete note…", icon: "trash", danger: true, onSelect: () => { if (!pending) setDel(true); } },
+            ]} />}
           </div>
         )}
       </div>

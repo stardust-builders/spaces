@@ -25,7 +25,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
     <div className="landing">
       <header className="l-nav">
         <Link className="logo" href="/"><i />Spaces</Link>
-        {s ? <Link className="btn btn-secondary" href="/space">Open your space<Icon name="arrowRight" size={16} /></Link>
+        {s ? <Link className="btn btn-ghost" href="/space">Your space</Link>
           : <a className="btn btn-ghost" href="/auth/login">Sign in</a>}
       </header>
       <main id="main" className="l-main">
@@ -33,21 +33,10 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           {q.deleted && <p className="l-flash" role="status">Your account and everything in it was deleted.</p>}
           {q.auth_error && <p className="l-flash bad" role="alert">Sign-in didn&apos;t complete. Please try again.</p>}
           <h1>One <em>space</em> your agents all step into.</h1>
-          <p className="l-sub">Your profile, projects and decisions in one shared memory. ChatGPT, Claude, Grok and Cursor pick up the context, and leave signed notes behind for you to review.</p>
+          <p className="l-sub">Give your AI agents one place to remember what matters.</p>
           <div className="l-ctas">
-            {s ? <>
-              <Link className="btn btn-primary btn-lg" href="/space">Open your space<Icon name="arrowRight" size={16} /></Link>
-              <Link className="btn btn-secondary btn-lg" href="/start">Connect another agent</Link>
-            </> : <>
-              <a className="btn btn-primary btn-lg" href="/auth/login?signup=1">Get started<Icon name="arrowRight" size={16} /></a>
-              <a className="btn btn-secondary btn-lg" href="/auth/login">Sign in</a>
-            </>}
+            <a className="btn btn-primary btn-lg" href={s ? "/start" : "/auth/login?signup=1"}>Get started<Icon name="arrowRight" size={16} /></a>
           </div>
-          <ul className="l-points">
-            <li><Icon name="link" size={16} />Connect once per app over MCP</li>
-            <li><Icon name="check" size={16} />Guesses wait for your OK</li>
-            <li><Icon name="download" size={16} />Versioned, export as Markdown</li>
-          </ul>
         </div>
         <div className="stage" role="img" aria-label="Four agents take turns writing signed notes into one shared space">
           <div className="halo" />
@@ -71,7 +60,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           {AGENTS.map((a) => <div key={a.cls} className={`ag ${a.cls}`}><M id={a.mark} size={a.size ?? 22} /><span>{a.name}</span></div>)}
         </div>
       </main>
-      <footer className="l-foot"><span>Spaces beta</span><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></footer>
+      <footer className="l-foot"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></footer>
       {/* #t=<seconds> freezes the animation at a moment (used for screenshots). */}
       <script dangerouslySetInnerHTML={{ __html: "var m=location.hash.match(/t=([\\d.]+)/);if(m){document.documentElement.style.setProperty('--t',m[1]+'s');document.body.classList.add('paused')}" }} />
     </div>
