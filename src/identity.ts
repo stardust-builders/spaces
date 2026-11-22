@@ -1,5 +1,5 @@
 import type { Db } from "./db.js";
-import { createAccount, seedGettingStarted } from "./core.js";
+import { createAccount } from "./core.js";
 import { emailList, normalizeCode, peekCode, redeemCode, type InviteFailure } from "./invites.js";
 
 export interface Identity { sub: string; email: string | null; emailVerified?: boolean; issuer?: string | null }
@@ -83,13 +83,12 @@ export async function resolveAccount(db: Db, id: Identity, opts: ResolveOptions 
         if (check.status !== "ok") return hold(tx, id.sub, email, source, check);
       }
 
-      const { accountId, spaceId } = await createAccount(tx, { email: email ?? undefined, externalId: id.sub });
+      const { accountId } = await createAccount(tx, { email: email ?? undefined, externalId: id.sub, gettingStarted: true });
       if (gated && opts.invite) {
         const failure = await redeemCode(tx, opts.invite, accountId);
         if (failure) throw new RedemptionFailed(failure);
         await tx.query("update accounts set invited_with=$1 where id=$2", [normalizeCode(opts.invite), accountId]);
       }
-      await seedGettingStarted(tx, { accountId, spaceId, actorAccountId: accountId, agentClientId: "spaces" });
       await tx.query("delete from waitlist where sub=$1", [id.sub]);
       return { kind: "account", accountId };
     });

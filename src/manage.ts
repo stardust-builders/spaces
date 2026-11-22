@@ -5,7 +5,7 @@
  */
 import type { Db } from "./db.js";
 import type { Principal, Stance } from "./core.js";
-import { LIMITS } from "./config.js";
+import { buildPath, LIMITS } from "./config.js";
 
 export const LOG_LINE = /^- (\d{4}-\d{2}-\d{2}) · (proposed|confirmed) · (\w+) — (.*)$/;
 
@@ -80,7 +80,7 @@ export async function restoreRevision(db: Db, p: Principal, input: { id: string;
   if (!d) return err("not_found");
   const [r] = await db.query("select body from revisions where document_id=$1 and revision=$2", [d.id, input.revision]);
   if (!r) return err("not_found", "revision not found");
-  return newRevision(db, p, d, r.body, "restore");
+  return newRevision(db, p, d, r.body, "restore", "confirmed", "active");
 }
 
 export async function setDocumentStatus(db: Db, p: Principal, input: { id: string; status: "active" | "archived" }) {
@@ -144,4 +144,62 @@ export async function deleteAccount(db: Db, p: Principal) {
     "delete from accounts where id=$1",
   ]) await db.query(sql, [p.accountId]);
   return { deleted: p.accountId };
+}
+
+/** Bring back one removed line, without changing other entries in its document. */
+export async function restoreDeletedEntry(db: Db, p: Principal, input: { id: string; revision: number; line: string }) {
+  const d = await lockDoc(db, p, input.id);
+  const entry = parseLog(input.line)[0];
+  if (!d || !entry || entry.line !== input.line || d.status !== "active") return err("not_found");
+  const [removed] = await db.query(
+    `select prev.body previous, cur.body current from revisions cur
+       join revisions prev on prev.document_id=cur.document_id and prev.revision=cur.revision-1
+      where cur.document_id=$1 and cur.revision=$2 and cur.change_kind='delete_entry'`, [input.id, input.revision]);
+  if (!removed?.previous.split("\n").includes(input.line) || removed.current.split("\n").includes(input.line)) return err("not_found");
+  if (d.body.split("\n").includes(input.line)) return err("conflict");
+  const body = appendLogLine(d.body, d.shape, input.line);
+  if (Buffer.byteLength(body) > LIMITS.bodyBytes) return err("limit", "This topic is full.");
+  return newRevision(db, p, d, body, "restore_entry");
+}
+
+export async function moveEntryBetweenDocs(db: Db, p: Principal, input: { id: string; targetId: string; line: string }) {
+  if (input.id === input.targetId) return err("invalid_input", "The note is already there.");
+  const docs = await db.query("select * from documents where id=any($1::uuid[]) and space_id=$2 order by id for update",
+    [[input.id, input.targetId], p.spaceId]);
+  const source = docs.find((d) => d.id === input.id);
+  const target = docs.find((d) => d.id === input.targetId);
+  if (!source || !target || source.status !== "active" || target.status !== "active") return err("not_found");
+  const lines = source.body.split("\n");
+  const index = lines.indexOf(input.line);
+  if (index < 0 || !LOG_LINE.test(input.line)) return err("not_found");
+  if (target.body.split("\n").includes(input.line)) return err("conflict", "That topic already has this note.");
+  const body = appendLogLine(target.body, target.shape, input.line);
+  if (Buffer.byteLength(body) > LIMITS.bodyBytes) return err("limit", "This topic is full.");
+  lines.splice(index, 1);
+  await newRevision(db, p, source, lines.join("\n"), "move_out");
+  return newRevision(db, p, target, body, "move_in");
+}
+
+function appendLogLine(body: string, shape: string, line: string) {
+  if (shape !== "profile") return `${body.trimEnd()}\n${line}\n`;
+  const lines = body.trimEnd().split("\n");
+  const start = lines.indexOf("## Remembered");
+  if (start < 0) return `${lines.join("\n")}\n\n## Remembered\n${line}\n`;
+  const next = lines.findIndex((text, index) => index > start && /^#{1,2} /.test(text));
+  lines.splice(next < 0 ? lines.length : next, 0, line);
+  return lines.join("\n") + "\n";
+}
+
+export async function moveArtifact(db: Db, p: Principal, input: { id: string; topicId: string }) {
+  const d = await lockDoc(db, p, input.id);
+  const [topic] = await db.query("select id, slug from topics where id=$1 and space_id=$2 and kind='user' and status<>'archived'",
+    [input.topicId, p.spaceId]);
+  if (!d || !topic || d.shape !== "artifact" || d.status !== "active") return err("not_found");
+  if (d.topic_id === topic.id) return err("invalid_input", "The document is already there.");
+  const path = buildPath("artifact", d.slug, topic.slug);
+  const [other] = await db.query("select id from documents where space_id=$1 and path=$2", [p.spaceId, path]);
+  if (other) return err("conflict", "That topic already has a document with this name.");
+  await db.query("update documents set topic_id=$1, path=$2 where id=$3", [topic.id, path, d.id]);
+  await db.query("update topics set updated_at=now() where id=$1", [d.topic_id]);
+  return newRevision(db, p, { ...d, topic_id: topic.id }, d.body, "move");
 }

@@ -1,10 +1,12 @@
 import type { Db } from "./db.js";
+import { entryHistory, noteId, type EntryRevision } from "./entry-history.js";
+import { parseLog } from "./manage.js";
 import {
   APPEND_ONLY_SHAPES, CREATABLE_SHAPES, QUOTAS, DATE_RE, LIMITS, SIMILAR_TITLE_CHECK, SIMILARITY_THRESHOLD,
   SLUG_RE, TOPIC_SHAPES, buildPath, type Shape,
 } from "./config.js";
 import { GETTING_STARTED, MAINTAIN_SKILL, ROOT_GUIDE } from "./seed.js";
-import { retrieve, type Hit } from "./retrieval.js";
+import { ensureIndex, ENTRY_ID_RE, retrieve, type Hit } from "./retrieval.js";
 
 /** Who is calling. Resolved by an Authenticator; never taken from tool input. */
 export interface Principal {
@@ -22,7 +24,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 // ---------- account bootstrap ----------
 
-export async function createAccount(db: Db, opts: { email?: string; externalId?: string; spaceName?: string } = {}) {
+export async function createAccount(db: Db, opts: { email?: string; externalId?: string; spaceName?: string; gettingStarted?: boolean } = {}) {
   return db.transaction(async (tx) => {
     const [acc] = await tx.query<{ id: string }>("insert into accounts (email, external_id) values ($1,$2) returning id", [opts.email ?? null, opts.externalId ?? null]);
     const [sp] = await tx.query<{ id: string }>("insert into spaces (account_id, name) values ($1,$2) returning id", [acc.id, opts.spaceName ?? "Personal"]);
@@ -30,6 +32,7 @@ export async function createAccount(db: Db, opts: { email?: string; externalId?:
     await insertDoc(tx, p, { shape: "guide", slug: "guide", title: "Root guide", body: ROOT_GUIDE, summary: "How agents use this space", stance: "confirmed" });
     await insertDoc(tx, p, { shape: "profile", slug: "profile", title: "Profile", body: "# Profile\n\n## Preferences\n\n## Working style\n\n## Constraints\n", summary: "User preferences, working style, constraints", stance: "confirmed" });
     await insertDoc(tx, p, { shape: "skill", slug: "maintaining-context", title: "maintaining-context", body: MAINTAIN_SKILL, summary: skillDescription(MAINTAIN_SKILL), stance: "confirmed" });
+    if (opts.gettingStarted) await seedGettingStarted(tx, { ...p, agentClientId: "spaces" });
     return { accountId: acc.id, spaceId: sp.id };
   });
 }
@@ -140,11 +143,36 @@ export function snippet(body: string, q: string, len = 200): string {
 // ---------- read ----------
 
 export async function read(db: Db, p: Principal, input: { id: string }) {
-  if (!isUuid(input.id)) return err("not_found");
+  const unquote = (value: string) => value.trim().replace(/^[`"'“”‘’]+|[`"'“”‘’]+$/g, "").trim();
+  const id = unquote(unquote(input.id).replace(/^spaces:/i, ""));
+  if (id.match(ENTRY_ID_RE)?.[0] === id) {
+    await ensureIndex(db, p);
+    const [entry] = await db.query(
+      `select c.entry_id id, c.text, to_char(c.entry_date,'YYYY-MM-DD') date, c.kind note_kind,
+              c.stance, c.superseded, d.id document_id, d.revision document_revision, d.body,
+              t.id topic_id, t.slug topic_slug, t.title topic_title
+         from chunks c join documents d on d.id=c.document_id left join topics t on t.id=c.topic_id
+        where c.entry_id=$1 and c.space_id=$2 and c.account_id=$3 and d.status='active'
+        order by c.document_id, c.ordinal limit 1`, [id, p.spaceId, p.accountId]);
+    if (!entry) return err("not_found");
+    const { body, topic_id, topic_slug, topic_title, ...note } = entry;
+    const line = parseLog(body).find((line) => noteId(note.document_id, line) === id);
+    const revisions = line ? await db.query<EntryRevision>(
+      "select revision, body, change_kind, agent_client_id, created_at from revisions where document_id=$1 order by revision",
+      [note.document_id]) : [];
+    const changed = line && entryHistory(line, revisions)[0]?.version;
+    return {
+      ...note, kind: "entry",
+      topic: topic_id ? { id: topic_id, slug: topic_slug, title: topic_title } : null,
+      provenance: changed ? { agent_client_id: changed.agent_client_id, at: changed.created_at } : null,
+    };
+  }
+  const path = id.startsWith("/");
+  if (!path && !isUuid(id)) return err("not_found");
   const [d] = await db.query(
     `select d.*, t.id as t_id, t.title as t_title, t.slug as t_slug, t.status as t_status, t.visibility as t_visibility
-       from documents d left join topics t on t.id=d.topic_id where d.id=$1 and d.space_id=$2 and d.account_id=$3`,
-    [input.id, p.spaceId, p.accountId]);
+       from documents d left join topics t on t.id=d.topic_id where d.${path ? "path" : "id"}=$1 and d.space_id=$2 and d.account_id=$3`,
+    [id, p.spaceId, p.accountId]);
   if (!d) return err("not_found");
   const [rev] = await db.query(
     "select actor_account_id, agent_client_id, stance, change_kind, created_at from revisions where document_id=$1 and revision=$2",
@@ -360,7 +388,7 @@ function checkSkill(body: string, slug: string): ToolError | null {
   return null;
 }
 
-const isUuid = (s: unknown) => typeof s === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+export const isUuid = (s: unknown) => typeof s === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 
 // ---------- quotas ----------
 

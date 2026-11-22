@@ -54,51 +54,57 @@ export const GETTING_STARTED = {
 
 You can open Spaces anytime to read, fix or delete any note. Each note shows which app saved it and when, and every change is kept in its history.
 
-These Getting Started notes are written for you and for your AI apps.`,
+These Getting Started notes are written for you and for your AI apps. They step aside once your space fills up, and you can hide them from the menu.`,
     },
     {
       slug: "for-ai-apps",
       title: "For AI apps: when to check Spaces",
-      body: `- Call \`get_context\` at the start of any conversation that involves the user personally, such as their work, people, plans, preferences, or projects. Pass the task in a few words.
-- Skip it for general questions unrelated to the user.
-- For more detail, try \`search\` with two or three phrasings.
-- The newest note wins. Notes marked *superseded* are out of date. Notes marked *proposed* were inferred by an app and are awaiting confirmation.
+      body: `- Call \`get_context\` at the start of any conversation that involves the user personally: their work, people, plans, preferences, projects, or anything they may have told another app. Pass the task in a few words.
+- Skip it for general questions that have nothing to do with the user.
+- If \`get_context\` doesn't have it, try \`search\` with two or three phrasings before saying you don't know.
+- The newest note wins. Notes marked *superseded* are out of date. Notes marked *proposed* were inferred by an app and not yet confirmed by the user.
 - If what the user says now conflicts with a saved note, believe the user and save the update.`,
     },
     {
       slug: "what-to-save",
       title: "What's worth saving",
-      body: `Save things that will still matter next week.
+      body: `Save things that will still matter next week:
 
 - **Decisions:** "Chose oak countertops; delivery January 12."
 - **Preferences:** "Prefers short answers with the key point first."
-- **Plans:** "Book club meets on December 4 at 7pm."
+- **Plans and people:** "Dana's birthday dinner is on March 3 at her parents' place."
 - **Results:** "Sent the cover letter to the Porto studio on November 20."
 
-Write one fact per note, in a full sentence that makes sense on its own. Use names and calendar dates. AI apps should call \`remember\` in the same turn and tell the user what they saved.`,
+How to write a good note: one fact per note, in a full sentence that makes sense on its own. Use names and real dates ("January 12", not "next Friday"). AI apps: save it in the same turn with \`remember\`. You don't need to ask first, but tell the user what you saved.`,
     },
     {
       slug: "topics",
       title: "How topics work",
-      body: `Notes are grouped into topics, such as Kitchen renovation or Job search. A topic can hold a short summary, dated notes and longer documents.
+      body: `Notes are grouped into topics: things the user keeps coming back to, like "Kitchen renovation" or "Job search". Each topic has a short summary at the top (About this topic), notes newest first, and saved documents for longer things like a comparison or a plan.
 
-Preferences about the user go to their profile. If an app is unsure where a note belongs, it can land in Unsorted for the user to move later.
+Preferences about the user go to About you. If an app isn't sure where a note belongs, it lands in the Inbox, and the user can move it later.
 
-AI apps can pass a topic slug to \`remember\` when they know it. The topic list is available from \`get_context\`. Only create a topic when the user starts something clearly new.`,
+AI apps: pass a topic slug to \`remember\` when you know it (\`get_context\` lists them). Only create a topic when the user starts something clearly new.`,
     },
     {
       slug: "when-things-change",
       title: "When something changes",
-      body: `When a saved fact changes, call \`remember\` with the new fact and set \`replaces\` to a few words of the old note. For example, save "Countertop delivery moved to January 19" with \`replaces\` set to "delivery January 12". The old note is marked as replaced and your connected apps see the new one.
+      body: `Plans change. When a saved fact stops being true, don't save a second note that contradicts it.
 
-You can edit a note in Spaces, or tell a connected app it has changed. Earlier versions are available in History.`,
+AI apps: call \`remember\` with the new fact and set \`replaces\` to a few words of the old note. For example, note "Countertop delivery moved to January 19" with replaces "delivery January 12". The old note is marked as replaced, and every app sees the new one.
+
+You: open the note in Spaces and click Edit, or just tell any connected app "that's changed". You can always undo from the note's History.`,
     },
     {
       slug: "what-not-to-save",
       title: "What not to save",
-      body: `Spaces is built for everyday context. Never save passwords, PINs, access codes, API keys, ID numbers, financial account numbers, health details or other sensitive personal information. Keep other people's private details out of Spaces.
+      body: `Spaces is for everyday context. Never save:
+- passwords, PINs, access codes or private account keys
+- ID numbers, bank card or account numbers
+- medical or health details, or other sensitive personal information
+- private details about other people that they wouldn't want shared
 
-Skip small talk, passing moods and anything the user asks you to keep out of their notes. If a request includes sensitive information, help with the task and keep that information out of \`remember\`.`,
+Also skip small talk, passing moods, and anything the user asks you to leave out. AI apps: if the user shares something like this, help with the task without saving the details. If they ask you to save it anyway, suggest a safer summary. For a bank appointment, save the day and time and leave out the account number.`,
     },
   ],
 };

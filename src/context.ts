@@ -1,3 +1,4 @@
+import { moveEntryBetweenDocs, moveArtifact } from "./manage.js";
 import type { Db } from "./db.js";
 import { checkQuota, write, type Principal } from "./core.js";
 import { CHANGE_WORDS, covers, ensureIndex, entryId, ENTRY_ID_RE, isDuplicate, newerVersion, updates, retrieve, sameSubject, terms, splitKeywords, SUPERSEDED, type Hit } from "./retrieval.js";
@@ -44,13 +45,30 @@ async function profileDoc(db: Db, p: Principal) {
 }
 
 type TopicRow = { id: string; slug: string; title: string; summary: string; status: string; n?: number; last?: string | null };
-async function topicList(db: Db, p: Principal, limit = CAP.topics): Promise<TopicRow[]> {
+async function topicList(db: Db, p: Principal, includeSystem: boolean, limit = CAP.topics): Promise<TopicRow[]> {
   return db.query<TopicRow>(
     `select t.id, t.slug, t.title, t.summary, t.status,
             (select count(*)::int from chunks c where c.topic_id=t.id and c.entry_date is not null) n,
             (select to_char(max(c.entry_date),'YYYY-MM-DD') from chunks c where c.topic_id=t.id) last
-       from topics t where t.space_id=$1 and t.status<>'archived' order by t.updated_at desc limit $2`, [p.spaceId, limit]);
+       from topics t where t.space_id=$1 and t.status<>'archived' and (t.kind='user' or $3) order by t.updated_at desc limit $2`, [p.spaceId, limit, includeSystem]);
 }
+
+/** Call after indexing. Count each active note and artifact once. */
+export async function isNewSpace(db: Db, p: Principal): Promise<boolean> {
+  const [row] = await db.query<{ fresh: boolean }>(
+    `select exists (select 1 from accounts where id=$1 and created_at > now() - interval '30 days')
+        and exists (select 1 from topics where space_id=$2 and kind='system' and slug='getting-started' and status<>'archived')
+        and (
+          (select count(*) from chunks c join documents d on d.id=c.document_id left join topics t on t.id=c.topic_id
+            where c.space_id=$2 and c.entry_id is not null and not c.superseded and d.status='active'
+              and t.kind is distinct from 'system' and t.status is distinct from 'archived')
+          + (select count(*) from documents d join topics t on t.id=d.topic_id
+              where d.space_id=$2 and d.shape='artifact' and d.status='active' and t.kind='user' and t.status<>'archived')
+        ) < 5 as fresh`, [p.accountId, p.spaceId]);
+  return !!row?.fresh;
+}
+
+const NEW_SPACE = "This space is new. Save durable facts with `remember` (one per call). Getting Started notes explain the rules: read /topics/getting-started/artifacts/for-ai-apps.";
 
 const topicLines = (ts: TopicRow[]) =>
   ts.map((t) => `- \`${t.slug}\` — ${t.summary || t.title}${t.status !== "active" ? ` (${t.status})` : ""}${t.n ? ` · ${t.n} notes, last ${t.last}` : ""}`).join("\n");
@@ -60,12 +78,14 @@ export async function userInstructions(db: Db, p: Principal): Promise<string> {
   await ensureIndex(db, p);
   const prof = await profileDoc(db, p);
   const essentials = prof ? profileEssentials(prof.body, 1000) : "";
-  const topics = await topicList(db, p, 20);
+  const fresh = await isNewSpace(db, p);
+  const topics = await topicList(db, p, fresh, 20);
   return [
     "## This user",
     essentials || "(profile is empty — save preferences with `remember` kind=preference)",
     "## Topics",
     topics.length ? topicLines(topics) : "(no topics yet)",
+    ...(fresh ? ["## New space", NEW_SPACE] : []),
   ].join("\n");
 }
 
@@ -113,7 +133,8 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
   const all = t ? await retrieve(db, p, t, { keywords, shapes: ["log", "inbox", "overview", "artifact", "profile"] }) : [];
   const essentials = (prof && profileEssentials(prof.body, CAP.profile, all.filter((h) => h.entry_date))) || "";
   parts.push("## Profile", essentials || "(empty)");
-  const topics = await topicList(db, p);
+  const fresh = await isNewSpace(db, p);
+  const topics = await topicList(db, p, fresh);
   const shown = new Set<string>();
 
   if (t) {
@@ -143,6 +164,7 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
     if (recent.length) parts.push("## Recently saved", recent.map((h) => hitLine(h, 200)).join("\n"));
   }
   parts.push("## Topics", topics.length ? topicLines(topics) : "(none yet)");
+  if (fresh) parts.push("## New space", NEW_SPACE);
 
   const skills = t
     ? (await retrieve(db, p, t, { keywords, shapes: ["skill"], minCoverage: 0.5 })).slice(0, CAP.skills)
@@ -163,6 +185,7 @@ async function latestEntries(db: Db, p: Principal, topicId: string | null, n: nu
             c.ordinal, c.heading, c.kind, c.stance, to_char(c.entry_date,'YYYY-MM-DD') entry_date, c.superseded, c.text, c.keywords, 0 score, 0 coverage
        from chunks c join documents d on d.id=c.document_id left join topics t on t.id=c.topic_id
       where c.space_id=$1 and d.status='active' and c.entry_date is not null and not c.superseded and c.shape in ('log','inbox')
+        and t.kind is distinct from 'system' and t.status is distinct from 'archived'
         and ($2::uuid is null or c.topic_id=$2) order by c.entry_date desc, c.id desc limit $3`, [p.spaceId, topicId, n]);
 }
 
@@ -201,6 +224,26 @@ async function ensureInbox(db: Db, p: Principal) {
     [p.accountId, p.spaceId, INBOX.title, INBOX.slug, INBOX.summary]);
   const [t] = await db.query("select id, slug, title from topics where space_id=$1 and slug=$2", [p.spaceId, INBOX.slug]);
   return t as TopicRef;
+}
+
+/** Move an existing note to a user topic, the Inbox or About you. */
+export async function moveNote(db: Db, p: Principal, input: { id: string; line?: string; target: string }) {
+  // Index maintenance and moves take document locks in the same order.
+  await ensureIndex(db, p);
+  const [source] = await db.query("select shape, topic_id, body from documents where id=$1 and space_id=$2 and status='active'", [input.id, p.spaceId]);
+  if (!source || (input.line && !source.body.split("\n").includes(input.line))) return { error: "not_found" };
+  if (!input.line && source.shape !== "artifact") return { error: "not_found" };
+  if (input.target === "@you" && input.line) {
+    const profile = await profileDoc(db, p);
+    return profile ? moveEntryBetweenDocs(db, p, { id: input.id, targetId: profile.id, line: input.line }) : { error: "not_found" };
+  }
+  const topic = input.target === "inbox" ? await ensureInbox(db, p)
+    : (await db.query<TopicRef>("select id, slug, title from topics where space_id=$1 and slug=$2 and kind='user' and status<>'archived'", [p.spaceId, input.target]))[0];
+  if (!topic) return { error: "not_found" };
+  if (!input.line) return moveArtifact(db, p, { id: input.id, topicId: topic.id });
+  const targetId = await ensureLog(db, p, topic);
+  const result = await moveEntryBetweenDocs(db, p, { id: input.id, targetId, line: input.line });
+  return "error" in result ? result : { ...result, id: targetId };
 }
 
 const GENERIC_SLUG = new Set(["app", "project", "projects", "plan", "plans", "notes", "misc", "stuff", "general", "my", "the", "and", "to", "of", "for", "with", "new", "info", "other"]);

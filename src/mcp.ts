@@ -133,8 +133,8 @@ function registerTools(server: McpServer, tool: (name: string, handler: ToolHand
 
   server.registerTool("read", {
     title: "Read Note",
-    description: "Read one document from the user's Spaces by id. Returns the text, its revision (needed for edits), its topic, and which app last changed it. Read-only.",
-    inputSchema: { id: z.string().max(64) },
+    description: "Read one note or document from the user's Spaces by id: a document id, a note id (n_…), or a path (/topics/…). Returns the text, its revision (needed for edits), its topic, and which app last changed it. Read-only.",
+    inputSchema: { id: z.string().max(512) },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   }, tool("read", (tx, p, a) => core.read(tx, p, a)));
 
