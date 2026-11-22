@@ -38,6 +38,14 @@ export function createHandler(db: Db, auth: Authenticator, oauth: OAuthConfig | 
       const dbOk = await db.query("select 1").then(() => true, () => false);
       return json({ ok: dbOk, db: dbOk ? "up" : "down", ms: Date.now() - t0 }, dbOk ? 200 : 503);
     }
+    // OpenAI directory domain verification: exact plain-text token, no trailing newline.
+    if (url.pathname === "/.well-known/openai-apps-challenge") {
+      if (req.method !== "GET" && req.method !== "HEAD") return json({ error: "method_not_allowed" }, 405);
+      return new Response("Rs5X1vkMNN1dp5hCy78WgDk6CxHoLE0Lf7YrklIai9g", {
+        status: 200,
+        headers: { "content-type": "text/plain", "access-control-allow-origin": "*" },
+      });
+    }
     const ip = clientIp(req);
     if ((await hit(db, `ip:${ip}`, 60)) > RATE.ipPerMinute) return tooMany(60, "per IP");
     const len = Number(req.headers.get("content-length") ?? 0);

@@ -129,4 +129,12 @@ describe("HTTP limits", () => {
     const r = await createHandler(db, new BearerTokenAuthenticator(db))(new Request("http://x/health"));
     expect(await r.json()).toMatchObject({ ok: true, db: "up" });
   });
+  it("serves the OpenAI domain challenge as exact text/plain", async () => {
+    const handle = createHandler(db, new BearerTokenAuthenticator(db));
+    const r = await handle(new Request("http://x/.well-known/openai-apps-challenge"));
+    const body = Buffer.from(await r.arrayBuffer());
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-type")).toMatch(/^text\/plain\b/);
+    expect(body.equals(Buffer.from("Rs5X1vkMNN1dp5hCy78WgDk6CxHoLE0Lf7YrklIai9g"))).toBe(true);
+  });
 });
