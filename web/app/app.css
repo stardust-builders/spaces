@@ -1,7 +1,7 @@
 /* =====================================================================
    App shell (/space/*) and page layouts.
    ===================================================================== */
-.logo-dot{width:14px;height:14px;border:2px solid var(--ink);border-radius:50%;display:inline-block;box-shadow:inset 0 0 0 2px var(--paper),inset 0 0 0 7px var(--acc);flex:none}
+.logo-dot{width:16px;height:16px}
 
 .shell{min-height:100vh;min-height:100dvh}
 .side{position:fixed;inset:0 auto 0 0;width:var(--sidebar);background:var(--paper-2);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 14px 14px;gap:14px;z-index:20;overflow-y:auto}

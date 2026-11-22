@@ -1,127 +1,72 @@
 # Terms of Service
 
-> **Draft — needs lawyer review before paid launch.**
+Effective 22 November 2026
 
-Last updated: 18 November 2026
+## Your agreement with Spaces
 
-## 1. Agreement
+These terms apply to your use of the [Spaces website](https://spaces-web-nine.vercel.app), your account, and the hosted Spaces MCP server. Spaces is operated by **Michael Imas, an individual, Tel Aviv, Israel** (“we” or “us”). By creating an account or using Spaces, you agree to these terms. If you disagree, please stop using the service.
 
-These Terms of Service (“Terms”) are a contract between you and **[PLACEHOLDER: legal entity name]** (“we,” “us,” “our”) for use of Spaces, including the website, accounts, and the hosted MCP server (the “Service”). Until a company is formed, Spaces is operated by Michael Imas, an individual based in Israel.
+You must be at least 16 and able to enter into a contract under the law that applies to you. If you use Spaces on behalf of an organization, you confirm that you have authority to accept these terms for it. The [Privacy Policy](https://spaces-web-nine.vercel.app/privacy) explains how we handle personal data and how you can exercise your privacy rights.
 
-- Address: **[PLACEHOLDER: postal address]**
-- Contact: **[PLACEHOLDER: contact email]**
-- Website: **[PLACEHOLDER: website URL]**
+## The free beta
 
-By creating an account or using the Service, you agree to these Terms and to our Privacy Policy. If you do not agree, do not use the Service.
+Spaces gives you a shared place to keep notes, topics, a profile, and skills for the AI apps you choose to connect. You can review and edit your content in the web app and use the Model Context Protocol (MCP) to let supported apps work with it.
 
-## 2. The Service
+Spaces is a free, invite-only beta and we collect no payments. We will update these terms and the Privacy Policy and notify users before introducing a paid plan. If we later offer a paid plan, you can decide whether to subscribe after seeing the price and plan terms.
 
-Spaces is a hosted service that stores a shared Markdown context — such as a profile, topics, logs, and artifacts — so that you and the AI agents you authorize (for example ChatGPT, Claude, Grok, or Cursor) can read and write that context through the Model Context Protocol (MCP) and, where available, a web app.
+During the beta we may change features, limit usage, or end the service as we learn what works. For example, we may adjust how much content an account can store or how often an app can make requests. Use the export feature to keep your own copy of important notes.
 
-We do not run AI models as part of the Service. Third-party AI platforms you use are separate services, under their own terms.
+## Your account and connections
 
-The Service is currently in **beta**. It may be unstable, incomplete, or change without notice. We do not promise uptime, durability, or that data will never be lost. Please export anything important.
+You sign in through WorkOS AuthKit. Provide accurate account information and keep control of your sign-in, invitations, and access keys. Only give credentials to people or apps you intend to authorize. If you think someone else has access, revoke affected keys, disconnect affected apps, and contact us for help.
 
-## 3. Eligibility
+When you connect an AI app, you authorize it to use the Spaces tools it can access on your instruction. Depending on the app and how it runs, it may retrieve context or save a note during a conversation using the permissions you granted. You are responsible for the apps you connect and for what they write, change, or archive in your space. You can check the saved content and version history in the web app and correct entries when necessary.
 
-You must be at least 16 years old, and able to form a contract, to use the Service. If you use the Service on behalf of an organization, you confirm you have authority to bind it, and “you” includes that organization.
+Connected AI apps are separate services with their own terms and privacy policies. They can receive notes when they call Spaces and can use that information in their own product. To remove an OAuth connection, disconnect Spaces in the AI app. For a connection that uses a Spaces access key, revoke the key in Spaces. Each app controls any copies it already received.
 
-## 4. Accounts
+## Your content
 
-You sign in through WorkOS AuthKit. You must provide accurate information and keep your login under your control. You are responsible for activity on your account, including actions taken by AI agents you connect.
+You retain ownership of content you or your authorized apps save in Spaces. You give us permission to host, store, copy, process, and display that content as needed to provide Spaces. This includes making it available to you and to AI apps you authorize, maintaining revision history and backups, securing the service, and providing exports or support you request.
 
-You may disconnect agents and request that we delete your account as described in the Privacy Policy.
+This permission is non-exclusive and royalty-free. It ends when the content is deleted from Spaces, subject to the backup and retention periods in the Privacy Policy. We do not use your content for advertising or to train AI models.
 
-## 5. Your content
+Only add content that you have the right to store and share this way. If it includes information about another person or belongs to an organization, make sure you have the necessary permission or other lawful basis. Spaces is built for everyday context and project notes. Keep sensitive information such as health records, financial account numbers, government IDs, passwords, and other special-category data out of Spaces.
 
-You retain ownership of the content you and your authorized agents store in Spaces (“User Content”).
+## Acceptable use
 
-You grant us a limited, worldwide, non-exclusive, royalty-free license to host, store, process, transmit, display, back up, and otherwise use User Content solely as needed to operate, maintain, and secure the Service, and to provide export and support you request. This license ends when User Content is deleted from the Service, subject to residual copies described in the Privacy Policy.
+Use Spaces lawfully and respect other people's rights. You agree to these limits.
 
-You represent that you have the rights needed to store User Content and to grant this license, and that storing and using it as described in these Terms will not violate the law or anyone else’s rights. If you store information about other people (including family members), you must have a legal basis to do so.
+- Only access accounts and data you have permission to use.
+- Respect service limits and security controls. Do not bypass access controls or knowingly interfere with other users' access.
+- Keep malware and harmful code out of the service.
+- Respect privacy and intellectual property rights. Do not use Spaces to collect or share information unlawfully.
+- Use connected apps according to their terms. Do not use Spaces to copy other people's conversations without permission.
+- Get our consent before reselling access to Spaces or representing that we endorse your service.
 
-## 6. Agents you connect
+We own or license the Spaces software, design, and branding. You may use them as needed to use Spaces under these terms. Any other use, such as marketing a product under the Spaces name, requires permission unless allowed by law.
 
-By connecting an AI client to Spaces, you authorize that client to read and write User Content in your space, within the permissions of the connection. You are responsible for what your agents write, change, or delete.
+## Suspension, termination, and export
 
-Those AI platforms may process User Content under their own terms and privacy policies. We are not responsible for their acts or omissions.
+You can stop using Spaces at any time. You can delete your account in **Settings → Account** or request deletion by email. Download a Markdown export from **Settings → Export** first if you want a copy. Once your content is permanently deleted from the active service, you may lose access to earlier versions as well as the current notes. The Privacy Policy explains our deletion and backup timelines.
 
-We do not automatically ingest your chats. Only content sent to Spaces by you or your authorized agents is stored.
+We may suspend access while we investigate a serious security or abuse issue, or end access for a material breach of these terms. We may also suspend or end access if the law requires it or if we discontinue the beta. Where practical and lawful, we will give you notice and a reasonable chance to export your data before access ends. We may act immediately when needed to protect users, meet a legal obligation, or keep the service secure.
 
-## 7. Sensitive information
+## Availability and liability
 
-You control what you store. You may store sensitive personal information, including health or family medical details.
+We provide the beta “as is” and “as available.” To the extent the law allows, we make no warranties about uptime, accuracy, fitness for a particular purpose, or uninterrupted access. An app may be unavailable, misunderstand a note, or make an incorrect edit. Check important information in the web app before relying on it.
 
-- Spaces is not a medical, health-record, or emergency service. We make no HIPAA claims and are not a HIPAA covered entity or business associate. Do not rely on Spaces for medical advice or clinical records.
-- Do not store payment card data, government identifiers (such as national ID, social security, or passport numbers), or access credentials (passwords, API keys, MFA or OTP codes).
-- Do not use Spaces to process US HIPAA protected health information on behalf of a covered entity.
-- If you store special-category data such as health information, you consent to our processing of it solely to provide the Service, as described in the Privacy Policy. You may withdraw that consent by deleting the content or your account.
+To the extent permitted by law, we are not liable for indirect or consequential losses arising from your use of Spaces, such as lost profits or lost business. Our total liability for claims arising from the service or these terms is capped at USD 50 during the free beta. This cap and the other limits apply only where permitted by law. You retain all mandatory consumer rights and any remedies that the law says cannot be excluded, including remedies for fraud where applicable.
 
-## 8. Acceptable use
+## Changes to these terms
 
-You may not:
+We will post updates here with their effective date. If a change is material, we will give reasonable notice by email or in the product before it takes effect. You can export your content and close your account if you disagree. Continuing to use Spaces after the effective date means you accept the updated terms, subject to rights under applicable law.
 
-- use the Service for anything illegal, or to store or distribute illegal content
-- attempt to access another user’s space or account, or probe, scan, or bypass security or rate limits
-- interfere with or disrupt the Service, or impose an unreasonable load on it
-- upload malware or harmful code
-- use the Service to infringe intellectual property or privacy rights
-- misrepresent the Service, or imply that we or any AI platform endorses your use
-- resell or provide the Service to third parties except as we expressly allow
-- use the Service to collect extraneous conversation data from an AI platform in violation of that platform’s rules
+## Governing law and venue
 
-We may suspend or terminate access if we reasonably believe you have violated these Terms or that your use creates a legal, security, or operational risk.
+TODO(Michael): confirm governing law (proposed: laws of the State of Israel, courts of Tel Aviv-Jaffa)
 
-## 9. Our intellectual property
+You retain any mandatory rights to bring a claim in a local court. If a court finds one part of these terms unenforceable, the rest continues to apply to the extent permitted by law.
 
-The Service, including its software, design, and trademarks, is owned by us or our licensors. These Terms do not grant you any right to them except to use the Service as allowed here. You may not copy, modify, or reverse engineer the Service except to the extent the law gives you a non-waivable right to do so.
+## Contact
 
-## 10. Fees
-
-The Service is free during the beta.
-
-We may later offer paid plans, including a Personal plan at USD 10 per month. The billing provider is still to be decided (**[PLACEHOLDER: billing provider]**). We will give you reasonable notice before we start charging, and you can export your data and close your account if you do not want a paid plan. Taxes may apply. We will describe prices, renewal, and cancellation in more detail when billing begins.
-
-## 11. Privacy
-
-Our Privacy Policy explains how we process personal data. It is part of how we operate the Service. If there is a conflict about data protection, the Privacy Policy controls for that subject.
-
-## 12. Beta disclaimer
-
-THE SERVICE IS PROVIDED “AS IS” AND “AS AVAILABLE,” DURING A BETA PERIOD, WITHOUT WARRANTIES OF ANY KIND, WHETHER EXPRESS, IMPLIED, OR STATUTORY, INCLUDING IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT. WE DO NOT WARRANT THAT THE SERVICE WILL BE UNINTERRUPTED, ERROR-FREE, OR SECURE, OR THAT USER CONTENT WILL NOT BE LOST, CORRUPTED, OR DISCLOSED. SOME JURISDICTIONS DO NOT ALLOW CERTAIN DISCLAIMERS, SO SOME OF THE ABOVE MAY NOT APPLY TO YOU.
-
-## 13. Limitation of liability
-
-TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, WE AND OUR AFFILIATES, OFFICERS, AND SUPPLIERS WILL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR FOR LOST PROFITS, REVENUE, DATA, OR GOODWILL, ARISING OUT OF OR RELATED TO THE SERVICE OR THESE TERMS, EVEN IF WE HAVE BEEN ADVISED OF THE POSSIBILITY.
-
-TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, OUR TOTAL LIABILITY FOR ALL CLAIMS ARISING OUT OF OR RELATED TO THE SERVICE OR THESE TERMS IS LIMITED TO THE GREATER OF (A) THE AMOUNTS YOU PAID US FOR THE SERVICE IN THE 12 MONTHS BEFORE THE CLAIM, AND (B) USD 50.
-
-Nothing in these Terms limits or excludes liability that cannot be limited or excluded under applicable law, including (where such rules apply) liability for fraud, or for death or personal injury caused by negligence.
-
-## 14. Termination
-
-You may stop using the Service at any time and may request deletion of your account.
-
-We may suspend or end your access, or stop offering the Service, if you materially breach these Terms, if we reasonably believe we must do so for legal or security reasons, or if we discontinue the beta or the Service. Where reasonably practical, we will give you notice and a chance to export your User Content, unless we must act immediately.
-
-On termination, your license to use the Service ends. Sections that by their nature should survive (including 5, 9, and 12 through 16) will survive. User Content is handled as described in the Privacy Policy.
-
-## 15. Changes
-
-We may change these Terms or the Service. We will post updated Terms with a new “Last updated” date and, for material changes, give reasonable notice. If you do not agree, you should stop using the Service and export and delete your account. Continued use after the changes take effect means you accept the updated Terms.
-
-## 16. Governing law
-
-These Terms are governed by the laws of **[PLACEHOLDER: Israel]**, without regard to conflict-of-law rules. The courts of **[PLACEHOLDER: Israel]** will have exclusive jurisdiction, except that we may still seek injunctive or equivalent relief in any jurisdiction, and you may have a non-waivable right to bring a claim in your country of residence.
-
-## 17. General
-
-If a provision of these Terms is found unenforceable, the rest remains in effect. Our failure to enforce a provision is not a waiver. You may not assign these Terms without our consent. We may assign them in connection with forming a company, a reorganization, or a transfer of the Service.
-
-These Terms and the Privacy Policy are the entire agreement between you and us about the Service. They supersede prior agreements about the Service.
-
-## 18. Contact
-
-**[PLACEHOLDER: legal entity name]**  
-**[PLACEHOLDER: postal address]**  
-**[PLACEHOLDER: contact email]**
+For support, account deletion requests, or questions about these terms, email [michaelimas98@gmail.com](mailto:michaelimas98@gmail.com). For postal contact information, see the [Privacy Policy](https://spaces-web-nine.vercel.app/privacy).

@@ -6,14 +6,11 @@ import { Icon } from "../ui/Icon";
 import { CopyButton, CopyField } from "../ui/client";
 import type { Act } from "../LiveCheck";
 import { MCP_URL } from "@/lib/config";
+import { CHATGPT_LINK, CHATGPT_PLAN_NOTE, CLAUDE_CODE_COMMAND, CLAUDE_LINK, CURSOR_LINK, GROK_LINK } from "@/lib/connect";
 
 // One-click links. They carry only the public server URL, never a key or token.
-const CLAUDE_LINK = `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Spaces&connectorUrl=${encodeURIComponent(MCP_URL)}`;
-const CHATGPT_LINK = "https://chatgpt.com/plugins";
-const CURSOR_LINK = `cursor://anysphere.cursor-deeplink/mcp/install?name=spaces&config=${encodeURIComponent(btoa(JSON.stringify({ url: MCP_URL })))}`;
 const VSCODE_LINK = `https://vscode.dev/redirect/mcp/install?name=spaces&config=${encodeURIComponent(JSON.stringify({ type: "http", url: MCP_URL }))}`;
 const CURSOR_JSON = JSON.stringify({ mcpServers: { spaces: { url: MCP_URL } } }, null, 2);
-const CC_CMD = `claude mcp add --transport http --scope user spaces ${MCP_URL}`;
 const FIRST_PROMPT = "Check Spaces: what do you know about me? Then remember that I started using Spaces today.";
 
 const Url = () => <CopyField text={MCP_URL} label="Copy URL" ariaLabel="Copy the MCP server URL" />;
@@ -59,17 +56,17 @@ const AGENTS: Agent[] = [
     <>Tap <b>+</b> → <b>Add custom MCP server</b>. Name it <b>Spaces</b> and paste the server URL:<Url /></>,
     <>Set <b>Authentication</b> to <b>OAuth</b>, tick <b>I understand and want to continue</b>, click <b>Create as a plugin</b>, and sign in to Spaces.</>,
     <>In a chat, type <b>@Spaces</b> and select it.</>,
-  ], note: <>Needs a ChatGPT plan with custom MCP servers. Business, Enterprise and Edu have full access. Pro is read-only and can’t save. Plus may not show the option.</> },
+  ], note: CHATGPT_PLAN_NOTE },
 
   { id: "grok", name: "Grok", mark: "grok", color: "#111", who: "Grok's", match: /grok|xai/i, steps: [
-    <OneClick secondary href="https://grok.com/connectors" hint="On the web at grok.com.">Open Grok connectors</OneClick>,
+    <OneClick secondary href={GROK_LINK} hint="On the web at grok.com.">Open Grok connectors</OneClick>,
     <>Click <b>New Connector</b> → <b>Custom</b>, name it <b>Spaces</b>, and paste the server URL.<Url /></>,
     <>Sign in to Spaces with OAuth.</>,
     <>In a chat, ask Grok to use Spaces.</>,
   ], note: <>Works on free Grok. On Business or Enterprise, an admin adds it first in console.x.ai → Connectors.</> },
 
   { id: "claude-code", name: "Claude Code", mark: "claudecode", color: "#c75a33", who: "Claude Code's", match: /claude\s*code/i, steps: [
-    <>In your terminal, run:<Code text={CC_CMD} label="Copy command" /><small className="step-hint"><code className="mono">--scope user</code> makes Spaces available in every project.</small></>,
+    <>In your terminal, run:<Code text={CLAUDE_CODE_COMMAND} label="Copy command" /><small className="step-hint"><code className="mono">--scope user</code> makes Spaces available in every project.</small></>,
     <>Start <b>claude</b>, type <b>/mcp</b>, pick <b>spaces</b> → <b>Authenticate</b>, and sign in in the browser. Server URL:<Url /></>,
   ], note: <>If you added Spaces on claude.ai, check <b>/mcp</b> first.</> },
 

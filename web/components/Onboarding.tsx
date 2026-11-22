@@ -17,6 +17,7 @@ export default function Onboarding() {
           <p className="mut">Choose your app to set up Spaces.</p>
         </div>
         <ConnectGuide activity={activity} />
+        <Link className="morelink onb-help" href="/docs">Need help? See the setup guide</Link>
       </main>
     </div>
   );

@@ -24,6 +24,7 @@ const VIEWPORTS = {
 // who: null (signed out) | "demo" | "new". path may be a function resolved at run time (needs a page to discover ids).
 const PAGES = [
   ["landing", null, "/"],
+  ["docs", null, "/docs"],
   ["start-signedout", null, "/start"],
   ["start-demo", "demo", "/start"],
   ["start-new", "new", "/start"],

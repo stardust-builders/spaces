@@ -1,9 +1,11 @@
 /* =====================================================================
-   Landing, onboarding (/start), legal pages, admin.
+   Landing, onboarding (/start), legal pages, help, admin.
    ===================================================================== */
 /* ---------- landing ---------- */
 .landing{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;max-width:1280px;margin:0 auto;padding:0 48px;overflow:hidden}
 .l-nav{display:flex;justify-content:space-between;align-items:center;padding:20px 0;gap:12px}
+.l-nav nav{display:flex;gap:4px}
+.l-nav .btn,.legal-nav .btn{min-height:var(--tap);min-width:var(--tap)}
 .l-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:center;padding-bottom:16px}
 .l-copy h1{font:500 64px/1.04 var(--serif);letter-spacing:-.02em}
 .l-copy h1 em{color:var(--acc)}
@@ -55,7 +57,7 @@
   .l-ctas .btn{flex:1}
   .stage{height:auto;margin:32px 0 8px;display:flex;justify-content:center}
   .stage .ag,.stage .ring{display:none}
-  .stage .halo{width:420px;height:420px}
+  .stage .halo{width:min(420px,100vw);height:auto;aspect-ratio:1}
   .space{position:relative;left:auto;top:auto;transform:none;width:100%;max-width:400px;padding:18px 16px 10px}
   .l-foot{justify-content:center;padding-top:8px}
 }
@@ -113,6 +115,7 @@
 }
 
 .onb-space-link{margin-top:var(--s5)}
+.onb-help{margin:var(--s3) var(--s1) 0;min-height:var(--tap)}
 .connect .copyfield code{white-space:normal;overflow-wrap:anywhere}
 .join{max-width:560px}
 .join .steps{gap:var(--s2)}
@@ -139,6 +142,14 @@
 .toc ol{padding:0 0 12px 22px;font-size:var(--fs-md)}
 .toc a{color:var(--acc-ink);display:inline-flex;align-items:center;min-height:44px}
 @media (max-width:767px){.legal{padding:0 12px 48px}.legal article{padding:20px 18px}.legal .md h1{font-size:var(--fs-3xl)}}
+
+/* ---------- setup guide ---------- */
+.docs h2{font-size:var(--fs-2xl)}
+.docs-jump{display:flex;flex-wrap:wrap;gap:0 var(--s3);margin:var(--s4) 0;padding:0 var(--s3);border-block:1px solid var(--line)}
+.docs-jump a{display:inline-flex;align-items:center;min-height:var(--tap);min-width:var(--tap);font-size:var(--fs-sm);font-weight:500}
+.docs section .btn{min-height:var(--tap);color:var(--ink)}
+.docs .copyfield code{border:0;background:none;padding:11px 12px;white-space:normal;overflow-wrap:anywhere}
+.docs .codeblock pre{margin:0;border:0;background:none}
 
 /* ---------- admin ---------- */
 .admin{max-width:1200px;margin:0 auto;padding:24px 32px 64px}

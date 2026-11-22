@@ -25,8 +25,11 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
     <div className="landing">
       <header className="l-nav">
         <Link className="logo" href="/"><i />Spaces</Link>
-        {s ? <Link className="btn btn-ghost" href="/space">Your space</Link>
-          : <a className="btn btn-ghost" href="/auth/login">Sign in</a>}
+        <nav aria-label="Main">
+          <Link className="btn btn-ghost" href="/docs">Help</Link>
+          {s ? <Link className="btn btn-ghost" href="/space">Your space</Link>
+            : <a className="btn btn-ghost" href="/auth/login">Sign in</a>}
+        </nav>
       </header>
       <main id="main" className="l-main">
         <div className="l-copy">
@@ -60,7 +63,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           {AGENTS.map((a) => <div key={a.cls} className={`ag ${a.cls}`}><M id={a.mark} size={a.size ?? 22} /><span>{a.name}</span></div>)}
         </div>
       </main>
-      <footer className="l-foot"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></footer>
+      <footer className="l-foot"><Link href="/docs">Help</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></footer>
       {/* #t=<seconds> freezes the animation at a moment (used for screenshots). */}
       <script dangerouslySetInnerHTML={{ __html: "var m=location.hash.match(/t=([\\d.]+)/);if(m){document.documentElement.style.setProperty('--t',m[1]+'s');document.body.classList.add('paused')}" }} />
     </div>

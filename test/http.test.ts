@@ -49,7 +49,18 @@ describe("MCP over Streamable HTTP", () => {
 
   it("lists exactly five tools, start/save_session prompts, guide/profile/topic resources, per-user instructions", async () => {
     const c = await connect(tokenA);
-    expect((await c.listTools()).tools.map((t) => t.name).sort()).toEqual(["get_context", "read", "remember", "search", "write"]);
+    const { tools } = await c.listTools();
+    expect(tools.map((t) => t.name).sort()).toEqual(["get_context", "read", "remember", "search", "write"]);
+    for (const { name, title, annotations } of tools) {
+      const readOnly = name === "get_context" || name === "read" || name === "search";
+      expect(title, name).toMatch(/\S/);
+      expect(annotations, name).toMatchObject({
+        readOnlyHint: readOnly,
+        destructiveHint: name === "write",
+        idempotentHint: readOnly,
+        openWorldHint: false,
+      });
+    }
     expect((await c.listPrompts()).prompts.map((p) => p.name).sort()).toEqual(["save_session", "start"]);
     expect((await c.listResources()).resources.map((r) => r.uri)).toEqual(expect.arrayContaining(["spaces://guide", "spaces://profile"]));
     expect((await c.listResourceTemplates()).resourceTemplates.map((r) => r.uriTemplate)).toEqual(["spaces://topic/{slug}"]);
@@ -80,7 +91,7 @@ describe("MCP over Streamable HTTP", () => {
     await gpt.close();
   });
 
-  it("logs every tool call without document bodies", async () => {
+  it("logs every tool call with hashes in place of request arguments", async () => {
     const rows = await db.query("select tool, agent_client_id, request, response, error_code from tool_calls order by id");
     expect(rows.map((r) => r.tool)).toEqual(expect.arrayContaining(["get_context", "search", "read", "write"]));
     const calls = await db.query("select tool, client_name, client_version, ok from calls order by id");
@@ -89,7 +100,9 @@ describe("MCP over Streamable HTTP", () => {
     expect(calls.find((c) => c.tool === "write" && !c.ok)).toBeTruthy();
     const w = rows.find((r) => r.tool === "write" && !r.error_code);
     expect(w.agent_client_id).toBe("claude-code");
-    expect(w.request.append.body).toMatchObject({ sha: expect.any(String), len: expect.any(Number) });
+    for (const row of rows) {
+      expect(row.request).toEqual({ sha: expect.stringMatching(/^[a-f0-9]{64}$/), len: expect.any(Number) });
+    }
     expect(JSON.stringify(rows)).not.toContain("oak countertops");
     expect(rows.find((r) => r.error_code === "conflict")).toBeTruthy();
   });
