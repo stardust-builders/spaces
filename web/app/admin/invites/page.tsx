@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { listWaiting, requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
-import { takeParam } from "@/lib/invites";
+import { inviteBaseUrl, takeParam } from "@/lib/invites";
 import { inviteDate } from "@/lib/invite-state";
 import { InviteRowActions, NewInvite } from "@/components/admin/InviteControls";
 import { WaitlistTable } from "@/components/admin/WaitlistTable";
-import { formatCode, inviteLink, listInvites, normalizeCode, publicWebUrl } from "../../../../src/invites";
+import { formatCode, inviteLink, listInvites, normalizeCode } from "../../../../src/invites";
 
 export const metadata = { title: "Invites · Spaces admin" };
 
@@ -27,7 +27,7 @@ export default async function Invites({ searchParams }: { searchParams: Promise<
   const rows = invites.filter(({ status }) => filter === "all" || status === filter || (filter === "expired" && status === "revoked"));
   const renew = normalizeCode(takeParam(params.renew) ?? "");
   const note = invites.find(({ code, status }) => code === renew && status === "expired")?.note;
-  const base = process.env.PUBLIC_BASE_URL || publicWebUrl();
+  const base = inviteBaseUrl();
 
   return (
     <main id="main" className="admin-invites">

@@ -1,9 +1,11 @@
-/** Remote E2E smoke test. Env: SPACES_URL, SPACES_TOKEN_CLAUDE_CODE, SPACES_TOKEN_CHATGPT (e.g. `set -a; . .secrets/tokens.env`).
+/** Remote E2E smoke test. Set SPACES_TOKEN_CLAUDE_CODE and SPACES_TOKEN_CHATGPT.
+ *  Optional: SPACES_URL to override the public MCP endpoint.
  *  Optional: VERCEL_BYPASS (protection-bypass secret, to test a protected preview deployment). */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { DEFAULT_MCP_URL } from "../src/public-urls.js";
 
-const url = new URL(process.env.SPACES_URL!);
+const url = new URL(process.env.SPACES_URL || DEFAULT_MCP_URL);
 const bypass: Record<string, string> = process.env.VERCEL_BYPASS ? { "x-vercel-protection-bypass": process.env.VERCEL_BYPASS } : {};
 const results: [string, boolean, string?][] = [];
 const check = (name: string, ok: boolean, info?: string) => results.push([name, ok, info]);

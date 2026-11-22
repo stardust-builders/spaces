@@ -2,13 +2,13 @@ import { randomInt } from "node:crypto";
 import type { Db } from "./db.js";
 import { APP_NAMES, connectedApp } from "./connect-apps.js";
 import { hit } from "./ratelimit.js";
+import { canonicalWebUrl } from "./public-urls.js";
 
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const CODE = /^[a-z0-9]{8}$/i;
 
 export const DEFAULT_INVITE_DAYS = 30;
-export const DEFAULT_WEB_URL = "https://spaces-web-nine.vercel.app";
-export const publicWebUrl = () => process.env.PUBLIC_WEB_URL?.replace(/\/+$/, "") || DEFAULT_WEB_URL;
+export const publicWebUrl = () => canonicalWebUrl(process.env.PUBLIC_WEB_URL);
 
 export function adminEmails() {
   return emailList(process.env.ADMIN_EMAILS ?? "michaelimas98@gmail.com");

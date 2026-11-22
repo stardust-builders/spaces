@@ -5,11 +5,12 @@ import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
 import type { Result } from "@/lib/result";
 import type { InviteCreation, ShareableInvite } from "@/lib/admin-invite-state";
-import { DEFAULT_INVITE_DAYS, formatCode, generateCodes, inviteLink, publicWebUrl, revokeCode } from "../../../../src/invites";
+import { DEFAULT_INVITE_DAYS, formatCode, generateCodes, inviteLink, revokeCode } from "../../../../src/invites";
+import { inviteBaseUrl } from "@/lib/invites";
 
 async function create(createdBy: string, note: string, expiresInDays: number | null, count: number): Promise<InviteCreation> {
   const codes = await generateCodes(db(), { createdBy, note, expiresInDays, count });
-  const base = process.env.PUBLIC_BASE_URL || publicWebUrl();
+  const base = inviteBaseUrl();
   const invites: ShareableInvite[] = codes.map((code) => {
     const link = inviteLink(base, code);
     return { code: formatCode(code), link, message: "Hi! Here's your invite to Spaces, a shared memory for your AI apps: " + link + " (the code works once, and it's just for you)." };

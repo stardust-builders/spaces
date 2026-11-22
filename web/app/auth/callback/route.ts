@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { WORKOS_CLIENT_ID, WORKOS_FALLBACK_CLIENT_ID } from "@/lib/config";
+import { authOrigin } from "@/lib/auth-origin";
 import { encodePending, encodeSession, PENDING_COOKIE, SESSION_COOKIE, pendingCookieOptions, sessionCookieOptions } from "@/lib/session";
 import { mayTryActivation } from "@/lib/invites";
 import { clientIp } from "../../../../src/ratelimit";
@@ -9,7 +10,7 @@ import { isAccountOnboarded, resolveAccount } from "@/lib/spaces";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  const origin = process.env.PUBLIC_BASE_URL?.replace(/\/$/, "") ?? req.nextUrl.origin;
+  const origin = authOrigin(req);
   const fail = (why: string) => NextResponse.redirect(`${origin}/?auth_error=${encodeURIComponent(why)}`);
   const code = req.nextUrl.searchParams.get("code");
   const state = req.nextUrl.searchParams.get("state");

@@ -1,4 +1,6 @@
-export const MCP_URL = "https://spaces-phi-nine.vercel.app/mcp";
+import { DEFAULT_MCP_URL } from "../../src/public-urls";
+
+export const MCP_URL = process.env.NEXT_PUBLIC_MCP_URL || DEFAULT_MCP_URL;
 export const SETUP_PROMPT = `Connect to my Spaces memory: an MCP server at ${MCP_URL}
 (transport: Streamable HTTP, authentication: OAuth). Add it to the app you're running in and sign in when asked.
 

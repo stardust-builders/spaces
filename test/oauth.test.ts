@@ -4,7 +4,8 @@ import type { Db } from "../src/db.js";
 import { BearerTokenAuthenticator, issueToken } from "../src/auth.js";
 import { createAccount } from "../src/core.js";
 import { createHandler } from "../src/handler.js";
-import { CompositeAuthenticator, OAuthAuthenticator, type OAuthConfig } from "../src/oauth.js";
+import { CompositeAuthenticator, OAuthAuthenticator, oauthConfigFromEnv, type OAuthConfig } from "../src/oauth.js";
+import { DEFAULT_MCP_BASE_URL, DEFAULT_MCP_URL, LEGACY_MCP_BASE_URL } from "../src/public-urls.js";
 import { resolveAccount } from "../src/identity.js";
 import { generateCodes } from "../src/invites.js";
 import { freshDb } from "./helpers.js";
@@ -14,7 +15,11 @@ let handle: (r: Request) => Promise<Response>;
 let sign: (claims: Record<string, unknown>, opts?: { iss?: string; aud?: string }) => Promise<string>;
 let staticToken: string;
 let existingAccount: string;
-const cfg: Omit<OAuthConfig, "jwks"> = { issuer: "https://test.authkit.app", fallbackIssuers: ["https://staging.authkit.app"], baseUrl: "https://spaces.example", resource: "https://spaces.example/mcp" };
+const legacyResource = `${LEGACY_MCP_BASE_URL}/mcp`;
+const cfg: Omit<OAuthConfig, "jwks"> = {
+  issuer: "https://test.authkit.app", fallbackIssuers: ["https://staging.authkit.app"],
+  baseUrl: DEFAULT_MCP_BASE_URL, resource: DEFAULT_MCP_URL, extraAudiences: [legacyResource],
+};
 
 beforeAll(async () => {
   db = await freshDb();
@@ -28,24 +33,49 @@ beforeAll(async () => {
   handle = createHandler(db, new CompositeAuthenticator(new BearerTokenAuthenticator(db), new OAuthAuthenticator(db, oauth)), oauth);
 });
 
-const rpc = (token: string | undefined, method: string, params?: Record<string, unknown>) => handle(new Request("https://spaces.example/mcp", {
+const rpc = (token: string | undefined, method: string, params?: Record<string, unknown>, host = new URL(cfg.baseUrl).host) => handle(new Request(cfg.resource, {
   method: "POST",
-  headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+  headers: { host, "content-type": "application/json", accept: "application/json, text/event-stream", ...(token ? { authorization: `Bearer ${token}` } : {}) },
   body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
 }));
 const mcpList = (token?: string) => rpc(token, "tools/call", { name: "get_context", arguments: {} });
 
 describe("OAuth (AuthKit) auth", () => {
-  it("serves RFC 9728 protected-resource metadata", async () => {
-    const r = await handle(new Request("https://spaces.example/.well-known/oauth-protected-resource"));
-    expect(await r.json()).toEqual({ resource: "https://spaces.example/mcp", authorization_servers: ["https://test.authkit.app"], bearer_methods_supported: ["header"], resource_name: "Spaces" });
-    expect((await handle(new Request("https://spaces.example/.well-known/oauth-protected-resource/mcp"))).status).toBe(200);
+  const metadataPath = "/.well-known/oauth-protected-resource";
+
+  it("defaults to the new resource and keeps both audiences when either production origin is configured", () => {
+    vi.stubEnv("AUTHKIT_DOMAIN", cfg.issuer);
+    vi.stubEnv("OAUTH_EXTRA_AUDIENCES", " https://another.example/mcp, ");
+    try {
+      vi.stubEnv("PUBLIC_BASE_URL", undefined);
+      expect(oauthConfigFromEnv()).toMatchObject({ baseUrl: cfg.baseUrl, resource: cfg.resource, extraAudiences: ["https://another.example/mcp", legacyResource] });
+      vi.stubEnv("PUBLIC_BASE_URL", `${LEGACY_MCP_BASE_URL}/`);
+      expect(oauthConfigFromEnv()).toMatchObject({ baseUrl: LEGACY_MCP_BASE_URL, resource: legacyResource, extraAudiences: ["https://another.example/mcp", cfg.resource] });
+      vi.stubEnv("PUBLIC_BASE_URL", "https://preview.example/");
+      expect(oauthConfigFromEnv()).toMatchObject({ baseUrl: "https://preview.example", resource: "https://preview.example/mcp", extraAudiences: ["https://another.example/mcp"] });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
-  it("401 carries the resource_metadata hint", async () => {
-    const r = await mcpList();
-    expect(r.status).toBe(401);
-    expect(r.headers.get("www-authenticate")).toBe('Bearer resource_metadata="https://spaces.example/.well-known/oauth-protected-resource"');
+  it.each([cfg.baseUrl, LEGACY_MCP_BASE_URL])("serves matching RFC 9728 metadata and 401 challenges for %s", async (base) => {
+    const host = new URL(base).host;
+    for (const suffix of ["", "/mcp"]) {
+      const r = await handle(new Request(cfg.baseUrl + metadataPath + suffix, { headers: { host } }));
+      expect(r.status).toBe(200);
+      expect(await r.json()).toEqual({ resource: `${base}/mcp`, authorization_servers: [cfg.issuer], bearer_methods_supported: ["header"], resource_name: "Spaces" });
+    }
+    const challenge = await rpc(undefined, "tools/list", undefined, host);
+    expect(challenge.status).toBe(401);
+    expect(challenge.headers.get("www-authenticate")).toBe(`Bearer resource_metadata="${base}${metadataPath}"`);
+  });
+
+  it("uses the configured resource when the Host is unknown", async () => {
+    const headers = { host: "unknown.example", "x-forwarded-host": new URL(LEGACY_MCP_BASE_URL).host };
+    const response = await handle(new Request(cfg.baseUrl + metadataPath, { headers }));
+    expect(await response.json()).toMatchObject({ resource: cfg.resource });
+    const legacy = await handle(new Request(LEGACY_MCP_BASE_URL + metadataPath));
+    expect(await legacy.json()).toMatchObject({ resource: legacyResource });
   });
 
   it("rejects wrong issuer, wrong audience, and garbage", async () => {
@@ -62,6 +92,17 @@ describe("OAuth (AuthKit) auth", () => {
     expect((await mcpList(await sign({ sub: "user_michael" }))).status).toBe(200);
     const [log] = await db.query("select account_id, agent_client_id from tool_calls order by id limit 1");
     expect(log).toEqual({ account_id: existingAccount, agent_client_id: "oauth:client_chatgpt" });
+  });
+
+  it("accepts tokens issued for either resource on either host", async () => {
+    for (const aud of [cfg.resource, legacyResource]) {
+      const token = await sign({ sub: "user_migration", email: "migration@example.com" }, { aud });
+      for (const base of [cfg.baseUrl, LEGACY_MCP_BASE_URL]) {
+        const response = await rpc(token, "tools/list", undefined, new URL(base).host);
+        expect(response.status).toBe(200);
+        expect((await response.json()).result.tools).toHaveLength(5);
+      }
+    }
   });
 
   it("unknown user gets a fresh isolated account; static tokens still work", async () => {
@@ -85,7 +126,7 @@ describe("OAuth (AuthKit) auth", () => {
     const [n] = await db.query("select count(*)::int n from accounts where lower(email)='michael@example.com'");
     expect(n.n).toBe(1);
     // metadata still advertises only the primary issuer
-    const meta = await (await handle(new Request("https://spaces.example/.well-known/oauth-protected-resource"))).json();
+    const meta = await (await handle(new Request(cfg.baseUrl + metadataPath))).json();
     expect(meta.authorization_servers).toEqual(["https://test.authkit.app"]);
   });
 
@@ -125,7 +166,7 @@ describe("OAuth (AuthKit) auth", () => {
       }
       expect(await db.query("select account_id from calls where error_code='not_activated' and agent_id='oauth:client_held'"))
         .toEqual(Array.from({ length: 5 }, () => ({ account_id: null })));
-      const otherRoute = await handle(new Request("https://spaces.example/export", { headers: { authorization: "Bearer " + token } }));
+      const otherRoute = await handle(new Request(cfg.baseUrl + "/export", { headers: { authorization: "Bearer " + token } }));
       expect(otherRoute.status).toBe(403);
       expect(otherRoute.headers.get("www-authenticate")).toBeNull();
 

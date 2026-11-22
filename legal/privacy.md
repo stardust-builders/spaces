@@ -4,7 +4,7 @@ Effective 22 November 2026
 
 ## Who operates Spaces
 
-Spaces is operated by **Michael Imas, an individual, Tel Aviv, Israel**. We are responsible for deciding how personal data is used to run Spaces. This policy covers the [Spaces website](https://spaces-web-nine.vercel.app), the hosted Spaces MCP server, and your Spaces account.
+Spaces is operated by **Michael Imas, an individual, Tel Aviv, Israel**. We are responsible for deciding how personal data is used to run Spaces. This policy covers the [Spaces website](https://stardust.builders), the hosted Spaces MCP server, and your Spaces account.
 
 For privacy questions, support, or a request about your personal data, email [michaelimas98@gmail.com](mailto:michaelimas98@gmail.com).
 

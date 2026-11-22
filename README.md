@@ -2,7 +2,7 @@
 
 Hosted remote MCP server that gives all of your AI agents (ChatGPT, Claude Code, Grok Bot, …) one shared, versioned Markdown context space: a profile, skills (`SKILL.md`), an inbox, and topics with an overview, an append-only log and artifacts.
 
-**Status: M1 spike, deployed at https://spaces-phi-nine.vercel.app/mcp (Vercel + Neon), OAuth via WorkOS AuthKit (staging).** It runs locally and the tests pass. It hasn't been deployed or tried with a real client yet. Auth is a bearer-token stub sitting behind an interface that OAuth can replace. Spec: `MVP-brief-v2.md` (kept outside this repo).
+Spaces is in invite-only beta. The web app is at [stardust.builders](https://stardust.builders), and the hosted MCP endpoint is `https://mcp.stardust.builders/mcp`. The hosted service uses Vercel, Neon and WorkOS AuthKit.
 
 ## Tools (v0.2, five)
 
@@ -30,7 +30,7 @@ Requires Node 20 or later. You don't need Postgres installed: when `DATABASE_URL
 
 ```bash
 npm install
-npm test                                        # 23 tests, in-memory PGlite
+npm test                                        # in-memory PGlite
 npm run admin -- create-account you@example.com # prints {accountId, spaceId}; seeds guide, profile, skill
 npm run admin -- issue-token <accountId> claude-code   # one token per client; printed once
 npm run dev                                     # http://localhost:3000/mcp
@@ -46,18 +46,19 @@ Other admin commands: `revoke-token <token>`, `export <accountId> <dir>` (writes
 | `DATABASE_URL` | Postgres connection string (Neon pooled URL in prod). Leave unset to use PGlite. |
 | `PGLITE_DIR` | PGlite data dir (default `./.data/pglite`). |
 | `AUTO_MIGRATE` | `1` runs migrations on cold start. Otherwise run `npm run migrate` during deploy. |
-| `AUTHKIT_DOMAIN` | AuthKit issuer, e.g. `https://whimsical-pen-42-staging.authkit.app`. Together with `PUBLIC_BASE_URL` this enables OAuth. |
-| `PUBLIC_BASE_URL` | Public origin; the OAuth resource is `<base>/mcp`. |
-| `PUBLIC_WEB_URL` | Web origin used in MCP activation messages and CLI invite links. Defaults to the public Spaces website. |
+| `AUTHKIT_DOMAIN` | AuthKit issuer. Setting it enables OAuth. |
+| `PUBLIC_BASE_URL` | MCP origin, default `https://mcp.stardust.builders`. The OAuth resource is `<base>/mcp`. Set this to your tunnel URL for local OAuth testing. |
+| `PUBLIC_WEB_URL` | Web origin used in MCP activation messages and CLI invite links. Defaults to `https://stardust.builders`. |
 | `INVITE_ONLY` | Set to `1` to require an invite for new accounts or `0` to allow open signup. Defaults to `1` in production. Set the same value on both services. |
 | `INVITE_BYPASS_EMAILS` | Comma-separated verified reviewer emails that can join without a code. Set it on both services. |
 | `ADMIN_EMAILS` | Comma-separated admin emails for the web admin pages and the CLI issuer. Defaults to Michael's email. |
+| `OAUTH_EXTRA_AUDIENCES` | Additional comma-separated JWT audiences. Both production MCP resources are accepted automatically when either production origin is configured. |
 | `OAUTH_SKIP_AUDIENCE` | `1` disables the token-audience check (debug only). |
 | `PORT` | Port for the local server (default 3000). |
 
 ## Auth
 
-- **OAuth (WorkOS AuthKit):** `GET /.well-known/oauth-protected-resource` (RFC 9728) points clients at AuthKit, and a 401 carries `WWW-Authenticate: Bearer resource_metadata=...`. MCP clients self-register with AuthKit (DCR or CIMD), the user signs in, and the server verifies the JWT against AuthKit's JWKS, checking issuer and audience `<base>/mcp`. Known subjects and verified email matches keep their existing Spaces accounts. In invite-only mode, new users can enter an invite at `/join` or `/activate`. A connected app can resume with the same token after activation. Agent identity is `oauth:<client_id>`.
+- **OAuth (WorkOS AuthKit):** `GET /.well-known/oauth-protected-resource` (RFC 9728) points clients at AuthKit, and a 401 carries `WWW-Authenticate: Bearer resource_metadata=...`. Each production MCP hostname advertises its own resource. MCP clients self-register with AuthKit (DCR or CIMD), the user signs in, and the server verifies the JWT against AuthKit's JWKS, checking issuer and allowed audiences. Known subjects and verified email matches keep their existing Spaces accounts. In invite-only mode, new users can enter an invite at `/join` or `/activate`. A connected app can resume with the same token after activation. Agent identity is `oauth:<client_id>`.
 - **Static tokens:** tokens starting with `spc_` keep working for tests and CLI clients.
 
 Admins issue and revoke one-use codes at `/admin/invites` and review the waitlist at `/admin/waitlist`. Codes default to 30 days. For CLI issuance, run `npm run admin -- invite "Book club" --days 30 --count 1`. The CLI uses the first matching account in `ADMIN_EMAILS` as the issuer.
@@ -66,8 +67,8 @@ Admins issue and revoke one-use codes at `/admin/invites` and review the waitlis
 
 Remote clients need a public HTTPS URL. Before the service is deployed, you can expose your local server with a tunnel, for example `cloudflared tunnel --url http://localhost:3000`, and use `<url>/mcp`.
 
-- **Claude Code**: `claude mcp add --transport http spaces https://<host>/mcp --header "Authorization: Bearer spc_..."`. To load context automatically, use the [SessionStart hook](docs/claude-code-hooks.md).
-- **ChatGPT / Claude (OAuth):** add a custom connector with URL `https://spaces-phi-nine.vercel.app/mcp` and sign in through AuthKit when prompted.
+- **Claude Code**: `claude mcp add --transport http spaces https://mcp.stardust.builders/mcp`. To load context automatically, use the [SessionStart hook](docs/claude-code-hooks.md).
+- **ChatGPT / Claude (OAuth):** add a custom connector with URL `https://mcp.stardust.builders/mcp` and sign in through AuthKit when prompted. See the [Spaces connection guide](https://stardust.builders/docs).
 - **ChatGPT** (Settings → Connectors → Developer mode → custom MCP connector): as last known, the UI offers OAuth or "No authentication" and has no field for a static bearer header (re-check in M1), so **ChatGPT needs the OAuth step** below. Using "No auth" for a public server would be unsafe. Whether ChatGPT also needs `search`/`fetch`-named tools is an M1 check.
 - **Grok Bot**: add it as a remote MCP connector with the URL. If the connector accepts a custom `Authorization` header, use a token issued with label `grok-bot`; otherwise it waits for OAuth. To be verified in M1.
 
@@ -87,8 +88,9 @@ src/server.ts            local Node server;  api/index.ts  Vercel function
 scripts/admin.ts         migrate / accounts / tokens / export
 ```
 
-## Deploying (not done yet)
+## Deploying
 
 1. Create a Neon project and set `DATABASE_URL` to its pooled URL in Vercel. Run `DATABASE_URL=... npm run migrate` once, and again for each new migration.
 2. `vercel deploy`. `vercel.json` sends every path to `api/index.ts` and includes `migrations/` in the bundle.
-3. Swap the auth stub for OAuth (see `REPORT.md`) before connecting ChatGPT.
+3. Set `AUTHKIT_DOMAIN` and register the production MCP resource in AuthKit. Keep the original MCP resource registered so existing clients can still authorize and refresh.
+4. See [web/README.md](web/README.md) for the web origin, sign-in callbacks and optional redirect.

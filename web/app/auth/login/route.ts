@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { WORKOS_CLIENT_ID, WORKOS_FALLBACK_CLIENT_ID } from "@/lib/config";
+import { authOrigin } from "@/lib/auth-origin";
 import { getSession } from "@/lib/session";
 import { normalizeCode } from "../../../../src/invites";
 import { isAccountOnboarded } from "@/lib/spaces";
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 // AuthKit sign-in as a public client (authorization code + PKCE): no WorkOS API key needed.
 export async function GET(req: NextRequest) {
-  const origin = process.env.PUBLIC_BASE_URL?.replace(/\/$/, "") ?? req.nextUrl.origin;
+  const origin = authOrigin(req);
   const verifier = randomBytes(32).toString("base64url");
   const state = randomBytes(16).toString("base64url");
   const challenge = createHash("sha256").update(verifier).digest("base64url");

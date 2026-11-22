@@ -4,9 +4,9 @@ Effective 22 November 2026
 
 ## Your agreement with Spaces
 
-These terms apply to your use of the [Spaces website](https://spaces-web-nine.vercel.app), your account, and the hosted Spaces MCP server. Spaces is operated by **Michael Imas, an individual, Tel Aviv, Israel** (“we” or “us”). By creating an account or using Spaces, you agree to these terms. If you disagree, please stop using the service.
+These terms apply to your use of the [Spaces website](https://stardust.builders), your account, and the hosted Spaces MCP server. Spaces is operated by **Michael Imas, an individual, Tel Aviv, Israel** (“we” or “us”). By creating an account or using Spaces, you agree to these terms. If you disagree, please stop using the service.
 
-You must be at least 16 and able to enter into a contract under the law that applies to you. If you use Spaces on behalf of an organization, you confirm that you have authority to accept these terms for it. The [Privacy Policy](https://spaces-web-nine.vercel.app/privacy) explains how we handle personal data and how you can exercise your privacy rights.
+You must be at least 16 and able to enter into a contract under the law that applies to you. If you use Spaces on behalf of an organization, you confirm that you have authority to accept these terms for it. The [Privacy Policy](https://stardust.builders/privacy) explains how we handle personal data and how you can exercise your privacy rights.
 
 ## The free beta
 
@@ -69,4 +69,4 @@ You retain any mandatory rights to bring a claim in a local court. If a court fi
 
 ## Contact
 
-For support, account deletion requests, or questions about these terms, email [michaelimas98@gmail.com](mailto:michaelimas98@gmail.com). For postal contact information, see the [Privacy Policy](https://spaces-web-nine.vercel.app/privacy).
+For support, account deletion requests, or questions about these terms, email [michaelimas98@gmail.com](mailto:michaelimas98@gmail.com). For postal contact information, see the [Privacy Policy](https://stardust.builders/privacy).

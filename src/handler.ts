@@ -42,7 +42,7 @@ export function createHandler(db: Db, auth: Authenticator, oauth: OAuthConfig | 
     if ((await hit(db, `ip:${ip}`, 60)) > RATE.ipPerMinute) return tooMany(60, "per IP");
     const len = Number(req.headers.get("content-length") ?? 0);
     if (len > RATE.maxRequestBytes) return json({ error: "too_large", message: `Request body over ${RATE.maxRequestBytes} bytes` }, 413);
-    if (oauth && url.pathname.startsWith("/.well-known/oauth-protected-resource")) return json(resourceMetadata(oauth), 200, { "access-control-allow-origin": "*" });
+    if (oauth && url.pathname.startsWith("/.well-known/oauth-protected-resource")) return json(resourceMetadata(oauth, req), 200, { "access-control-allow-origin": "*" });
     if (oauth && url.pathname.startsWith("/.well-known/oauth-authorization-server")) {
       // Fallback for clients that look for AS metadata on the resource origin: mirror AuthKit's.
       const r = await fetch(`${oauth.issuer}/.well-known/oauth-authorization-server`);
