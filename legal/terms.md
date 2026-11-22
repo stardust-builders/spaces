@@ -63,7 +63,7 @@ We will post updates here with their effective date. If a change is material, we
 
 ## Governing law and venue
 
-TODO(Michael): confirm governing law (proposed: laws of the State of Israel, courts of Tel Aviv-Jaffa)
+These terms are governed by the laws of the State of Israel. The competent courts in Tel Aviv-Jaffa have exclusive jurisdiction over disputes arising out of or relating to these terms or the service.
 
 You retain any mandatory rights to bring a claim in a local court. If a court finds one part of these terms unenforceable, the rest continues to apply to the extent permitted by law.
 
