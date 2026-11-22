@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 export type Act = {
@@ -22,8 +21,4 @@ export function useActivity(enabled = true) {
     return () => { stop = true; clearTimeout(timer); };
   }, [enabled]);
   return a;
-}
-
-export default function LiveCheck() {
-  return <Link className="morelink onb-space-link" href="/space">Go to your space <span aria-hidden="true">→</span></Link>;
 }

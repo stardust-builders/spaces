@@ -47,42 +47,45 @@ export const slugify = (s: string) =>
 
 export interface OnboardInput { spaceName: string; use: "work" | "personal" | "both"; topics: string[]; agents: string[]; about?: string; name?: string | null }
 
-export async function onboard(accountId: string, input: OnboardInput) {
+export async function onboard(accountId: string, input: OnboardInput, { onlyIfNew = false } = {}) {
   const d = db();
   const p = await principal(accountId);
-  await d.query("update spaces set name=$1 where id=$2 and account_id=$3", [input.spaceName, p.spaceId, accountId]);
+  const { isOnboarded } = await import("./data");
+  return scoped(d, p, async (tx) => {
+    const [prof] = await tx.query("select id, revision, metadata from documents where space_id=$1 and shape='profile' and status='active' for update", [p.spaceId]);
+    if (onlyIfNew && await isOnboarded(tx)) return { ok: true, created: [] };
+    await tx.query("update spaces set name=$1 where id=$2 and account_id=$3", [input.spaceName, p.spaceId, accountId]);
+    const useLine = { work: "Work", personal: "Personal life", both: "Work and personal life" }[input.use];
+    const section = [
+      input.name ? `- Name: ${input.name}` : null,
+      input.about ? `- About: ${input.about}` : null,
+      `- Uses this space for: ${useLine}`,
+      input.agents.length ? `- Agents: ${input.agents.join(", ")}` : null,
+      input.topics.length ? `- Ongoing topics: ${input.topics.join(", ")}` : null,
+    ].filter(Boolean).join("\n");
+    if (prof) {
+      const r = await write(tx, p, {
+        id: prof.id, expected_revision: prof.revision, stance: "confirmed",
+        replace_section: { heading: "About", body: section },
+        fields: { metadata: { ...(prof.metadata ?? {}), onboarding: { use: input.use, agents: input.agents, about: input.about ?? "", at: new Date().toISOString() } } },
+      });
+      if ("error" in r) throw new Error(`profile: ${r.error}`);
+    }
 
-  const [prof] = await d.query("select id, revision, body, metadata from documents where space_id=$1 and shape='profile' and status='active'", [p.spaceId]);
-  const useLine = { work: "Work", personal: "Personal life", both: "Work and personal life" }[input.use];
-  const section = [
-    input.name ? `- Name: ${input.name}` : null,
-    input.about ? `- About: ${input.about}` : null,
-    `- Uses this space for: ${useLine}`,
-    input.agents.length ? `- Agents: ${input.agents.join(", ")}` : null,
-    input.topics.length ? `- Ongoing topics: ${input.topics.join(", ")}` : null,
-  ].filter(Boolean).join("\n");
-  if (prof) {
-    const r = await write(d, p, {
-      id: prof.id, expected_revision: prof.revision, stance: "confirmed",
-      replace_section: { heading: "About", body: section },
-      fields: { metadata: { ...(prof.metadata ?? {}), onboarding: { use: input.use, agents: input.agents, about: input.about ?? "", at: new Date().toISOString() } } },
-    });
-    if ("error" in r) throw new Error(`profile: ${r.error}`);
-  }
-
-  const created: string[] = [];
-  for (const title of input.topics) {
-    const slug = slugify(title);
-    if (!slug) continue;
-    const r: any = await write(d, p, {
-      stance: "confirmed", shape: "overview", confirm_create: true,
-      create_topic: { title, slug, confirm: true },
-      fields: { title, body: starterOverview(title) },
-    });
-    if (!r.error) created.push(title);
-    else if (r.error !== "path_collision") throw new Error(`topic ${title}: ${r.error}`);
-  }
-  return { ok: true, created };
+    const created: string[] = [];
+    for (const title of input.topics) {
+      const slug = slugify(title);
+      if (!slug) continue;
+      const r: any = await write(tx, p, {
+        stance: "confirmed", shape: "overview", confirm_create: true,
+        create_topic: { title, slug, confirm: true },
+        fields: { title, body: starterOverview(title) },
+      });
+      if (!r.error) created.push(title);
+      else if (r.error !== "path_collision") throw new Error(`topic ${title}: ${r.error}`);
+    }
+    return { ok: true, created };
+  });
 }
 
 /** Starter overview for a topic named during onboarding: gives agents a shape to fill in. */
