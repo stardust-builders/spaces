@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { APP_NAMES, isConnectApp, type ConnectApp } from "../../../src/connect-apps";
 import type { SetupProgress, SetupStep } from "../../../src/onboarding";
 import { ConnectSteps } from "@/lib/connect-steps";
-import { CHAT_LINKS } from "@/lib/connect";
+import { CHAT_LINKS, CLAUDE_LINK, CHATGPT_LINK, CURSOR_LINK, GROK_LINK } from "@/lib/connect";
+import { MCP_URL } from "@/lib/config";
 import { CopyButton } from "@/components/ui/client";
 import { M } from "@/components/Marks";
 import { Icon } from "@/components/ui/Icon";
@@ -26,6 +27,14 @@ async function saveProgress(update: { action: string; step?: SetupStep; app?: Co
   const response = await fetch("/api/onboard/progress", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(update) });
   if (!response.ok) throw new Error("Unable to save setup");
   return response.json();
+}
+
+// Runs inside the tap on an app: opens that app's add-Spaces page (and copies the link it will ask for) so the friend needs no second tap.
+function launch(app: ConnectApp) {
+  const web: Partial<Record<ConnectApp, string>> = { claude: CLAUDE_LINK, chatgpt: CHATGPT_LINK, grok: GROK_LINK };
+  if (app !== "claude" && app !== "cursor" && app !== "claude-code" && app !== "other") void navigator.clipboard?.writeText(MCP_URL).catch(() => {});
+  if (app === "cursor") location.href = CURSOR_LINK;
+  else if (web[app]) window.open(web[app], "_blank", "noopener,noreferrer");
 }
 
 function AppMark({ app }: { app: ConnectApp }) {
@@ -161,10 +170,10 @@ export function Wizard({ progress, app, step }: { progress: SetupProgress; app?:
       </div>
       {step === 1 && <>
         <h1 tabIndex={-1} ref={title}>Which AI app do you use most?</h1>
-        <p className="invite-intro">Pick one to connect. You can add more anytime.</p>
+        <p className="invite-intro">Tap one and we’ll open it so you can add Spaces. You can add more later.</p>
         <div className="wizard-apps">
           {(Object.keys(APP_NAMES) as ConnectApp[]).map((id) => <button key={id} type="button" disabled={pending}
-            className={`btn ${id === "other" ? "btn-ghost wizard-other" : "btn-secondary"}`} onClick={() => { setNote(null); setRecalled(false); void visit(2, id); }}>
+            className={`btn ${id === "other" ? "btn-ghost wizard-other" : "btn-secondary"}`} onClick={() => { setNote(null); setRecalled(false); launch(id); void visit(2, id); }}>
             <AppMark app={id} />{APP_NAMES[id]}{connected.includes(id) && <Icon name="check" size={15} />}
           </button>)}
         </div>
@@ -173,8 +182,8 @@ export function Wizard({ progress, app, step }: { progress: SetupProgress; app?:
         <h1 tabIndex={-1} ref={title}>Connect {name}</h1>
         <div className="wizard-connect"><ConnectSteps app={app} /></div>
         <p className="wizard-wait" role="status"><span aria-hidden="true" />Waiting for {name} to connect…</p>
-        <button className="btn btn-secondary invite-full" type="button" disabled={pending}
-          onClick={() => transition({ action: "connected", app }, urlFor(5, app))}>I&apos;ve connected it</button>
+        <button className="btn btn-ghost invite-full" type="button" disabled={pending}
+          onClick={() => transition({ action: "connected", app }, urlFor(5, app))}>I&apos;ve added Spaces</button>
       </>}
       {step === 3 && <>
         <h1 tabIndex={-1} ref={title}>{recallMode ? `Ask ${name} what it remembers` : `Ask ${name} to save a note`}</h1>
@@ -215,7 +224,7 @@ export function Wizard({ progress, app, step }: { progress: SetupProgress; app?:
             <AppMark app={id} /><b>{APP_NAMES[id]}</b>
             {connected.includes(id) ? <small><Icon name="check" size={15} />Connected</small>
               : <button className="btn btn-secondary" type="button" disabled={pending} aria-label={`Connect ${APP_NAMES[id]}`}
-                onClick={() => { setNote(null); setRecalled(false); void visit(2, id); }}>Connect</button>}
+                onClick={() => { setNote(null); setRecalled(false); launch(id); void visit(2, id); }}>Connect</button>}
           </div>)}
           <button className="btn btn-ghost" type="button" disabled={pending} onClick={() => visit(1)}>More apps</button>
         </div>

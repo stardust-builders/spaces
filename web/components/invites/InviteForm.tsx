@@ -38,7 +38,7 @@ function RedeemInvite({ code, action }: { code: string; action: InviteAction }) 
   );
 }
 
-export function InviteForm({ mode, initial, action, check, fromLink = false, signInFailed = false, redeem }: {
+export function InviteForm({ mode, initial, action, check, fromLink = false, signInFailed = false, redeem, app }: {
   mode: "join" | "activate";
   initial: { input: string; feedback: InviteFeedback | null };
   action: InviteAction;
@@ -46,6 +46,7 @@ export function InviteForm({ mode, initial, action, check, fromLink = false, sig
   fromLink?: boolean;
   signInFailed?: boolean;
   redeem?: InviteAction;
+  app?: string;
 }) {
   const [typed, setInput] = useState<string | null>(null);
   const [blurred, setBlurred] = useState<InviteFormState | null>(null);
@@ -69,7 +70,7 @@ export function InviteForm({ mode, initial, action, check, fromLink = false, sig
       </p>
       {signInFailed && <p className="invite-feedback is-error invite-retry" role="alert">Sign-in didn’t finish. You can try again below.</p>}
       {ready ? (
-        redeem ? <RedeemInvite code={input} action={redeem} /> : <SignInChoices invite={input} next="/start" />
+        redeem ? <RedeemInvite code={input} action={redeem} /> : <SignInChoices invite={input} next="/start" app={app} />
       ) : fromLink ? (
         <div role="status" className="invite-feedback is-error"><Feedback value={feedback} canSignIn={canSignIn} /></div>
       ) : (

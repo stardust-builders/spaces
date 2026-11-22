@@ -53,3 +53,6 @@
 .tbl tr:last-child td{border-bottom:0}
 .tbl td.mono{font:12px var(--mono);color:var(--mut);overflow-wrap:anywhere;min-width:180px}
 @media (max-width:767px){.admin{padding:16px 16px 48px}.admin-h h1{font-size:var(--fs-3xl)}}
+
+/* Links inside sentences: a 44px tap area that doesn't change line spacing. */
+.home-lede a, .md p a, .md li a, .home-small a { display: inline-block; min-width: 44px; text-align: left; padding-block: 12px; margin-block: -12px; }
