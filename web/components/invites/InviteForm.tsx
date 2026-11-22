@@ -1,73 +1,104 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useRef, useState } from "react";
 import { SubmitButton } from "@/components/ui/client";
 import { inviteDate, type InviteFeedback, type InviteFormState } from "@/lib/invite-state";
+import { SignInChoices } from "./SignInChoices";
 
-function Feedback({ value, mode }: { value: InviteFeedback | null; mode: "join" | "activate" }) {
+type InviteAction = (state: InviteFormState | null, data: FormData) => Promise<InviteFormState>;
+
+function Feedback({ value, canSignIn }: { value: InviteFeedback | null; canSignIn: boolean }) {
   if (!value) return null;
   switch (value.status) {
     case "ok":
-      return <>Code is ready to use. It works once, for one account.</>;
+      return <>Your code is ready.</>;
     case "used":
-      return <p>This code has already been used. If you joined with it, just <a href={mode === "join" ? "/auth/login" : "/auth/logout?next=/activate"}>sign in</a>. Otherwise ask Michael for a new one.</p>;
+      return <p>This code has already been used. {canSignIn && <>Already joined? <a href="/auth/login">Sign in</a>. </>}Ask Michael for a new invite if you need one.</p>;
     case "expired":
-      return <>This code expired{value.expiresAt && " on " + inviteDate(value.expiresAt)}. Ask Michael for a fresh one. It only takes him a second.</>;
+      return <>This code expired{value.expiresAt && " on " + inviteDate(value.expiresAt)}. Ask Michael for a new invite.</>;
     case "rate_limited":
       return <>Too many tries. Please wait a minute, then try again.</>;
     case "expired_session":
-      return <p>Your sign-in expired. <a href="/auth/login?next=/activate">Sign in again</a> to enter your code.</p>;
+      return <>Please <a href="/activate">sign in again</a> to use your invite.</>;
     default:
       return <>We couldn't find that code. Check for typos. Codes look like ABCD-2345.</>;
   }
 }
 
-export function InviteForm({ mode, initial, action, check }: {
+function RedeemInvite({ code, action }: { code: string; action: InviteAction }) {
+  const [state, redeem] = useActionState(action, null);
+
+  return (
+    <form className="invite-form" action={redeem}>
+      <input type="hidden" name="code" value={code} />
+      {state && <div role="status" className="invite-feedback is-error"><Feedback value={state.feedback} canSignIn={false} /></div>}
+      <SubmitButton size="lg" pendingText="Opening your space…">Use my invite</SubmitButton>
+    </form>
+  );
+}
+
+export function InviteForm({ mode, initial, action, check, fromLink = false, signInFailed = false, redeem }: {
   mode: "join" | "activate";
   initial: { input: string; feedback: InviteFeedback | null };
-  action: (state: InviteFormState | null, data: FormData) => Promise<InviteFormState>;
+  action: InviteAction;
   check?: (input: string) => Promise<InviteFeedback>;
+  fromLink?: boolean;
+  signInFailed?: boolean;
+  redeem?: InviteAction;
 }) {
-  const [input, setInput] = useState(initial.input);
+  const [typed, setInput] = useState<string | null>(null);
   const [blurred, setBlurred] = useState<InviteFormState | null>(null);
   const request = useRef(0);
   const [submitted, submit, submitting] = useActionState(action, null);
-  const feedback = submitted?.input === input ? submitted.feedback
-    : blurred?.input === input ? blurred.feedback
-    : initial.input === input ? initial.feedback : null;
+  const input = typed ?? submitted?.input ?? initial.input;
+  const checked = submitted?.input === input ? submitted.feedback : null;
+  const feedback = checked ?? (blurred?.input === input ? blurred.feedback : initial.input === input ? initial.feedback : null);
+  const ready = mode === "join" && (fromLink ? initial.feedback?.status === "ok" : checked?.status === "ok");
   const error = feedback && feedback.status !== "ok";
+  const canSignIn = mode === "join" && !redeem;
 
   return (
     <>
       {mode === "join" && feedback?.status === "ok" && <p className="invite-chip">Invite from {feedback.inviter}</p>}
       <h1>{mode === "join" ? "You're invited to Spaces" : "Spaces is invite-only for now"}</h1>
       <p className="invite-intro">
-        {mode === "join"
-          ? "One shared memory for Claude, ChatGPT and your other AI apps. It takes about three minutes to set up."
-          : "You're signed in, but your space isn't switched on yet. Enter your invite code to finish setting up."}
+        {mode === "activate" ? "Enter your invite code to open your space."
+          : ready ? (redeem ? "Use your invite to open your space." : "Sign in to connect your first AI app.")
+            : "Spaces gives your AI apps one shared memory."}
       </p>
-      <form className="invite-form" action={submit}>
-        <label htmlFor="invite-code">{mode === "join" ? "Your invite code" : "Invite code"}</label>
-        <input
-          id="invite-code" className="input invite-code" name="code" value={input} placeholder="ABCD-2345"
-          autoFocus={mode === "join" && !initial.input} autoComplete="off" autoCapitalize="characters"
-          spellCheck={false} maxLength={64} required aria-describedby="invite-feedback" aria-invalid={!!error}
-          readOnly={submitting}
-          onChange={(event) => { request.current++; setInput(event.target.value); setBlurred(null); }}
-          onBlur={async () => {
-            if (!check || !input.trim() || feedback || submitting) return;
-            const current = ++request.current;
-            const result = await check(input).catch(() => null);
-            if (current === request.current && result) setBlurred({ input, feedback: result });
-          }}
-        />
-        <div id="invite-feedback" role="status" className={error ? "invite-feedback is-error" : "invite-feedback"}>
-          <Feedback value={feedback} mode={mode} />
-        </div>
-        <SubmitButton size="lg" pendingText={mode === "join" ? "Checking your code…" : "Activating…"}>
-          {mode === "join" ? "Create my account" : "Activate my space"}
-        </SubmitButton>
-      </form>
+      {signInFailed && <p className="invite-feedback is-error invite-retry" role="alert">Sign-in didn’t finish. You can try again below.</p>}
+      {ready ? (
+        redeem ? <RedeemInvite code={input} action={redeem} /> : <SignInChoices invite={input} next="/start" />
+      ) : fromLink ? (
+        <div role="status" className="invite-feedback is-error"><Feedback value={feedback} canSignIn={canSignIn} /></div>
+      ) : (
+        <form className="invite-form" action={submit}>
+          <label htmlFor="invite-code">{mode === "join" ? "Your invite code" : "Invite code"}</label>
+          <input
+            id="invite-code" className="input invite-code" name="code" value={input} placeholder="ABCD-2345"
+            autoFocus={mode === "join"} autoComplete="off" autoCapitalize="characters"
+            spellCheck={false} maxLength={64} required aria-describedby="invite-feedback" aria-invalid={!!error}
+            readOnly={submitting}
+            onChange={(event) => { request.current++; setInput(event.target.value); setBlurred(null); }}
+            onBlur={async () => {
+              if (!check || !input.trim() || feedback || submitting) return;
+              const current = ++request.current;
+              const result = await check(input).catch(() => null);
+              if (current === request.current && result) setBlurred({ input, feedback: result });
+            }}
+          />
+          <div id="invite-feedback" role="status" className={error ? "invite-feedback is-error" : "invite-feedback"}>
+            <Feedback value={feedback} canSignIn={canSignIn} />
+          </div>
+          <SubmitButton size="lg" pendingText={mode === "join" ? "Checking your code…" : "Opening your space…"}>
+            {mode === "join" ? "Check invite" : "Activate my space"}
+          </SubmitButton>
+        </form>
+      )}
+      {mode === "join" && ((fromLink && !ready) || (ready && redeem)) && (
+        <Link className="btn btn-ghost invite-full" href={redeem ? "/activate" : "/join"}>Enter another code</Link>
+      )}
     </>
   );
 }

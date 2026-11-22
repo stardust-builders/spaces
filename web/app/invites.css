@@ -5,6 +5,9 @@
 }
 .invite-identity { justify-content: flex-end; flex-wrap: wrap; overflow-wrap: anywhere; }
 .invite-header { margin-bottom: 48px; }
+.invite-shell .btn, .invite-shell .logo, .invite-shell .input { min-height: 48px; }
+.invite-choices { display: grid; gap: 8px; }
+.invite-choices .btn { height: auto; padding: 12px; white-space: normal; text-align: center; line-height: 1.3; }
 .invite-card {
   max-width: 480px; margin: 0 auto; padding: 32px;
   background: var(--card); border: 1px solid var(--line); border-radius: 16px;
@@ -28,13 +31,9 @@
   padding: 10px 12px; background: var(--paper-2);
   border: 1px solid var(--line-2); border-radius: 8px;
 }
-.invite-feedback a, .invite-link { color: var(--acc-ink); text-decoration: underline; font-weight: 600; }
-.invite-note { text-align: center; margin-top: 14px; }
-.invite-steps { list-style: decimal; padding: 14px 0 0 20px; margin: 16px 0 0; border-top: 1px solid var(--line); }
-.invite-steps li + li { margin-top: 4px; }
+.invite-retry { margin-bottom: 12px; }
+.invite-feedback a { color: var(--acc-ink); text-decoration: underline; font-weight: 600; }
 .invite-footer { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
-.invite-footer p + p { margin-top: 14px; }
-.invite-next { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .invite-full { width: 100%; }
 
 /* Admin invites and waitlist */

@@ -8,15 +8,15 @@ export function WaitlistTable({ rows }: { rows: WaitlistEntry[] }) {
 
   return (
     <table className="tbl admin-invite-table" aria-label="Waitlist">
-      <thead><tr><th scope="col">Email</th><th scope="col">Source</th><th scope="col">First seen</th><th scope="col">Actions</th></tr></thead>
+      <thead><tr><th scope="col">Email</th><th scope="col">Came from</th><th scope="col">Joined waitlist</th><th scope="col">Actions</th></tr></thead>
       <tbody>
         {rows.map((row) => {
           const source = row.source === "web" ? "Via website" : "Via " + (waitlistClient(row.source, row.client_name) ?? "an AI app");
           return (
             <tr key={row.sub}>
               <td data-label="Email">{row.email || "Email unavailable"}</td>
-              <td data-label="Source">{source}</td>
-              <td data-label="First seen">{inviteDate(row.first_seen)}</td>
+              <td data-label="Came from">{source}</td>
+              <td data-label="Joined waitlist">{inviteDate(row.first_seen)}</td>
               <td className="admin-action-cell"><WaitlistActions sub={row.sub} hasEmail={!!row.email} /></td>
             </tr>
           );

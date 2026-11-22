@@ -8,8 +8,8 @@ import { MarkDefs } from "@/components/Marks";
 import { ToastProvider, UrlToast } from "@/components/ui/client";
 
 export const metadata: Metadata = {
-  title: "Spaces: one shared memory for all your AI agents",
-  description: "Your profile, topics and skills in one shared, versioned Markdown space that ChatGPT, Claude, Grok and Cursor all read and write.",
+  title: "Spaces · One memory for all your AI apps",
+  description: "Tell one AI app something once, and the others remember it. Notes you can see, fix and take with you.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f7f4ee" };
 

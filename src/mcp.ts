@@ -173,14 +173,14 @@ function mcpServer(instructions: string) {
 
 export function activationMessage(principal: HeldPrincipal) {
   const account = principal.email ? " (" + principal.email + ")" : "";
-  return "Spaces is invite-only right now, and this account" + account + " isn't activated yet. Tell the user: open " +
-    publicWebUrl() + "/activate, sign in with the same account, and enter the invite code they received. " +
-    "Then ask again. There's no need to reconnect the app. Don't retry Spaces tools until they've done that.";
+  return "Spaces is invite-only right now, and this account" + account + " isn't activated yet. Ask the user to open their invite link and sign in with the same email. " +
+    "If they only have a code, they can enter it at " + publicWebUrl() + "/activate. " +
+    "Ask them to come back here and try again once their space is ready.";
 }
 
 export function buildHeldServer(db: Db, principal: HeldPrincipal, reportedClient: string | null): McpServer {
-  const server = mcpServer("Spaces is invite-only. Tell the user to sign in at " + publicWebUrl() +
-    "/activate with the same account and enter their invite code. Wait for activation before calling Spaces tools.");
+  const server = mcpServer("Spaces is invite-only. Ask the user to open their invite link or enter their code at " + publicWebUrl() +
+    "/activate. They should use the same email and come back when their space is ready.");
   const message = activationMessage(principal);
   registerTools(server, (name) => async () => {
     await db.query(

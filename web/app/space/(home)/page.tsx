@@ -31,8 +31,8 @@ export default async function Home() {
       <PageHeader title={c.spaceName} />
       {empty ? (
         <div className="simple-empty">
-          <p>Connect an agent to start saving notes in your space.</p>
-          <ButtonLink href="/start" variant="primary">Connect an agent</ButtonLink>
+          <p>Connect an app to start saving notes in your space.</p>
+          <ButtonLink href="/start" variant="primary">Connect an app</ButtonLink>
         </div>
       ) : (
         <>

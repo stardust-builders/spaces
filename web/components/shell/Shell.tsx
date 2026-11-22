@@ -17,7 +17,7 @@ export function Shell({ spaceName, email, name, children }: { spaceName: string;
         <nav className="side-nav" aria-label="Main">
           <Link className="side-item" href="/space" aria-current={path === "/space" ? "page" : undefined}><Icon name="home" size={18} />Home</Link>
           <Link className="side-item" href={settings} aria-current={inSettings ? "page" : undefined}><Icon name="settings" size={18} />Settings</Link>
-          <Link className="side-item connect" href="/start"><Icon name="link" size={18} />Connect an agent</Link>
+          <Link className="side-item connect" href="/start"><Icon name="link" size={18} />Connect an app</Link>
         </nav>
         <div className="side-foot">
           <Menu up align="left" label="Account menu" triggerClass="side-user" trigger={<>
@@ -29,7 +29,7 @@ export function Shell({ spaceName, email, name, children }: { spaceName: string;
 
       <header className="topbar">
         <Link className="topbar-space" href="/space"><i className="logo-dot" aria-hidden="true" /><span>{spaceName}</span></Link>
-        <Link href="/start" className="btn btn-ghost" aria-label="Connect an agent">Connect</Link>
+        <Link href="/start" className="btn btn-ghost" aria-label="Connect an app">Connect</Link>
         <Menu label="Settings and account" icon="settings" items={[
           { label: "Settings", icon: "settings", href: settings },
           signOut,

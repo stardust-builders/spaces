@@ -14,7 +14,7 @@ export default async function Agents() {
       <PageHeader title="Agents" description="Every app that has connected to your space. Rename them so your history reads well, like “Claude on my laptop”."
         actions={agents.length ? <ButtonLink href="/start" variant="primary" icon="plus">Connect another agent</ButtonLink> : undefined} />
       {!agents.length ? (
-        <EmptyState icon="agents" title="No agents connected yet" action={<ButtonLink href="/start" variant="primary" iconRight="arrowRight">Connect an agent</ButtonLink>}>
+        <EmptyState icon="agents" title="No agents connected yet" action={<ButtonLink href="/start" variant="primary" iconRight="arrowRight">Connect an app</ButtonLink>}>
           Add Spaces to ChatGPT, Claude, Claude Code, Cursor or Grok. Each one shows up here after its first request.
         </EmptyState>
       ) : (

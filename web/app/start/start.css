@@ -1,0 +1,27 @@
+.wizard-card { display: grid; }
+.wizard-progress {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+}
+.wizard-progress span { height: 3px; border-radius: 8px; background: var(--paper-3); }
+.wizard-progress .filled { background: var(--acc); }
+.wizard-top { min-height: 48px; display: flex; align-items: center; justify-content: space-between; color: var(--mut); font-size: var(--fs-sm); }
+.wizard-top .btn { padding-inline: 4px; }
+.wizard-apps, .wizard-actions { display: grid; gap: 8px; }
+.wizard-apps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wizard-apps .btn { justify-content: flex-start; padding: 10px; height: auto; min-width: 0; line-height: 1.3; white-space: normal; text-align: left; }
+.wizard-app-icon { display: grid; place-items: center; width: 24px; height: 24px; flex: none; }
+.wizard-app-claude, .wizard-app-claude-code { color: #c75a33; }
+.wizard-app-cursor { color: #4a5578; }
+.wizard-other { grid-column: 1 / -1; }
+.wizard-connect { margin-top: 16px; }
+.wizard-connect .connect-steps .btn { width: 100%; }
+.wizard-wait { display: flex; align-items: center; gap: 8px; margin-block: 16px 8px; color: var(--mut); font-size: var(--fs-sm); }
+.wizard-wait > span { width: 8px; height: 8px; border-radius: 50%; background: var(--acc); flex: none; }
+.wizard-try { margin-top: 16px; border-top: 1px solid var(--line); }
+.wizard-try summary { display: list-item; align-content: center; min-height: 48px; font-weight: 650; cursor: pointer; }
+.wizard-try blockquote { margin-block: 8px 12px; padding: 12px; background: var(--paper-2); border-radius: var(--r-sm); }
+.wizard-help { display: flex; width: fit-content; margin: 12px auto 0; }
+
+@media (max-width: 350px) {
+  .wizard-apps .btn { padding: 6px; gap: 4px; font-size: var(--fs-sm); }
+}

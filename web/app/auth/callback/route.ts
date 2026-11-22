@@ -3,6 +3,7 @@ import { WORKOS_CLIENT_ID, WORKOS_FALLBACK_CLIENT_ID } from "@/lib/config";
 import { encodePending, encodeSession, PENDING_COOKIE, SESSION_COOKIE, pendingCookieOptions, sessionCookieOptions } from "@/lib/session";
 import { mayTryActivation } from "@/lib/invites";
 import { clientIp } from "../../../../src/ratelimit";
+import { normalizeCode } from "../../../../src/invites";
 import { isAccountOnboarded, resolveAccount } from "@/lib/spaces";
 
 export const dynamic = "force-dynamic";
@@ -18,8 +19,13 @@ export async function GET(req: NextRequest) {
   } catch {
     return fail("expired");
   }
-  if (!code || !state || !pkce || state !== pkce.state || typeof pkce.verifier !== "string"
+  if (!state || !pkce || state !== pkce.state || typeof pkce.verifier !== "string"
     || (pkce.invite !== undefined && typeof pkce.invite !== "string")) return fail("state");
+  const invite = normalizeCode(pkce.invite ?? "");
+  const retry = (reason: string) => invite
+    ? NextResponse.redirect(origin + "/join?" + new URLSearchParams({ code: invite, auth_error: "1" }))
+    : fail(reason);
+  if (!code) return retry("cancelled");
   const clientId = pkce.clientId && pkce.clientId === WORKOS_FALLBACK_CLIENT_ID ? pkce.clientId : WORKOS_CLIENT_ID;
 
   const r = await fetch("https://api.workos.com/user_management/authenticate", {
@@ -29,7 +35,7 @@ export async function GET(req: NextRequest) {
   });
   if (!r.ok) {
     console.error("workos authenticate failed", r.status, await r.text().catch(() => ""));
-    return fail("exchange");
+    return retry("exchange");
   }
   const { user } = (await r.json()) as { user: { id: string; email?: string; email_verified?: boolean; first_name?: string | null; last_name?: string | null } };
   const identity = {

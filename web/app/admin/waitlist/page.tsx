@@ -9,7 +9,7 @@ export default async function Waitlist() {
   return (
     <main id="main" className="admin-invites">
       <h1>Waitlist</h1>
-      <p className="mut">People who signed in without an invite code.</p>
+      <p className="mut">People waiting for an invite from you.</p>
       <div className="card admin-waitlist">
         <WaitlistTable rows={rows} />
       </div>

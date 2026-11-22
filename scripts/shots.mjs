@@ -24,6 +24,8 @@ const VIEWPORTS = {
 // who selects a session or pending activation fixture. Page targets may discover a link or submit an invite.
 const PAGES = [
   ["landing", null, "/"],
+  ["landing-signed-in", "demo", "/"],
+  ["landing-with-spaces", null, { path: "/#how-demo", select: "demo-with" }],
   ["docs", null, "/docs"],
   ["join", null, "/join"],
   ["join-prefilled", null, "/join?code=K7QM-4TXD"],
@@ -39,6 +41,9 @@ const PAGES = [
   ["start-signedout", null, "/start"],
   ["start-demo", "demo", "/start"],
   ["start-new", "new", "/start"],
+  ["start-claude", "new", "/start?app=claude"],
+  ["start-cursor", "new", "/start?app=cursor"],
+  ["start-done", "demo", { path: "/start?app=claude&since=" + new Date(Date.now() - 21 * 86400e3).toISOString(), expect: "You're set!" }],
   ["space", "demo", "/space"],
   ["review", "demo", "/space/review"],
   ["profile", "demo", "/space/profile"],
@@ -111,7 +116,8 @@ function audit({ isMobile, width }) {
 
   const interactive = [...document.querySelectorAll("a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=radio], [role=checkbox], [tabindex]:not([tabindex='-1'])")].filter(visible);
   const small = isMobile ? interactive.map((el) => {
-    const r = el.getBoundingClientRect();
+    const target = el.matches("input.sr[type=radio]") ? el.labels?.[0] ?? el : el;
+    const r = target.getBoundingClientRect();
     if (r.width >= 44 && r.height >= 44) return null;
     const inline = getComputedStyle(el).display === "inline" && el.parentElement && /^(P|LI|SPAN|TD|EM|SMALL)$/.test(el.parentElement.tagName);
     return { el: sel(el), text: text(el), w: Math.round(r.width), h: Math.round(r.height), inline };
@@ -215,11 +221,12 @@ for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
       if (target?.submit) {
         await page.getByLabel("Invite code", { exact: true }).fill(typeof target.submit === "string" ? target.submit : target.submit[vpName]);
         await page.getByRole("button", { name: "Activate my space" }).click();
-        await page.getByText(target.expect).first().waitFor();
       }
+      if (target?.select && vp.isMobile) await page.locator(`label[for="${target.select}"]`).click();
+      if (target?.expect) await page.getByText(target.expect).first().waitFor();
       const loadMs = Date.now() - t0;
       await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
-      await page.waitForTimeout(name === "landing" ? 2500 : 400);
+      await page.waitForTimeout(400);
       // Status of the first hop (e.g. 307 for a redirect) + of the final document.
       const first = res?.request().redirectedFrom();
       let firstStatus = null;

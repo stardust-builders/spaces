@@ -23,16 +23,17 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(`${origin}${to}`);
   }
   const clientId = req.nextUrl.searchParams.get("via") === "fallback" && WORKOS_FALLBACK_CLIENT_ID ? WORKOS_FALLBACK_CLIENT_ID : WORKOS_CLIENT_ID;
+  const viaGoogle = req.nextUrl.searchParams.get("method") === "google";
   const url = new URL("https://api.workos.com/user_management/authorize");
   url.search = new URLSearchParams({
     client_id: clientId,
     redirect_uri: `${origin}/auth/callback`,
     response_type: "code",
-    provider: "authkit",
+    provider: viaGoogle ? "GoogleOAuth" : "authkit",
     state,
     code_challenge: challenge,
     code_challenge_method: "S256",
-    ...(req.nextUrl.searchParams.get("signup") ? { screen_hint: "sign-up" } : {}),
+    ...(!viaGoogle && req.nextUrl.searchParams.get("signup") ? { screen_hint: "sign-up" } : {}),
   }).toString();
   const res = NextResponse.redirect(url);
   res.cookies.set("spaces_pkce", JSON.stringify({ verifier, state, clientId, next, ...(invite ? { invite } : {}) }), {

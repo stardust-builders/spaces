@@ -144,7 +144,7 @@ await web(ago(14, 2.5), async (tx, p) => {
   const body = prof.body
     .replace("## Preferences\n", "## Preferences\n\n- Short answers, key point first; bullet lists over prose\n- Metric units, 24h clock, EUR\n- Writes in English; reads Portuguese fine\n")
     .replace("## Working style\n", "## Working style\n\n- Deep work 8:00–11:00, meetings after lunch only\n- Likes a decision table when comparing options\n")
-    .replace("## Constraints\n", "## Constraints\n\n- Kids' school pickup 16:30 weekdays\n- No calls on Fridays\n- Budget-conscious until the renovation is done\n");
+    .replace("## Constraints\n", "## Constraints\n\n- Kids' school pickup 16:30 weekdays\n- No calls on Fridays\n- Keep weekends clear for the renovation\n");
   return manage.editDocument(tx, p, { id: prof.id, expected_revision: prof.revision, body });
 });
 
@@ -173,32 +173,32 @@ must(await call(AG.claude, ago(1, 2), "remember", { note: "Dana might want open 
 // Job search
 await connect(AG.claude, ago(13, 2));
 await call(AG.claude, ago(13, 1.9), "get_context", { task: "job search senior product designer" });
-must(await call(AG.claude, ago(13, 1.8), "remember", { note: "Looking for a senior product designer role, remote-first or Lisbon hybrid, €75k+; no crypto or ad-tech.", topic: "job-search", kind: "preference", stance: "confirmed" }), "j1");
+must(await call(AG.claude, ago(13, 1.8), "remember", { note: "Looking for a senior product designer role, remote-first or Lisbon hybrid, with a small design team.", topic: "job-search", kind: "preference", stance: "confirmed" }), "j1");
 await section(AG.claude, ago(13, 1.7), "/topics/job-search/overview", "Current state",
-  "| Company | Role | Stage | Next step |\n|---|---|---|---|\n| Acme Health | Senior Product Designer | Portfolio review | Dec 2 panel |\n| Northwind | Design Lead | Applied | — |\n| Lumen Labs | Senior PD (Growth) | Recruiter screen done | Take-home due Nov 24 |", "confirmed");
-must(await call(AG.claude, ago(11, 4), "write", { stance: "confirmed", shape: "artifact", slug: "cover-letter-acme-health", topic_id: await topicId("job-search"),
-  fields: { title: "Cover letter — Acme Health", body: "# Cover letter — Acme Health\n\nDear hiring team,\n\nI've spent six years designing clinical tools that nurses actually like using…\n\n(Full draft; Dana edited the second paragraph on Nov 8.)\n" } }), "cover letter");
-must(await call(AG.claude, ago(9, 3), "remember", { note: "Acme Health recruiter (Marta) said the panel is Dec 2 with the VP Design and two PMs.", topic: "job-search", kind: "fact", stance: "confirmed" }), "j2");
-must(await call(AG.chatgpt, ago(6, 5), "remember", { note: "Lumen Labs take-home: redesign onboarding for a budgeting app; 4-hour cap, due Nov 24.", topic: "job-search", kind: "fact", stance: "proposed" }), "j3");
+  "| Company | Role | Stage | Next step |\n|---|---|---|---|\n| Acme Studio | Senior Product Designer | Portfolio review | Dec 2 panel |\n| Northwind | Design Lead | Applied | — |\n| Lumen Labs | Senior PD (Growth) | Recruiter screen done | Take-home due Nov 24 |", "confirmed");
+must(await call(AG.claude, ago(11, 4), "write", { stance: "confirmed", shape: "artifact", slug: "cover-letter-acme-studio", topic_id: await topicId("job-search"),
+  fields: { title: "Cover letter — Acme Studio", body: "# Cover letter — Acme Studio\n\nDear hiring team,\n\nI've spent six years designing planning tools that small teams enjoy using…\n\n(Full draft; Dana edited the second paragraph on Nov 8.)\n" } }), "cover letter");
+must(await call(AG.claude, ago(9, 3), "remember", { note: "Acme Studio recruiter (Marta) said the panel is Dec 2 with the VP Design and two PMs.", topic: "job-search", kind: "fact", stance: "confirmed" }), "j2");
+must(await call(AG.chatgpt, ago(6, 5), "remember", { note: "Lumen Labs take-home: redesign onboarding for a calendar app; 4-hour cap, due Nov 24.", topic: "job-search", kind: "fact", stance: "proposed" }), "j3");
 must(await call(AG.claude, ago(2, 1), "remember", { note: "Dana seems more excited about Lumen Labs than Acme — maybe prioritise that take-home.", topic: "job-search", kind: "note", stance: "proposed" }), "j4");
 
 // Marathon training
 must(await call(AG.chatgpt, ago(12, 7), "remember", { note: "Goal race: Lisbon Half in March, then Porto Marathon in November 2027; target sub-1:50 for the half.", topic: "marathon-training", kind: "decision", stance: "confirmed" }), "m1");
 await section(AG.chatgpt, ago(12, 6.9), "/topics/marathon-training/overview", "Current state",
   "- Base: 30 km/week, long run 14 km\n- Plan: 16-week half plan starting Nov 17\n- Runs Tue/Thu/Sat/Sun; strength Mon", "confirmed");
-for (const [d, note, st] of [[11, "Long run 15 km at 6:05/km, felt easy.", "confirmed"], [7, "Left knee niggle after intervals; swapped Thursday for an easy 6 km.", "proposed"], [4, "Long run 17 km at 6:00/km; knee fine.", "proposed"], [0.6, "Bought Asics Novablast 5 as the new daily trainer.", "proposed"]] as const)
+for (const [d, note, st] of [[11, "Long run 15 km at 6:05/km, felt easy.", "confirmed"], [7, "Rain on Thursday; swapped intervals for an easy 6 km.", "proposed"], [4, "Long run 17 km at 6:00/km; the riverside route was quiet.", "proposed"], [0.6, "Bought Asics Novablast 5 as the new daily trainer.", "proposed"]] as const)
   must(await call(AG.chatgpt, ago(d, 8), "remember", { note, topic: "marathon-training", kind: d === 7 ? "fact" : "result", stance: st }), `m ${d}`);
 
-// Tax 2026 (agent-created topic, proposed)
-must(await call(AG.claude, ago(10, 6), "remember", { note: "IRS 2026: as a freelancer in 2026 Dana is on the simplified regime; quarterly self-assessment due by the 20th after each quarter.", topic: "tax-2026", kind: "fact", stance: "proposed" }), "t1");
-must(await call(AG.claude, ago(10, 5.9), "remember", { note: "Keep all renovation invoices with NIF for the IRS deduction on home improvements.", topic: "tax-2026", kind: "decision", stance: "confirmed" }), "t2");
-must(await call(AG.claude, ago(5, 2), "remember", { note: "Accountant: Rui Costa, rui@example.pt, charges €60/month.", topic: "tax-2026", kind: "fact", stance: "proposed" }), "t3");
+// Balcony garden (app-created)
+must(await call(AG.claude, ago(10, 6), "remember", { note: "Start parsley and basil in small pots on the sunny side of the balcony.", topic: "balcony-garden", kind: "fact", stance: "proposed" }), "garden pots");
+must(await call(AG.claude, ago(10, 5.9), "remember", { note: "Use the long planter for mint and thyme.", topic: "balcony-garden", kind: "decision", stance: "confirmed" }), "garden planter");
+must(await call(AG.claude, ago(5, 2), "remember", { note: "The garden shop has a seed swap on Saturday mornings.", topic: "balcony-garden", kind: "fact", stance: "proposed" }), "seed swap");
 
-// Family health (agent-created)
-must(await call(AG.chatgpt, ago(9, 9), "remember", { note: "Leo (age 7) is allergic to amoxicillin — rash in 2024.", topic: "family-health", kind: "fact", stance: "confirmed" }), "f1");
-must(await call(AG.chatgpt, ago(9, 8.9), "remember", { note: "Maya's next dentist check-up is Dec 9 at 15:00 at Clínica Sorriso.", topic: "family-health", kind: "fact", stance: "proposed" }), "f2");
-await section(AG.chatgpt, ago(9, 8.8), "/topics/family-health/overview", "Current state",
-  "- Leo (7): amoxicillin allergy; flu shot done Oct 30\n- Maya (10): braces consult in January\n- Dana: physio for left knee, every other Tuesday", "proposed");
+// Book club (app-created)
+must(await call(AG.chatgpt, ago(9, 9), "remember", { note: "Book club meets on Wednesdays at 7pm.", topic: "book-club", kind: "fact", stance: "confirmed" }), "book club schedule");
+must(await call(AG.chatgpt, ago(9, 8.9), "remember", { note: "Discuss Piranesi at the December 4 book club meeting.", topic: "book-club", kind: "fact", stance: "proposed" }), "next book");
+await section(AG.chatgpt, ago(9, 8.8), "/topics/book-club/overview", "Current state",
+  "- Take turns bringing a discussion question.\n- Pick the next book at the end of each meeting.", "proposed");
 
 // Side project (Claude Code; explicit topic creation)
 await call(AG.claudeCode, ago(8, 3), "get_context", { task: "side project recipe app" });
@@ -209,7 +209,7 @@ await connect(AG.cursor, ago(7, 4));
 const kCur = await at(ago(7, 4.1), () => issueToken(db, demo.accountId, "cursor-laptop"));
 await call(AG.cursor, ago(7, 3.9), "get_context", { task: "pantry grocery list share" });
 must(await call(AG.cursor, ago(7, 3), "remember", { note: "Pantry: switched recipe parsing to JSON-LD first; 92% of test URLs parse cleanly.", topic: "side-project", kind: "result", stance: "confirmed" }), "s1");
-must(await call(AG.claudeCode, ago(5, 4), "remember", { note: "Pantry: chose magic-link auth via Resend instead of passwords.", topic: "side-project", kind: "decision", stance: "confirmed" }), "s2");
+must(await call(AG.claudeCode, ago(5, 4), "remember", { note: "Pantry: chose email sign-in via Resend.", topic: "side-project", kind: "decision", stance: "confirmed" }), "s2");
 must(await call(AG.cursor, ago(2, 6), "remember", { note: "Pantry: Fly.io volume is at 80%; consider moving images to R2.", topic: "side-project", kind: "fact", stance: "proposed" }), "s3");
 must(await call(AG.claudeCode, ago(0, 5), "write", { stance: "proposed", shape: "artifact", slug: "share-list-design", topic_id: await topicId("side-project"),
   fields: { title: "Design: shared grocery lists", body: "# Design: shared grocery lists\n\n## Goal\nTwo people edit one list in real time.\n\n## Approach\n- `lists` + `list_members` tables; invite by magic link\n- Optimistic updates, server reconciliation every 5 s\n\n## Open questions\n- Offline edits?\n" } }), "share design");
@@ -231,7 +231,7 @@ must(await call(AG.chatgpt, ago(6, 3), "write", { stance: "proposed", shape: "sk
 let seed = 7;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const agents = Object.values(AG);
-const tasks = ["kitchen renovation", "marathon plan this week", "job search status", "pantry next steps", "tax deadlines", "kids dentist", "what did we decide about the hob", "weekly review"];
+const tasks = ["kitchen renovation", "marathon plan this week", "job search status", "pantry next steps", "balcony garden", "next book club meeting", "what did we decide about the hob", "weekly review"];
 for (let d = 13; d >= 0; d--) {
   const n = 3 + Math.floor(rnd() * 6);
   for (let i = 0; i < n; i++) {
@@ -256,7 +256,7 @@ await web(ago(9, 1), async (tx, p) => {
   return manage.confirmDocument(tx, p, { id: d[0].id, expected_revision: d[0].revision });
 });
 await web(ago(6, 2), async (tx, p) => {
-  const [d] = await tx.query("select id, revision, body from documents where space_id=$1 and path='/topics/family-health/log'", [demo.spaceId]);
+  const [d] = await tx.query("select id, revision, body from documents where space_id=$1 and path='/topics/book-club/log'", [demo.spaceId]);
   if (!d) return null;
   const e = manage.parseLog(d.body).find((x) => x.stance === "proposed");
   return e ? manage.updateEntry(tx, p, { id: d.id, expected_revision: d.revision, line: e.line, action: "confirm" }) : null;

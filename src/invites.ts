@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import type { Db } from "./db.js";
-import { agentLabel } from "./agents.js";
+import { APP_NAMES, connectedApp } from "./connect-apps.js";
 import { hit } from "./ratelimit.js";
 
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -110,6 +110,7 @@ export const listInvites = (db: Db) => db.query<AdminInvite>(
   "select i.code, i.note, " + statusSql + " status, i.created_at, i.expires_at, i.redeemed_at, a.email redeemed_email from invite_codes i left join accounts a on a.id=i.redeemed_by order by i.created_at desc, i.code");
 
 export function waitlistClient(source: string, clientName?: string | null) {
-  const label = agentLabel("oauth:" + source.slice(4), clientName);
-  return label.startsWith("Agent ") ? null : label;
+  if (!source.startsWith("mcp:")) return null;
+  const app = connectedApp(source.slice(4), clientName ?? null);
+  return app === "other" ? null : APP_NAMES[app];
 }

@@ -6,6 +6,7 @@ import type { InviteFeedback } from "@/lib/invite-state";
 import { InviteShell } from "@/components/invites/InviteShell";
 import { InviteForm } from "@/components/invites/InviteForm";
 import { activate } from "./actions";
+import { SignInChoices } from "@/components/invites/SignInChoices";
 
 export const metadata = { title: "Activate your space · Spaces", robots: { index: false } };
 
@@ -17,11 +18,8 @@ export default async function Activate({ searchParams }: { searchParams: Promise
     return (
       <InviteShell account={session.email}>
         <h1>You're in!</h1>
-        <p className="invite-intro">Your space is ready. Go back to {session.activationApp} and ask your question again. There's nothing to reconnect.</p>
-        <div className="invite-next">
-          <Link className="btn btn-primary" href="/space">Show me around</Link>
-          <Link className="btn btn-secondary" href="/start">Connect another app</Link>
-        </div>
+        <p className="invite-intro">Your space is ready. Go back to {session.activationApp} and ask your question again.</p>
+        <Link className="btn btn-primary btn-lg invite-full" href="/space">Go to my space</Link>
       </InviteShell>
     );
   }
@@ -30,8 +28,8 @@ export default async function Activate({ searchParams }: { searchParams: Promise
   if (!pending) return (
     <InviteShell>
       <h1>Sign in to continue</h1>
-      <p className="invite-intro">Use the same account you connected in your AI app, or sign in to enter your invite code.</p>
-      <a className="btn btn-primary btn-lg invite-full" href="/auth/login?next=/activate">Sign in to continue</a>
+      <p className="invite-intro">If you started in your AI app, use the same email here.</p>
+      <SignInChoices next="/activate" />
     </InviteShell>
   );
 
@@ -44,10 +42,9 @@ export default async function Activate({ searchParams }: { searchParams: Promise
     <InviteShell account={pending.email}>
       <InviteForm mode="activate" initial={{ input: "", feedback }} action={activate} />
       <div className="invite-footer sm">
-        <p><strong>No code?</strong> Spaces is a small beta for friends right now. {pending.email
-          ? "We've saved your email, and Michael will get in touch if a spot opens up."
-          : "Ask Michael for an invite code."}</p>
-        <p className="mut">Signed in with the wrong account? <a className="invite-link" href="/auth/logout?next=/activate">Sign out</a> and try another.</p>
+        <p><strong>No code?</strong> {pending.email
+          ? "You're on the waitlist. Michael may email you when a spot opens up."
+          : "Ask Michael for an invite."}</p>
       </div>
     </InviteShell>
   );
