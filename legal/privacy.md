@@ -8,7 +8,7 @@ Spaces is operated by **Michael Imas, an individual, Tel Aviv, Israel**. We are 
 
 For privacy questions, support, or a request about your personal data, email [michaelimas98@gmail.com](mailto:michaelimas98@gmail.com).
 
-TODO(Michael): postal address
+Postal address: Michael Imas, Nachmani 53, Tel Aviv 6777627, Israel.
 
 ## What we collect
 
