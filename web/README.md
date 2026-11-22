@@ -10,6 +10,6 @@ Landing (`/`) and onboarding (`/start`) for Spaces. Next.js App Router, plain CS
 
 Set `DATABASE_URL` (same as the MCP project), `SESSION_SECRET` (at least 32 chars), and `WORKOS_CLIENT_ID`. Set `PUBLIC_BASE_URL` to `https://stardust.builders` on the web project. In WorkOS, allow `/auth/callback` at both the canonical and original web origins.
 
-`NEXT_PUBLIC_MCP_URL` overrides the connector address shown in setup and docs. It defaults to `https://mcp.stardust.builders/mcp`. `NEXT_PUBLIC_WEB_URL` overrides the base for admin invite links, which defaults to `https://stardust.builders` in production.
+`NEXT_PUBLIC_MCP_URL` overrides the connector address shown in setup and docs. It defaults to `https://spaces.stardust.builders/mcp`. `NEXT_PUBLIC_WEB_URL` overrides the base for admin invite links, which defaults to `https://stardust.builders` in production.
 
 Set `REDIRECT_OLD_HOST=1` on the web project to permanently redirect the original web hostname to `https://stardust.builders` with the path and query intact. `/auth` and `/api` routes stay on the original host. A browser's existing session cookie remains scoped to its original host, so users may need to sign in on the new domain.

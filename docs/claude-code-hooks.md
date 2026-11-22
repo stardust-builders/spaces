@@ -26,7 +26,7 @@ Add this to `~/.claude/settings.json` (user-wide) or `.claude/settings.json` (pe
           {
             "type": "command",
             "timeout": 10,
-            "command": "curl -sf --max-time 6 -H \"Authorization: Bearer $SPACES_TOKEN\" 'https://mcp.stardust.builders/context?format=hook' || true"
+            "command": "curl -sf --max-time 6 -H \"Authorization: Bearer $SPACES_TOKEN\" 'https://spaces.stardust.builders/context?format=hook' || true"
           }
         ]
       }
@@ -69,7 +69,7 @@ This costs one extra short model step per turn. A lighter option is to skip the 
 The hooks only read context. Claude still needs the MCP server to call `remember`, `search` and the other tools:
 
 ```bash
-claude mcp add --transport http spaces https://mcp.stardust.builders/mcp   # OAuth sign-in via /mcp
+claude mcp add --transport http spaces https://spaces.stardust.builders/mcp   # OAuth sign-in via /mcp
 # or with the static token:
-claude mcp add --transport http spaces https://mcp.stardust.builders/mcp --header "Authorization: Bearer $SPACES_TOKEN"
+claude mcp add --transport http spaces https://spaces.stardust.builders/mcp --header "Authorization: Bearer $SPACES_TOKEN"
 ```

@@ -3,7 +3,7 @@ import type { Db } from "./db.js";
 import type { Principal } from "./core.js";
 import { resolveAccount } from "./identity.js";
 import type { Authenticator, HeldPrincipal } from "./auth.js";
-import { DEFAULT_MCP_BASE_URL, LEGACY_MCP_BASE_URL, requestHost } from "./public-urls.js";
+import { DEFAULT_MCP_BASE_URL, PRODUCTION_MCP_BASE_URLS, requestHost } from "./public-urls.js";
 
 export interface OAuthConfig {
   issuer: string;      // AuthKit domain, e.g. https://xyz.authkit.app (advertised to new clients)
@@ -100,10 +100,7 @@ export function oauthConfigFromEnv(): OAuthConfig | null {
   const baseUrl = process.env.PUBLIC_BASE_URL?.replace(/\/+$/, "") || DEFAULT_MCP_BASE_URL;
   const resource = `${baseUrl}/mcp`;
   const extraAudiences = new Set((process.env.OAUTH_EXTRA_AUDIENCES ?? "").split(",").map((value) => value.trim()).filter(Boolean));
-  if (baseUrl === DEFAULT_MCP_BASE_URL || baseUrl === LEGACY_MCP_BASE_URL) {
-    extraAudiences.add(`${DEFAULT_MCP_BASE_URL}/mcp`);
-    extraAudiences.add(`${LEGACY_MCP_BASE_URL}/mcp`);
-  }
+  if (PRODUCTION_MCP_BASE_URLS.includes(baseUrl)) for (const origin of PRODUCTION_MCP_BASE_URLS) extraAudiences.add(`${origin}/mcp`);
   extraAudiences.delete(resource);
   const fallbackIssuers = (process.env.AUTHKIT_FALLBACK_DOMAINS ?? "").split(",").map((d) => d.trim().replace(/\/$/, "")).filter(Boolean);
   return { issuer, fallbackIssuers, baseUrl, resource, extraAudiences: [...extraAudiences], checkAudience: process.env.OAUTH_SKIP_AUDIENCE !== "1" };
