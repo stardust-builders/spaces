@@ -69,4 +69,4 @@ You retain any mandatory rights to bring a claim in a local court. If a court fi
 
 ## Contact
 
-For support, account deletion requests, or questions about these terms, email [michaelimas98@gmail.com](mailto:michaelimas98@gmail.com). For postal contact information, see the [Privacy Policy](https://stardust.builders/privacy).
+For support, account deletion requests, or questions about these terms, email [support@stardust.builders](mailto:support@stardust.builders). For postal contact information, see the [Privacy Policy](https://stardust.builders/privacy).

@@ -63,7 +63,7 @@ export default function Docs() {
 
           <section aria-labelledby="support">
             <h2 id="support">Get help</h2>
-            <p>Spaces is free during the invite-only beta. Email <a href="mailto:michaelimas98@gmail.com">michaelimas98@gmail.com</a> for help with an invite, setup or your account.</p>
+            <p>Spaces is free during the invite-only beta. Email <a href="mailto:support@stardust.builders">support@stardust.builders</a> for help with an invite, setup or your account.</p>
           </section>
 
           <details id="advanced" className="docs-disclosure">

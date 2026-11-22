@@ -6,7 +6,7 @@ Effective 22 November 2026
 
 Spaces is operated by **Michael Imas, an individual, Tel Aviv, Israel**. We are responsible for deciding how personal data is used to run Spaces. This policy covers the [Spaces website](https://stardust.builders), the hosted Spaces MCP server, and your Spaces account.
 
-For privacy questions, support, or a request about your personal data, email [michaelimas98@gmail.com](mailto:michaelimas98@gmail.com).
+For privacy questions, support, or a request about your personal data, email [support@stardust.builders](mailto:support@stardust.builders).
 
 Postal address: Michael Imas, Nachmani 53, Tel Aviv 6777627, Israel.
 
@@ -64,7 +64,7 @@ Our account deletion window is 30 days from your request. We delete the account 
 
 You can view, edit, and archive notes in the web app. To remove content and its saved history, use the available permanent delete controls or contact us for help. Download a Markdown export in **Settings → Export**, or request it from the authenticated MCP service at `GET /export`. Export before deleting your account if you want a copy.
 
-To disconnect an OAuth app, remove Spaces in that app's connection settings. To stop an app using a Spaces access key, revoke the key in **Settings → Access keys**. You can delete your account from **Settings → Account** or email [michaelimas98@gmail.com](mailto:michaelimas98@gmail.com) to request deletion.
+To disconnect an OAuth app, remove Spaces in that app's connection settings. To stop an app using a Spaces access key, revoke the key in **Settings → Access keys**. You can delete your account from **Settings → Account** or email [support@stardust.builders](mailto:support@stardust.builders) to request deletion.
 
 Depending on the law that applies, including the Israeli Privacy Protection Law and the EU General Data Protection Regulation (GDPR), you may have rights to access, correct, or delete personal data, receive a portable copy, or object to or restrict certain processing. Email us from the address associated with your account if you can. We may verify your identity before acting on your request. You can also complain to the [Israeli Privacy Protection Authority](https://www.gov.il/en/departments/the_privacy_protection_authority/govil-landing-page) or your local data protection authority.
 
@@ -76,4 +76,4 @@ Spaces is for people aged 16 or older. If you believe a child under 16 has provi
 
 ## Changes to this policy
 
-We will post updates here with their effective date. For material changes, we will notify users by email or in the product before the changes take effect. For privacy questions or help using your controls, email [michaelimas98@gmail.com](mailto:michaelimas98@gmail.com).
+We will post updates here with their effective date. For material changes, we will notify users by email or in the product before the changes take effect. For privacy questions or help using your controls, email [support@stardust.builders](mailto:support@stardust.builders).

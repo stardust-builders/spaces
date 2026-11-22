@@ -54,7 +54,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
             <Link href="/privacy">Privacy</Link>
             <Link href="/terms">Terms</Link>
             <Link href="/docs">Help</Link>
-            <a href="mailto:michaelimas98@gmail.com">michaelimas98@gmail.com</a>
+            <a href="mailto:support@stardust.builders">support@stardust.builders</a>
           </nav>
         </div>
       </footer>
