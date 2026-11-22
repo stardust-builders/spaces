@@ -48,13 +48,19 @@ Other admin commands: `revoke-token <token>`, `export <accountId> <dir>` (writes
 | `AUTO_MIGRATE` | `1` runs migrations on cold start. Otherwise run `npm run migrate` during deploy. |
 | `AUTHKIT_DOMAIN` | AuthKit issuer, e.g. `https://whimsical-pen-42-staging.authkit.app`. Together with `PUBLIC_BASE_URL` this enables OAuth. |
 | `PUBLIC_BASE_URL` | Public origin; the OAuth resource is `<base>/mcp`. |
+| `PUBLIC_WEB_URL` | Web origin used in MCP activation messages and CLI invite links. Defaults to the public Spaces website. |
+| `INVITE_ONLY` | Set to `1` to require an invite for new accounts or `0` to allow open signup. Defaults to `1` in production. Set the same value on both services. |
+| `INVITE_BYPASS_EMAILS` | Comma-separated verified reviewer emails that can join without a code. Set it on both services. |
+| `ADMIN_EMAILS` | Comma-separated admin emails for the web admin pages and the CLI issuer. Defaults to Michael's email. |
 | `OAUTH_SKIP_AUDIENCE` | `1` disables the token-audience check (debug only). |
 | `PORT` | Port for the local server (default 3000). |
 
 ## Auth
 
-- **OAuth (WorkOS AuthKit):** `GET /.well-known/oauth-protected-resource` (RFC 9728) points clients at AuthKit, and a 401 carries `WWW-Authenticate: Bearer resource_metadata=...`. MCP clients self-register with AuthKit (DCR or CIMD), the user signs in, and the server verifies the JWT against AuthKit's JWKS, checking issuer and audience `<base>/mcp`. The WorkOS user maps to an account by `external_id`. On first login, an existing account with the same email and no `external_id` is claimed; otherwise a new account is created. Agent identity is `oauth:<client_id>`.
+- **OAuth (WorkOS AuthKit):** `GET /.well-known/oauth-protected-resource` (RFC 9728) points clients at AuthKit, and a 401 carries `WWW-Authenticate: Bearer resource_metadata=...`. MCP clients self-register with AuthKit (DCR or CIMD), the user signs in, and the server verifies the JWT against AuthKit's JWKS, checking issuer and audience `<base>/mcp`. Known subjects and verified email matches keep their existing Spaces accounts. In invite-only mode, new users can enter an invite at `/join` or `/activate`. A connected app can resume with the same token after activation. Agent identity is `oauth:<client_id>`.
 - **Static tokens:** tokens starting with `spc_` keep working for tests and CLI clients.
+
+Admins issue and revoke one-use codes at `/admin/invites` and review the waitlist at `/admin/waitlist`. Codes default to 30 days. For CLI issuance, run `npm run admin -- invite "Book club" --days 30 --count 1`. The CLI uses the first matching account in `ADMIN_EMAILS` as the issuer.
 
 ## Connecting clients
 

@@ -38,7 +38,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           <h1>One <em>space</em> your agents all step into.</h1>
           <p className="l-sub">Give your AI agents one place to remember what matters.</p>
           <div className="l-ctas">
-            <a className="btn btn-primary btn-lg" href={s ? "/start" : "/auth/login?signup=1"}>Get started<Icon name="arrowRight" size={16} /></a>
+            <a className="btn btn-primary btn-lg" href={s ? "/start" : "/join"}>{s ? "Get started" : "I have an invite code"}<Icon name="arrowRight" size={16} /></a>
           </div>
         </div>
         <div className="stage" role="img" aria-label="Four agents take turns writing signed notes into one shared space">

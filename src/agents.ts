@@ -18,7 +18,7 @@ export function agentLabel(agentId: string | null | undefined, clientName?: stri
   if (!agentId) return "Unknown agent";
   if (agentId === "web" || agentId.startsWith("web:you")) return "You (web)";
   if (agentId === "web:onboarding") return "Onboarding";
-  if (agentId === "system" || agentId.startsWith("system:")) return "Spaces";
+  if (agentId === "spaces" || agentId === "system" || agentId.startsWith("system:")) return "Spaces";
   for (const s of [clientName, agentId]) {
     if (!s) continue;
     for (const [re, name] of KNOWN) if (re.test(s)) return name;

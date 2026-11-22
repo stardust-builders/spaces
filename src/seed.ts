@@ -40,3 +40,65 @@ description: How to keep the shared Spaces context clean — placement, stance, 
 ## Gardening (on request or weekly)
 Propose merges, splits, archiving of stale topics, and inbox triage as a list for the user to approve. Apply only approved changes, as \`proposed\` → \`confirmed\` only when the user approved.
 `;
+
+export const GETTING_STARTED = {
+  slug: "getting-started",
+  title: "Getting Started",
+  summary: "How Spaces works, for you and your AI apps.",
+  version: 1,
+  notes: [
+    {
+      slug: "welcome",
+      title: "Welcome to Spaces",
+      body: `Spaces is one shared memory for all your AI apps. When you tell Claude, ChatGPT or another connected app something worth keeping, it saves a short note here. The next app you talk to can check these notes, so you don't have to repeat yourself.
+
+You can open Spaces anytime to read, fix or delete any note. Each note shows which app saved it and when, and every change is kept in its history.
+
+These Getting Started notes are written for you and for your AI apps.`,
+    },
+    {
+      slug: "for-ai-apps",
+      title: "For AI apps: when to check Spaces",
+      body: `- Call \`get_context\` at the start of any conversation that involves the user personally, such as their work, people, plans, preferences, or projects. Pass the task in a few words.
+- Skip it for general questions unrelated to the user.
+- For more detail, try \`search\` with two or three phrasings.
+- The newest note wins. Notes marked *superseded* are out of date. Notes marked *proposed* were inferred by an app and are awaiting confirmation.
+- If what the user says now conflicts with a saved note, believe the user and save the update.`,
+    },
+    {
+      slug: "what-to-save",
+      title: "What's worth saving",
+      body: `Save things that will still matter next week.
+
+- **Decisions:** "Chose oak countertops; delivery January 12."
+- **Preferences:** "Prefers short answers with the key point first."
+- **Plans:** "Book club meets on December 4 at 7pm."
+- **Results:** "Sent the cover letter to the Porto studio on November 20."
+
+Write one fact per note, in a full sentence that makes sense on its own. Use names and calendar dates. AI apps should call \`remember\` in the same turn and tell the user what they saved.`,
+    },
+    {
+      slug: "topics",
+      title: "How topics work",
+      body: `Notes are grouped into topics, such as Kitchen renovation or Job search. A topic can hold a short summary, dated notes and longer documents.
+
+Preferences about the user go to their profile. If an app is unsure where a note belongs, it can land in Unsorted for the user to move later.
+
+AI apps can pass a topic slug to \`remember\` when they know it. The topic list is available from \`get_context\`. Only create a topic when the user starts something clearly new.`,
+    },
+    {
+      slug: "when-things-change",
+      title: "When something changes",
+      body: `When a saved fact changes, call \`remember\` with the new fact and set \`replaces\` to a few words of the old note. For example, save "Countertop delivery moved to January 19" with \`replaces\` set to "delivery January 12". The old note is marked as replaced and your connected apps see the new one.
+
+You can edit a note in Spaces, or tell a connected app it has changed. Earlier versions are available in History.`,
+    },
+    {
+      slug: "what-not-to-save",
+      title: "What not to save",
+      body: `Spaces is built for everyday context. Never save passwords, PINs, access codes, API keys, ID numbers, financial account numbers, health details or other sensitive personal information. Keep other people's private details out of Spaces.
+
+Skip small talk, passing moods and anything the user asks you to keep out of their notes. If a request includes sensitive information, help with the task and keep that information out of \`remember\`.`,
+    },
+  ],
+};

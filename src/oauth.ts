@@ -2,7 +2,7 @@ import { createRemoteJWKSet, decodeJwt, jwtVerify, type JWTVerifyGetKey } from "
 import type { Db } from "./db.js";
 import type { Principal } from "./core.js";
 import { resolveAccount } from "./identity.js";
-import type { Authenticator } from "./auth.js";
+import type { Authenticator, HeldPrincipal } from "./auth.js";
 
 export interface OAuthConfig {
   issuer: string;      // AuthKit domain, e.g. https://xyz.authkit.app (advertised to new clients)
@@ -35,7 +35,7 @@ export class OAuthAuthenticator implements Authenticator {
       this.jwks.set(iss, j ?? createRemoteJWKSet(new URL(`${iss}/oauth2/jwks`)));
     }
   }
-  async authenticate(req: Request): Promise<Principal | null> {
+  async authenticate(req: Request): Promise<Principal | HeldPrincipal | null> {
     const m = (req.headers.get("authorization") ?? "").match(/^Bearer\s+(\S+)$/i);
     if (!m) return null;
     let payload, iss: string;
@@ -49,11 +49,16 @@ export class OAuthAuthenticator implements Authenticator {
     }
     if (!payload.sub) return null;
     const email = typeof payload.email === "string" ? payload.email.toLowerCase() : null;
-    const clientId = (payload.client_id ?? payload.azp ?? null) as string | null;
+    const client = payload.client_id ?? payload.azp;
+    const clientId = typeof client === "string" && client ? client : null;
+    const agentClientId = clientId ? `oauth:${clientId}` : "oauth";
     // AuthKit requires verified email in both environments, so the token's email claim is verified.
-    const accountId = await resolveAccount(this.db, { sub: payload.sub, email, issuer: iss });
+    const result = await resolveAccount(this.db, { sub: payload.sub, email, emailVerified: payload.email_verified !== false, issuer: iss },
+      { source: `mcp:${clientId ?? "unknown"}` });
+    if (result.kind === "held") return { held: true, sub: payload.sub, email, source: result.source, agentClientId };
+    const { accountId } = result;
     const [sp] = await this.db.query("select id from spaces where account_id=$1 order by created_at limit 1", [accountId]);
-    return { accountId, spaceId: sp.id, actorAccountId: accountId, agentClientId: clientId ? `oauth:${clientId}` : "oauth" };
+    return { accountId, spaceId: sp.id, actorAccountId: accountId, agentClientId };
   }
   challenge(): string {
     return `Bearer resource_metadata="${resourceMetadataUrl(this.cfg)}"`;

@@ -168,7 +168,7 @@ export interface Hit {
   score: number; coverage: number; older?: string; embedding?: number[] | null;
 }
 
-export interface RetrieveOpts { keywords?: string[]; limit?: number; shapes?: string[]; topicId?: string; includeArchived?: boolean; minCoverage?: number }
+export interface RetrieveOpts { keywords?: string[]; limit?: number; shapes?: string[]; topicId?: string; includeArchived?: boolean; minCoverage?: number; includeSystem?: boolean }
 
 const HALF_LIFE_DAYS = 365;
 const SEM_BAND = Number(process.env.EMBEDDINGS_BAND ?? 0.06), SEM_FLOOR = Number(process.env.EMBEDDINGS_FLOOR ?? 0.8);
@@ -180,6 +180,7 @@ async function loadChunks(db: Db, s: Scope, o: RetrieveOpts): Promise<Hit[]> {
   const params: unknown[] = [s.spaceId];
   if (o.shapes?.length) { params.push(o.shapes); where.push(`c.shape = any($${params.length})`); }
   if (o.topicId) { params.push(o.topicId); where.push(`c.topic_id=$${params.length}`); }
+  if (!o.includeSystem && !o.topicId) where.push("t.kind is distinct from 'system'");
   return db.query<Hit>(
     `select c.id::text, c.document_id, d.title doc_title, d.path, c.shape, d.revision doc_revision, d.updated_at, c.topic_id, t.slug topic_slug, t.title topic_title,
             c.ordinal, c.heading, c.kind, c.stance, to_char(c.entry_date,'YYYY-MM-DD') entry_date, c.superseded, c.text, c.keywords, c.embedding, 0 score, 0 coverage
@@ -189,7 +190,8 @@ async function loadChunks(db: Db, s: Scope, o: RetrieveOpts): Promise<Hit[]> {
 
 /** BM25 (+ optional embedding RRF) over chunks; returns hits sorted by score with version chaining applied. */
 export async function retrieve(db: Db, s: Scope, query: string, o: RetrieveOpts = {}): Promise<Hit[]> {
-  const chunks = await loadChunks(db, s, o);
+  const includeSystem = o.includeSystem ?? /\b(?:spaces|getting[ -]started)\b/i.test([query, ...(o.keywords ?? [])].join(" "));
+  const chunks = await loadChunks(db, s, { ...o, includeSystem });
   return rank(chunks, query, o, await queryVector(query, o.keywords));
 }
 

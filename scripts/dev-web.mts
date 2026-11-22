@@ -9,7 +9,7 @@
  *   across connections. Run the web app with PG_POOL_MAX=1 (web/lib/db.ts).
  * - migrate(), then seeds through the real code paths (createAccount, core.write, context.remember/getContext,
  *   mcp.runTool/logLite, manage.*) under a simulated clock so the demo account looks like ~2 weeks of real use.
- * - Writes signed session cookies (web/lib/session.ts format) to .dev/cookie-demo.txt and .dev/cookie-new.txt.
+ * - Writes signed session and pending activation cookies (web/lib/session.ts format) to .dev/.
  * Runs until killed. Nothing is persisted.
  */
 import { createHmac } from "node:crypto";
@@ -276,15 +276,40 @@ fakeNow = null;
 globalThis.Date = RealDate;
 const fresh = await createAccount(db, { email: "new@example.com", externalId: "user_new" });
 
-// ---------- session cookies ----------
+// ---------- invites and the waitlist ----------
+await db.query("update accounts set display_name='Dana Demo' where id=$1", [demo.accountId]);
+await db.query(`
+  insert into invite_codes (code, created_by, note, created_at, expires_at, redeemed_by, redeemed_at, revoked_at) values
+    ('K7QM4TXD',$1,'Book club friend', now() - interval '1 day', now() + interval '29 days',null,null,null),
+    ('P2KW9HCN',$1,'Already joined', now() - interval '5 days',null,$2,now() - interval '2 days',null),
+    ('B4RT7YEV',$1,'Old invite', now() - interval '30 days', now() - interval '16 days',null,null,null),
+    ('Z3NF6PWM',$1,'Revoked invite', now() - interval '3 days',null,null,null,now() - interval '2 days'),
+    ('H8VD2KQA',$1,'Weekend hiking group',now(),null,null,null,null),
+    ('Q7YW4DPN',$1,'Friend from the studio',now(),null,null,null,null)
+`, [demo.accountId, fresh.accountId]);
+const pending = {
+  sub: "user_waiting", email: "jules@example.com", emailVerified: true, name: "Jules",
+  source: `mcp:${AG.claude.id.slice(6)}`, clientName: AG.claude.client.name,
+};
+await db.query(`insert into waitlist (sub,email,source,client_name,first_seen,last_seen) values
+  ($1,$2,$3,$4,now() - interval '1 day',now()),
+  ('user_waiting_web','sam@example.com','web',null,now() - interval '2 days',now())`,
+  [pending.sub, pending.email, pending.source, pending.clientName]);
+
+// ---------- session and activation cookies ----------
 const b64 = (s: string | Buffer) => Buffer.from(s).toString("base64url");
-function cookie(s: { sub: string; accountId: string; email: string; name: string | null }) {
-  const data = b64(JSON.stringify({ ...s, exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 14 }));
-  return `${data}.${b64(createHmac("sha256", SESSION_SECRET).update(data).digest())}`;
+function cookie(s: Record<string, unknown>, pending = false) {
+  const data = b64(JSON.stringify({ ...s, exp: Math.floor(Date.now() / 1000) + 60 * 60 * (pending ? 1 : 24 * 14) }));
+  return `${data}.${b64(createHmac("sha256", SESSION_SECRET).update((pending ? "pending:" : "") + data).digest())}`;
 }
 mkdirSync(join(ROOT, ".dev"), { recursive: true });
 writeFileSync(join(ROOT, ".dev/cookie-demo.txt"), cookie({ sub: "user_demo", accountId: demo.accountId, email: "demo@example.com", name: "Dana Demo" }));
 writeFileSync(join(ROOT, ".dev/cookie-new.txt"), cookie({ sub: "user_new", accountId: fresh.accountId, email: "new@example.com", name: "Noa New" }));
+writeFileSync(join(ROOT, ".dev/cookie-pending.txt"), cookie(pending, true));
+for (const viewport of ["mobile", "desktop"]) {
+  writeFileSync(join(ROOT, `.dev/cookie-pending-${viewport}.txt`),
+    cookie({ ...pending, sub: pending.sub + "_" + viewport, email: `jules.${viewport}@example.com` }, true));
+}
 
 const [stats] = await db.query(`select (select count(*) from topics where account_id=$1)::int topics, (select count(*) from documents where account_id=$1)::int docs,
   (select count(*) from revisions where account_id=$1)::int revisions, (select count(*) from tool_calls where account_id=$1)::int tool_calls,
@@ -299,9 +324,9 @@ console.log("demo seeded:", JSON.stringify(stats));
 const server = new PGLiteSocketServer({ db: pg, host: "127.0.0.1", port: PORT, maxConnections: 32 });
 await server.start();
 const DATABASE_URL = `postgres://postgres@127.0.0.1:${PORT}/postgres`;
-const webEnv = { DATABASE_URL, PG_POOL_MAX: "1", SESSION_SECRET, WORKOS_CLIENT_ID: "client_dummy", PUBLIC_BASE_URL: `http://localhost:${WEB_PORT}`, ADMIN_EMAILS: "demo@example.com" };
+const webEnv = { DATABASE_URL, PG_POOL_MAX: "1", SESSION_SECRET, WORKOS_CLIENT_ID: "client_dummy", PUBLIC_BASE_URL: `http://localhost:${WEB_PORT}`, ADMIN_EMAILS: "demo@example.com", INVITE_ONLY: "1", INVITE_BYPASS_EMAILS: "" };
 console.log(`\nPostgres (PGlite) on ${DATABASE_URL}  (single PGlite session; run web with PG_POOL_MAX=1)`);
-console.log(`cookies: .dev/cookie-demo.txt (demo@example.com), .dev/cookie-new.txt (new@example.com)`);
+console.log("cookies: .dev/cookie-{demo,new,pending}.txt plus pending activation screenshot fixtures");
 let child: ChildProcess | null = null;
 if (WITH_WEB) {
   child = spawn("npx", ["next", "dev", "-p", String(WEB_PORT)], { cwd: join(ROOT, "web"), env: { ...process.env, ...webEnv }, stdio: "inherit", detached: true });

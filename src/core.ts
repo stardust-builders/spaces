@@ -3,7 +3,7 @@ import {
   APPEND_ONLY_SHAPES, CREATABLE_SHAPES, QUOTAS, DATE_RE, LIMITS, SIMILAR_TITLE_CHECK, SIMILARITY_THRESHOLD,
   SLUG_RE, TOPIC_SHAPES, buildPath, type Shape,
 } from "./config.js";
-import { MAINTAIN_SKILL, ROOT_GUIDE } from "./seed.js";
+import { GETTING_STARTED, MAINTAIN_SKILL, ROOT_GUIDE } from "./seed.js";
 import { retrieve, type Hit } from "./retrieval.js";
 
 /** Who is calling. Resolved by an Authenticator; never taken from tool input. */
@@ -32,6 +32,17 @@ export async function createAccount(db: Db, opts: { email?: string; externalId?:
     await insertDoc(tx, p, { shape: "skill", slug: "maintaining-context", title: "maintaining-context", body: MAINTAIN_SKILL, summary: skillDescription(MAINTAIN_SKILL), stance: "confirmed" });
     return { accountId: acc.id, spaceId: sp.id };
   });
+}
+
+/** Call in the provisioning transaction so the new space and its starter notes appear together. */
+export async function seedGettingStarted(tx: Db, p: Principal) {
+  const { slug, title, summary, notes, version } = GETTING_STARTED;
+  const [topic] = await tx.query<{ id: string; slug: string }>(
+    "insert into topics (account_id, space_id, slug, title, summary, kind) values ($1,$2,$3,$4,$5,'system') returning id, slug",
+    [p.accountId, p.spaceId, slug, title, summary]);
+  for (const note of notes) {
+    await insertDoc(tx, p, { ...note, shape: "artifact", topic, summary: "", stance: "confirmed", metadata: { seed_version: version } });
+  }
 }
 
 // ---------- bootstrap ----------

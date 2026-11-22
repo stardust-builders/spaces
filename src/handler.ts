@@ -4,7 +4,7 @@ import { scoped, type Db } from "./db.js";
 import { RATE } from "./config.js";
 import { clientIp, hit, peek } from "./ratelimit.js";
 import { exportSpace } from "./core.js";
-import { GENERIC_INSTRUCTIONS, buildMcpServer, logLite } from "./mcp.js";
+import { GENERIC_INSTRUCTIONS, activationMessage, buildHeldServer, buildMcpServer, logLite } from "./mcp.js";
 import { getContext, userInstructions } from "./context.js";
 import { resourceMetadata, type OAuthConfig } from "./oauth.js";
 
@@ -56,23 +56,27 @@ export function createHandler(db: Db, auth: Authenticator, oauth: OAuthConfig | 
       if (req.headers.get("authorization")) await hit(db, `authfail:${ip}`, 60);
       return json({ error: "unauthorized" }, 401, { "www-authenticate": auth.challenge(req) });
     }
-    if ((await hit(db, `acct:${principal.accountId}:m`, 60)) > RATE.accountPerMinute) return tooMany(60, "per account per minute");
-    if ((await hit(db, `acct:${principal.accountId}:d`, 86400)) > RATE.accountPerDay) return tooMany(3600, "per account per day");
+    if ("held" in principal) {
+      if (url.pathname !== "/mcp") return json({ error: "not_activated", message: activationMessage(principal) }, 403);
+    } else {
+      if ((await hit(db, `acct:${principal.accountId}:m`, 60)) > RATE.accountPerMinute) return tooMany(60, "per account per minute");
+      if ((await hit(db, `acct:${principal.accountId}:d`, 86400)) > RATE.accountPerDay) return tooMany(3600, "per account per day");
 
-    if (url.pathname === "/export") {
-      if (req.method !== "GET") return json({ error: "method_not_allowed" }, 405);
-      return json({ files: await scoped(db, principal, (tx) => exportSpace(tx, principal)) });
-    }
+      if (url.pathname === "/export") {
+        if (req.method !== "GET") return json({ error: "method_not_allowed" }, 405);
+        return json({ files: await scoped(db, principal, (tx) => exportSpace(tx, principal)) });
+      }
 
-    if (url.pathname === "/context") {
-      // For hooks (e.g. Claude Code SessionStart): GET /context?task=...&format=hook|text
-      if (req.method !== "GET") return json({ error: "method_not_allowed" }, 405);
-      const t0 = Date.now();
-      const md = await scoped(db, principal, (tx) => getContext(tx, principal, url.searchParams.get("task")?.slice(0, 1000) ?? undefined));
-      await logLite(db, { principal, reportedClient: req.headers.get("user-agent") }, "http:context", true, null, Date.now() - t0).catch(() => {});
-      if (url.searchParams.get("format") === "hook")
-        return json({ hookSpecificOutput: { hookEventName: url.searchParams.get("event") ?? "SessionStart", additionalContext: md } });
-      return new Response(md, { headers: { "content-type": "text/markdown; charset=utf-8" } });
+      if (url.pathname === "/context") {
+        // For hooks (e.g. Claude Code SessionStart): GET /context?task=...&format=hook|text
+        if (req.method !== "GET") return json({ error: "method_not_allowed" }, 405);
+        const t0 = Date.now();
+        const md = await scoped(db, principal, (tx) => getContext(tx, principal, url.searchParams.get("task")?.slice(0, 1000) ?? undefined));
+        await logLite(db, { principal, reportedClient: req.headers.get("user-agent") }, "http:context", true, null, Date.now() - t0).catch(() => {});
+        if (url.searchParams.get("format") === "hook")
+          return json({ hookSpecificOutput: { hookEventName: url.searchParams.get("event") ?? "SessionStart", additionalContext: md } });
+        return new Response(md, { headers: { "content-type": "text/markdown; charset=utf-8" } });
+      }
     }
 
     if (req.method !== "POST") return json({ jsonrpc: "2.0", error: { code: -32000, message: "Method not allowed (stateless server)" }, id: null }, 405);
@@ -82,12 +86,25 @@ export function createHandler(db: Db, auth: Authenticator, oauth: OAuthConfig | 
     let rpc: any = null;
     try { rpc = JSON.parse(raw); } catch { /* the transport reports the parse error */ }
     const init = (Array.isArray(rpc) ? rpc : [rpc]).find((m: any) => m?.method === "initialize");
-    const ctx = { principal, reportedClient: req.headers.get("user-agent"), clientInfo: init?.params?.clientInfo ?? null, instructions: undefined as string | undefined };
-    if (init) {
-      ctx.instructions = `${GENERIC_INSTRUCTIONS}\n\n${await scoped(db, principal, (tx) => userInstructions(tx, principal)).catch(() => "")}`.trim();
-      await logLite(db, ctx, "initialize", true, null, 0).catch(() => {});
+    const reportedClient = req.headers.get("user-agent");
+    const clientInfo = init?.params?.clientInfo ?? null;
+    let server;
+    if ("held" in principal) {
+      const name = typeof clientInfo?.name === "string" ? clientInfo.name.trim().slice(0, 80) : "";
+      const source = "mcp:" + (principal.agentClientId === "oauth" ? "unknown" : principal.agentClientId.slice(6));
+      if (name && source === principal.source) {
+        await db.query("update waitlist set client_name=$2 where sub=$1 and source=$3 and client_name is distinct from $2",
+          [principal.sub, name, source]).catch(() => {});
+      }
+      server = buildHeldServer(db, principal, reportedClient);
+    } else {
+      const ctx = { principal, reportedClient, clientInfo, instructions: undefined as string | undefined };
+      if (init) {
+        ctx.instructions = `${GENERIC_INSTRUCTIONS}\n\n${await scoped(db, principal, (tx) => userInstructions(tx, principal)).catch(() => "")}`.trim();
+        await logLite(db, ctx, "initialize", true, null, 0).catch(() => {});
+      }
+      server = buildMcpServer(db, ctx);
     }
-    const server = buildMcpServer(db, ctx);
     const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     await server.connect(transport);
     try {

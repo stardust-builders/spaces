@@ -20,10 +20,13 @@ What it does:
     client ids, Claude Code and Cursor via access keys), ~160 tool calls including a few errors, and 2 active keys
     plus 1 revoked.
   - **new@example.com** ("Noa New", `user_new`): a brand-new empty account, for first-run and empty states.
+  - **jules@example.com**: an account waiting to activate after connecting Claude. A second waitlist entry came from the website.
+  - Invite fixtures cover unused (`K7QM-4TXD`), used (`P2KW-9HCN`), expired (`B4RT-7YEV`), and revoked codes.
 - Writes signed session cookies (format from `web/lib/session.ts`) to `.dev/cookie-demo.txt` and `.dev/cookie-new.txt`.
   The cookie is `spaces_session`, `secure`. Chrome accepts secure cookies on `http://localhost`, so set it with
   Playwright `context.addCookies([{ name: "spaces_session", value, domain: "localhost", path: "/" }])`, or for curl
   with `-H "Cookie: spaces_session=$(cat .dev/cookie-demo.txt)"`.
+  Use `.dev/cookie-pending.txt` as `spaces_pending` for the signed-in activation form. The harness enables invite-only mode.
 - Web env: `DATABASE_URL=postgres://postgres@127.0.0.1:5433/postgres PG_POOL_MAX=1
   SESSION_SECRET=local-test-secret-0123456789abcdef0123456789 WORKOS_CLIENT_ID=client_dummy
   PUBLIC_BASE_URL=http://localhost:3100 ADMIN_EMAILS=demo@example.com` (the last one lets the demo user open `/admin`).
@@ -41,3 +44,4 @@ Visits every page signed out, as demo, and as new, at 390×844 (mobile, DPR 2, t
 redirect hops, console and page errors, horizontal overflow with the offending elements, interactive elements
 smaller than 44px on mobile, unlabeled images/inputs/buttons, and load time. Redirects to WorkOS end on a local stub
 page. The `next dev` HMR websocket error is filtered out as harness noise.
+The `activate-valid` screenshot redeems a separate code in each viewport. Restart the harness to repeat this capture.

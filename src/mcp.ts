@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { scoped, type Db } from "./db.js";
+import type { HeldPrincipal } from "./auth.js";
+import { publicWebUrl } from "./invites.js";
 import * as core from "./core.js";
 import { ROOT_GUIDE } from "./seed.js";
 import { FOOTER, KINDS, getContext, remember } from "./context.js";
@@ -78,33 +80,31 @@ const asResult = (res: any, withFooter = true) => ({
   ...(res?.error ? { isError: true } : {}),
 });
 
-export const GENERIC_INSTRUCTIONS = `Spaces is the user's personal memory, shared by all their AI assistants (ChatGPT, Claude, Cursor, Grok, …): who they are, their people, projects, plans, preferences and past decisions. Notes saved by one assistant are what the next one relies on.
-- Call \`get_context\` FIRST whenever a request involves the user personally — their work, projects, people, home projects, trips, plans, preferences, or writing in their voice — even if it looks answerable without it: saved context often changes the right answer. Skip it for general-knowledge or coding questions unrelated to them.
-- Call \`remember\` in the same turn, without asking, whenever the user states or settles something durable (decision, preference, fact about their life, result). One fact per call, self-contained (names, absolute dates). If it changes something saved earlier, set \`replaces\`. Skip small talk, transient states, secrets and sensitive personal data such as health information, financial account numbers, government IDs and passwords.
-- Weigh results: the newest dated entry wins; *(older)*/superseded entries are no longer current; \`proposed\` = agent-inferred. If saved notes conflict with what the user says now, the user wins — save the update.`;
+export const GENERIC_INSTRUCTIONS = `Spaces is the user's personal memory, shared by all their AI apps: their preferences, projects, plans, people and past decisions. Notes saved by one app are what the next one relies on.
+- Call \`get_context\` first when a request involves the user's own work, projects, plans, people or preferences, even if it seems answerable without it. Skip it for general questions unrelated to them.
+- Call \`remember\` in the same turn when the user states or settles something durable (a decision, a preference, a fact about their projects or plans, a result). One fact per call, self-contained, with names and real dates. If it changes an earlier note, set \`replaces\`.
+- Never save passwords, access codes, ID or account numbers, health information or other sensitive personal data, and skip small talk and passing moods.
+- The newest dated note wins. *superseded* notes are out of date, and *proposed* notes were inferred by an app. If saved notes conflict with what the user says now, the user wins, so save the update.`;
 
 const stance = z.string().optional().describe("'confirmed' (user stated/approved) or 'proposed' (your inference). Required.");
 
-export function buildMcpServer(db: Db, ctx: CallContext): McpServer {
-  const server = new McpServer({ name: "spaces", version: "0.2.0" }, {
-    instructions: ctx.instructions ?? GENERIC_INSTRUCTIONS,
-  });
-  const tool = (name: string, fn: (tx: Db, a: any) => Promise<any>, withFooter = true) =>
-    async (args: any) => asResult(await runTool(db, ctx, name, args, (tx) => fn(tx, args)), withFooter);
+type ToolHandler = (tx: Db, p: core.Principal, args: any) => Promise<unknown>;
 
+function registerTools(server: McpServer, tool: (name: string, handler: ToolHandler, withFooter?: boolean) =>
+  (args: any) => Promise<ReturnType<typeof asResult>>) {
   server.registerTool("get_context", {
     title: "Get Context",
-    description: "The user's shared memory across all their AI assistants. Call FIRST for anything involving the user personally (their work, projects, people, home projects, trips, plans, preferences, or writing as them), even if it seems answerable without it. Skip for general questions unrelated to them. Returns compact Markdown: profile, ranked relevant notes (newest version first), latest notes of a matching topic, topic map.",
+    description: "Load what the user has saved in Spaces, their memory shared across AI apps: profile and preferences, the notes most relevant to the task, and their list of topics. Call it first when a request involves the user's own work, projects, plans, people or preferences. Skip it for general questions. Read-only; returns compact Markdown.",
     inputSchema: {
       task: z.string().max(1000).optional().describe("What you are about to do, in the user's words"),
       keywords: z.array(z.string().max(80)).max(16).optional().describe("Optional: key names/terms plus synonyms and translations (Hebrew↔English etc.) — improves recall across languages and wording"),
     },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-  }, tool("get_context", (tx, a) => getContext(tx, ctx.principal, a.task, a.keywords)));
+  }, tool("get_context", (tx, p, a) => getContext(tx, p, a.task, a.keywords)));
 
   server.registerTool("remember", {
     title: "Remember",
-    description: "Save one durable fact for all the user's assistants: a decision, preference, fact about their life/work/people, or result. Call it in the same turn, without asking, when the user states or settles one; skip small talk, transient states, secrets and sensitive personal data. One fact per call, self-contained (names, absolute dates). The server files it (topic slug if given — similar existing topics are reused; preferences → profile; else best-matching topic or Inbox) and skips duplicates. If it updates/contradicts an older note, set `replaces` so the old one is marked superseded.",
+    description: "Save one durable note to the user's Spaces: a decision, a preference, a fact about their projects or plans, or a result. Call it in the same turn when the user states or settles one. One fact per call, self-contained, with names and real dates. Never save passwords, ID or account numbers, health details or other sensitive personal data. If the note updates an older one, set `replaces` so the old note is marked superseded. Adds a note; it never deletes or overwrites existing notes.",
     inputSchema: {
       note: z.string().max(2000).describe("The fact/decision/preference/result, self-contained, 1-3 sentences"),
       topic: z.string().max(80).optional().describe("Topic slug from get_context, or a new lowercase-kebab slug (e.g. 'kitchen-renovation')"),
@@ -114,11 +114,11 @@ export function buildMcpServer(db: Db, ctx: CallContext): McpServer {
       keywords: z.array(z.string().max(80)).max(12).optional().describe("Optional search terms: synonyms, translations (Hebrew↔English etc.), names"),
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-  }, tool("remember", (tx, { at: _at, ...a }) => remember(tx, ctx.principal, a), false));
+  }, tool("remember", (tx, p, { at: _at, ...a }) => remember(tx, p, a), false));
 
   server.registerTool("search", {
     title: "Search Notes",
-    description: "Search the user's saved notes and documents (entry-level ranking, English + Hebrew, typo-tolerant). Try 2-3 phrasings or translations if nothing matches. Empty query + shape/topic_id lists documents. Returns one result per document with the best-matching entry as snippet; `read` for full bodies.",
+    description: "Search the user's saved Spaces notes and documents by words or phrases (typo-tolerant; English and Hebrew). Try two or three phrasings if nothing matches. An empty query lists documents. Read-only.",
     inputSchema: {
       query: z.string().max(500).optional().describe("Search text; empty to list"),
       keywords: z.array(z.string().max(80)).max(16).optional().describe("Optional extra terms: synonyms, translations"),
@@ -129,24 +129,18 @@ export function buildMcpServer(db: Db, ctx: CallContext): McpServer {
       cursor: z.string().optional().describe("next_cursor from a previous page"),
     },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-  }, tool("search", (tx, a) => core.search(tx, ctx.principal, a)));
+  }, tool("search", (tx, p, a) => core.search(tx, p, a)));
 
   server.registerTool("read", {
     title: "Read Note",
-    description: "Read one document by id: body, current revision (needed for updates), topic, and provenance of the latest change (actor, agent, stance).",
+    description: "Read one document from the user's Spaces by id. Returns the text, its revision (needed for edits), its topic, and which app last changed it. Read-only.",
     inputSchema: { id: z.string().max(64) },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-  }, tool("read", (tx, a) => core.read(tx, ctx.principal, a)));
+  }, tool("read", (tx, p, a) => core.read(tx, p, a)));
 
   server.registerTool("write", {
     title: "Edit Notes",
-    description: [
-      "ADVANCED edit tool — for quick notes use `remember` instead. Use write for deliberate edits: replace an overview section, save an artifact, create a topic or skill. Every write needs stance.",
-      "UPDATE: pass id + expected_revision (from read/search) and ONE of: append {body} (logs/inbox — preferred), replace_section {heading, body} (overview/profile/skill — preferred), or fields.body (full replace; not allowed on log/inbox). fields.status='archived' archives. On 'conflict': re-read, reconcile, retry.",
-      "CREATE: pass shape + slug (+ topic_id for overview/log/artifact) and fields.title/body. Server builds the path; never send a path. 'path_collision' returns the existing id+revision — update that instead. 'confirm_create' returns similar candidates — prefer one; retry with confirm_create=true only if genuinely new.",
-      "NEW TOPIC: only on explicit user request: create_topic {title, slug, summary, confirm:true} with shape overview (or log/artifact). Topics are private by default.",
-      "Inbox: shape 'inbox' (slug defaults to today) — create, or append if it exists. Skills: shape 'skill', body is SKILL.md with frontmatter name (= slug) and description.",
-    ].join("\n"),
+    description: "Advanced editing of the user's Spaces, for deliberate changes the user asked for: create a topic or document, replace one section of a document, replace a whole document, or archive one. It can overwrite or archive existing content; earlier versions stay in the history and can be restored in the web app. For simple notes, use `remember` instead.",
     inputSchema: {
       id: z.string().optional().describe("Document id (update)"),
       expected_revision: z.number().int().optional().describe("Current revision you read (update)"),
@@ -170,7 +164,37 @@ export function buildMcpServer(db: Db, ctx: CallContext): McpServer {
       confirm_create: z.boolean().optional(),
     },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
-  }, tool("write", (tx, a) => core.write(tx, ctx.principal, a)));
+  }, tool("write", (tx, p, a) => core.write(tx, p, a)));
+}
+
+function mcpServer(instructions: string) {
+  return new McpServer({ name: "spaces", version: "0.2.0" }, { instructions });
+}
+
+export function activationMessage(principal: HeldPrincipal) {
+  const account = principal.email ? " (" + principal.email + ")" : "";
+  return "Spaces is invite-only right now, and this account" + account + " isn't activated yet. Tell the user: open " +
+    publicWebUrl() + "/activate, sign in with the same account, and enter the invite code they received. " +
+    "Then ask again. There's no need to reconnect the app. Don't retry Spaces tools until they've done that.";
+}
+
+export function buildHeldServer(db: Db, principal: HeldPrincipal, reportedClient: string | null): McpServer {
+  const server = mcpServer("Spaces is invite-only. Tell the user to sign in at " + publicWebUrl() +
+    "/activate with the same account and enter their invite code. Wait for activation before calling Spaces tools.");
+  const message = activationMessage(principal);
+  registerTools(server, (name) => async () => {
+    await db.query(
+      "insert into calls (agent_id, client_name, tool, ok, error_code, latency_ms) values ($1,$2,$3,false,'not_activated',0)",
+      [principal.agentClientId, reportedClient?.slice(0, 100) ?? null, name]).catch(() => {});
+    return { content: [{ type: "text", text: message }], isError: true };
+  });
+  return server;
+}
+
+export function buildMcpServer(db: Db, ctx: CallContext): McpServer {
+  const server = mcpServer(ctx.instructions ?? GENERIC_INSTRUCTIONS);
+  registerTools(server, (name, fn, withFooter = true) =>
+    async (args) => asResult(await runTool(db, ctx, name, args, (tx) => fn(tx, ctx.principal, args)), withFooter));
 
   server.registerPrompt("start", {
     title: "Start with Spaces context",

@@ -2,14 +2,17 @@ import { createHash, randomBytes } from "node:crypto";
 import type { Db } from "./db.js";
 import type { Principal } from "./core.js";
 
-/**
- * Auth seam. The MCP layer only sees `Authenticator.authenticate(req) -> Principal | null`.
- * Today: opaque bearer tokens stored hashed in api_tokens (one per connected client, revocable).
- * Later: an OAuth (WorkOS AuthKit) authenticator that verifies the JWT access token, maps the
- * provider user id to accounts.external_id, and uses the token's client_id as agentClientId.
- */
+export interface HeldPrincipal {
+  held: true;
+  sub: string;
+  email: string | null;
+  source: string;
+  agentClientId: string;
+}
+
+/** An authenticated identity may still be waiting for an invitation. */
 export interface Authenticator {
-  authenticate(req: Request): Promise<Principal | null>;
+  authenticate(req: Request): Promise<Principal | HeldPrincipal | null>;
   /** Value for WWW-Authenticate on 401 (OAuth adds resource_metadata=...). */
   challenge(req: Request): string;
 }

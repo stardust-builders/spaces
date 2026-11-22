@@ -208,7 +208,7 @@ const slugWords = (s: string) => new Set(s.toLowerCase().split(/[^\p{L}\p{N}]+/u
 
 /** An existing topic the agent most likely meant by `slug` (trip-to-japan → japan-trip, renovation → kitchen-renovation). */
 async function similarTopic(db: Db, p: Principal, slug: string): Promise<TopicRef | null> {
-  const topics = await db.query<TopicRef & { summary: string }>("select id, slug, title, summary from topics where space_id=$1 and status<>'archived' and slug<>'inbox'", [p.spaceId]);
+  const topics = await db.query<TopicRef & { summary: string }>("select id, slug, title, summary from topics where space_id=$1 and status<>'archived' and slug<>'inbox' and kind='user'", [p.spaceId]);
   const want = slugWords(slug.replace(/-/g, " "));
   let best: { t: TopicRef; s: number } | null = null;
   for (const t of topics) {
@@ -251,7 +251,7 @@ async function topicMentioning(db: Db, p: Principal, topics: (TopicRef & { summa
 
 /** Route a note without a topic: score topics by their name/summary and by the note's similarity to their entries. */
 async function routeTopic(db: Db, p: Principal, note: string): Promise<TopicRef | null> {
-  const topics = await db.query<TopicRef & { summary: string }>("select id, slug, title, summary from topics where space_id=$1 and status<>'archived' and slug<>'inbox'", [p.spaceId]);
+  const topics = await db.query<TopicRef & { summary: string }>("select id, slug, title, summary from topics where space_id=$1 and status<>'archived' and slug<>'inbox' and kind='user'", [p.spaceId]);
   if (!topics.length) return null;
   const hits = await retrieve(db, p, note, { shapes: ["log", "overview", "artifact"], minCoverage: 0.15 });
   const score = new Map<string, number[]>();
@@ -286,21 +286,27 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
   let target: { docId: string; where: string; topic?: TopicRef } | null = null;
   let createdTopic = false;
   let slug = input.topic ? input.topic.trim().toLowerCase().replace(/[\s_]+/g, "-") : null;
+  const [explicit] = slug ? await db.query<TopicRef & { kind: string; status: string }>(
+    "select id, slug, title, kind, status from topics where space_id=$1 and slug=$2", [p.spaceId, slug]) : [];
+  const useInbox = explicit?.kind === "system";
   // A preference about the user belongs in the profile even when the agent picked a topic: it updates a profile
   // entry (`replaces`), or the profile already holds that subject and the topic does not.
-  if (slug && slug !== "profile" && kind === "preference" && await preferenceBelongsInProfile(db, p, note, slug, old)) {
+  if (!useInbox && slug && slug !== "profile" && kind === "preference" && await preferenceBelongsInProfile(db, p, note, slug, old)) {
     notes.push(`filed in the profile instead of '${slug}': it is a preference about the user (the profile holds those)`);
     slug = "profile";
   }
-  if (slug) {
-    let [t] = await db.query("select id, slug, title from topics where space_id=$1 and slug=$2 and status<>'archived'", [p.spaceId, slug]);
+  if (slug && !useInbox) {
+    let t: TopicRef | undefined = explicit?.slug === slug && explicit.status !== "archived" ? explicit : undefined;
+    if (slug === "profile" && slug !== explicit?.slug) {
+      [t] = await db.query<TopicRef>("select id, slug, title from topics where space_id=$1 and slug=$2 and status<>'archived' and kind='user'", [p.spaceId, slug]);
+    }
     if (!t && slug === "profile") {
       const prof = await profileDoc(db, p);
       if (prof) target = { docId: prof.id, where: "/profile" };
     } else if (!t) {
       if (!SLUG_RE.test(slug) || slug.length > 60) return { error: "invalid_topic", message: "topic must be a lowercase kebab-case slug (e.g. 'kitchen-renovation'), max 60 chars" };
       const title = slug.split("-").map((w: string) => w[0].toUpperCase() + w.slice(1)).join(" ");
-      t = await similarTopic(db, p, slug);
+      t = (await similarTopic(db, p, slug)) ?? undefined;
       if (t) notes.push(`topic '${slug}' not found; used similar existing topic '${t.slug}'`);
       else {
         const res: any = await write(db, p, { stance: "proposed", shape: "overview", confirm_create: true,
@@ -313,11 +319,11 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
     }
     if (t) target = { docId: await ensureLog(db, p, t), where: `/topics/${t.slug}/log`, topic: t };
   }
-  if (!target && kind === "preference") {
+  if (!target && !useInbox && kind === "preference") {
     const prof = await profileDoc(db, p);
     if (prof) target = { docId: prof.id, where: "/profile" };
   }
-  if (!target) {
+  if (!target && !useInbox) {
     const t = await routeTopic(db, p, note);
     if (t) target = { docId: await ensureLog(db, p, t), where: `/topics/${t.slug}/log`, topic: t };
   }

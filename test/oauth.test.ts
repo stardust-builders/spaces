@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from "jose";
 import type { Db } from "../src/db.js";
 import { BearerTokenAuthenticator, issueToken } from "../src/auth.js";
@@ -6,6 +6,7 @@ import { createAccount } from "../src/core.js";
 import { createHandler } from "../src/handler.js";
 import { CompositeAuthenticator, OAuthAuthenticator, type OAuthConfig } from "../src/oauth.js";
 import { resolveAccount } from "../src/identity.js";
+import { generateCodes } from "../src/invites.js";
 import { freshDb } from "./helpers.js";
 
 let db: Db;
@@ -27,11 +28,12 @@ beforeAll(async () => {
   handle = createHandler(db, new CompositeAuthenticator(new BearerTokenAuthenticator(db), new OAuthAuthenticator(db, oauth)), oauth);
 });
 
-const mcpList = (token?: string) => handle(new Request("https://spaces.example/mcp", {
+const rpc = (token: string | undefined, method: string, params?: Record<string, unknown>) => handle(new Request("https://spaces.example/mcp", {
   method: "POST",
   headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...(token ? { authorization: `Bearer ${token}` } : {}) },
-  body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_context", arguments: {} } }),
+  body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
 }));
+const mcpList = (token?: string) => rpc(token, "tools/call", { name: "get_context", arguments: {} });
 
 describe("OAuth (AuthKit) auth", () => {
   it("serves RFC 9728 protected-resource metadata", async () => {
@@ -89,6 +91,51 @@ describe("OAuth (AuthKit) auth", () => {
 
   it("does not link on an unverified email", async () => {
     const id = await resolveAccount(db, { sub: "user_unverified", email: "michael@example.com", emailVerified: false });
-    expect(id).not.toBe(existingAccount);
+    expect(id).toMatchObject({ kind: "account", accountId: expect.not.stringMatching(existingAccount) });
+  });
+
+  it("offers identical tools while held and accepts the existing JWT after activation", async () => {
+    vi.stubEnv("INVITE_ONLY", "1");
+    vi.stubEnv("INVITE_BYPASS_EMAILS", "");
+    vi.stubEnv("ADMIN_EMAILS", "michael@example.com");
+    vi.stubEnv("PUBLIC_WEB_URL", "https://web.example/");
+    try {
+      const identity = { sub: "user_held", email: "held@example.com", client_id: "client_held" };
+      const token = await sign(identity);
+      const init = await rpc(token, "initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "claude-ai", version: "1" } });
+      expect(init.status).toBe(200);
+      expect(init.headers.get("www-authenticate")).toBeNull();
+      expect((await init.json()).result.instructions).toContain("https://web.example/activate");
+      expect(await db.query("select source, client_name from waitlist where sub=$1", [identity.sub]))
+        .toEqual([{ source: "mcp:client_held", client_name: "claude-ai" }]);
+      expect(await db.query("select id from accounts where external_id=$1", [identity.sub])).toEqual([]);
+
+      const heldTools = (await (await rpc(token, "tools/list")).json()).result.tools;
+      const staticTools = (await (await rpc(staticToken, "tools/list")).json()).result.tools;
+      expect(heldTools).toEqual(staticTools);
+      expect(heldTools).toHaveLength(5);
+      for (const [name, args] of Object.entries({ get_context: {}, remember: { note: "Book club meets Thursday" }, search: {}, read: { id: "placeholder" }, write: {} })) {
+        const response = await rpc(token, "tools/call", { name, arguments: args });
+        expect(response.status).toBe(200);
+        expect(response.headers.get("www-authenticate")).toBeNull();
+        const { result } = await response.json();
+        expect(result.isError).toBe(true);
+        expect(result.content).toEqual([{ type: "text", text: expect.stringContaining("this account (held@example.com) isn't activated yet") }]);
+        expect(result.content[0].text).toContain("https://web.example/activate");
+      }
+      expect(await db.query("select account_id from calls where error_code='not_activated' and agent_id='oauth:client_held'"))
+        .toEqual(Array.from({ length: 5 }, () => ({ account_id: null })));
+      const otherRoute = await handle(new Request("https://spaces.example/export", { headers: { authorization: "Bearer " + token } }));
+      expect(otherRoute.status).toBe(403);
+      expect(otherRoute.headers.get("www-authenticate")).toBeNull();
+
+      const [code] = await generateCodes(db, { createdBy: existingAccount });
+      expect(await resolveAccount(db, identity, { invite: code })).toMatchObject({ kind: "account" });
+      expect(await db.query("select sub from waitlist where sub=$1", [identity.sub])).toEqual([]);
+      const activated = await mcpList(token);
+      expect((await activated.json()).result).toMatchObject({ content: [expect.objectContaining({ text: expect.stringContaining("Spaces context") }), expect.anything()] });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

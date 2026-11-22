@@ -1,13 +1,20 @@
 import { write, type Principal } from "../../src/core";
-import { resolveAccount as resolveIdentity } from "../../src/identity";
+import { resolveAccount as resolveIdentity, type Identity } from "../../src/identity";
 import { redirect } from "next/navigation";
 import { db } from "./db";
 import { scoped } from "../../src/scope";
 import { agentLabel } from "../../src/agents";
 
-/** Same mapping as the MCP server: see resolveAccount() in src/identity.ts. */
-export const resolveAccount = (sub: string, email: string | null, emailVerified = true) =>
-  resolveIdentity(db(), { sub, email, emailVerified, issuer: "web" });
+/** Same mapping as the MCP server. Record the verified sign-in's display name for invite cards. */
+export async function resolveAccount(identity: Identity & { name: string | null }, invite?: string, source = "web") {
+  const d = db();
+  const result = await resolveIdentity(d, { ...identity, issuer: "web" }, { invite, source });
+  if (result.kind === "account" && identity.name && identity.emailVerified !== false) {
+    await d.query("update accounts set display_name=$2 where id=$1 and display_name is distinct from $2",
+      [result.accountId, identity.name.slice(0, 80)]);
+  }
+  return result;
+}
 
 async function principal(accountId: string): Promise<Principal> {
   const [sp] = await db().query("select id from spaces where account_id=$1 order by created_at limit 1", [accountId]);

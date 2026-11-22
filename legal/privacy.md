@@ -14,13 +14,15 @@ TODO(Michael): postal address
 
 **Account information.** When you sign in using WorkOS AuthKit, we process your name if provided, your email address, your WorkOS user ID, and information about your sign-in method. We use this information to recognize your account across the website and the AI apps you connect.
 
+**Invite waitlist.** If you sign in without an invite code, we record your WorkOS user ID, your email if available, when you signed in, and whether you came from the website or an AI app. We use this information to manage beta access and may contact you when a spot opens up.
+
 **Content you save.** Spaces stores the notes, topics, profile, skills, and other documents that you or your authorized AI apps save. We also keep revisions and history so you can review earlier versions and see which app made a change. Connected apps send us the input needed for the tools they call, such as a search query or a note to save. Spaces receives content that you or an authorized app sends to it. Your conversations remain with the AI app unless you or the app send information from them to Spaces.
 
 **Connections.** We record which AI app or client connects, its OAuth client ID when available, and the client name and version it reports. If you use a Spaces access key, we record its label, status, and use. This information helps you recognize connections and see which app used a tool.
 
 **Usage and security records.** We log timestamps, tool names, success or error status, and latency, along with account and client identifiers where available. Tool request bodies are hashed. The tool logs retain the hash and byte length instead of the body, plus response metadata such as a result count, a document reference, or an error code. Earlier beta logs may contain individual tool arguments, such as search text. We also use IP addresses for rate limiting. Our hosting and authentication providers may process technical information such as IP addresses and browser details to deliver and protect the service.
 
-**Essential cookies.** We use cookies solely for sign-in and session management. A temporary cookie protects the sign-in handoff and a session cookie keeps you signed in to the web app. Signing out clears the session cookie. Spaces does not use analytics cookies, advertising cookies, or tracking pixels.
+**Essential cookies.** We use cookies solely for sign-in and session management. A temporary cookie protects the sign-in handoff. If your invite is still needed, a temporary cookie lets you finish activating after sign-in. A session cookie keeps you signed in to the web app. Signing out clears your signed-in session. Spaces does not use analytics cookies, advertising cookies, or tracking pixels.
 
 **Support and payments.** If you contact us, we use the email address and information you send to answer you. Spaces is a free, invite-only beta. We collect no payments or billing details. We will update this policy and the Terms of Service and notify users before introducing a paid plan.
 

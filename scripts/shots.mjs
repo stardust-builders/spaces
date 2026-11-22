@@ -21,10 +21,21 @@ const VIEWPORTS = {
   desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
 };
 
-// who: null (signed out) | "demo" | "new". path may be a function resolved at run time (needs a page to discover ids).
+// who selects a session or pending activation fixture. Page targets may discover a link or submit an invite.
 const PAGES = [
   ["landing", null, "/"],
   ["docs", null, "/docs"],
+  ["join", null, "/join"],
+  ["join-prefilled", null, "/join?code=K7QM-4TXD"],
+  ["join-invalid", null, "/join?code=K7QM-4TXB"],
+  ["join-used", null, "/join?code=P2KW-9HCN"],
+  ["join-expired", null, "/join?code=B4RT-7YEV"],
+  ["activate-signedout", null, "/activate"],
+  ["activate", "pending", "/activate"],
+  ["activate-invalid", "pending-scenario", { path: "/activate", submit: "K7QM-4TXB", expect: "We couldn't find that code." }],
+  ["activate-used", "pending-scenario", { path: "/activate", submit: "P2KW-9HCN", expect: "This code has already been used." }],
+  ["activate-expired", "pending-scenario", { path: "/activate", submit: "B4RT-7YEV", expect: "This code expired" }],
+  ["activate-valid", "pending-scenario", { path: "/activate", submit: { mobile: "H8VD-2KQA", desktop: "Q7YW-4DPN" }, expect: "You're in!" }],
   ["start-signedout", null, "/start"],
   ["start-demo", "demo", "/start"],
   ["start-new", "new", "/start"],
@@ -36,8 +47,8 @@ const PAGES = [
   ["topic", "demo", "/space/topics/kitchen-renovation"],
   ["topic-inbox", "demo", "/space/topics/inbox"],
   ["doc-artifact", "demo", { from: "/space/topics/kitchen-renovation", css: 'a[href^="/space/doc/"]:has-text("Contractor quote comparison")' }],
-  ["doc-overview-edit", "demo", { from: "/space/topics/kitchen-renovation", link: "Edit" }],
-  ["doc-log-history", "demo", { from: "/space/topics/kitchen-renovation", link: "Version history of the notes", suffix: "?rev=2" }],
+  ["doc-overview-edit", "demo", { from: "/space/topics/kitchen-renovation", link: "Edit overview" }],
+  ["doc-log-history", "demo", { from: "/space/topics/kitchen-renovation", css: 'a:has-text("Note history")', suffix: "?rev=2" }],
   ["skills", "demo", "/space/skills"],
   ["skill", "demo", { from: "/space/skills", css: 'a[href^="/space/doc/"]:has-text("Weekly review")' }],
   ["agents", "demo", "/space/agents"],
@@ -50,6 +61,9 @@ const PAGES = [
   ["export", "demo", { download: "/space/export" }],
   ["notfound", "demo", "/space/topics/does-not-exist"],
   ["admin", "demo", "/admin"],
+  ["admin-invites", "demo", "/admin/invites"],
+  ["waitlist", "demo", "/admin/waitlist"],
+  ["admin-invites-forbidden", "new", "/admin/invites"],
   ["space-new", "new", "/space"],
   ["review-new", "new", "/space/review"],
   ["topics-new", "new", "/space/topics"],
@@ -139,7 +153,10 @@ for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
   const ctxFor = async (who) => {
     if (contexts[who ?? "anon"]) return contexts[who ?? "anon"];
     const ctx = await browser.newContext({ ...vp, baseURL: BASE });
-    if (who) await ctx.addCookies([{ name: "spaces_session", value: cookieOf(who), domain: "localhost", path: "/", httpOnly: true, secure: true, sameSite: "Lax" }]);
+    if (who) {
+      const isPending = who.startsWith("pending");
+      await ctx.addCookies([{ name: isPending ? "spaces_pending" : "spaces_session", value: cookieOf(who === "pending-scenario" ? "pending-" + vpName : who), domain: "localhost", path: "/", httpOnly: true, secure: true, sameSite: "Lax" }]);
+    }
     // Never leave localhost: a redirect to WorkOS (sign-in) is replaced by a stub page naming the target.
     const stub = (url) => `<html><head><meta name="viewport" content="width=device-width"></head><body style="font:16px system-ui;padding:40px;overflow-wrap:anywhere"><h1>[stub] external sign-in</h1><p>Redirect to ${url.replace(/[<&]/g, "").replace(/\?.*/, "")}</p></body></html>`;
     await ctx.route((url) => !url.href.startsWith(BASE), (route) => route.fulfill({ status: 200, contentType: "text/html", body: stub(route.request().url()) }));
@@ -186,7 +203,8 @@ for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
         await page.close();
         continue;
       }
-      if (typeof target === "object") {
+      if (target?.path) path = target.path;
+      else if (typeof target === "object") {
         await page.goto(target.from, { waitUntil: "networkidle" });
         const links = target.css ? page.locator(target.css) : page.getByRole("link", { name: target.link, exact: true });
         const href = await links.nth(target.nth ?? 0).getAttribute("href");
@@ -194,6 +212,11 @@ for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
       }
       const t0 = Date.now();
       const res = await page.goto(path, { waitUntil: "load", timeout: 60000 });
+      if (target?.submit) {
+        await page.getByLabel("Invite code", { exact: true }).fill(typeof target.submit === "string" ? target.submit : target.submit[vpName]);
+        await page.getByRole("button", { name: "Activate my space" }).click();
+        await page.getByText(target.expect).first().waitFor();
+      }
       const loadMs = Date.now() - t0;
       await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
       await page.waitForTimeout(name === "landing" ? 2500 : 400);

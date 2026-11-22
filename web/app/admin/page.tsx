@@ -1,22 +1,14 @@
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { getSession } from "@/lib/session";
+import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { agentLabel } from "../../../src/agents";
 
-export const dynamic = "force-dynamic";
-export const metadata = { title: "Admin · Spaces", robots: { index: false } };
-
-const admins = () => (process.env.ADMIN_EMAILS ?? "michaelimas98@gmail.com").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 const n = (x: any) => Number(x ?? 0).toLocaleString("en-US");
 const mb = (b: any) => { const x = Number(b ?? 0); return x < 1048576 ? `${(x / 1024).toFixed(0)} KB` : `${(x / 1048576).toFixed(1)} MB`; };
 const t = (d: any) => new Date(d).toLocaleString("en-GB", { timeZone: "UTC", dateStyle: "short", timeStyle: "short" });
 
 /** Operator health view. Owner connection (not tenant-scoped); only for ADMIN_EMAILS. Shows metadata, never document bodies. */
 export default async function Admin() {
-  const s = await getSession();
-  if (!s) redirect("/auth/login?next=/admin");
-  if (!s.email || !admins().includes(s.email.toLowerCase())) notFound();
+  await requireAdmin();
   const d = db();
   const started = Date.now();
   const [[tot], [h24], byTool, byClient, errors, signups, big, [dbsize], tokens] = await Promise.all([
@@ -41,10 +33,8 @@ export default async function Admin() {
   ]);
   const errRate = Number(h24.calls) ? ((100 * Number(h24.errs)) / Number(h24.calls)).toFixed(1) : "0.0";
   return (
-    <div className="admin">
       <main id="main">
-        <div className="admin-h"><div><h1>Health</h1><p className="mut sm">Operator view · times UTC · query {Date.now() - started} ms · no document contents shown</p></div>
-          <Link className="btn btn-secondary" href="/space">Back to your space</Link></div>
+        <div className="admin-h"><div><h1>Health</h1><p className="mut sm">Operator view · times UTC · query {Date.now() - started} ms · no document contents shown</p></div></div>
         <div className="kpis">
           {[["Accounts", n(tot.accounts)], ["Active 24h", n(h24.active)], ["Calls 24h", n(h24.calls)], ["Error rate", `${errRate}%`],
             ["p50 / p95", `${h24.p50 ?? "–"} / ${h24.p95 ?? "–"} ms`], ["DB size", `${mb(dbsize.bytes)} / 512 MB`],
@@ -72,6 +62,5 @@ export default async function Admin() {
             <div className="tblwrap"><table className="tbl"><tbody>{big.map((r: any, i: number) => <tr key={i}><td>{r.email ?? "(no email)"}</td><td>{mb(r.bytes_used)}</td><td>{n(r.docs)} docs</td></tr>)}</tbody></table></div></section>
         </div>
       </main>
-    </div>
   );
 }

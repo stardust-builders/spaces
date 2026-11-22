@@ -264,9 +264,10 @@ export function OverflowActions({ items, label = "More actions", align, up }: { 
 /* ---------------------------------------------------------------- copy */
 export function CopyButton({ text, label = "Copy", copiedLabel = "Copied", className = "btn btn-secondary btn-sm", icon = true, ariaLabel }: { text: string; label?: string; copiedLabel?: string; className?: string; icon?: boolean; ariaLabel?: string }) {
   const [copied, setCopied] = useState(false);
+  const toast = useToast();
   return (
     <button type="button" className={className} aria-label={ariaLabel} onClick={async () => {
-      try { await navigator.clipboard.writeText(text); } catch { /* clipboard blocked; still show feedback */ }
+      try { await navigator.clipboard.writeText(text); } catch { toast("Couldn't copy to your clipboard.", true); return; }
       setCopied(true); setTimeout(() => setCopied(false), 1600);
     }}>
       {icon && <Icon name={copied ? "check" : "copy"} size={15} />}

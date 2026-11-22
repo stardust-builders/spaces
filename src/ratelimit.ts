@@ -30,7 +30,7 @@ export async function peek(db: Db, key: string, windowSec: number): Promise<numb
 }
 
 /** Client IP as seen by Vercel (first X-Forwarded-For hop), else a constant for local runs. */
-export function clientIp(req: Request): string {
+export function clientIp(req: { headers: Pick<Headers, "get"> }): string {
   const xff = req.headers.get("x-forwarded-for");
   return (xff?.split(",")[0] || req.headers.get("x-real-ip") || "local").trim().slice(0, 64);
 }
