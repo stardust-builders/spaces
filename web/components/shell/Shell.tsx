@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../ui/Icon";
-import { Menu } from "../ui/client";
+import { Menu, signOut } from "../ui/client";
 import { SearchDialog } from "../notes/SearchDialog";
 import { HideStarter, TopicForm } from "../notes/TopicControls";
 import { topicHref } from "@/lib/note-links";
@@ -48,7 +48,9 @@ export function Shell({ account, spaceName, topics, appCount, hasSkills, continu
       if (root && matchMedia("(min-width: 768px)").matches) {
         const last = localStorage.getItem(key);
         const valid = topics.some((t) => t.slug === last && t.status !== "archived");
-        router.replace(topicHref(valid ? last! : "inbox"));
+        // The inbox may be archived or never created: fall back to the first active topic, then About you.
+        const fallback = topics.find((t) => t.slug === "inbox" && t.status === "active")?.slug ?? active[0]?.slug ?? "@you";
+        router.replace(topicHref(valid ? last! : fallback));
       }
     }
     if (topic?.status && topic.status !== "archived") localStorage.setItem(key, topic.slug);
@@ -84,12 +86,12 @@ export function Shell({ account, spaceName, topics, appCount, hasSkills, continu
           { label: "Review suggestions", icon: "review", href: "/space/review" },
           ...(hasSkills ? [{ label: "Skills", icon: "skills", href: "/space/skills" }] : []),
           { label: "Help", icon: "info", href: "/docs" },
-          { label: "Sign out", icon: "logout", href: "/auth/logout" },
+          { label: "Sign out", icon: "logout", onSelect: () => signOut() },
         ]} />
       </header>
       <button className="topic-search" type="button" onClick={openSearch}><Icon name="search" size={18} /><span>Search</span><kbd>⌘ K</kbd></button>
       <nav className="topic-navigation" aria-label="Topics">
-        {topics.slice(0, 2).map((t) => topicRow(t, t.slug === "inbox" ? "inbox" : "profile"))}
+        {topics.filter((t) => t.slug === "@you" || t.slug === "inbox").map((t) => topicRow(t, t.slug === "inbox" ? "inbox" : "profile"))}
         <h2>Topics</h2>
         {active.map((t) => topicRow(t, "topics"))}
         <TopicForm triggerClass="topic-link topic-create" />

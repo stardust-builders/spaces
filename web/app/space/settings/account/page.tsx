@@ -1,6 +1,7 @@
 import { requireCtx } from "@/lib/space";
 import { Card, CardHeader } from "@/components/ui";
 import { DeleteAccount } from "@/components/space/Forms";
+import { SignOutButton } from "@/components/ui/client";
 
 export const metadata = { title: "Account · Spaces" };
 
@@ -15,7 +16,7 @@ export default async function Account() {
             <dt>Name</dt><dd style={{ fontFamily: "inherit" }}>{c.session.name ?? "–"}</dd>
             <dt>Email</dt><dd style={{ fontFamily: "inherit" }}>{c.session.email ?? "–"}</dd>
           </dl>
-          <a className="btn btn-secondary" href="/auth/logout" style={{ marginTop: 16 }}>Sign out</a>
+          <SignOutButton style={{ marginTop: 16 }} />
         </div>
       </Card>
       <Card className="settings-sec danger-zone" aria-labelledby="dz-h">

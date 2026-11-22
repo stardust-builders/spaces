@@ -220,7 +220,9 @@ async function ensureLog(db: Db, p: Principal, topic: TopicRef) {
 
 async function ensureInbox(db: Db, p: Principal) {
   await db.query(
-    "insert into topics (account_id, space_id, title, slug, summary) values ($1,$2,$3,$4,$5) on conflict (space_id, slug) do nothing",
+    // An archived inbox is hidden from retrieval: reopen it, or notes routed here would be saved but never found.
+    `insert into topics (account_id, space_id, title, slug, summary) values ($1,$2,$3,$4,$5)
+     on conflict (space_id, slug) do update set status='active', updated_at=now() where topics.status='archived'`,
     [p.accountId, p.spaceId, INBOX.title, INBOX.slug, INBOX.summary]);
   const [t] = await db.query("select id, slug, title from topics where space_id=$1 and slug=$2", [p.spaceId, INBOX.slug]);
   return t as TopicRef;

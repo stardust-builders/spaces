@@ -80,6 +80,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;box
 .textlink:hover{text-decoration-color:currentColor}
 .morelink{display:inline-flex;align-items:center;gap:4px;color:var(--acc-ink);font-size:var(--fs-sm);font-weight:500;text-decoration:none;min-height:32px}
 .morelink:hover{text-decoration:underline;text-underline-offset:3px}
+button.morelink{background:none;border:0;padding:0;cursor:pointer;font-family:inherit}
 
 /* ---------- card ---------- */
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-sm)}

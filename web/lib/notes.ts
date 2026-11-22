@@ -63,7 +63,9 @@ export async function topicDirectory(tx: Db, p: Principal) {
   const inboxTopic = { ...(all.find((t) => t.slug === "inbox") ?? synthetic("inbox")) };
   inboxTopic.count += inbox.count;
   if (inbox.updated_at && (!inboxTopic.updatedAt || iso(inbox.updated_at) > inboxTopic.updatedAt)) inboxTopic.updatedAt = iso(inbox.updated_at);
-  return [you, inboxTopic, ...all.filter((t) => t.slug !== "inbox")];
+  // Hands-off by default: the inbox only shows while it actually holds notes and isn't archived.
+  const showInbox = inboxTopic.status !== "archived" && inboxTopic.count > 0;
+  return [you, ...(showInbox ? [inboxTopic] : []), ...all.filter((t) => t.slug !== "inbox")];
 }
 
 export async function shellNotes(tx: Db, p: Principal) {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SignOutButton } from "@/components/ui/client";
 import { requireCtx, inSpace } from "@/lib/space";
 import { listAgents } from "@/lib/data";
 import { DeleteAccount, RenameAgent, RenameSpace } from "@/components/space/Forms";
@@ -40,7 +41,7 @@ export default async function Settings() {
       <section className="simple-section" aria-labelledby="account-heading">
         <h2 id="account-heading">Account</h2>
         {c.session.email && <p className="mut">{c.session.email}</p>}
-        <a className="morelink" href="/auth/logout">Sign out</a>
+        <SignOutButton className="morelink" />
         <details className="simple-details">
           <summary>Delete account</summary>
           <DeleteAccount />

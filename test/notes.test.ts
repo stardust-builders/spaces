@@ -100,6 +100,18 @@ it("surfaces Getting Started only for eligible new spaces and excludes it from r
   });
 });
 
+it("reopens an archived inbox instead of saving notes nobody can find", async () => {
+  const p = await newPrincipal(db, "claude");
+  await as(p, async (tx) => {
+    expect(await remember(tx, p, { note: "Owns a red ukulele", stance: "confirmed" })).toMatchObject({ where: "/topics/inbox/log", status: "saved" });
+    await tx.query("update topics set status='archived' where slug='inbox'");
+    expect(await remember(tx, p, { note: "Waters the balcony mint on Fridays", stance: "confirmed" })).toMatchObject({ where: "/topics/inbox/log", status: "saved" });
+    const [inbox] = await tx.query("select status from topics where slug='inbox'");
+    expect(inbox.status).toBe("active");
+    expect(await retrieve(tx, p, "balcony mint", { shapes: ["log"] })).not.toHaveLength(0);
+  });
+});
+
 it("stops surfacing Getting Started when hidden or the account is over 30 days old", async () => {
   const account = await createAccount(db, { gettingStarted: true });
   const p = { ...account, actorAccountId: account.accountId, agentClientId: "claude" };

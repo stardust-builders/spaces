@@ -190,6 +190,30 @@ export function ConfirmDialog({ open, onClose, action, fields, title, body, conf
   );
 }
 
+/* ---------------------------------------------------------------- sign out */
+/** Sign out with a real POST + full page load (never a <Link>: prefetch would sign out, soft nav would show stale UI). */
+export function signOut(next?: "/activate") {
+  const f = document.createElement("form");
+  f.method = "post";
+  f.action = "/auth/logout";
+  if (next) {
+    const i = document.createElement("input");
+    i.type = "hidden"; i.name = "next"; i.value = next;
+    f.appendChild(i);
+  }
+  document.body.appendChild(f);
+  f.submit();
+}
+
+export function SignOutButton({ className = "btn btn-secondary", next, style, children = "Sign out" }: { className?: string; next?: "/activate"; style?: import("react").CSSProperties; children?: ReactNode }) {
+  return (
+    <form method="post" action="/auth/logout" style={{ display: "contents" }}>
+      {next && <input type="hidden" name="next" value={next} />}
+      <button type="submit" className={className} style={style}>{children}</button>
+    </form>
+  );
+}
+
 /* ---------------------------------------------------------------- menu */
 export type MenuItem =
   | { label: string; icon?: string; href: string; danger?: boolean }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SignOutButton } from "@/components/ui/client";
 
 export function InviteShell({ account, children }: { account?: string | null; children: React.ReactNode }) {
   return (
@@ -8,7 +9,7 @@ export function InviteShell({ account, children }: { account?: string | null; ch
         {account !== undefined ? (
           <div className="invite-identity">
             {account && <span className="mut sm">{account}</span>}
-            <a className="btn btn-ghost" href="/auth/logout?next=/activate">Sign out</a>
+            <SignOutButton className="btn btn-ghost" next="/activate" />
           </div>
         ) : <a className="btn btn-ghost" href="/auth/login">Sign in</a>}
       </header>
