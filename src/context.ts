@@ -206,7 +206,7 @@ async function ensureInbox(db: Db, p: Principal) {
 const GENERIC_SLUG = new Set(["app", "project", "projects", "plan", "plans", "notes", "misc", "stuff", "general", "my", "the", "and", "to", "of", "for", "with", "new", "info", "other"]);
 const slugWords = (s: string) => new Set(s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !GENERIC_SLUG.has(w)).map((w) => terms(w)[0] ?? w));
 
-/** An existing topic the agent most likely meant by `slug` (trip-to-japan → japan-trip, health → family-health). */
+/** An existing topic the agent most likely meant by `slug` (trip-to-japan → japan-trip, renovation → kitchen-renovation). */
 async function similarTopic(db: Db, p: Principal, slug: string): Promise<TopicRef | null> {
   const topics = await db.query<TopicRef & { summary: string }>("select id, slug, title, summary from topics where space_id=$1 and status<>'archived' and slug<>'inbox'", [p.spaceId]);
   const want = slugWords(slug.replace(/-/g, " "));

@@ -79,7 +79,7 @@ const asResult = (res: any, withFooter = true) => ({
 });
 
 export const GENERIC_INSTRUCTIONS = `Spaces is the user's personal memory, shared by all their AI assistants (ChatGPT, Claude, Cursor, Grok, …): who they are, their people, projects, plans, preferences and past decisions. Notes saved by one assistant are what the next one relies on.
-- Call \`get_context\` FIRST whenever a request involves the user personally — their work, people, family, health, home, money, trips, plans, purchases, or writing in their voice — even if it looks answerable without it: saved context often changes the right answer. Skip it for general-knowledge or coding questions unrelated to them.
+- Call \`get_context\` FIRST whenever a request involves the user personally — their work, projects, people, home projects, trips, plans, preferences, or writing in their voice — even if it looks answerable without it: saved context often changes the right answer. Skip it for general-knowledge or coding questions unrelated to them.
 - Call \`remember\` in the same turn, without asking, whenever the user states or settles something durable (decision, preference, fact about their life, result). One fact per call, self-contained (names, absolute dates). If it changes something saved earlier, set \`replaces\`. Skip small talk, transient states, secrets and sensitive personal data such as health information, financial account numbers, government IDs and passwords.
 - Weigh results: the newest dated entry wins; *(older)*/superseded entries are no longer current; \`proposed\` = agent-inferred. If saved notes conflict with what the user says now, the user wins — save the update.`;
 
@@ -94,7 +94,7 @@ export function buildMcpServer(db: Db, ctx: CallContext): McpServer {
 
   server.registerTool("get_context", {
     title: "Get Context",
-    description: "The user's shared memory across all their AI assistants. Call FIRST for anything involving the user personally (their work, people, family, health, home, money, trips, plans, preferences, or writing as them), even if it seems answerable without it. Skip for general questions unrelated to them. Returns compact Markdown: profile, ranked relevant notes (newest version first), latest notes of a matching topic, topic map.",
+    description: "The user's shared memory across all their AI assistants. Call FIRST for anything involving the user personally (their work, projects, people, home projects, trips, plans, preferences, or writing as them), even if it seems answerable without it. Skip for general questions unrelated to them. Returns compact Markdown: profile, ranked relevant notes (newest version first), latest notes of a matching topic, topic map.",
     inputSchema: {
       task: z.string().max(1000).optional().describe("What you are about to do, in the user's words"),
       keywords: z.array(z.string().max(80)).max(16).optional().describe("Optional: key names/terms plus synonyms and translations (Hebrew↔English etc.) — improves recall across languages and wording"),
