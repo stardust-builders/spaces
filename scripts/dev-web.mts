@@ -74,7 +74,7 @@ async function at<T>(t: number, fn: () => Promise<T>): Promise<T> {
 }
 
 // ---------- demo account ----------
-const demo = await at(ago(14, 3), () => createAccount(db, { email: "demo@example.com", externalId: "user_demo", spaceName: "Personal" }));
+const demo = await at(ago(14, 3), () => createAccount(db, { email: "demo@example.com", externalId: "user_demo", spaceName: "Personal", gettingStarted: true }));
 const P = (agentClientId: string): Principal => ({ accountId: demo.accountId, spaceId: demo.spaceId, actorAccountId: demo.accountId, agentClientId });
 
 type Agent = { id: string; client: { name: string; version: string }; ua: string };
@@ -261,6 +261,14 @@ await web(ago(6, 2), async (tx, p) => {
   const e = manage.parseLog(d.body).find((x) => x.stance === "proposed");
   return e ? manage.updateEntry(tx, p, { id: d.id, expected_revision: d.revision, line: e.line, action: "confirm" }) : null;
 });
+must(await call(AG.chatgpt, ago(2, 3), "remember", {
+  note: "Chose oak countertops; delivery January 12.", topic: "kitchen-renovation", kind: "decision", stance: "confirmed",
+}), "demo note");
+await web(ago(2, 2), async (tx, p) => {
+  const [d] = await tx.query("select id, revision, body from documents where space_id=$1 and path='/topics/kitchen-renovation/log'", [demo.spaceId]);
+  const entry = manage.parseLog(d.body).find((e) => /chose oak countertops/i.test(e.text) && !/superseded/.test(e.text));
+  if (entry) await manage.updateEntry(tx, p, { id: d.id, expected_revision: d.revision, line: entry.line, action: "edit", text: entry.text + " Installation follows the week after." });
+});
 await web(ago(3, 5), (tx, p) => manage.renameAgent(tx, p, AG.cursor.id, "Cursor (laptop)"));
 await at(ago(10, 1), async () => { const t = await issueToken(db, demo.accountId, "old-script"); await db.query("update api_tokens set revoked_at=now() where client_label='old-script'"); return t; });
 await db.query("update api_tokens set expires_at = created_at + interval '90 days', last_used_at = created_at + interval '2 hours' where revoked_at is null");
@@ -274,7 +282,23 @@ await db.query(`update topics t set updated_at=x.u from (select topic_id, max(up
 // ---------- brand-new empty account (first run) ----------
 fakeNow = null;
 globalThis.Date = RealDate;
-const fresh = await createAccount(db, { email: "new@example.com", externalId: "user_new" });
+const fresh = await createAccount(db, { email: "new@example.com", externalId: "user_new", gettingStarted: true });
+
+// Keep a saved setup example separate from the untouched first-run account.
+const setup = await createAccount(db, { email: "setup@example.com", externalId: "user_setup", gettingStarted: true });
+const setupAgent = { ...setup, actorAccountId: setup.accountId, agentClientId: "claude-web" };
+const noteStartedAt = new Date(Date.now() - 60000).toISOString();
+await scoped(db, setupAgent, (tx) => remember(tx, setupAgent, {
+  note: "Prefers short answers with the key point first.", kind: "preference", stance: "confirmed",
+}));
+await db.query("update accounts set onboarding=$1 where id=$2", [JSON.stringify({
+  step: 4, app: "claude", connected: ["claude"], step_started_at: noteStartedAt, note_started_at: noteStartedAt,
+}), setup.accountId]);
+
+const waitingSetup = await createAccount(db, { email: "try@example.com", externalId: "user_setup_waiting", gettingStarted: true });
+await db.query("update accounts set onboarding=$1 where id=$2", [JSON.stringify({
+  step: 3, app: "claude", connected: ["claude"], step_started_at: noteStartedAt, note_started_at: noteStartedAt,
+}), waitingSetup.accountId]);
 
 // ---------- invites and the waitlist ----------
 await db.query("update accounts set display_name='Dana Demo' where id=$1", [demo.accountId]);
@@ -305,6 +329,8 @@ function cookie(s: Record<string, unknown>, pending = false) {
 mkdirSync(join(ROOT, ".dev"), { recursive: true });
 writeFileSync(join(ROOT, ".dev/cookie-demo.txt"), cookie({ sub: "user_demo", accountId: demo.accountId, email: "demo@example.com", name: "Dana Demo" }));
 writeFileSync(join(ROOT, ".dev/cookie-new.txt"), cookie({ sub: "user_new", accountId: fresh.accountId, email: "new@example.com", name: "Noa New" }));
+writeFileSync(join(ROOT, ".dev/cookie-setup.txt"), cookie({ sub: "user_setup", accountId: setup.accountId, email: "setup@example.com", name: "Lee Setup" }));
+writeFileSync(join(ROOT, ".dev/cookie-setup-waiting.txt"), cookie({ sub: "user_setup_waiting", accountId: waitingSetup.accountId, email: "try@example.com", name: "Max Try" }));
 writeFileSync(join(ROOT, ".dev/cookie-pending.txt"), cookie(pending, true));
 for (const viewport of ["mobile", "desktop"]) {
   writeFileSync(join(ROOT, `.dev/cookie-pending-${viewport}.txt`),

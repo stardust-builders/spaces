@@ -19,7 +19,8 @@ What it does:
     confirmed and proposed entries (some need review), artifacts, 3 skills, 4 agents (ChatGPT and Claude via OAuth
     client ids, Claude Code and Cursor via access keys), ~160 tool calls including a few errors, and 2 active keys
     plus 1 revoked.
-  - **new@example.com** ("Noa New", `user_new`): a brand-new empty account, for first-run and empty states.
+  - **new@example.com** ("Noa New", `user_new`): a brand-new account with Getting Started, for first-run and empty states.
+  - **setup@example.com** and **try@example.com**: fixtures for the first-note preview and waiting step.
   - **jules@example.com**: an account waiting to activate after connecting Claude. A second waitlist entry came from the website.
   - Invite fixtures cover unused (`K7QM-4TXD`), used (`P2KW-9HCN`), expired (`B4RT-7YEV`), and revoked codes.
 - Writes signed session cookies (format from `web/lib/session.ts`) to `.dev/cookie-demo.txt` and `.dev/cookie-new.txt`.

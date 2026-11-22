@@ -19,7 +19,7 @@ const db = await openDb();
 try {
   await migrate(db);
   if (cmd === "migrate") console.log("migrated");
-  else if (cmd === "create-account") console.log(JSON.stringify(await createAccount(db, { email: a })));
+  else if (cmd === "create-account") console.log(JSON.stringify(await createAccount(db, { email: a, gettingStarted: true })));
   else if (cmd === "invite") {
     const args = process.argv.slice(3);
     const note = args[0] && !args[0].startsWith("--") ? args.shift() : undefined;

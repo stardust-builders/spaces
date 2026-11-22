@@ -39,11 +39,13 @@ const PAGES = [
   ["activate-expired", "pending-scenario", { path: "/activate", submit: "B4RT-7YEV", expect: "This code expired" }],
   ["activate-valid", "pending-scenario", { path: "/activate", submit: { mobile: "H8VD-2KQA", desktop: "Q7YW-4DPN" }, expect: "You're in!" }],
   ["start-signedout", null, "/start"],
-  ["start-demo", "demo", "/start"],
-  ["start-new", "new", "/start"],
+  ["start-demo", "demo", "/start?step=1"],
+  ["start-new", "new", "/start?step=1"],
   ["start-claude", "new", "/start?app=claude"],
   ["start-cursor", "new", "/start?app=cursor"],
-  ["start-done", "demo", { path: "/start?app=claude&since=" + new Date(Date.now() - 21 * 86400e3).toISOString(), expect: "You're set!" }],
+  ["start-first-note", "setup-waiting", { path: "/start", expect: "Ask Claude to save a note" }],
+  ["start-see-note", "setup", { path: "/start?step=4&app=claude", expect: "Claude saved your first note" }],
+  ["start-done", "setup", { path: "/start?step=5&app=claude", expect: "You're set!" }],
   ["space", "demo", "/space"],
   ["review", "demo", "/space/review"],
   ["profile", "demo", "/space/profile"],
@@ -51,9 +53,16 @@ const PAGES = [
   ["topics-archived", "demo", "/space/topics?all=1"],
   ["topic", "demo", "/space/topics/kitchen-renovation"],
   ["topic-inbox", "demo", "/space/topics/inbox"],
-  ["doc-artifact", "demo", { from: "/space/topics/kitchen-renovation", css: 'a[href^="/space/doc/"]:has-text("Contractor quote comparison")' }],
-  ["doc-overview-edit", "demo", { from: "/space/topics/kitchen-renovation", link: "Edit overview" }],
-  ["doc-log-history", "demo", { from: "/space/topics/kitchen-renovation", css: 'a:has-text("Note history")', suffix: "?rev=2" }],
+  ["about-you", "demo", "/space/you"],
+  ["notes-topic", "demo", "/space/t/kitchen-renovation"],
+  ["notes-suggested", "demo", "/space/t/kitchen-renovation?filter=suggested"],
+  ["notes-starter", "new", "/space/t/getting-started"],
+  ["notes-detail", "demo", { from: "/space/t/kitchen-renovation", css: 'a.note-row:has-text("Chose oak countertops")' }],
+  ["notes-details-panel", "demo", { from: "/space/t/kitchen-renovation", css: 'a.note-row:has-text("Chose oak countertops")', suffix: "?details=1" }],
+  ["notes-history", "demo", { from: "/space/t/kitchen-renovation", css: 'a.note-row:has-text("Chose oak countertops")', suffix: "?details=1", mobileClick: "History" }],
+  ["notes-search", "demo", { path: "/space/t/kitchen-renovation", searchQuery: "countertops" }],
+  ["doc-artifact", "demo", { from: "/space/t/kitchen-renovation", css: 'a.note-row:has-text("Contractor quote comparison")' }],
+  ["doc-overview-edit", "demo", { from: "/space/t/kitchen-renovation", css: 'a.note-row:has-text("About this topic")', suffix: "?edit=1" }],
   ["skills", "demo", "/space/skills"],
   ["skill", "demo", { from: "/space/skills", css: 'a[href^="/space/doc/"]:has-text("Weekly review")' }],
   ["agents", "demo", "/space/agents"],
@@ -192,7 +201,11 @@ for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
     // next dev's HMR websocket is blocked by Chrome's local-network checks: harness noise, not a product error.
     page.on("console", (m) => { if (m.type() === "error" && !/webpack-hmr/.test(m.text())) consoleErrors.push(m.text().slice(0, 300)); });
     page.on("pageerror", (e) => pageErrors.push(String(e.message ?? e).slice(0, 300)));
-    page.on("requestfailed", (r) => failed.push(`${r.url()} ${r.failure()?.errorText ?? ""}`.slice(0, 200)));
+    page.on("requestfailed", (r) => {
+      const error = r.failure()?.errorText;
+      // Closing a page or navigation cancels in-flight prefetches and background checks.
+      if (error !== "net::ERR_ABORTED") failed.push(`${r.url()} ${error ?? ""}`.slice(0, 200));
+    });
     page.on("response", (r) => { if (r.status() >= 400 && r.url().startsWith(BASE)) failed.push(`${r.status()} ${r.url().replace(BASE, "")}`); });
     let path = target;
     hops = [];
@@ -223,6 +236,13 @@ for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
         await page.getByRole("button", { name: "Activate my space" }).click();
       }
       if (target?.select && vp.isMobile) await page.locator(`label[for="${target.select}"]`).click();
+      if (target?.mobileClick && vp.isMobile) await page.getByRole("button", { name: target.mobileClick, exact: true }).click();
+      if (target?.searchQuery) {
+        if (vp.isMobile) await page.getByRole("button", { name: "Search", exact: true }).click();
+        else await page.keyboard.press("Control+k");
+        await page.getByRole("combobox").fill(target.searchQuery);
+        await page.getByRole("option").first().waitFor();
+      }
       if (target?.expect) await page.getByText(target.expect).first().waitFor();
       const loadMs = Date.now() - t0;
       await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
