@@ -1,4 +1,4 @@
-import { APP_NAMES, type ConnectApp } from "../../../src/connect-apps";
+import { APP_NAMES, type ConnectApp } from "../../src/connect-apps";
 import { MCP_URL } from "@/lib/config";
 import { CHATGPT_LINK, CLAUDE_LINK, CURSOR_LINK, GROK_LINK, INSTINCT_LINK, LISTING } from "@/lib/connect";
 import { CopyButton } from "@/components/ui/client";
@@ -25,7 +25,7 @@ export function ConnectSteps({ app }: { app: ConnectApp }) {
     case "claude":
       return <div className="connect-steps">
         <OpenApp href={CLAUDE_LINK} label="Add to Claude" />
-        <p>Choose <b>Add</b>, then <b>Connect</b>, and sign in to Spaces.</p>
+        <p>Follow Claude’s prompts to add Spaces. If asked, choose <b>Sign in now</b>.</p>
         <small>On your phone, open Claude in your browser to set up.</small>
       </div>;
     case "cursor":
@@ -37,14 +37,14 @@ export function ConnectSteps({ app }: { app: ConnectApp }) {
     case "chatgpt":
       return <div className="connect-steps">
         <OpenApp href={CHATGPT_LINK} label="Open ChatGPT" />
-        <p>In <b>Plugins</b>, choose <b>+</b> to add a custom app. Name it <b>Spaces</b>, paste the address below, then create it and sign in.</p>
+        <p>In <b>Plugins</b>, choose <b>+</b> and add a custom app. Copy the address before opening ChatGPT. Name the app <b>Spaces</b> and paste the address. Follow ChatGPT’s prompts to create it and sign in to Spaces.</p>
         {ADDRESS}
         <small>If you can’t add an app, your plan or workspace may limit access.</small>
       </div>;
     case "grok":
       return <div className="connect-steps">
         <OpenApp href={GROK_LINK} label="Open Grok" />
-        <p>Choose <b>New</b>, then <b>Custom</b>. Name it <b>Spaces</b>, paste the address below, and sign in.</p>
+        <p>Choose <b>New</b>, then <b>Custom</b>. Copy the address before opening Grok. Paste it there and sign in to Spaces when asked.</p>
         {ADDRESS}
       </div>;
     case "instinct":

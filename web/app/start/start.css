@@ -1,6 +1,6 @@
 .wizard-card { display: grid; }
 .wizard-progress {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
 }
 .wizard-progress span { height: 3px; border-radius: 8px; background: var(--paper-3); }
 .wizard-progress .filled { background: var(--acc); }
@@ -25,3 +25,15 @@
 @media (max-width: 350px) {
   .wizard-apps .btn { padding: 6px; gap: 4px; font-size: var(--fs-sm); }
 }
+
+.wizard .wizard-card { width: min(100%, 480px); }
+.wizard .btn { min-height: 48px; }
+.wizard-prompt, .wizard-first-note { margin: 0 0 12px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); overflow-wrap: anywhere; }
+.wizard-first-note p { margin-block: 4px; }
+.wizard-first-note small { color: var(--mut); }
+.wizard-connected { display: grid; gap: 8px; margin-top: 16px; }
+.wizard-connected > div { display: flex; align-items: center; gap: 6px; min-height: 50px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; }
+.wizard-connected b { flex: 1; }
+.wizard-connected small { display: inline-flex; align-items: center; gap: 4px; color: var(--mut); }
+
+.wizard-card h1:focus { outline: none; }

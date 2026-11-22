@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { APP_NAMES, type ConnectApp } from "../../../src/connect-apps";
-import { ConnectSteps } from "@/components/start/ConnectSteps";
+import { ConnectSteps } from "@/lib/connect-steps";
 import { CopyButton, CopyField } from "@/components/ui/client";
 import { MCP_URL } from "@/lib/config";
 import { CLAUDE_CODE_COMMAND, VSCODE_LINK } from "@/lib/connect";
+import { RevealDocSection } from "@/components/start/RevealDocSection";
 
 export const metadata = {
   title: "Spaces help",
@@ -20,6 +21,7 @@ export default function Docs() {
         <Link className="btn btn-secondary" href="/start">Connect an app</Link>
       </header>
       <main id="main">
+        <RevealDocSection />
         <article className="md">
           <h1>Spaces help</h1>
           <p>Spaces gives your AI apps one shared memory. When one app saves a note, the others can use it. Open your space anytime to read or change what they saved.</p>
@@ -70,7 +72,7 @@ export default function Docs() {
             <CopyField text={MCP_URL} label="Copy address" ariaLabel="Copy the Spaces MCP server URL" />
             <ul>
               <li><strong>Claude:</strong> In Customize → Connectors, add a custom web connector and paste the server URL. In a chat, enable Spaces from the + menu.</li>
-              <li><strong>ChatGPT:</strong> In Plugins, choose + → Add custom MCP server. Paste the URL, select OAuth, and choose Create as a plugin. Workspace permissions and plan determine availability. In a chat, select @Spaces.</li>
+              <li><strong>ChatGPT:</strong> In Plugins, choose + → Add custom MCP server. Paste the URL, select OAuth, and choose Create as a plugin. In an older workspace, use Settings → Apps → Create and choose Scan Tools. Workspace permissions and plan determine availability. In a chat, select @Spaces.</li>
               <li><strong>Cursor:</strong> Add the server URL in Cursor Settings → Tools &amp; MCP.</li>
               <li><strong>VS Code:</strong> <a href={VSCODE_LINK}>Add to VS Code</a> and sign in.</li>
               <li>Apps that only accept headers can use an <Link href="/space/settings/keys">access key</Link> with <code>Authorization: Bearer spc_…</code>.</li>

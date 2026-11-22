@@ -1,44 +1,132 @@
 "use client";
+
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../ui/Icon";
 import { Menu } from "../ui/client";
+import { SearchDialog } from "../notes/SearchDialog";
+import { HideStarter, TopicForm } from "../notes/TopicControls";
+import { topicHref } from "@/lib/note-links";
+import { dismissSetup } from "@/app/start/actions";
+import type { Topic } from "@/lib/notes";
 
-export function Shell({ spaceName, email, name, children }: { spaceName: string; email: string | null; name: string | null; children: ReactNode }) {
+export interface ShellProps {
+  account: string;
+  spaceName: string;
+  topics: Topic[];
+  appCount: number;
+  hasSkills: boolean;
+  continueHref?: string;
+  continueStep?: number;
+  children: ReactNode;
+}
+
+const activeTopic = (path: string) => {
+  if (path === "/space/you") return "@you";
+  const slug = path.match(/^\/space\/t\/([^/]+)/)?.[1];
+  return slug ? decodeURIComponent(slug) : null;
+};
+
+export function Shell({ account, spaceName, topics, appCount, hasSkills, continueHref, continueStep, children }: ShellProps) {
   const path = usePathname();
-  const settings = "/space/settings";
-  const inSettings = path === settings || path.startsWith(`${settings}/`);
-  const signOut = { label: "Sign out", icon: "logout", href: "/auth/logout" };
-  return (
-    <div className="shell">
-      <aside className="side" aria-label="Sidebar">
-        <Link className="logo" href="/space" aria-label="Spaces home"><i />Spaces</Link>
-        <nav className="side-nav" aria-label="Main">
-          <Link className="side-item" href="/space" aria-current={path === "/space" ? "page" : undefined}><Icon name="home" size={18} />Home</Link>
-          <Link className="side-item" href={settings} aria-current={inSettings ? "page" : undefined}><Icon name="settings" size={18} />Settings</Link>
-          <Link className="side-item connect" href="/start"><Icon name="link" size={18} />Connect an app</Link>
-        </nav>
-        <div className="side-foot">
-          <Menu up align="left" label="Account menu" triggerClass="side-user" trigger={<>
-            <span className="grow"><b>{name || "Your account"}</b><small>{email}</small></span>
-            <Icon name="more" size={16} />
-          </>} items={[signOut]} />
-        </div>
-      </aside>
+  const router = useRouter();
+  const search = useRef<HTMLDialogElement>(null);
+  const [drawer, setDrawer] = useState(false);
+  const [showBanner, setShowBanner] = useState(true);
+  const selected = activeTopic(path);
+  const root = path === "/space";
+  const topic = topics.find((t) => t.slug === selected);
+  const active = topics.filter((t) => !["@you", "inbox"].includes(t.slug) && t.kind === "user" && t.status === "active");
+  const finished = topics.filter((t) => !["@you", "inbox"].includes(t.slug) && t.kind === "user" && ["done", "paused"].includes(t.status));
+  const starter = topics.find((t) => t.kind === "system" && t.status !== "archived");
+  const openSearch = () => search.current?.dispatchEvent(new Event("spaces-search"));
 
-      <header className="topbar">
-        <Link className="topbar-space" href="/space"><i className="logo-dot" aria-hidden="true" /><span>{spaceName}</span></Link>
-        <Link href="/start" className="btn btn-ghost" aria-label="Connect an app">Connect</Link>
-        <Menu label="Settings and account" icon="settings" items={[
-          { label: "Settings", icon: "settings", href: settings },
-          signOut,
+  useEffect(() => {
+    const key = `spaces.last-topic.${account}`;
+    function desktopLanding() {
+      if (root && matchMedia("(min-width: 768px)").matches) {
+        const last = localStorage.getItem(key);
+        const valid = topics.some((t) => t.slug === last && t.status !== "archived");
+        router.replace(topicHref(valid ? last! : "inbox"));
+      }
+    }
+    if (topic?.status && topic.status !== "archived") localStorage.setItem(key, topic.slug);
+    desktopLanding();
+    const desktop = matchMedia("(min-width: 768px)");
+    desktop.addEventListener("change", desktopLanding);
+    return () => desktop.removeEventListener("change", desktopLanding);
+  }, [account, root, router, topic, topics]);
+
+  useEffect(() => { setDrawer(false); }, [path]);
+  useEffect(() => {
+    if (!drawer) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setDrawer(false); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [drawer]);
+
+  const topicRow = (t: Topic, icon?: string) => <Link key={t.slug} className="topic-link" href={topicHref(t.slug)}
+    aria-current={t.slug === selected ? "page" : undefined} onClick={() => setDrawer(false)}>
+    {icon && <Icon name={icon} size={16} />}
+    <span>{t.title}</span><small>{t.count}</small><Icon className="topic-arrow" name="chevronRight" size={16} />
+  </Link>;
+
+  return <div className={`notes-shell${root ? " notes-root" : ""}${drawer ? " topics-drawer-open" : ""}`}>
+    {!root && <button type="button" className="notes-drawer-toggle btn btn-secondary btn-icon" aria-expanded={drawer} aria-controls="topic-sidebar"
+      aria-label={drawer ? "Close topics" : "Open topics"} onClick={() => setDrawer(!drawer)}><Icon name={drawer ? "x" : "menu"} /></button>}
+    {drawer && <button className="notes-drawer-backdrop" type="button" aria-label="Close topics" onClick={() => setDrawer(false)} />}
+    <aside className="topic-sidebar" id="topic-sidebar" aria-label="Space navigation">
+      <header className="topic-sidebar-head">
+        <Link className="space-title" href="/space"><i className="logo-dot" aria-hidden="true" /><span>{spaceName}</span></Link>
+        <Menu label="Space options" items={[
+          { label: "Recent activity", icon: "activity", href: "/space/activity" },
+          { label: "Review suggestions", icon: "review", href: "/space/review" },
+          ...(hasSkills ? [{ label: "Skills", icon: "skills", href: "/space/skills" }] : []),
+          { label: "Help", icon: "info", href: "/docs" },
+          { label: "Sign out", icon: "logout", href: "/auth/logout" },
         ]} />
       </header>
-
-      <main id="main" className="main" tabIndex={-1}>
-        <div className="page">{children}</div>
-      </main>
-    </div>
-  );
+      <button className="topic-search" type="button" onClick={openSearch}><Icon name="search" size={18} /><span>Search</span><kbd>⌘ K</kbd></button>
+      <nav className="topic-navigation" aria-label="Topics">
+        {topics.slice(0, 2).map((t) => topicRow(t, t.slug === "inbox" ? "inbox" : "profile"))}
+        <h2>Topics</h2>
+        {active.map((t) => topicRow(t, "topics"))}
+        <TopicForm triggerClass="topic-link topic-create" />
+        {finished.length > 0 && <details>
+          <summary>Show finished topics</summary>
+          {finished.map((t) => topicRow(t, "topics"))}
+        </details>}
+        {starter && <><h2>Help</h2><div className="starter-row">
+          {topicRow(starter, "file")}
+          <Menu label="Getting Started menu" items={[{ label: "Hide Getting Started", icon: "archive",
+            onSelect: () => document.getElementById("hide-starter")?.querySelector("button")?.click() }]} />
+          <div id="hide-starter" hidden><HideStarter topic={starter} /></div>
+        </div></>}
+      </nav>
+      <nav className="space-links" aria-label="Manage your space">
+        {hasSkills && <Link className="topic-link" href="/space/skills"><Icon name="skills" size={18} /><span>Skills</span></Link>}
+        <Link className="topic-link" href="/space/agents"><Icon name="agents" size={18} /><span>Connected apps</span><small>{appCount}</small></Link>
+        <Link className="topic-link" href="/space/settings"><Icon name="settings" size={18} /><span>Settings</span></Link>
+      </nav>
+    </aside>
+    <main id="main" className="workspace-main" tabIndex={-1}>
+      {continueHref && showBanner && <div className="setup-banner" role="status">
+        <span>Finish setting up · Step {continueStep} of 5</span>
+        <Link href={continueHref}>Continue</Link>
+        <button type="button" className="btn btn-ghost btn-icon" aria-label="Dismiss setup" onClick={() => {
+          setShowBanner(false);
+          void dismissSetup().catch(() => setShowBanner(true));
+        }}><Icon name="x" size={16} /></button>
+      </div>}
+      {children}
+    </main>
+    <nav className="space-tabs" aria-label="Main">
+      <Link href="/space" aria-current={root || selected ? "page" : undefined}><Icon name="topics" />Notes</Link>
+      <button type="button" onClick={openSearch}><Icon name="search" />Search</button>
+      <Link href="/space/agents" aria-current={path === "/space/agents" ? "page" : undefined}><Icon name="agents" />Apps</Link>
+      <Link href="/space/settings" aria-current={path.startsWith("/space/settings") ? "page" : undefined}><Icon name="settings" />Settings</Link>
+    </nav>
+    <SearchDialog account={account} dialog={search} />
+  </div>;
 }

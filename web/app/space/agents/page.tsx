@@ -4,17 +4,17 @@ import { ago } from "@/lib/format";
 import { AgentIcon, ButtonLink, Card, Dot, EmptyState, PageHeader } from "@/components/ui";
 import { RenameAgent } from "@/components/space/Forms";
 
-export const metadata = { title: "Agents · Spaces" };
+export const metadata = { title: "Connected apps · Spaces" };
 
 export default async function Agents() {
   const c = await requireCtx();
   const agents = await inSpace(c, (tx) => listAgents(tx));
   return (
     <>
-      <PageHeader title="Agents" description="Every app that has connected to your space. Rename them so your history reads well, like “Claude on my laptop”."
-        actions={agents.length ? <ButtonLink href="/start" variant="primary" icon="plus">Connect another agent</ButtonLink> : undefined} />
+      <PageHeader title="Connected apps" description="Every app that has connected to your space. Rename them so your history reads well, like “Claude on my laptop”."
+        actions={agents.length ? <ButtonLink href="/start?step=1" variant="primary" icon="plus">Connect an app</ButtonLink> : undefined} />
       {!agents.length ? (
-        <EmptyState icon="agents" title="No agents connected yet" action={<ButtonLink href="/start" variant="primary" iconRight="arrowRight">Connect an app</ButtonLink>}>
+        <EmptyState icon="agents" title="No apps connected yet" action={<ButtonLink href="/start?step=1" variant="primary" iconRight="arrowRight">Connect an app</ButtonLink>}>
           Add Spaces to ChatGPT, Claude, Claude Code, Cursor or Grok. Each one shows up here after its first request.
         </EmptyState>
       ) : (
@@ -36,7 +36,7 @@ export default async function Agents() {
           ))}
         </div>
       )}
-      <p className="mut sm" style={{ marginTop: 24, maxWidth: "62ch" }}>To disconnect an app, remove the Spaces connector inside that app. Apps that use an access key stop working when you revoke the key in Settings → Access keys.</p>
+      <p className="mut sm" style={{ marginTop: 24, maxWidth: "62ch" }}>To disconnect an app, remove Spaces in that app’s settings. Apps that use an access key stop working when you revoke the key in Settings → Access keys.</p>
     </>
   );
 }

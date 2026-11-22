@@ -3,7 +3,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import * as m from "../../../src/manage";
-import { parseLog } from "../../../src/manage";
+import { parseLog, LOG_LINE } from "../../../src/manage";
+import { isUuid, write } from "../../../src/core";
+import { moveNote } from "../../../src/context";
+import { noteId } from "../../../src/entry-history";
+import { slugify } from "@/lib/spaces";
+import { noteHref, topicHref } from "@/lib/note-links";
+import { matchingTopics, noteMatches } from "@/lib/notes";
 import { issueToken, rotateToken } from "../../../src/auth";
 import { requireCtx, inSpace } from "@/lib/space";
 import { SESSION_COOKIE } from "@/lib/session";
@@ -31,12 +37,21 @@ export async function entryAction(f: FormData): Promise<Result> {
   const c = await requireCtx();
   const action = s(f, "action") as "confirm" | "edit" | "delete";
   if (!["confirm", "edit", "delete"].includes(action)) return { ok: false, message: "Unknown action" };
+  const id = s(f, "id");
+  if (!isUuid(id)) return result({ error: "not_found" }, "");
+  const line = s(f, "line");
+  const text = s(f, "text");
   const res = await inSpace(c, async (tx) => {
-    const [d] = await tx.query("select revision from documents where id=$1", [s(f, "id")]);
+    const [d] = await tx.query("select revision from documents where id=$1", [id]);
     if (!d) return { error: "not_found" };
-    return m.updateEntry(tx, c.p, { id: s(f, "id"), expected_revision: d.revision, line: s(f, "line"), action, text: s(f, "text") });
+    return m.updateEntry(tx, c.p, { id, expected_revision: d.revision, line, action, text });
   });
-  return result(res, action === "confirm" ? "Confirmed" : action === "delete" ? "Discarded. It stays in the version history." : s(f, "wasProposed") ? "Saved and confirmed" : "Saved");
+  const saved = result(res, action === "confirm" ? "Confirmed" : action === "delete" ? "Deleted. You can restore it from History." : s(f, "wasProposed") ? "Saved and confirmed" : "Saved");
+  const entry = parseLog(line)[0];
+  const folder = s(f, "folder");
+  return saved.ok && action === "edit" && entry && folder
+    ? { ...saved, href: noteHref(folder, noteId(id, { ...entry, text: text.replace(/\s+/g, " ").trim() })) }
+    : saved;
 }
 
 /** Confirm every proposed entry in one document (a topic log, the profile or Unsorted). */
@@ -92,7 +107,7 @@ export async function restoreDoc(f: FormData): Promise<Result> {
 export async function archiveDoc(f: FormData): Promise<Result> {
   const c = await requireCtx();
   const status = s(f, "status") === "active" ? "active" : "archived";
-  return result(await inSpace(c, (tx) => m.setDocumentStatus(tx, c.p, { id: s(f, "id"), status })), status === "active" ? "Restored from archive" : "Archived");
+  return result(await inSpace(c, (tx) => m.setDocumentStatus(tx, c.p, { id: s(f, "id"), status })), status === "active" ? "Restored from archive" : s(f, "fromNotes") ? "Deleted. You can restore it from History." : "Archived");
 }
 
 export async function deleteDoc(f: FormData): Promise<Result> {
@@ -159,4 +174,58 @@ export async function deleteAccount(f: FormData): Promise<Result> {
   await inSpace(c, (tx) => m.deleteAccount(tx, c.p));
   (await cookies()).delete(SESSION_COOKIE);
   redirect("/?deleted=1");
+}
+
+export async function saveTopic(f: FormData): Promise<Result> {
+  const c = await requireCtx();
+  const title = s(f, "title").replace(/\s+/g, " ").trim().slice(0, 80);
+  const summary = s(f, "summary").replace(/\s+/g, " ").trim().slice(0, 240);
+  const id = s(f, "id");
+  if (!title) return { ok: false, message: "Give your topic a name." };
+  if (id) {
+    if (!isUuid(id)) return result({ error: "not_found" }, "");
+    const rows = await inSpace(c, (tx) => tx.query(
+      "update topics set title=$1, updated_at=now() where id=$2 and kind='user' and slug<>'inbox' returning id", [title, id]));
+    return result(rows.length ? {} : { error: "not_found" }, "Topic renamed");
+  }
+  const slug = slugify(title).replace(/-+$/, "");
+  if (!slug || slug === "inbox" || slug === "getting-started") return { ok: false, message: "Choose a different topic name." };
+  const res = await inSpace(c, async (tx) => {
+    await tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`topic:${c.p.spaceId}:${slug}`]);
+    return write(tx, c.p, { shape: "overview", stance: "confirmed", confirm_create: true,
+      create_topic: { slug, title, summary, confirm: true }, fields: { title, summary, body: summary } });
+  }).catch((error: { code?: string }) => {
+    if (error.code === "23505") return { error: "path_collision" };
+    throw error;
+  });
+  if ("error" in res && res.error === "path_collision") return { ok: false, message: "A topic with that name already exists." };
+  const saved = result(res, "Topic created");
+  return saved.ok ? { ...saved, href: topicHref(slug) } : saved;
+}
+
+export async function moveNoteAction(f: FormData): Promise<Result> {
+  const c = await requireCtx();
+  const id = s(f, "id");
+  const line = s(f, "line");
+  const target = s(f, "target");
+  if (!isUuid(id) || (line && !LOG_LINE.test(line))) return result({ error: "not_found" }, "");
+  const moved = await inSpace(c, (tx) => moveNote(tx, c.p, { id, line, target }));
+  if ("error" in moved) return result(moved, "");
+  const entry = parseLog(line)[0];
+  return { ...result(moved, "Moved"), href: noteHref(target, entry ? noteId(moved.id, entry) : moved.id) };
+}
+
+export async function restoreDeletedNote(f: FormData): Promise<Result> {
+  const c = await requireCtx();
+  const id = s(f, "id");
+  const revision = n(f, "revision");
+  if (!isUuid(id) || !Number.isInteger(revision) || revision < 2) return result({ error: "not_found" }, "");
+  return result(await inSpace(c, (tx) => m.restoreDeletedEntry(tx, c.p, { id, revision, line: s(f, "line") })), "Note restored");
+}
+
+export async function searchNotes(input: string) {
+  const q = input.trim().slice(0, 200);
+  if (!q) return { notes: [], topics: [] };
+  const c = await requireCtx();
+  return inSpace(c, async (tx) => ({ notes: await noteMatches(tx, c.p, q), topics: await matchingTopics(tx, q) }));
 }

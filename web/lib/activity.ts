@@ -1,25 +1,29 @@
 import "server-only";
 import { scoped } from "../../src/scope";
+import { connectedApp, type ConnectApp } from "../../src/connect-apps";
 import { agentLabel } from "../../src/agents";
 import { db } from "./db";
+import { setupPreview } from "./setup";
 
 const WRITES = ["remember", "write"];
 const READS = ["get_context", "search", "read"];
 
 export interface Activity {
   agents: { id: string; name: string; lastSeen: string }[];
-  calls: { at: string; agent: string; agentId: string; tool: string; ok: boolean }[];
+  calls: { at: string; agent: string; agentId: string; app: ConnectApp; tool: string; ok: boolean }[];
+  note?: Awaited<ReturnType<typeof setupPreview>>;
   check: { told: { agent: string; at: string } | null; asked: { agent: string; at: string } | null; done: boolean };
 }
 
 /** Live activity for the connect step: recent agent calls (RLS-scoped) and the
  *  "tell one agent, ask another" check: a successful write by agent A followed by a read from a different agent B. */
-export async function activity(accountId: string, sinceIso?: string): Promise<Activity> {
+export async function activity(accountId: string, sinceIso?: string, previewApp?: ConnectApp): Promise<Activity> {
   const [sp] = await db().query("select id from spaces where account_id=$1 order by created_at limit 1", [accountId]);
   if (!sp) throw new Error("no space for this account");
   return scoped(db(), { accountId, spaceId: sp.id }, async (tx) => {
     const ag = await tx.query("select agent_id, client_name, display_name, last_seen from agents where agent_id not like 'web%' order by last_seen desc limit 20");
     const names = new Map<string, string>(ag.map((a: any) => [a.agent_id, agentLabel(a.agent_id, a.client_name, a.display_name)]));
+    const clientNames = new Map<string, string | null>(ag.map((a) => [a.agent_id, a.client_name]));
     const name = (id: string, cn?: string | null) => names.get(id) ?? agentLabel(id, cn ?? null, null);
     const since = sinceIso && !isNaN(Date.parse(sinceIso)) ? sinceIso : new Date(Date.now() - 7 * 86400e3).toISOString();
     const calls = await tx.query(
@@ -45,8 +49,9 @@ export async function activity(accountId: string, sinceIso?: string): Promise<Ac
     }
     const t = pair?.told ?? told;
     return {
+      ...(previewApp ? { note: await setupPreview(tx, since, previewApp) } : {}),
       agents: ag.map((a: any) => ({ id: a.agent_id, name: names.get(a.agent_id)!, lastSeen: new Date(a.last_seen).toISOString() })),
-      calls: calls.map((c: any) => ({ at: new Date(c.ts).toISOString(), agent: name(c.agent_id, c.client_name), agentId: c.agent_id, tool: c.tool, ok: c.ok })),
+      calls: calls.map((c: any) => ({ at: new Date(c.ts).toISOString(), agent: name(c.agent_id, c.client_name), agentId: c.agent_id, app: connectedApp(c.agent_id, clientNames.get(c.agent_id) ?? c.client_name), tool: c.tool, ok: c.ok })),
       check: {
         told: t ? { agent: name(t.agent_id, t.client_name), at: new Date(t.ts).toISOString() } : null,
         asked: pair ? { agent: name(pair.asked.agent_id, pair.asked.client_name), at: new Date(pair.asked.ts).toISOString() } : null,

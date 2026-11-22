@@ -15,19 +15,20 @@ export default async function Settings() {
         <RenameSpace name={c.spaceName} />
       </section>
       <section className="simple-section" aria-labelledby="agents-heading">
-        <h2 id="agents-heading">Connected agents</h2>
+        <h2 id="agents-heading">Connected apps</h2>
+        <Link className="btn btn-secondary" href="/start?step=1">Connect an app</Link>
         {agents.length ? (
           <ul className="settings-agents">
             {agents.map((agent) => (
               <li key={agent.id}>
                 <details className="simple-details">
-                  <summary>{agent.name}<span className="sr">, rename agent</span></summary>
+                  <summary>{agent.name}<span className="sr">, rename app</span></summary>
                   <RenameAgent id={agent.id} name={agent.name} />
                 </details>
               </li>
             ))}
           </ul>
-        ) : <p className="mut sm">No agents connected yet.</p>}
+        ) : <p className="mut sm">No apps connected yet.</p>}
       </section>
       <section className="simple-section" aria-labelledby="data-heading">
         <h2 id="data-heading">Data</h2>

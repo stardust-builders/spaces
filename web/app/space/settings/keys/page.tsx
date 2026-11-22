@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { requireCtx, inSpace } from "@/lib/space";
-import { MCP_URL } from "@/lib/config";
 import { ago, shortDate } from "@/lib/format";
 import { Badge, Card, CardHeader, Icon } from "@/components/ui";
 import { KeyActions, NewKey } from "@/components/space/Forms";
@@ -17,7 +16,7 @@ export default async function Keys() {
       <Card className="settings-sec" aria-labelledby="nk-h">
         <CardHeader title={<span id="nk-h">New access key</span>} />
         <div className="card-b">
-          <p>Most apps sign in with OAuth and don&apos;t need a key. Keys are for tools that only take a header, like scripts or Claude Code hooks: send <code className="mono">Authorization: Bearer spc_…</code> to <code className="mono">{MCP_URL}</code>.</p>
+          <p>Most apps connect when you sign in. If your app asks for a key, create one below and follow the <a href="/docs#manual-setup">advanced setup guide</a>.</p>
           <NewKey />
         </div>
       </Card>

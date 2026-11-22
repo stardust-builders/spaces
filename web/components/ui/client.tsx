@@ -243,13 +243,13 @@ export function Menu({ items, label = "More actions", icon = "more", align = "ri
 
 /** Overflow menu whose items run server actions, optionally behind a confirmation dialog. */
 export type OverflowItem = { label: string; icon?: string; danger?: boolean; href?: string; action?: (f: FormData) => Promise<Result>; fields?: Record<string, string | number>;
-  confirm?: { title: string; body: ReactNode; confirmLabel: string; phrase?: string } };
+  onSelect?: () => void; confirm?: { title: string; body: ReactNode; confirmLabel: string; phrase?: string } };
 export function OverflowActions({ items, label = "More actions", align, up }: { items: (OverflowItem | "sep")[]; label?: string; align?: "left" | "right"; up?: boolean }) {
   const [dlg, setDlg] = useState<OverflowItem | null>(null);
   const { run } = useAction();
   const menu: MenuItem[] = items.map((it) => it === "sep" ? { sep: true as const } : it.href
     ? { label: it.label, icon: it.icon, href: it.href, danger: it.danger }
-    : { label: it.label, icon: it.icon, danger: it.danger, onSelect: () => { if (it.confirm) setDlg(it); else if (it.action) void run(it.action, formOf(it.fields ?? {})); } });
+    : { label: it.label, icon: it.icon, danger: it.danger, onSelect: () => { if (it.confirm) setDlg(it); else if (it.action) void run(it.action, formOf(it.fields ?? {})); else it.onSelect?.(); } });
   return (
     <>
       <Menu items={menu} label={label} align={align} up={up} />

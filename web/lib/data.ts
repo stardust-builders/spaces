@@ -28,7 +28,7 @@ export async function listAgents(tx: Db): Promise<AgentRow[]> {
     `select a.agent_id, a.client_name, a.client_version, a.display_name, a.last_seen, a.first_seen,
             (select count(*) from calls k where k.account_id=a.account_id and k.agent_id=a.agent_id and k.ts > now() - interval '7 days')::int calls7,
             (select count(*) from revisions r where r.agent_client_id=a.agent_id)::int writes
-       from agents a where a.agent_id not like 'web%' and a.agent_id<>'system' order by a.last_seen desc`);
+       from agents a where a.agent_id not like 'web%' and a.agent_id not in ('system','spaces') order by a.last_seen desc`);
   return rows.map((a: any) => ({
     id: a.agent_id, name: agentLabel(a.agent_id, a.client_name, a.display_name), kind: agentKind(a.agent_id, a.client_name),
     clientName: a.client_name, clientVersion: a.client_version, lastSeen: new Date(a.last_seen).toISOString(), firstSeen: a.first_seen ? new Date(a.first_seen).toISOString() : null,
@@ -157,7 +157,7 @@ const KIND_VERB: Record<string, string> = { decision: "recorded a decision in", 
 /** Recent writes as human sentences with the content that changed. Reads are not included. */
 export async function recentChanges(tx: Db, who: WhoFn, opts: { limit?: number; agent?: string; topic?: string; agentsOnly?: boolean; days?: number } = {}): Promise<Change[]> {
   const params: unknown[] = [Math.min(opts.limit ?? 20, 300) * 2];
-  const cond = ["d.shape <> 'guide'", "coalesce(r.agent_client_id,'') <> 'system'"];
+  const cond = ["t.kind is distinct from 'system'","d.shape <> 'guide'", "coalesce(r.agent_client_id,'') <> 'system'"];
   if (opts.agent) { params.push(opts.agent); cond.push(`r.agent_client_id = $${params.length}`); }
   if (opts.topic) { params.push(opts.topic); cond.push(opts.topic === "profile" ? "d.shape='profile'" : `t.slug = $${params.length}`); if (opts.topic === "profile") params.pop(); }
   if (opts.agentsOnly) cond.push("r.agent_client_id not like 'web%'");
@@ -235,6 +235,6 @@ export async function isOnboarded(tx: Db): Promise<boolean> {
   const [r] = await tx.query(
     `select exists(select 1 from documents where shape='profile' and metadata ? 'onboarding')
          or exists(select 1 from agents where agent_id not like 'web%' and agent_id <> 'system')
-         or exists(select 1 from documents where shape not in ('guide','profile') and not (shape='skill' and slug='maintaining-context')) ok`);
+         or exists(select 1 from documents where shape not in ('guide','profile') and not (shape='skill' and slug='maintaining-context') and not (metadata ? 'seed_version')) ok`);
   return !!r?.ok;
 }

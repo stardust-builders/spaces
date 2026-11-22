@@ -6,6 +6,7 @@ import type { InviteFeedback } from "@/lib/invite-state";
 import { InviteShell } from "@/components/invites/InviteShell";
 import { InviteForm } from "@/components/invites/InviteForm";
 import { activate } from "./actions";
+import { connectedApp } from "../../../src/connect-apps";
 import { SignInChoices } from "@/components/invites/SignInChoices";
 
 export const metadata = { title: "Activate your space · Spaces", robots: { index: false } };
@@ -15,11 +16,13 @@ export default async function Activate({ searchParams }: { searchParams: Promise
   const session = await getSession();
   if (session) {
     if (takeParam(params.joined) !== "1" || !session.activationApp) redirect("/space");
+    const app = connectedApp("", session.activationApp);
     return (
       <InviteShell account={session.email}>
         <h1>You're in!</h1>
         <p className="invite-intro">Your space is ready. Go back to {session.activationApp} and ask your question again.</p>
         <Link className="btn btn-primary btn-lg invite-full" href="/space">Go to my space</Link>
+        <Link className="btn btn-ghost invite-full" href={`/start?app=${app}`}>Show me around</Link>
       </InviteShell>
     );
   }
