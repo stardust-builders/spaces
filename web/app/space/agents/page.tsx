@@ -3,12 +3,22 @@ import { listAgents } from "@/lib/data";
 import { ago } from "@/lib/format";
 import { AgentIcon, ButtonLink, Card, Dot, EmptyState, PageHeader } from "@/components/ui";
 import { RenameAgent } from "@/components/space/Forms";
+import { db } from "@/lib/db";
+import { getSetup, setupHref } from "@/lib/setup";
+import { APP_NAMES } from "../../../../src/connect-apps";
+import { connectedApps } from "../../../../src/connect-status";
+import { setupProgress } from "../../../../src/setup-progress";
 
 export const metadata = { title: "Connected apps · Spaces" };
 
 export default async function Agents() {
   const c = await requireCtx();
-  const agents = await inSpace(c, (tx) => listAgents(tx));
+  const [agents, setup, live] = await Promise.all([
+    inSpace(c, (tx) => listAgents(tx)), getSetup(c.session.accountId), connectedApps(db(), c.session.accountId),
+  ]);
+  // Daily apps from onboarding that haven't connected yet, and typed apps Spaces doesn't support.
+  const blind = setupProgress(setup, live).remaining;
+  const unsupported = setup.daily?.other ?? [];
   return (
     <>
       <PageHeader title="Connected apps" description="Every app that has connected to your space. Rename them so your history reads well, like “Claude on my laptop”."
@@ -36,6 +46,15 @@ export default async function Agents() {
           ))}
         </div>
       )}
+      {(blind.length > 0 || unsupported.length > 0) && <section className="daily-apps" aria-labelledby="daily-apps">
+        <h2 id="daily-apps">Other apps you use daily</h2>
+        <ul>
+          {blind.map((app) => <li key={app}><span className="grow"><b>{APP_NAMES[app]}</b><small>Not connected · a blind spot for your other apps</small></span>
+            <ButtonLink href={setupHref(2, app)} variant="secondary">Connect</ButtonLink></li>)}
+          {unsupported.map((name) => <li key={name}><span className="grow"><b>{name}</b><small>You told us you use this</small></span>
+            <span className="daily-unsupported">Not supported yet</span></li>)}
+        </ul>
+      </section>}
       <p className="mut sm" style={{ marginTop: 24, maxWidth: "62ch" }}>To disconnect an app, remove Spaces in that app’s settings. Apps that use an access key stop working when you revoke the key in Settings → Access keys.</p>
     </>
   );

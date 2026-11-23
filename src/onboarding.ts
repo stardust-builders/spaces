@@ -1,52 +1,52 @@
 import type { Db } from "./db.js";
 import { connectedApp, isConnectApp, type ConnectApp } from "./connect-apps.js";
+import { connectedApps } from "./connect-status.js";
 import { noteId } from "./entry-history.js";
+import { track } from "./events.js";
 import { parseLog } from "./manage.js";
 import { entryWording } from "./retrieval.js";
+import { dailySelection, isDailyApp, isSetupStep, parseOtherApps, parseSetup, setupProgress, type SetupProgress, type SetupStep } from "./setup-progress.js";
 
-export type SetupStep = 1 | 2 | 3 | 4 | 5;
-export interface SetupProgress {
-  step?: SetupStep;
-  app?: ConnectApp;
-  connected: ConnectApp[];
-  step_started_at?: string;
-  note_started_at?: string;
-  skipped_at?: string;
-  done_at?: string;
-}
-
-export const isSetupStep = (n: unknown): n is SetupStep => typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 5;
-
-export function parseSetup(input: unknown): SetupProgress {
-  const value = (input && typeof input === "object" ? input : {}) as Partial<SetupProgress>;
-  const timestamp = (s: unknown) => typeof s === "string" && Number.isFinite(Date.parse(s)) ? s : undefined;
-  return {
-    step: isSetupStep(value.step) ? value.step : undefined, app: isConnectApp(value.app) ? value.app : undefined,
-    connected: Array.isArray(value.connected) ? [...new Set(value.connected.filter(isConnectApp))] : [],
-    step_started_at: timestamp(value.step_started_at), note_started_at: timestamp(value.note_started_at),
-    skipped_at: timestamp(value.skipped_at), done_at: timestamp(value.done_at),
-  };
-}
+export * from "./setup-progress.js";
 
 type SetupUpdate =
   | { action: "visit"; step: SetupStep; app?: ConnectApp }
   | { action: "connected"; app: ConnectApp }
+  | { action: "select"; apps: ConnectApp[]; other_text: string }
   | { action: "skip" | "done" };
 
 export function parseSetupUpdate(input: unknown): SetupUpdate | null {
   if (!input || typeof input !== "object") return null;
-  const { action, step, app } = input as Record<string, unknown>;
+  const { action, step, app, apps, other_text } = input as Record<string, unknown>;
   if (action === "skip" || action === "done") return { action };
   if (action === "connected") return isConnectApp(app) ? { action, app } : null;
-  if (action === "visit" && isSetupStep(step) && (step === 1 || isConnectApp(app))) {
+  if (action === "select") {
+    if (!Array.isArray(apps) || apps.length > 20 || (other_text !== undefined && typeof other_text !== "string")) return null;
+    const text = (other_text ?? "") as string;
+    // At least one app, chosen or typed.
+    if (!apps.some(isDailyApp) && !parseOtherApps(text).length) return null;
+    return { action, apps: apps.filter(isDailyApp), other_text: text.slice(0, 400) };
+  }
+  // Step 5 (the checklist) and step 1 don't need an app; steps 2–4 are about one app.
+  if (action === "visit" && isSetupStep(step) && (step === 1 || step === 5 || isConnectApp(app))) {
     return { action, step, app: step !== 1 && isConnectApp(app) ? app : undefined };
   }
   return null;
 }
 
-export function nextSetup(state: SetupProgress, update: SetupUpdate, now: string): SetupProgress {
-  if (update.action === "skip") return { ...state, skipped_at: now };
-  if (update.action === "done") return { ...state, done_at: now };
+export function nextSetup(state: SetupProgress, update: SetupUpdate, now: string, live: readonly ConnectApp[] = []): SetupProgress {
+  if (update.action === "select") {
+    return { ...state, daily: dailySelection(update.apps, update.other_text, now), step: 5, app: undefined,
+      step_started_at: now, skipped_at: undefined, skipped_apps: undefined, done_at: undefined };
+  }
+  if (update.action === "skip") {
+    const remaining = setupProgress(state, live).remaining;
+    return { ...state, skipped_at: now, completed_at: state.completed_at ?? now, ...(state.daily && { skipped_apps: remaining }) };
+  }
+  // With a daily selection, finishing needs every selected app connected; otherwise the person must skip explicitly.
+  if (update.action === "done") {
+    return state.daily && !setupProgress(state, live).complete ? state : { ...state, done_at: now, completed_at: state.completed_at ?? now };
+  }
   if (update.action === "connected") {
     // An earlier poll may resolve after switching apps. Preserve the current choice.
     if (state.app && state.app !== update.app) return state;
@@ -64,13 +64,37 @@ export function nextSetup(state: SetupProgress, update: SetupUpdate, now: string
 }
 
 export async function updateSetup(db: Db, accountId: string, update: SetupUpdate) {
-  return db.transaction(async (tx) => {
+  // Skipping and finishing count apps that connected outside the wizard too.
+  const live = update.action === "skip" || update.action === "done" ? await connectedApps(db, accountId) : [];
+  const result = await db.transaction(async (tx) => {
     const [account] = await tx.query<{ onboarding: unknown }>("select onboarding from accounts where id=$1 for update", [accountId]);
     if (!account) return null;
-    const progress = nextSetup(parseSetup(account.onboarding), update, new Date().toISOString());
+    const before = parseSetup(account.onboarding);
+    const progress = nextSetup(before, update, new Date().toISOString(), live);
     await tx.query("update accounts set onboarding=$1 where id=$2", [JSON.stringify(progress), accountId]);
-    return progress;
+    return { before, progress };
   });
+  if (result) trackSetup(accountId, update, result.before, result.progress);
+  return result?.progress ?? null;
+}
+
+/** Analytics for the agents step, emitted after the change is committed. */
+function trackSetup(accountId: string, update: SetupUpdate, before: SetupProgress, after: SetupProgress) {
+  if (update.action === "visit" && (update.step === 1 || (update.step === 5 && after.daily)) && before.step !== update.step) {
+    track("onboarding_step_viewed", accountId, { step: update.step === 1 ? "select_agents" : "connect_agents" });
+  }
+  if (update.action === "select" && after.daily) {
+    track("onboarding_agents_selected", accountId, { apps: after.daily.apps, other: after.daily.other, count: after.daily.apps.length + after.daily.other.length });
+    // Choosing apps lands on the checklist, so this is its first view.
+    track("onboarding_step_viewed", accountId, { step: "connect_agents" });
+    if (after.daily.other_text) track("onboarding_other_submitted", accountId, { text: after.daily.other_text, unsupported: after.daily.other });
+  }
+  if (update.action === "connected" && !before.connected.includes(update.app) && after.connected.includes(update.app)) {
+    track("agent_connected", accountId, { app: update.app, daily: Boolean(after.daily?.apps.includes(update.app)), ...(after.daily && { progress: setupProgress(after).label }) });
+  }
+  if (update.action === "skip" && after.skipped_at !== before.skipped_at) {
+    track("onboarding_skipped", accountId, { step: before.step ?? null, remaining: after.skipped_apps?.length ?? 0, apps: after.skipped_apps ?? [] });
+  }
 }
 
 export async function newestSetupNote(db: Db, since: string, app?: ConnectApp) {

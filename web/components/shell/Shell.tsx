@@ -19,6 +19,8 @@ export interface ShellProps {
   hasSkills: boolean;
   continueHref?: string;
   continueStep?: number;
+  /** After onboarding: daily apps that still aren't connected ("blind spots"), each with a connect link. */
+  coverage?: { label: string; apps: { app: string; name: string; href: string }[] };
   children: ReactNode;
 }
 
@@ -28,7 +30,7 @@ const activeTopic = (path: string) => {
   return slug ? decodeURIComponent(slug) : null;
 };
 
-export function Shell({ account, spaceName, topics, appCount, hasSkills, continueHref, continueStep, children }: ShellProps) {
+export function Shell({ account, spaceName, topics, appCount, hasSkills, continueHref, continueStep, coverage, children }: ShellProps) {
   const path = usePathname();
   const router = useRouter();
   const search = useRef<HTMLDialogElement>(null);
@@ -114,12 +116,16 @@ export function Shell({ account, spaceName, topics, appCount, hasSkills, continu
     </aside>
     <main id="main" className="workspace-main" tabIndex={-1}>
       {continueHref && showBanner && <div className="setup-banner" role="status">
-        <span>Finish setting up · Step {continueStep} of 5</span>
+        <span>Finish setting up · Step {continueStep} of 2</span>
         <Link href={continueHref}>Continue</Link>
         <button type="button" className="btn btn-ghost btn-icon" aria-label="Dismiss setup" onClick={() => {
           setShowBanner(false);
           void dismissSetup().catch(() => setShowBanner(true));
         }}><Icon name="x" size={16} /></button>
+      </div>}
+      {coverage && <div className="setup-banner coverage-banner" role="status">
+        <span className="coverage-label"><Icon name="agents" size={16} />{coverage.label}</span>
+        {coverage.apps.map((a) => <Link key={a.app} href={a.href} aria-label={`Connect ${a.name}`}>Connect {a.name}</Link>)}
       </div>}
       {children}
     </main>

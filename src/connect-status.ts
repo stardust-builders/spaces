@@ -17,3 +17,13 @@ export async function hasConnectedApp(db: Db, accountId: string, app: ConnectApp
         and calls.agent_id !~ '^(web|system|spaces$)'`, [accountId, since, CONNECTION_CALLS]));
   return calls.some((call) => connectedApp(call.agent_id, call.client_name) === app);
 }
+
+/** Every registry app that has ever connected to this account's space (from the agents table), for the coverage indicator. */
+export async function connectedApps(db: Db, accountId: string): Promise<ConnectApp[]> {
+  const [space] = await db.query<{ id: string }>("select id from spaces where account_id=$1 order by created_at limit 1", [accountId]);
+  if (!space) return [];
+  const agents = await scoped(db, { accountId, spaceId: space.id }, (tx) => tx.query<{ agent_id: string; client_name: string | null }>(
+    `select agent_id, client_name from agents
+      where account_id = $1 and agent_id !~ '^(web|system|spaces$)'`, [accountId]));
+  return [...new Set(agents.map((a) => connectedApp(a.agent_id, a.client_name)))];
+}

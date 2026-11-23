@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { APP_NAMES, isConnectApp, type ConnectApp } from "../../../src/connect-apps";
-import type { SetupProgress, SetupStep } from "../../../src/onboarding";
+import { APP_NAMES, DAILY_APPS, isConnectApp, type ConnectApp } from "../../../src/connect-apps";
+import { parseOtherApps, setupProgress, type SetupProgress, type SetupStep } from "../../../src/setup-progress";
 import { ConnectSteps } from "@/lib/connect-steps";
 import { CHAT_LINKS, CLAUDE_LINK, CHATGPT_LINK, CURSOR_LINK, GROK_LINK } from "@/lib/connect";
 import { MCP_URL } from "@/lib/config";
@@ -18,12 +18,14 @@ const APP_MARKS: Record<ConnectApp, string> = {
   claude: "claude", chatgpt: "openai", cursor: "cube", grok: "grok", "claude-code": "claudecode", instinct: "plug", other: "plug",
 };
 
+const WHY = "Your agents only know what they've seen. Any agent that isn't connected becomes a blind spot: what it learns never reaches the others, and they start giving inconsistent answers. Connect everything you use daily so your context stays whole.";
 const FIRST_NOTE = "Please remember in Spaces that I started using Spaces today, and that I like answers short and to the point.";
 const TRY_RECALL = "What do you know about me from Spaces?";
 type FirstNote = NonNullable<Activity["note"]>;
 const urlFor = (step: SetupStep, app?: ConnectApp) => `/start?step=${step}${app ? `&app=${app}` : ""}`;
 
-async function saveProgress(update: { action: string; step?: SetupStep; app?: ConnectApp }): Promise<SetupProgress> {
+type ProgressUpdate = { action: string; step?: SetupStep; app?: ConnectApp; apps?: ConnectApp[]; other_text?: string };
+async function saveProgress(update: ProgressUpdate): Promise<SetupProgress> {
   const response = await fetch("/api/onboard/progress", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(update) });
   if (!response.ok) throw new Error("Unable to save setup");
   return response.json();
@@ -41,9 +43,19 @@ function AppMark({ app }: { app: ConnectApp }) {
   return <span className={`wizard-app-icon wizard-app-${app}`} aria-hidden="true"><M id={APP_MARKS[app]} size={16} /></span>;
 }
 
-export function Wizard({ progress, app, step }: { progress: SetupProgress; app?: ConnectApp; step: SetupStep }) {
+// "Cursor, Grok and ChatGPT"
+const andList = (names: string[]) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
+export function Wizard({ progress, live, app, step }: { progress: SetupProgress; live: ConnectApp[]; app?: ConnectApp; step: SetupStep }) {
   const router = useRouter();
   const [state, setState] = useState(progress);
+  const [picked, setPicked] = useState<ConnectApp[]>(progress.daily?.apps ?? []);
+  const [otherOn, setOtherOn] = useState(Boolean(progress.daily?.other_text));
+  const [otherText, setOtherText] = useState(progress.daily?.other_text ?? "");
+  const [skipAsk, setSkipAsk] = useState(false);
+  const daily = state.daily;
+  const checklist = setupProgress(state, live);
+  const canContinue = picked.length > 0 || (otherOn && parseOtherApps(otherText).length > 0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
   const [note, setNote] = useState<FirstNote | null>(null);
@@ -58,7 +70,7 @@ export function Wizard({ progress, app, step }: { progress: SetupProgress; app?:
   const starting = state.step_started_at;
   const noteSince = state.note_started_at;
 
-  async function transition(update: Parameters<typeof saveProgress>[0], to: string, replace = false) {
+  async function transition(update: ProgressUpdate, to: string, replace = false) {
     if (busy.current) return;
     busy.current = true;
     setPending(true);
@@ -151,9 +163,12 @@ export function Wizard({ progress, app, step }: { progress: SetupProgress; app?:
     return () => { abort.abort(); clearTimeout(timer); };
   }, [app, step, currentVisit, starting, noteSince, recallMode, name]);
 
-  const skip = () => step === 3 || step === 4 ? visit(5, app) : transition({ action: "skip" }, "/space");
-  const back = () => step === 2 ? visit(1) : visit(5, app);
-  const connected = state.connected;
+  // From the checklist, skipping unconnected apps needs a second, explicit tap (see the reminder below).
+  const skip = () => step === 3 || step === 4 ? visit(5, app) : step === 5 && daily && !checklist.complete ? setSkipAsk(true) : transition({ action: "skip" }, "/space");
+  const back = () => step === 2 ? daily ? visit(5) : visit(1) : visit(5, app);
+  const connected = [...new Set([...state.connected, ...live])];
+  const connect = (id: ConnectApp) => { setNote(null); setRecalled(false); launch(id); void visit(2, id); };
+  const part = step === 1 ? 1 : 2;
 
   return <div className="invite-shell wizard">
     <header className="invite-header">
@@ -161,21 +176,34 @@ export function Wizard({ progress, app, step }: { progress: SetupProgress; app?:
       <button className="btn btn-ghost" type="button" disabled={pending} onClick={skip}>Skip for now</button>
     </header>
     <main className="invite-card wizard-card" id="main">
-      <div className="wizard-progress" role="progressbar" aria-label="Setup progress" aria-valuemin={0} aria-valuemax={5} aria-valuenow={step}>
-        {[1, 2, 3, 4, 5].map((part) => <span key={part} className={part <= step ? "filled" : undefined} />)}
+      <div className="wizard-progress" role="progressbar" aria-label="Setup progress" aria-valuemin={0} aria-valuemax={2} aria-valuenow={part}>
+        {[1, 2].map((n) => <span key={n} className={n <= part ? "filled" : undefined} />)}
       </div>
       <div className="wizard-top">
-        <p>Step {step} of 5</p>
+        <p>Step {part} of 2</p>
         {step > 1 && step < 5 && <button className="btn btn-ghost" type="button" onClick={back} disabled={pending}><Icon name="chevronLeft" size={16} />Back</button>}
       </div>
       {step === 1 && <>
-        <h1 tabIndex={-1} ref={title}>Which AI app do you use most?</h1>
-        <p className="invite-intro">Tap one and we’ll open it so you can add Spaces. You can add more later.</p>
-        <div className="wizard-apps">
-          {(Object.keys(APP_NAMES) as ConnectApp[]).map((id) => <button key={id} type="button" disabled={pending}
-            className={`btn ${id === "other" ? "btn-ghost wizard-other" : "btn-secondary"}`} onClick={() => { setNote(null); setRecalled(false); launch(id); void visit(2, id); }}>
-            <AppMark app={id} />{APP_NAMES[id]}{connected.includes(id) && <Icon name="check" size={15} />}
-          </button>)}
+        <h1 tabIndex={-1} ref={title}>Which agents do you use daily?</h1>
+        <p className="invite-intro">{WHY}</p>
+        <div className="wizard-apps" role="group" aria-label="Agents you use daily">
+          {DAILY_APPS.map((id) => { const on = picked.includes(id); return <button key={id} type="button" disabled={pending} aria-pressed={on}
+            className={`btn ${on ? "btn-primary" : "btn-secondary"} wizard-pick`} onClick={() => setPicked(on ? picked.filter((a) => a !== id) : [...picked, id])}>
+            <AppMark app={id} /><span className="grow">{APP_NAMES[id]}</span>{on && <Icon name="check" size={15} />}
+          </button>; })}
+          <button type="button" disabled={pending} aria-pressed={otherOn} className={`btn ${otherOn ? "btn-primary" : "btn-secondary"} wizard-pick wizard-other`}
+            onClick={() => setOtherOn(!otherOn)}><AppMark app="other" /><span className="grow">Other</span>{otherOn && <Icon name="check" size={15} />}</button>
+        </div>
+        {otherOn && <div className="wizard-other-field">
+          <label htmlFor="other-apps">Other agents you use</label>
+          <input id="other-apps" className="input" value={otherText} maxLength={400} autoFocus={!otherText} autoComplete="off"
+            placeholder="e.g. Perplexity, Copilot" onChange={(e) => setOtherText(e.target.value)} />
+          <small>Separate names with commas. We&apos;ll save them and tell you when Spaces supports them.</small>
+        </div>}
+        <div className="wizard-actions wizard-continue">
+          <button className="btn btn-primary btn-lg" type="button" disabled={pending || !canContinue}
+            onClick={() => transition({ action: "select", apps: picked, other_text: otherOn ? otherText : "" }, urlFor(5))}>Continue</button>
+          <small role="status">{canContinue ? "Next, you'll connect each one." : "Pick at least one agent."}</small>
         </div>
       </>}
       {step === 2 && app && <>
@@ -212,7 +240,39 @@ export function Wizard({ progress, app, step }: { progress: SetupProgress; app?:
           {note && <Link className="btn btn-secondary" href={note.href + "?edit=1"}>Edit note</Link>}
         </div>
       </>}
-      {step === 5 && <>
+      {step === 5 && daily && <>
+        <h1 tabIndex={-1} ref={title}>{checklist.complete ? "You're set!" : "Connect your agents"}</h1>
+        <p className="invite-intro">{checklist.complete
+          ? "Every agent you use daily can now save to and read from the same space."
+          : "Add Spaces to each app you use daily, so what one learns reaches the others."}</p>
+        {checklist.total > 0 && <>
+          <div className="wizard-count"><b role="status">{checklist.label}</b><button className="btn btn-ghost" type="button" disabled={pending} onClick={() => visit(1)}>Change</button></div>
+          <div className="wizard-bar" aria-hidden="true"><i style={{ width: `${Math.round((checklist.connected / checklist.total) * 100)}%` }} /></div>
+        </>}
+        <ul className="wizard-connected wizard-checklist">
+          {daily.apps.map((id) => <li key={id}>
+            <AppMark app={id} /><b>{APP_NAMES[id]}</b>
+            {connected.includes(id) ? <small><Icon name="check" size={15} />Connected</small>
+              : <button className="btn btn-secondary" type="button" disabled={pending} aria-label={`Connect ${APP_NAMES[id]}`} onClick={() => connect(id)}>Connect</button>}
+          </li>)}
+          {daily.other.map((name) => <li key={name}>
+            <AppMark app="other" /><b>{name}</b><small className="wizard-unsupported">Not supported yet</small>
+          </li>)}
+        </ul>
+        {checklist.complete ? <div className="wizard-actions">
+          <button className="btn btn-primary btn-lg" type="button" disabled={pending} onClick={() => transition({ action: "done" }, "/space")}>Go to my space</button>
+          {app && <button className="btn btn-secondary btn-lg" type="button" disabled={pending} onClick={() => visit(3, app)}>Try it</button>}
+        </div> : skipAsk ? <div className="wizard-skip" role="alert">
+          <p><b>{andList(checklist.remaining.map((id) => APP_NAMES[id]))} will be {checklist.remaining.length === 1 ? "a blind spot" : "blind spots"}.</b>{" "}
+            What {checklist.remaining.length === 1 ? "it learns" : "they learn"} won&apos;t reach your other agents, and {checklist.remaining.length === 1 ? "it" : "they"} won&apos;t know what you told the rest.
+            You can connect {checklist.remaining.length === 1 ? "it" : "them"} anytime from your space.</p>
+          <div className="wizard-actions">
+            <button className="btn btn-primary" type="button" disabled={pending} onClick={() => transition({ action: "skip" }, "/space")}>Skip anyway</button>
+            <button className="btn btn-secondary" type="button" disabled={pending} onClick={() => setSkipAsk(false)}>Keep connecting</button>
+          </div>
+        </div> : <button className="btn btn-ghost invite-full" type="button" disabled={pending} onClick={() => setSkipAsk(true)}>Skip for now</button>}
+      </>}
+      {step === 5 && !daily && <>
         <h1 tabIndex={-1} ref={title}>You&apos;re set!</h1>
         <p className="invite-intro">{name === "your app" ? "Your app" : name} can now save and find notes in Spaces.</p>
         <div className="wizard-actions">
@@ -224,7 +284,7 @@ export function Wizard({ progress, app, step }: { progress: SetupProgress; app?:
             <AppMark app={id} /><b>{APP_NAMES[id]}</b>
             {connected.includes(id) ? <small><Icon name="check" size={15} />Connected</small>
               : <button className="btn btn-secondary" type="button" disabled={pending} aria-label={`Connect ${APP_NAMES[id]}`}
-                onClick={() => { setNote(null); setRecalled(false); launch(id); void visit(2, id); }}>Connect</button>}
+                onClick={() => connect(id)}>Connect</button>}
           </div>)}
           <button className="btn btn-ghost" type="button" disabled={pending} onClick={() => visit(1)}>More apps</button>
         </div>

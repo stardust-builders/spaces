@@ -5,10 +5,12 @@ import { Wizard } from "@/components/start/Wizard";
 import { isConnectApp } from "../../../src/connect-apps";
 import { isSetupStep } from "../../../src/onboarding";
 import { getSetup } from "@/lib/setup";
+import { db } from "@/lib/db";
+import { connectedApps } from "../../../src/connect-status";
 import "./start.css";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Connect your AI app · Spaces" };
+export const metadata = { title: "Connect your agents · Spaces" };
 
 export default async function Start({ searchParams }: { searchParams: Promise<{ step?: string; app?: string }> }) {
   const session = await getSession();
@@ -20,11 +22,12 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
     use: "both", topics: [], agents: [], about: "",
   }, { onlyIfNew: true });
 
-  const [query, setup] = await Promise.all([searchParams, getSetup(session.accountId)]);
+  const [query, setup, live] = await Promise.all([searchParams, getSetup(session.accountId), connectedApps(db(), session.accountId)]);
   const requestedStep = Number(query.step);
   const requestedApp = isConnectApp(query.app) ? query.app : undefined;
   const app = requestedStep === 1 ? undefined : requestedApp ?? setup.app;
   const candidate = isSetupStep(requestedStep) ? requestedStep : requestedApp ? 2 : setup.step ?? 1;
-  const step = app ? candidate > 2 && !setup.connected.includes(app) ? 2 : candidate : 1;
-  return <Wizard key={`${step}:${app ?? ""}`} progress={setup} app={step === 1 ? undefined : app} step={step} />;
+  // The checklist (step 5) needs a daily selection but no single app.
+  const step = app ? candidate > 2 && !setup.connected.includes(app) ? 2 : candidate : candidate === 5 && setup.daily ? 5 : 1;
+  return <Wizard key={`${step}:${app ?? ""}`} progress={setup} live={live} app={step === 1 ? undefined : app} step={step} />;
 }

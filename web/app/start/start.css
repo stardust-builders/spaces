@@ -1,6 +1,6 @@
 .wizard-card { display: grid; }
 .wizard-progress {
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
 }
 .wizard-progress span { height: 3px; border-radius: 8px; background: var(--paper-3); }
 .wizard-progress .filled { background: var(--acc); }
@@ -37,3 +37,23 @@
 .wizard-connected small { display: inline-flex; align-items: center; gap: 4px; color: var(--mut); }
 
 .wizard-card h1:focus { outline: none; }
+
+/* Which agents do you use daily? (multi-select) */
+.wizard-pick { gap: 8px; }
+.wizard-other-field { display: grid; gap: 6px; margin-top: 12px; }
+.wizard-other-field label { font-weight: 650; font-size: var(--fs-sm); }
+.wizard-other-field small, .wizard-continue small { color: var(--mut); font-size: var(--fs-sm); }
+.wizard-continue { margin-top: 20px; justify-items: center; }
+.wizard-continue .btn { width: 100%; }
+
+/* Connect your agents (checklist) */
+.wizard-count { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wizard-count .btn { padding-inline: 4px; }
+.wizard-bar { height: 6px; border-radius: 8px; background: var(--paper-3); overflow: hidden; }
+.wizard-bar i { display: block; height: 100%; background: var(--acc); border-radius: 8px; transition: width .3s ease; }
+.wizard-checklist { list-style: none; padding: 0; margin-bottom: 16px; }
+.wizard-checklist > li { display: flex; align-items: center; gap: 6px; min-height: 50px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; }
+.wizard-checklist b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.wizard-unsupported { padding: 2px 8px; border-radius: 999px; background: var(--paper-2); white-space: nowrap; }
+.wizard-skip { padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-2); }
+.wizard-skip p { margin: 0 0 12px; }

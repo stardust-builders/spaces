@@ -27,6 +27,8 @@
 .workspace-main { min-width: 0; display: flex; flex-direction: column; }
 .setup-banner { max-width: 100%; display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 0 10px 0 16px; border-bottom: 1px solid var(--line); background: var(--paper-2); color: var(--ink-2); font-size: 14px; }
 .setup-banner a { display: flex; align-items: center; min-height: 44px; font-weight: 650; }
+.coverage-banner { flex-wrap: wrap; column-gap: 16px; row-gap: 0; }
+.coverage-label { flex: 1 1 auto; min-width: min(100%, 260px); display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
 .notes-drawer-toggle, .notes-drawer-backdrop, .space-tabs, .note-back { display: none; }
 
 .notes-workspace { flex: 1; min-width: 0; display: grid; grid-template-columns: 360px minmax(0, 1fr); background: var(--card); }
@@ -185,3 +187,12 @@
   .details-meta dd a { display: inline-flex; align-items: center; min-height: 44px; }
   .details-meta dt:first-child { align-content: center; }
 }
+
+/* Connected apps: daily apps still to connect, and unsupported ones */
+.daily-apps { margin-top: 28px; max-width: 720px; }
+.daily-apps h2 { font-size: var(--fs-md); margin: 0 0 8px; }
+.daily-apps ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.daily-apps li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.daily-apps li b { display: block; }
+.daily-apps li small { display: block; color: var(--mut); font-size: var(--fs-sm); }
+.daily-unsupported { padding: 2px 8px; border-radius: 999px; background: var(--paper-2); color: var(--mut); font-size: var(--fs-sm); white-space: nowrap; }
