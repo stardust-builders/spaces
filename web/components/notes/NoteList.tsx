@@ -28,7 +28,6 @@ export function NoteList({ topic, rows, removed, currentId, filter }: { topic: T
         {note.shape !== "entry" && note.snippet && <span className="note-snippet" dir="auto">{note.snippet}</span>}
         <span className="note-row-meta">
           <AgentIcon kind={note.who.kind} size="sm" />{note.who.name} · <time dateTime={note.at}>{ago(note.at)}</time>
-          {note.proposed && !note.superseded && <span className="note-chip">Suggested</span>}
           {note.shape === "artifact" && topic.kind !== "system" && <span className="note-chip">Saved document</span>}
           {note.superseded && !note.deleted && <span>Replaced</span>}
         </span>

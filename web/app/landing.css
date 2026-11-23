@@ -66,3 +66,35 @@
   .lp-card { left: 20px; right: 20px; }
   .lp-rem .lp-d { display: inline; } .lp-rem .lp-m { display: none; }
 }
+
+/* Phones: the whole landing fits one screen (Safari with its toolbars is ~660px tall on a 6.1" iPhone).
+   The demo takes the height that's left; DemoFit scales its 340px layout to match (--z). */
+.lp-demo { --z: 1; }
+.lp-demo-in { position: absolute; left: 0; top: 0; width: calc(100% / var(--z)); height: 340px; transform: scale(var(--z)); transform-origin: 0 0; }
+@media (min-width: 900px) { .lp-demo-in { height: 360px; } }
+@media (max-width: 899px) {
+  .lp { height: 100dvh; min-height: 0; }
+  .lp-main { min-height: 0; }
+  .lp-demo { flex: 1 1 0; height: auto; min-height: 150px; max-height: 340px; }
+  .lp-apps-m { margin-top: auto; }
+}
+@media (max-width: 899px) and (max-height: 800px) {
+  .lp { padding-bottom: calc(16px + var(--safe-b)); }
+  .lp-copy { padding-top: 4px; }
+  .lp h1 { margin-top: 10px; font-size: 38px; }
+  .lp-lede { margin-top: 8px; }
+  .lp-demo { margin-top: 14px; border-radius: 22px; }
+  .lp-cta-m { margin-top: 14px; }
+  .lp-cta { height: 50px; }
+  .lp-apps-m { padding-top: 14px; }
+  .lp-apps ul { margin-top: 10px; }
+}
+@media (max-width: 899px) and (max-height: 700px) {
+  .lp h1 { font-size: 34px; }
+  .lp-apps li { width: 42px; height: 42px; border-radius: 12px; }
+}
+@media (max-width: 899px) and (max-height: 600px) {
+  .lp-badge { display: none; }
+  .lp h1 { margin-top: 0; font-size: 30px; }
+  .lp-cta { height: 46px; }
+}

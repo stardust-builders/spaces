@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireCtx, inSpace } from "@/lib/space";
-import { agentDirectory, recentChanges, reviewCount } from "@/lib/data";
+import { agentDirectory, recentChanges } from "@/lib/data";
 import { topicDirectory } from "@/lib/notes";
 import { topicHref } from "@/lib/note-links";
 import { getSetup } from "@/lib/setup";
@@ -15,14 +15,14 @@ export default async function SpaceHome() {
   const [data, setup] = await Promise.all([
     inSpace(ctx, async (tx) => {
       const who = await agentDirectory(tx);
-      const [topics, review, recent] = await Promise.all([
-        topicDirectory(tx, ctx.p), reviewCount(tx), recentChanges(tx, who, { limit: 5, agentsOnly: true, days: 60 }),
+      const [topics, recent] = await Promise.all([
+        topicDirectory(tx, ctx.p), recentChanges(tx, who, { limit: 5, agentsOnly: true, days: 60 }),
       ]);
-      return { topics, review, recent };
+      return { topics, recent };
     }),
     getSetup(ctx.session.accountId),
   ]);
-  const { topics, review, recent } = data;
+  const { topics, recent } = data;
   const onboarding = !setup.completed_at && !setup.done_at;
   const list = [
     ...topics.filter((t) => (t.slug === "inbox" && t.status === "active") || t.slug === "@you").sort((a, b) => (a.slug === "inbox" ? -1 : b.slug === "inbox" ? 1 : 0)),
@@ -40,11 +40,6 @@ export default async function SpaceHome() {
       {onboarding && <span className="space-home-pill"><OnboardPill /></span>}
     </header>
 
-    {review > 0 && <Link className="review-banner" href="/space/review">
-      <span className="review-banner-n">{review}</span>
-      <span className="grow">Your agents guessed {review === 1 ? "1 thing" : `${review} things`}. Check {review === 1 ? "it" : "them"}.</span>
-      <b>Review</b>
-    </Link>}
 
     <section className="space-home-topics" aria-labelledby="home-topics">
       <h2 id="home-topics" className="home-label">Topics</h2>

@@ -137,7 +137,7 @@
   .space-title, .topic-search { min-height: 48px; }
   .topic-search kbd { display: none; }
   .space-links { display: none; }
-  .space-tabs { position: fixed; z-index: 45; inset: auto 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px 24px calc(8px + var(--safe-b)); min-height: calc(68px + var(--safe-b)); border-top: 1px solid var(--line); background: rgba(246,243,238,.94); backdrop-filter: blur(10px); }
+  .space-tabs { position: fixed; z-index: 45; inset: auto 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 8px 24px calc(8px + var(--safe-b)); min-height: calc(68px + var(--safe-b)); border-top: 1px solid var(--line); background: rgba(246,243,238,.94); backdrop-filter: blur(10px); }
   .space-tabs a { display: grid; justify-items: center; align-content: start; min-height: 48px; gap: 6px; padding-top: 4px; color: var(--mut); font: 500 13px var(--sans); text-decoration: none; }
   .space-tabs a::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: transparent; }
   .space-tabs [aria-current=page] { color: var(--ink); }

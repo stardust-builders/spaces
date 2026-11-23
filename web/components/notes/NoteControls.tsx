@@ -37,8 +37,6 @@ export function NoteActions({ id, line, revision, slug, title, proposed, deleted
     run(removed ? restoreDeletedNote : archiveDoc, formOf({ ...fields, ...(removed ? { revision: removed } : { status: "active" }) }))}>Restore</button>;
 
   return <>
-    {!only && proposed && <button className="nv-btn" type="button" disabled={pending} onClick={() =>
-      run(line ? entryAction : confirmDoc, formOf({ ...fields, action: "confirm", rev: revision }))}>Confirm</button>}
     {!only && <Link className="nv-btn" href={editHref}>Edit</Link>}
     {canMove && <button className="nv-btn" type="button" onClick={() => move.current?.showModal()}>Move</button>}
     {canDelete && <button className="nv-btn nv-forget" type="button" onClick={() => setDeleting(true)}>Forget</button>}

@@ -17,7 +17,6 @@ export interface ShellProps {
   user: { name: string; initial: string };
   topics: Topic[];
   appCount: number;
-  reviewCount: number;
   hasSkills: boolean;
   /** After onboarding: daily apps that still aren't connected ("blind spots"), each with a connect link. */
   coverage?: { label: string; apps: { app: string; name: string; href: string }[] };
@@ -33,13 +32,12 @@ const activeTopic = (path: string) => {
   return slug ? decodeURIComponent(slug) : null;
 };
 
-export function Shell({ account, spaceName, user, topics, appCount, reviewCount, hasSkills, coverage, children }: ShellProps) {
+export function Shell({ account, spaceName, user, topics, appCount, hasSkills, coverage, children }: ShellProps) {
   const path = usePathname();
   const search = useRef<HTMLDialogElement>(null);
   const [drawer, setDrawer] = useState(false);
   const selected = activeTopic(path);
   const root = path === "/space";
-  const reviewing = path.startsWith("/space/review");
   const agentsPage = path.startsWith("/space/agents");
   // Inbox and About you first, then the person's own topics. The Getting Started starter is no longer listed:
   // the Onboard pill replaced it, and its guide lives in Help.
@@ -81,9 +79,6 @@ export function Shell({ account, spaceName, user, topics, appCount, reviewCount,
       <button className="topic-search" type="button" onClick={openSearch}><span>Search</span><kbd>⌘K</kbd></button>
       <nav className="main-nav" aria-label="Main">
         <Link href="/space" aria-current={root ? "page" : undefined}><span>Home</span></Link>
-        <Link href="/space/review" aria-current={reviewing ? "page" : undefined}>
-          <span>Review</span>{reviewCount > 0 && <small className="nav-badge nav-badge-hot">{reviewCount}</small>}
-        </Link>
         <Link href="/space/agents" aria-current={agentsPage ? "page" : undefined}>
           <span>Agents</span>{appCount > 0 && <small className="nav-badge">{appCount}</small>}
         </Link>
@@ -120,7 +115,6 @@ export function Shell({ account, spaceName, user, topics, appCount, reviewCount,
     </main>
     <nav className="space-tabs" aria-label="Main">
       <Link href="/space" aria-current={root || selected ? "page" : undefined}>Home</Link>
-      <Link href="/space/review" aria-current={reviewing ? "page" : undefined}>Review · {reviewCount}</Link>
       <Link href="/space/agents" aria-current={agentsPage ? "page" : undefined}>Agents</Link>
     </nav>
     <SearchDialog account={account} dialog={search} />

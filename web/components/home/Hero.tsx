@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { BrandLogo, SpacesMark, type BrandApp } from "@/components/Brand";
+import { DemoFit } from "./DemoFit";
 
-// Mockup D0/M0. The tiles list the apps Spaces actually connects to.
-const APPS: [string, BrandApp][] = [["ChatGPT", "chatgpt"], ["Claude", "claude"], ["Grok", "grok-bot"], ["Cursor", "cursor"]];
+// Mockup D0/M0.
+const APPS: [string, BrandApp][] = [["ChatGPT", "chatgpt"], ["Claude", "claude"], ["Gemini", "gemini"], ["Grok", "grok-bot"], ["Cursor", "cursor"]];
 
 /** Two chats, one memory: ChatGPT hears it, Spaces saves it, Grok remembers it. Loops with CSS only (still for reduced motion). */
 function MemoryDemo() {
   return (
-    <div className="lp-demo" role="img" aria-label="ChatGPT saves a fact to Michael's space; later Grok uses it.">
+    <DemoFit>
+      <div className="lp-demo-in">
       <div className="lp-card lp-k1">
         <div className="lp-who"><BrandLogo app="chatgpt" size={14} />ChatGPT · Last week</div>
         <div className="lp-bubble lp-bubble-max">I&apos;m building Penny, a budgeting app. We launch next week.</div>
@@ -20,7 +22,8 @@ function MemoryDemo() {
         <div className="lp-rem lp-k4">✓ Remembered from <span className="lp-d">ChatGPT</span><span className="lp-m">Spaces</span></div>
         <div className="lp-ans lp-k5">Here&apos;s your post for Penny&apos;s March 3 launch.</div>
       </div>
-    </div>
+      </div>
+    </DemoFit>
   );
 }
 

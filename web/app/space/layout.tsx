@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { requireCtx, inSpace } from "@/lib/space";
 import { Shell } from "@/components/shell/Shell";
 import { shellNotes } from "@/lib/notes";
-import { reviewCount } from "@/lib/data";
 import { getSetup, setupHref } from "@/lib/setup";
 import { db } from "@/lib/db";
 import { APP_NAMES } from "../../../src/connect-apps";
@@ -15,7 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function SpaceLayout({ children }: { children: ReactNode }) {
   const ctx = await requireCtx();
   const [navigation, setup, live] = await Promise.all([
-    inSpace(ctx, async (tx) => ({ ...(await shellNotes(tx, ctx.p)), reviewCount: await reviewCount(tx) })),
+    inSpace(ctx, (tx) => shellNotes(tx, ctx.p)),
     getSetup(ctx.session.accountId),
     connectedApps(db(), ctx.session.accountId),
   ]);

@@ -51,7 +51,7 @@ export function NoteView({ note, related, topics, account, query }: {
         <h1 className="nv-text" dir="auto">{text}</h1>
         <p className="nv-by">
           <span className="nv-by-ic"><AgentIcon kind={note.who.kind} px={12} /></span>
-          {note.proposed && !note.superseded ? `Guessed by ${note.who.name}` : `Saved by ${note.who.name}`} · {shortDate(note.createdAt)}
+          Saved by {note.who.name} · {shortDate(note.createdAt)}
         </p>
         {note.deleted && <p className="nv-callout">This note was deleted. You can restore it here.</p>}
         {note.superseded && <p className="nv-callout">
