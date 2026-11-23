@@ -2,26 +2,22 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { M } from "@/components/Marks";
-import { Icon } from "@/components/ui/Icon";
+import { CopyGlyph, PillStack } from "@/components/Brand";
 import { OPEN_SEARCH } from "@/components/shell/Shell";
 
+/** The mockup's round search button: a plain ring. */
 export function SearchButton() {
   return <button type="button" className="round-btn" aria-label="Search" onClick={() => window.dispatchEvent(new Event(OPEN_SEARCH))}>
-    <Icon name="search" size={18} />
+    <span className="search-ring" aria-hidden="true" />
   </button>;
 }
 
-/** The dark "Onboard your agent" pill: replaces the old step banner and Getting Started topic. Opens the agents step. */
-export function OnboardPill({ label = "Onboard your agent", href = "/start?step=1", size }: { label?: string; href?: string; size?: "sm" }) {
-  return <Link className={`onboard-pill${size ? ` onboard-pill-${size}` : ""}`} href={href}>
-    <span className="onboard-stack" aria-hidden="true">
-      <span className="s1"><M id="claude" size={13} /></span>
-      <span className="s2"><M id="cube" size={13} /></span>
-      <span className="s3"><M id="openai" size={13} /></span>
-    </span>
-    {label}
-    <Icon name="arrowRight" size={15} />
+/** The dark "Onboard your agent" pill: replaces the old step banner and Getting Started topic. Opens onboarding. */
+export function OnboardPill({ label = "Onboard your agent", href = "/start?step=1", size = "md" }: { label?: string; href?: string; size?: "sm" | "md" | "lg" }) {
+  return <Link className={`dark-pill dark-pill-${size} onboard-pill`} href={href}>
+    <PillStack size={size === "lg" ? 30 : size === "md" ? 28 : 26} />
+    <span className="pill-label">{label}</span>
+    <CopyGlyph size={size === "sm" ? 15 : 16} />
   </Link>;
 }
 
@@ -32,10 +28,10 @@ export function FloatingOnboardPill({ account }: { account: string }) {
   useEffect(() => { try { setHidden(localStorage.getItem(key) === "dismissed"); } catch { setHidden(false); } }, [key]);
   if (hidden) return null;
   return <div className="floating-pill">
-    <OnboardPill size="sm" />
+    <OnboardPill />
     <button type="button" className="floating-pill-x" aria-label="Dismiss" onClick={() => {
       setHidden(true);
       try { localStorage.setItem(key, "dismissed"); } catch { /* private mode: dismiss for this visit only */ }
-    }}><Icon name="x" size={12} /></button>
+    }}>×</button>
   </div>;
 }

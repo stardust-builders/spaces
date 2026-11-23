@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import * as m from "../../../src/manage";
 import { parseLog, LOG_LINE } from "../../../src/manage";
 import { isUuid, write } from "../../../src/core";
-import { moveNote } from "../../../src/context";
+import { moveNote, remember } from "../../../src/context";
 import { noteId } from "../../../src/entry-history";
 import { slugify } from "@/lib/spaces";
 import { noteHref, topicHref } from "@/lib/note-links";
@@ -228,4 +228,15 @@ export async function searchNotes(input: string) {
   if (!q) return { notes: [], topics: [] };
   const c = await requireCtx();
   return inSpace(c, async (tx) => ({ notes: await noteMatches(tx, c.p, q), topics: await matchingTopics(tx, q) }));
+}
+
+/** "Add note" on a topic (mockup D4/M5): you say it, so it's saved as confirmed. @you → profile, inbox → Inbox. */
+export async function addNote(f: FormData): Promise<Result> {
+  const c = await requireCtx();
+  const folder = s(f, "folder");
+  const note = s(f, "text").replace(/\s+/g, " ").trim();
+  if (!note) return { ok: false, message: "Write something first." };
+  const topic = folder === "@you" ? "profile" : folder === "inbox" ? undefined : folder;
+  const res = await inSpace(c, (tx) => remember(tx, c.p, { note, topic, stance: "confirmed" }));
+  return result(res, "Saved");
 }

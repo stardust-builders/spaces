@@ -9,14 +9,11 @@ import { getSetup, setupHref } from "@/lib/setup";
 import { APP_NAMES } from "../../../../src/connect-apps";
 import { connectedApps } from "../../../../src/connect-status";
 import { setupProgress } from "../../../../src/setup-progress";
-import { NEVER_SAVE, RULES } from "../../../../src/rules";
+import { NEVER_SAVE, RULES_SUMMARY } from "../../../../src/rules";
 
 export const metadata = { title: "Agents · Spaces" };
 
-// Rules render with `code` spans for tool names, like the instructions agents receive.
-const ruleText = (rule: string) => rule.split(/(`[^`]+`)/).map((part, i) =>
-  part.startsWith("`") ? <code key={i}>{part.slice(1, -1)}</code> : part.replace(/\*([^*]+)\*/g, "$1"));
-
+// Mockup D6 (desktop) / M8 (phone).
 export default async function Agents() {
   const c = await requireCtx();
   const [agents, setup, live] = await Promise.all([
@@ -25,11 +22,13 @@ export default async function Agents() {
   // Daily apps from onboarding that haven't connected yet (blind spots), and typed apps Spaces doesn't support.
   const blind = setupProgress(setup, live).remaining;
   const unsupported = setup.daily?.other ?? [];
+  const pillLabel = agents.length ? "Onboard another agent" : "Onboard your agent";
+  const chips = <div className="never-chips">{NEVER_SAVE.map((x) => <span key={x}>Never save {x}</span>)}</div>;
 
   return <div className="agents-page">
     <header className="agents-head">
       <h1>Agents</h1>
-      <OnboardPill label={agents.length ? "Onboard another agent" : "Onboard your agent"} />
+      <span className="agents-head-pill"><OnboardPill size="sm" label={pillLabel} /></span>
     </header>
 
     {!agents.length && !blind.length ? (
@@ -38,12 +37,12 @@ export default async function Agents() {
       </EmptyState>
     ) : <ul className="agent-list">
       {agents.map((a) => <li key={a.id}>
-        <span className="agent-tile"><AgentIcon kind={a.kind} /></span>
+        <span className="agent-tile"><AgentIcon kind={a.kind} px={19} /></span>
         <span className="grow">
           <b>{a.name}</b>
           <small><i className={a.healthy ? "dot-on" : "dot-off"} aria-hidden="true" />{a.healthy ? "Active" : "Idle"} · {ago(a.lastSeen)}</small>
         </span>
-        <span className="agent-rules">Latest rules</span>
+        <span className="agent-rules"><span className="agent-rules-d">Latest rules</span><span className="agent-rules-m">latest</span></span>
         <details className="agent-rename">
           <summary>Rename</summary>
           <RenameAgent id={a.id} name={a.name} />
@@ -52,7 +51,7 @@ export default async function Agents() {
       </li>)}
       {blind.map((app) => <li key={app}>
         <span className="agent-tile agent-tile-off">{APP_NAMES[app][0]}</span>
-        <span className="grow"><b>{APP_NAMES[app]}</b><small><i className="dot-warn" aria-hidden="true" />Not connected · a blind spot for your other agents</small></span>
+        <span className="grow"><b>{APP_NAMES[app]}</b><small><i className="dot-warn" aria-hidden="true" />Not connected · a blind spot</small></span>
         <ButtonLink href={setupHref(2, app)} variant="primary" size="sm">Connect</ButtonLink>
       </li>)}
       {unsupported.map((name) => <li key={name}>
@@ -62,13 +61,22 @@ export default async function Agents() {
       </li>)}
     </ul>}
 
-    <section className="rules-card" aria-labelledby="rules-title">
+    <section className="rules-section" aria-labelledby="rules-title">
       <h2 id="rules-title">Rules</h2>
       <p>How every agent reads and saves. Agents get these each time they connect.</p>
-      <ul className="rules-list">{RULES.map((rule) => <li key={rule}>{ruleText(rule)}</li>)}</ul>
-      <div className="never-chips">{NEVER_SAVE.map((x) => <span key={x}>Never save {x}</span>)}</div>
+      <div className="rules-box">{RULES_SUMMARY.map((rule) => <div key={rule}>{rule}</div>)}</div>
+      {chips}
     </section>
 
-    <p className="agents-foot">To disconnect an agent, remove Spaces in that app’s settings. Agents that use an access key stop working when you revoke the key in Settings → Access keys.</p>
+    <details className="rules-card-m">
+      <summary>
+        <span className="rules-card-top"><b>Rules</b></span>
+        <span className="rules-card-desc">How every agent reads and saves. Agents get these each time they connect.</span>
+        {chips}
+      </summary>
+      <div className="rules-box">{RULES_SUMMARY.map((rule) => <div key={rule}>{rule}</div>)}</div>
+    </details>
+
+    <div className="agents-pill-m"><OnboardPill label={pillLabel} /></div>
   </div>;
 }

@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { AgentIcon, Icon } from "@/components/ui";
+import { AgentIcon } from "@/components/ui";
 import { ago } from "@/lib/format";
 import type { NoteCard, Topic } from "@/lib/notes";
 import { topicHref } from "@/lib/note-links";
-import { TopicActions } from "./TopicControls";
+import { AddNote, TopicActions } from "./TopicControls";
 
 export type NoteFilter = "all" | "suggested" | "documents";
 export type NoteQuery = { filter?: string; edit?: string; rev?: string; details?: string; history?: string };
@@ -24,10 +24,10 @@ export function NoteList({ topic, rows, removed, currentId, filter }: { topic: T
     <li key={note.id}>
       <Link className={`note-row${note.superseded || note.deleted ? " note-row-quiet" : ""}`} href={note.href + currentFilter}
         aria-current={note.id === currentId ? "page" : undefined}>
-        <span className="note-row-title">{note.title}</span>
-        {note.snippet && <span className="note-snippet" dir="auto">{note.snippet}</span>}
+        <span className="note-row-title" dir="auto">{note.shape === "entry" ? note.snippet || note.title : note.title}</span>
+        {note.shape !== "entry" && note.snippet && <span className="note-snippet" dir="auto">{note.snippet}</span>}
         <span className="note-row-meta">
-          <AgentIcon kind={note.who.kind} size="sm" />{note.who.name}<span aria-hidden="true">·</span><time dateTime={note.at}>{ago(note.at)}</time>
+          <AgentIcon kind={note.who.kind} size="sm" />{note.who.name} · <time dateTime={note.at}>{ago(note.at)}</time>
           {note.proposed && !note.superseded && <span className="note-chip">Suggested</span>}
           {note.shape === "artifact" && topic.kind !== "system" && <span className="note-chip">Saved document</span>}
           {note.superseded && !note.deleted && <span>Replaced</span>}
@@ -38,21 +38,25 @@ export function NoteList({ topic, rows, removed, currentId, filter }: { topic: T
 
   return <section className="note-list" aria-labelledby="topic-title">
     <header className="note-list-header">
-      <Link className="note-back" href="/space"><Icon name="chevronLeft" size={16} />Home</Link>
-      <div className="note-list-heading">
-        <div>
-          {currentId ? <h2 id="topic-title">{topic.title}</h2> : <h1 id="topic-title">{topic.title}</h1>}
-          <p>{topic.count} {topic.slug === "@you" ? (topic.count === 1 ? "fact" : "facts") : (topic.count === 1 ? "note" : "notes")}
-            {topic.updatedAt && <> · updated {ago(topic.updatedAt)}</>}
-            {topic.status === "archived" && " · archived"}
-          </p>
-        </div>
-        <TopicActions topic={topic} />
+      <div className="note-list-top">
+        <Link className="note-back" href="/space">‹ Home</Link>
+        <span className="note-list-tools">
+          {topic.kind === "user" && topic.status !== "archived" && <AddNote topic={topic} />}
+          <TopicActions topic={topic} />
+        </span>
       </div>
-      <nav className="note-filters" aria-label="Filter notes">
-        {filters.map(([key, label]) => <Link key={key} href={(current?.href ?? base) + (key === "all" ? "" : `?filter=${key}`)}
-          aria-current={filter === key ? "page" : undefined} scroll={false}>{label}</Link>)}
-      </nav>
+      <div className="note-list-heading">
+        {currentId ? <h2 id="topic-title">{topic.title}</h2> : <h1 id="topic-title">{topic.title}</h1>}
+        <span className="note-list-tools note-list-tools-d">
+          {topic.kind === "user" && topic.status !== "archived" && <AddNote topic={topic} />}
+          <TopicActions topic={topic} />
+        </span>
+      </div>
+      <p className="note-list-sub">{topic.count} {topic.slug === "@you" ? (topic.count === 1 ? "fact" : "facts") : (topic.count === 1 ? "note" : "notes")}
+        {topic.updatedAt && <> · updated {ago(topic.updatedAt)}</>}
+        {topic.status === "archived" && " · archived"}
+        {filter !== "all" && <> · <Link href={current?.href ?? base} scroll={false}>{filter === "suggested" ? "Suggested only" : "Documents only"} ×</Link></>}
+      </p>
     </header>
     <div className="note-list-items">
       {!!list.length && <ul>{list.map(row)}</ul>}

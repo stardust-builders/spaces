@@ -4,9 +4,8 @@ import { agentDirectory, recentChanges, reviewCount } from "@/lib/data";
 import { topicDirectory } from "@/lib/notes";
 import { topicHref } from "@/lib/note-links";
 import { getSetup } from "@/lib/setup";
-import { ago } from "@/lib/format";
-import { AgentIcon, Icon } from "@/components/ui";
-import { TopicForm } from "@/components/notes/TopicControls";
+import { agoShort } from "@/lib/format";
+import { AgentIcon } from "@/components/ui";
 import { FloatingOnboardPill, OnboardPill, SearchButton } from "@/components/space/HomeClient";
 
 export const metadata = { title: "Your space · Spaces" };
@@ -51,9 +50,8 @@ export default async function SpaceHome() {
       <h2 id="home-topics" className="home-label">Topics</h2>
       <ul className="home-rows">
         {list.map((t) => <li key={t.slug}><Link href={topicHref(t.slug)}>
-          <span className="grow">{t.title}</span><small>{t.count}</small><Icon name="chevronRight" size={16} />
+          <span className="grow">{t.title}</span><small>{t.count}</small><span className="home-chev" aria-hidden="true">›</span>
         </Link></li>)}
-        <li><TopicForm triggerClass="home-new-topic" /></li>
       </ul>
     </section>
 
@@ -61,14 +59,13 @@ export default async function SpaceHome() {
       <h2 id="home-recent" className="home-label">Recent</h2>
       {recent.length ? <ul className="home-recent">
         {recent.map((c) => <li key={c.key}>
-          <span className="home-recent-ic"><AgentIcon kind={c.who.kind} size="sm" /></span>
+          <span className="home-recent-ic"><AgentIcon kind={c.who.kind} px={14} /></span>
           <span className="grow">
             <Link href={c.href}>{c.snippet ?? c.target}</Link>
-            <small>{c.who.name} {c.verb}{c.target && c.snippet ? ` ${c.target}` : ""} · {ago(c.at)}</small>
+            <small>{c.who.name} {c.verb}{c.target && c.snippet ? ` ${c.target}` : ""} · {agoShort(c.at)}</small>
           </span>
         </li>)}
       </ul> : <p className="home-empty">Nothing yet. When an agent saves something, it shows up here.</p>}
-      <Link className="home-more" href="/space/activity">All activity</Link>
     </section>
 
     {onboarding && <FloatingOnboardPill account={ctx.p.accountId} />}

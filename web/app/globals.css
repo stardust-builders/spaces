@@ -8,7 +8,7 @@
   /* colour (direction 2a: warm paper, deep green ink, sage accent) */
   --paper:#f6f3ee; --paper-2:#f1ece3; --paper-3:#e6e0d5;
   --card:#fffdf9; --white:#fff;
-  --ink:#1d2b28; --ink-2:#3d3a34; --body:#575148; --mut:#736b5f; --mut-2:#8a8275; --faint:#b5ad9f;
+  --ink:#1d2b28; --ink-2:#3d3a34; --body:#575148; --mut:#8a8275; --mut-2:#8a8275; --faint:#b5ad9f;
   --line:#e8e1d5; --line-2:#ddd5c7;
   --acc:#3f6b5d; --acc-ink:#23433f; --acc-soft:#e7eee8; --acc-line:#c9d9cf;
   --ok:#3f6b5d; --ok-bg:#e7eee8; --ok-line:#c9d9cf;
@@ -277,3 +277,31 @@ dialog.sheet[open] .dlg-panel{animation:up .2s ease-out}
   .tabs .tab svg{display:none}
   .seg a,.seg button{min-height:44px}
 }
+
+/* ---------- brand (direction 2a mockup) ---------- */
+.spaces-mark{position:relative;display:block;flex:none;border-radius:50%;border:2px solid #23433f}
+.spaces-mark i,.spaces-mark b{position:absolute;border-radius:50%;background:#23433f}
+.spaces-mark-24{width:24px;height:24px}.spaces-mark-24 i{width:8px;height:8px;top:3px;left:11px}
+.spaces-mark-24 b{width:5px;height:5px;top:12px;left:4px;background:#7a9a8d}
+.spaces-mark-22{width:22px;height:22px}.spaces-mark-22 i{width:7px;height:7px;top:3px;left:10px}
+.spaces-mark-20{width:20px;height:20px}.spaces-mark-20 i{width:6px;height:6px;top:3px;left:9px}
+.brand-logo{display:block;flex:none}
+.pill-stack{display:flex}
+.pill-stack>span{display:grid;place-items:center;border-radius:50%;border:2px solid #1d1d1f}
+.pill-stack .p1{background:#fff}.pill-stack .p2{background:#2c2c2e}.pill-stack .p3{background:#2f5be0}
+.pill-stack-30>span{width:30px;height:30px}.pill-stack-30>span+span{margin-left:-9px}
+.pill-stack-28>span{width:28px;height:28px}.pill-stack-28>span+span{margin-left:-8px}
+.pill-stack-26>span{width:26px;height:26px}.pill-stack-26>span+span{margin-left:-8px}
+.copy-glyph{position:relative;display:block;flex:none;opacity:.7}
+.copy-glyph i{position:absolute;border:1.5px solid #fff;border-radius:3px}
+.copy-glyph i+i{left:5px;top:5px;background:#1d1d1f}
+.copy-glyph-16{width:16px;height:16px}.copy-glyph-16 i{width:10px;height:10px}
+.copy-glyph-15{width:15px;height:15px}.copy-glyph-15 i{width:9px;height:9px}
+.dark-pill{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;border:0;border-radius:999px;background:#1d1d1f;color:#fff;text-decoration:none;cursor:pointer}
+.dark-pill:hover{color:#fff;background:#000}
+.dark-pill-lg{min-height:48px;padding:8px 14px 8px 9px;font:500 16px var(--sans);box-shadow:0 8px 24px rgba(29,29,31,.18)}
+.dark-pill-lg .copy-glyph{margin-left:8px}.dark-pill-lg .pill-label{padding-left:2px}
+.dark-pill-md{min-height:48px;padding:7px 14px 7px 8px;font:500 15px var(--sans)}
+.dark-pill-md .copy-glyph{margin-left:6px}
+.dark-pill-sm{gap:9px;padding:6px 13px 6px 7px;font:500 14px var(--sans)}
+.dark-pill-sm .copy-glyph{margin-left:5px}

@@ -10,6 +10,7 @@ import { CHAT_LINKS, CLAUDE_LINK, CHATGPT_LINK, CURSOR_LINK, GROK_LINK } from "@
 import { MCP_URL } from "@/lib/config";
 import { CopyButton } from "@/components/ui/client";
 import { M } from "@/components/Marks";
+import { BrandLogo, isBrandApp, SpacesMark } from "@/components/Brand";
 import { Icon } from "@/components/ui/Icon";
 import { ago } from "@/lib/format";
 import type { Activity } from "@/lib/activity";
@@ -40,7 +41,7 @@ function launch(app: ConnectApp) {
 }
 
 function AppMark({ app }: { app: ConnectApp }) {
-  return <span className={`wizard-app-icon wizard-app-${app}`} aria-hidden="true"><M id={APP_MARKS[app]} size={16} /></span>;
+  return <span className={`wizard-app-icon wizard-app-${app}`} aria-hidden="true">{isBrandApp(app) ? <BrandLogo app={app} size={16} /> : <M id={APP_MARKS[app]} size={16} />}</span>;
 }
 
 // "Cursor, Grok and ChatGPT"
@@ -168,21 +169,16 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
   const back = () => step === 2 ? daily ? visit(5) : visit(1) : visit(5, app);
   const connected = [...new Set([...state.connected, ...live])];
   const connect = (id: ConnectApp) => { setNote(null); setRecalled(false); launch(id); void visit(2, id); };
-  const part = step === 1 ? 1 : 2;
 
   return <div className="invite-shell wizard">
     <header className="invite-header">
-      <Link className="logo" href="/"><i aria-hidden="true" />Spaces</Link>
-      <button className="btn btn-ghost" type="button" disabled={pending} onClick={skip}>Skip for now</button>
+      <Link className="invite-logo" href="/"><SpacesMark size={22} /><span>Spaces</span></Link>
+      <button className="wizard-skip-link" type="button" disabled={pending} onClick={skip}>Skip for now</button>
     </header>
     <main className="invite-card wizard-card" id="main">
-      <div className="wizard-progress" role="progressbar" aria-label="Setup progress" aria-valuemin={0} aria-valuemax={2} aria-valuenow={part}>
-        {[1, 2].map((n) => <span key={n} className={n <= part ? "filled" : undefined} />)}
-      </div>
-      <div className="wizard-top">
-        <p>Step {part} of 2</p>
-        {step > 1 && step < 5 && <button className="btn btn-ghost" type="button" onClick={back} disabled={pending}><Icon name="chevronLeft" size={16} />Back</button>}
-      </div>
+      {step > 1 && step < 5 && <div className="wizard-top">
+        <button className="btn btn-ghost" type="button" onClick={back} disabled={pending}><Icon name="chevronLeft" size={16} />Back</button>
+      </div>}
       {step === 1 && <>
         <h1 tabIndex={-1} ref={title}>Which agents do you use daily?</h1>
         <p className="invite-intro">{WHY}</p>

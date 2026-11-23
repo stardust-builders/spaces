@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { useRouter } from "next/navigation";
-import { saveTopic, topicStatus } from "@/app/space/actions";
+import { addNote, saveTopic, topicStatus } from "@/app/space/actions";
 import { Icon } from "@/components/ui/Icon";
 import { ConfirmDialog, OverflowActions, formOf, useAction, type OverflowItem } from "@/components/ui/client";
 import { useState } from "react";
@@ -74,4 +74,30 @@ export function HideStarter({ topic }: { topic: Topic }) {
     const result = await run(topicStatus, formOf({ id: topic.id, status: "archived" }));
     if (result?.ok && location.pathname.startsWith("/space/t/getting-started")) router.push("/space/t/inbox");
   }} disabled={pending}>Hide Getting Started</button>;
+}
+
+/** "Add note" (mockup D4/M5): a plain accent link that opens a one-field dialog. */
+export function AddNote({ topic }: { topic: Topic }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const { run, pending } = useAction();
+  const [text, setText] = useState("");
+  return <>
+    <button type="button" className="add-note" onClick={() => dialog.current?.showModal()}>Add note</button>
+    <dialog className="note-form-dialog" ref={dialog} aria-label={`Add a note to ${topic.title}`}>
+      <form className="stack" onSubmit={async (event) => {
+        event.preventDefault();
+        const res = await run(addNote, formOf({ folder: topic.slug, text }));
+        if (res?.ok) { setText(""); dialog.current?.close(); }
+      }}>
+        <h2>Add a note</h2>
+        <label className="field">Note for {topic.title}
+          <textarea className="textarea" rows={4} maxLength={2000} value={text} onChange={(event) => setText(event.target.value)} required />
+        </label>
+        <div className="row">
+          <button className="btn btn-primary" type="submit" disabled={pending || !text.trim()}>Save note</button>
+          <button className="btn btn-ghost" type="button" onClick={() => dialog.current?.close()}>Cancel</button>
+        </div>
+      </form>
+    </dialog>
+  </>;
 }

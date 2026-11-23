@@ -1,23 +1,29 @@
-import Link from "next/link";
 import { requireCtx, inSpace } from "@/lib/space";
+import { agoShort } from "@/lib/format";
 import { agentDirectory, reviewQueue, listAgents } from "@/lib/data";
-import { plural } from "@/lib/format";
-import { ButtonLink, Card, EmptyState, Icon, PageHeader } from "@/components/ui";
-import { EntryItem, DocItem } from "@/components/space/EntryItem";
-import { ConfirmAllButton } from "@/components/space/ConfirmAll";
+import { ButtonLink, EmptyState } from "@/components/ui";
+import { ConfirmAllLink, ReviewDocCard, ReviewEntryCard } from "@/components/space/ReviewCards";
 import { toDocView, toEntryView } from "@/components/space/views";
 
 export const metadata = { title: "Review · Spaces" };
 
+// Mockup D5 / M7: title, one line of why, then every guess as a card (newest first).
 export default async function Review() {
   const c = await requireCtx();
   const { q, agents } = await inSpace(c, async (tx) => {
     const who = await agentDirectory(tx);
     return { q: await reviewQueue(tx, who), agents: (await listAgents(tx)).length };
   });
+  const ids = [...new Set(q.entries.map((e) => e.docId))];
   return (
-    <>
-      <PageHeader title="Review" description="Your agents guessed these. Once you confirm, every agent treats them as fact." />
+    <div className="rv-page">
+      <header className="rv-head">
+        <div>
+          <h1>Review</h1>
+          <p>Your agents guessed these. Once you confirm, every agent treats them as fact.</p>
+        </div>
+        {q.entries.length > 1 && <ConfirmAllLink ids={ids} n={q.entries.length} />}
+      </header>
       {!q.count ? (
         agents ? (
           <EmptyState icon="check" title="All caught up">When an agent saves something it isn&apos;t sure about, it waits here for your OK.</EmptyState>
@@ -27,25 +33,11 @@ export default async function Review() {
           </EmptyState>
         )
       ) : (
-        <>
-          <p className="mut sm" style={{ marginBottom: 16 }}>{plural(q.count, "item")} across {plural(q.groups.length, "place")}</p>
-          {q.groups.map((g) => (
-            <Card key={g.key} className="rgroup" aria-labelledby={`g-${g.key}`}>
-              <div className="card-h">
-                <Icon name={g.place === "profile" ? "profile" : g.place === "unsorted" ? "inbox" : "topics"} />
-                <h2 id={`g-${g.key}`}><Link href={g.href}>{g.label}</Link></h2>
-                {g.entries.length > 1 && <ConfirmAllButton ids={[...new Set(g.entries.map((e) => e.docId))]} n={g.entries.length} label={g.label} />}
-              </div>
-              <div className="card-b">
-                <ul className="items">
-                  {g.docs.map((d) => <DocItem key={d.id} d={toDocView(d)} />)}
-                  {g.entries.map((e) => <EntryItem key={`${e.docId}:${e.line}`} e={toEntryView(e)} showPlace={false} />)}
-                </ul>
-              </div>
-            </Card>
-          ))}
-        </>
+        <ul className="rv-list">
+          {q.entries.map((e) => <ReviewEntryCard key={`${e.docId}:${e.line}`} e={{ ...toEntryView(e), when: agoShort(e.at ?? `${e.date}T12:00:00Z`) }} />)}
+          {q.docs.map((d) => <ReviewDocCard key={d.id} d={{ ...toDocView(d), when: agoShort(d.at) }} />)}
+        </ul>
       )}
-    </>
+    </div>
   );
 }

@@ -11,3 +11,11 @@ export const RULES = [
 
 /** Short labels for what agents never save (shown as chips). */
 export const NEVER_SAVE = ["passwords", "account numbers", "health details"];
+
+/** The same rules in one plain line each, for the Agents page (mockup D6). Keep in step with RULES. */
+export const RULES_SUMMARY = [
+  "Call get_context first for anything about my work, projects, people or preferences.",
+  "Save durable decisions and facts in the same turn. One fact per note, with names and dates.",
+  "Skip secrets, small talk and passing moods.",
+  "The newest note wins. If I say something different now, save the update.",
+];

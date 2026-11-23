@@ -8,8 +8,8 @@ export function SignInChoices({ invite, next, app }: { invite?: string; next: "/
 
   return (
     <div className="invite-choices">
-      <a className="btn btn-primary btn-lg" href={href + "&method=google"}>Continue with Google</a>
-      <a className="btn btn-secondary btn-lg" href={href}>Continue with email</a>
+      <a className="invite-btn invite-btn-primary" href={href + "&method=google"}>Continue with Google</a>
+      <a className="invite-btn" href={href}>Continue with email</a>
     </div>
   );
 }

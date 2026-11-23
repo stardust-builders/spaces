@@ -9,11 +9,22 @@ export function ago(input: string | Date | null | undefined): string {
   const s = (Date.now() - d.getTime()) / 1000;
   if (s < 60) return "just now";
   if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  if (s < 86400) { const h = Math.floor(s / 3600); return h === 1 ? "1 hour ago" : `${h} hours ago`; }
   const days = Math.floor(s / 86400);
   if (days === 1) return "yesterday";
   if (days < 7) return `${days} days ago`;
   return shortDate(d);
+}
+
+/** Compact age for dense meta lines (mockup: "2h", "yesterday", "3d"). */
+export function agoShort(input: string | Date | null | undefined): string {
+  if (!input) return "never";
+  const s = (Date.now() - new Date(input).getTime()) / 1000;
+  if (s < 60) return "now";
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  const days = Math.floor(s / 86400);
+  return days === 1 ? "yesterday" : days < 30 ? `${days}d` : shortDate(new Date(input));
 }
 
 export function shortDate(input: string | Date): string {

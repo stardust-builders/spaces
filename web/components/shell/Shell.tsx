@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../ui/Icon";
+import { SpacesMark } from "../Brand";
 import { Menu, signOut } from "../ui/client";
 import { SearchDialog } from "../notes/SearchDialog";
 import { TopicForm } from "../notes/TopicControls";
@@ -75,15 +76,9 @@ export function Shell({ account, spaceName, user, topics, appCount, reviewCount,
     {drawer && <button className="notes-drawer-backdrop" type="button" aria-label="Close navigation" onClick={() => setDrawer(false)} />}
     <aside className="topic-sidebar" id="topic-sidebar" aria-label="Space navigation">
       <header className="topic-sidebar-head">
-        <Link className="space-title" href="/space"><i className="logo-dot" aria-hidden="true" /><span>{spaceName}</span></Link>
-        <Menu label="Space options" items={[
-          { label: "Recent activity", icon: "activity", href: "/space/activity" },
-          ...(hasSkills ? [{ label: "Skills", icon: "skills", href: "/space/skills" }] : []),
-          { label: "Help", icon: "info", href: "/docs" },
-          { label: "Sign out", icon: "logout", onSelect: () => signOut() },
-        ]} />
+        <Link className="space-title" href="/space"><SpacesMark size={20} /><span>{spaceName}</span></Link>
       </header>
-      <button className="topic-search" type="button" onClick={openSearch}><Icon name="search" size={16} /><span>Search</span><kbd>⌘K</kbd></button>
+      <button className="topic-search" type="button" onClick={openSearch}><span>Search</span><kbd>⌘K</kbd></button>
       <nav className="main-nav" aria-label="Main">
         <Link href="/space" aria-current={root ? "page" : undefined}><span>Home</span></Link>
         <Link href="/space/review" aria-current={reviewing ? "page" : undefined}>
@@ -105,8 +100,14 @@ export function Shell({ account, spaceName, user, topics, appCount, reviewCount,
       </nav>
       {coverage && <SidebarCoverage coverage={coverage} />}
       <footer className="sidebar-me">
-        <span className="avatar-dot" aria-hidden="true">{user.initial}</span>
-        <span className="grow">{user.name}</span>
+        <Menu label="Account" align="left" up triggerClass="sidebar-me-trigger" trigger={<>
+          <span className="avatar-dot" aria-hidden="true">{user.initial}</span><span className="grow">{user.name}</span>
+        </>} items={[
+          { label: "Recent activity", icon: "activity", href: "/space/activity" },
+          ...(hasSkills ? [{ label: "Skills", icon: "skills", href: "/space/skills" }] : []),
+          { label: "Help", icon: "info", href: "/docs" },
+          { label: "Sign out", icon: "logout", onSelect: () => signOut() },
+        ]} />
         <Link href="/space/settings" aria-current={path.startsWith("/space/settings") ? "page" : undefined}>Settings</Link>
       </footer>
     </aside>

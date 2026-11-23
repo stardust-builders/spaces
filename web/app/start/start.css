@@ -57,3 +57,21 @@
 .wizard-unsupported { padding: 2px 8px; border-radius: 999px; background: var(--paper-2); white-space: nowrap; }
 .wizard-skip { padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-2); }
 .wizard-skip p { margin: 0 0 12px; }
+
+/* Mockup D2/M2 language: no card, big centered serif title, Skip for now as quiet text. */
+.wizard.invite-shell .invite-card { margin: auto 0; width: 100%; padding: 24px 0; }
+.wizard-skip-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--mut); font: 500 14px var(--sans); }
+.wizard-skip-link:hover { color: var(--ink); }
+.wizard-card h1 { margin-top: 0; text-align: center; font: 400 38px/1.04 var(--serif); letter-spacing: -.025em; }
+.wizard-card > .invite-intro { margin: 12px auto 24px; max-width: 46ch; text-align: center; text-wrap: pretty; }
+.wizard-top { min-height: 44px; }
+.wizard-apps .btn { min-height: 52px; border-radius: 14px; padding: 0 14px; gap: 10px; font: 500 15px var(--sans); box-shadow: none; background: var(--card); border-color: var(--line-2); color: var(--ink); }
+.wizard-apps .btn[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.wizard-apps .btn[aria-pressed=true] .wizard-app-icon { background: #fff; border-radius: 50%; }
+.wizard-continue .btn { height: 54px; border-radius: 14px; font-size: 16px; }
+.wizard-continue small { font-size: 13px; }
+@media (min-width: 768px) {
+  .wizard.invite-shell .invite-card { margin: auto; width: 520px; }
+  .wizard-card h1 { font-size: 52px; line-height: 1.02; letter-spacing: -.028em; }
+  .wizard-card > .invite-intro { font-size: 17px; margin-top: 14px; }
+}

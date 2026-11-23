@@ -1,55 +1,55 @@
 import Link from "next/link";
-import { Icon } from "@/components/ui/Icon";
-import { M } from "@/components/Marks";
+import { BrandLogo, SpacesMark, type BrandApp } from "@/components/Brand";
 
-// The demo story belongs to a fictional person (Maya, building a budgeting app called Penny).
-const APPS = [["ChatGPT", "openai"], ["Claude", "claude"], ["Cursor", "cube"], ["Grok", "grok"], ["Claude Code", "claudecode"]] as const;
+// Mockup D0/M0. The tiles list the apps Spaces actually connects to.
+const APPS: [string, BrandApp][] = [["ChatGPT", "chatgpt"], ["Claude", "claude"], ["Grok", "grok-bot"], ["Cursor", "cursor"]];
 
-export function SpaceLink({ signedIn }: { signedIn: boolean }) {
-  return (
-    <Link className="btn btn-primary btn-lg home-cta" href={signedIn ? "/space" : "/join"}>
-      {signedIn ? "Open my space" : "Join with invite code"}
-      <Icon name="arrowRight" size={16} />
-    </Link>
-  );
-}
-
-/** Two chats, one memory: ChatGPT hears it, Spaces saves it, Grok remembers it. Loops with CSS only (paused for reduced motion). */
+/** Two chats, one memory: ChatGPT hears it, Spaces saves it, Grok remembers it. Loops with CSS only (still for reduced motion). */
 function MemoryDemo() {
   return (
-    <div className="hero-demo" aria-label="ChatGPT saves a fact to Maya's space; later Grok uses it." role="img">
-      <div className="hero-msg hero-k1">
-        <p className="hero-who"><M id="openai" size={14} />ChatGPT · Last week</p>
-        <p className="hero-bubble">I&apos;m building Penny, a budgeting app. We launch next week.</p>
+    <div className="lp-demo" role="img" aria-label="ChatGPT saves a fact to Michael's space; later Grok uses it.">
+      <div className="lp-card lp-k1">
+        <div className="lp-who"><BrandLogo app="chatgpt" size={14} />ChatGPT · Last week</div>
+        <div className="lp-bubble lp-bubble-max">I&apos;m building Penny, a budgeting app. We launch next week.</div>
       </div>
-      <span className="hero-fly" aria-hidden="true" />
-      <p className="hero-saved hero-k2"><Icon name="profile" size={14} />Saved to Maya&apos;s space</p>
-      <div className="hero-msg hero-msg-2 hero-k3">
-        <p className="hero-who"><M id="grok" size={14} />Grok · Now</p>
-        <p className="hero-bubble">Write my launch post for Penny.</p>
-        <p className="hero-rem hero-k4"><Icon name="check" size={13} />Remembered from Spaces</p>
-        <p className="hero-ans hero-k5">Here&apos;s your post for Penny&apos;s March 3 launch.</p>
+      <span className="lp-fly" aria-hidden="true" />
+      <div className="lp-saved lp-k2"><span className="lp-person" aria-hidden="true"><i /><b /></span>Saved to Michael&apos;s space</div>
+      <div className="lp-card lp-card-2 lp-k3">
+        <div className="lp-who"><BrandLogo app="grok-bot" size={14} />Grok Bot · Now</div>
+        <div className="lp-bubble">Write my launch post for Penny.</div>
+        <div className="lp-rem lp-k4">✓ Remembered from <span className="lp-d">ChatGPT</span><span className="lp-m">Spaces</span></div>
+        <div className="lp-ans lp-k5">Here&apos;s your post for Penny&apos;s March 3 launch.</div>
       </div>
     </div>
   );
 }
 
 export function Hero({ signedIn }: { signedIn: boolean }) {
+  const cta = <Link className="lp-cta" href={signedIn ? "/space" : "/join"}>{signedIn ? "Open my space" : "Join with invite code"} <span aria-hidden="true">→</span></Link>;
+  const apps = <div className="lp-apps">
+    <div className="lp-works">Works with the apps you already use</div>
+    <ul aria-label="Supported apps">
+      {APPS.map(([name, app]) => <li key={name} title={name}><BrandLogo app={app} size={22} /><span className="sr">{name}</span></li>)}
+    </ul>
+  </div>;
   return (
-    <section className="home-wrap home-hero" aria-labelledby="home-title">
-      <div className="home-hero-copy">
-        <p className="home-badge">Invite-only beta</p>
-        <h1 id="home-title">Say it once.<br /><i>Every AI remembers.</i></h1>
-        <p className="home-lede">One shared memory for all your AI agents.</p>
-        <div className="home-buttons">
-          <SpaceLink signedIn={signedIn} />
+    <div className="lp">
+      <header className="lp-head">
+        <Link className="lp-logo" href="/"><SpacesMark size={24} /><span>Spaces</span></Link>
+        {signedIn ? <Link className="lp-signin" href="/space">Your space</Link> : <a className="lp-signin" href="/auth/login">Sign in</a>}
+      </header>
+      <main id="main" className="lp-main">
+        <div className="lp-copy">
+          <div className="lp-badge"><span aria-hidden="true" />Invite-only beta</div>
+          <h1>Say it once.<br /><i>Every AI remembers.</i></h1>
+          <p className="lp-lede">One shared memory for all your AI agents.</p>
+          <div className="lp-cta-d">{cta}</div>
+          <div className="lp-apps-d">{apps}</div>
         </div>
-        <p className="home-small home-works">Works with the apps you already use</p>
-        <ul className="home-apps" aria-label="Supported apps">
-          {APPS.map(([name, mark]) => <li key={name} title={name}><M id={mark} size={20} /><span className="sr">{name}</span></li>)}
-        </ul>
-      </div>
-      <MemoryDemo />
-    </section>
+        <MemoryDemo />
+        <div className="lp-cta-m">{cta}</div>
+        <div className="lp-apps-m">{apps}</div>
+      </main>
+    </div>
   );
 }
