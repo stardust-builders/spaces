@@ -29,7 +29,7 @@ export default async function Activity({ searchParams }: { searchParams: Promise
     <>
       <PageHeader title="Activity" description="Everything your agents saved and changed, newest first. Lookups are summarised per day." />
       <ActivityFilters agents={d.agents.map((a) => ({ id: a.id, name: a.name })).concat([{ id: "web", name: "You (web)" }])}
-        topics={[{ slug: "profile", title: "Profile" }, ...d.topics.map((t: any) => ({ slug: t.slug, title: t.slug === "inbox" ? "Unsorted" : t.title }))]} agent={q.agent ?? ""} topic={q.topic ?? ""} />
+        topics={[{ slug: "profile", title: "Profile" }, ...d.topics.map((t: any) => ({ slug: t.slug, title: t.slug === "inbox" ? "Inbox" : t.title }))]} agent={q.agent ?? ""} topic={q.topic ?? ""} />
       {!keys.length ? (
         filtered ? <EmptyState small icon="activity" title="Nothing matches">Try another agent or topic.</EmptyState>
           : <EmptyState icon="activity" title="No activity yet" action={<ButtonLink href="/start" variant="primary" iconRight="arrowRight">Connect an agent</ButtonLink>}>

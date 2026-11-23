@@ -38,7 +38,7 @@ export function NoteList({ topic, rows, removed, currentId, filter }: { topic: T
 
   return <section className="note-list" aria-labelledby="topic-title">
     <header className="note-list-header">
-      <Link className="note-back" href="/space"><Icon name="chevronLeft" size={16} />Topics</Link>
+      <Link className="note-back" href="/space"><Icon name="chevronLeft" size={16} />Home</Link>
       <div className="note-list-heading">
         <div>
           {currentId ? <h2 id="topic-title">{topic.title}</h2> : <h1 id="topic-title">{topic.title}</h1>}
@@ -57,7 +57,7 @@ export function NoteList({ topic, rows, removed, currentId, filter }: { topic: T
     <div className="note-list-items">
       {!!list.length && <ul>{list.map(row)}</ul>}
       {!list.some((note) => !["overview", "profile"].includes(note.shape)) && <p className="note-list-empty">
-        {filter === "all" ? topic.slug === "inbox" ? "Nothing here yet. Unsorted notes will show up here."
+        {filter === "all" ? topic.slug === "inbox" ? "Nothing here yet. Notes your agents couldn’t file under a topic land here."
           : topic.slug === "@you" ? "Your apps can save preferences here." : `Nothing here yet. When an app saves something about ${topic.title}, it shows up here.`
           : filter === "suggested" ? "No suggested notes here." : "No saved documents here."}
       </p>}

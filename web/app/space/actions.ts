@@ -54,7 +54,7 @@ export async function entryAction(f: FormData): Promise<Result> {
     : saved;
 }
 
-/** Confirm every proposed entry in one document (a topic log, the profile or Unsorted). */
+/** Confirm every proposed entry in one document (a topic log, the profile or the Inbox). */
 export async function confirmAllEntries(f: FormData): Promise<Result> {
   const c = await requireCtx();
   const ids = s(f, "ids").split(",").filter(Boolean);

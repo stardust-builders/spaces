@@ -46,7 +46,7 @@ export default function Docs() {
           <section aria-labelledby="notes">
             <h2 id="notes">What gets saved?</h2>
             <p>Spaces keeps short notes about things you want your apps to remember, like a decision or a preference. Notes show which app saved them and when.</p>
-            <p>Try asking a connected app, “Please remember in Spaces that I like meeting notes with action items at the top.” Then ask another connected app, “What are my preferences for meeting notes?”</p>
+            <p>Try asking a connected agent, “Please remember in Spaces that I like meeting notes with action items at the top.” Then ask another connected agent, “What are my preferences for meeting notes?”</p>
             <p>Keep passwords, bank details, ID numbers and medical information out of your notes.</p>
           </section>
 

@@ -62,11 +62,11 @@ export function InviteForm({ mode, initial, action, check, fromLink = false, sig
   return (
     <>
       {mode === "join" && feedback?.status === "ok" && <p className="invite-chip">Invite from {feedback.inviter}</p>}
-      <h1>{mode === "join" ? "You're invited to Spaces" : "Spaces is invite-only for now"}</h1>
+      <h1>{mode === "join" ? "Join Spaces" : "Spaces is invite-only for now"}</h1>
       <p className="invite-intro">
         {mode === "activate" ? "Enter your invite code to open your space."
           : ready ? (redeem ? "Use your invite to open your space." : "Sign in to connect your first AI app.")
-            : "Spaces gives your AI apps one shared memory."}
+            : "One shared memory for all your AI agents."}
       </p>
       {signInFailed && <p className="invite-feedback is-error invite-retry" role="alert">Sign-in didn’t finish. You can try again below.</p>}
       {ready ? (

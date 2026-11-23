@@ -16,7 +16,7 @@ export default async function Settings() {
         <RenameSpace name={c.spaceName} />
       </section>
       <section className="simple-section" aria-labelledby="agents-heading">
-        <h2 id="agents-heading">Connected apps</h2>
+        <h2 id="agents-heading">Agents</h2>
         <Link className="btn btn-secondary" href="/start?step=1">Connect an app</Link>
         {agents.length ? (
           <ul className="settings-agents">

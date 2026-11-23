@@ -31,8 +31,8 @@ export function Demo() {
   return (
     <section id="how-demo" className="home-band" aria-labelledby="demo-title">
       <div className="home-wrap">
-        <h2 id="demo-title">Say it once. Every app remembers.</h2>
-        <p className="home-lede">Here&apos;s the same week, without and with Spaces.</p>
+        <h2 id="demo-title">The same week, with and without Spaces.</h2>
+        <p className="home-lede">Each app starts from zero, unless they share one memory.</p>
         <DemoMotion>
           <fieldset className="home-demo">
             <legend className="sr">Compare the same week</legend>

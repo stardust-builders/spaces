@@ -20,7 +20,7 @@ const KIND: Record<string, string> = {
   create: "created it", append: "added a note", replace: "rewrote it", replace_section: "updated a section", meta: "changed its status", confirm: "confirmed it",
   confirm_entry: "confirmed a note", edit_entry: "edited a note", delete_entry: "removed a note", restore: "restored an older version",
 };
-const SHAPE: Record<string, string> = { overview: "Overview", log: "Notes", artifact: "Page", skill: "Skill", profile: "Profile", inbox: "Unsorted", guide: "Guide" };
+const SHAPE: Record<string, string> = { overview: "Overview", log: "Notes", artifact: "Page", skill: "Skill", profile: "Profile", inbox: "Inbox", guide: "Guide" };
 
 export async function LegacyDocument({ id, q, canonical }: { id: string; q: { rev?: string; edit?: string }; canonical: string }) {
   if (!uuid.test(id)) notFound();
@@ -40,8 +40,8 @@ export async function LegacyDocument({ id, q, canonical }: { id: string; q: { re
   const cur = revs[0];
   const back = canonical;
   const editable = d.shape !== "guide";
-  const title = d.shape === "overview" ? `${d.t_title} overview` : d.shape === "log" ? `${d.t_slug === "inbox" ? "Unsorted" : d.t_title} notes` : displayTitle(d.title, d.body);
-  const crumbs = d.t_slug ? [{ href: `/space/topics/${d.t_slug}`, label: d.t_slug === "inbox" ? "Unsorted" : d.t_title }]
+  const title = d.shape === "overview" ? `${d.t_title} overview` : d.shape === "log" ? `${d.t_slug === "inbox" ? "Inbox" : d.t_title} notes` : displayTitle(d.title, d.body);
+  const crumbs = d.t_slug ? [{ href: `/space/topics/${d.t_slug}`, label: d.t_slug === "inbox" ? "Inbox" : d.t_title }]
     : d.shape === "skill" ? [{ href: "/space/skills", label: "Skills" }] : d.shape === "profile" ? [{ href: "/space/profile", label: "Profile" }] : [{ href: "/space", label: "Home" }];
   const body = d.shape === "skill" ? stripFrontmatter(d.body) : d.body;
   const shown = cleanMarkdown(body, { dropLog: entries.length > 0 });

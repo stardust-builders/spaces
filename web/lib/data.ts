@@ -97,12 +97,12 @@ export async function reviewQueue(tx: Db, who: WhoFn): Promise<{ groups: ReviewG
       if (e.stance !== "proposed") continue;
       const a = authors.get(l.id)?.get(`${e.date}|${e.kind}|${e.text}`);
       entries.push({ ...e, docId: l.id, rev: l.revision, who: a ? who(a.agent) : null, at: a?.at ?? null,
-        topic: place === "profile" ? "Profile" : place === "unsorted" ? "Unsorted" : l.topic ?? l.title, topicSlug: l.slug ?? null, place });
+        topic: place === "profile" ? "About you" : place === "unsorted" ? "Inbox" : l.topic ?? l.title, topicSlug: l.slug ?? null, place });
     }
   }
   entries.sort((a, b) => (b.at ?? b.date).localeCompare(a.at ?? a.date));
   const docs: ReviewDoc[] = docRows.map((d: any) => ({
-    id: d.id, revision: d.revision, title: displayTitle(d.title, d.body), shape: d.shape, topic: d.shape === "profile" ? "Profile" : d.topic ?? null, topicSlug: d.slug ?? null,
+    id: d.id, revision: d.revision, title: displayTitle(d.title, d.body), shape: d.shape, topic: d.shape === "profile" ? "About you" : d.topic ?? null, topicSlug: d.slug ?? null,
     who: who(d.agent_client_id), at: new Date(d.updated_at).toISOString(), body: d.body, prev: d.prev, isNew: d.revision === 1 || d.prev === null,
   }));
   const groups = new Map<string, ReviewGroup>();
@@ -171,7 +171,7 @@ export async function recentChanges(tx: Db, who: WhoFn, opts: { limit?: number; 
   const out: Change[] = [];
   for (const r of rows) {
     const w = who(r.agent_client_id);
-    const place = r.shape === "profile" ? "your profile" : r.slug === "inbox" || r.shape === "inbox" ? "Unsorted" : r.topic ?? displayTitle(r.title, r.body);
+    const place = r.shape === "profile" ? "your profile" : r.slug === "inbox" || r.shape === "inbox" ? "Inbox" : r.topic ?? displayTitle(r.title, r.body);
     const href = r.shape === "profile" ? "/space/profile" : r.slug && ["overview", "log"].includes(r.shape) ? `/space/topics/${r.slug}` : `/space/doc/${r.document_id}`;
     const base = { at: new Date(r.created_at).toISOString(), who: w, stance: r.stance, href, topicSlug: r.slug ?? (r.shape === "profile" ? "profile" : null) };
     const { added, removed } = addedRemoved(r.prev, r.body);

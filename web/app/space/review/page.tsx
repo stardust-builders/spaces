@@ -17,7 +17,7 @@ export default async function Review() {
   });
   return (
     <>
-      <PageHeader title="Review" description="Notes your agents saved on their own. Confirm what's right; other agents then treat it as fact. Fix or discard the rest." />
+      <PageHeader title="Review" description="Your agents guessed these. Once you confirm, every agent treats them as fact." />
       {!q.count ? (
         agents ? (
           <EmptyState icon="check" title="All caught up">When an agent saves something it isn&apos;t sure about, it waits here for your OK.</EmptyState>
