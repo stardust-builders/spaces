@@ -107,16 +107,13 @@ export function Shell({ account, spaceName, user, topics, appCount, hasSkills, c
       </footer>
     </aside>
     <main id="main" className="workspace-main" tabIndex={-1}>
+      {!root && !selected && <Link className="m-back" href="/space">‹ Home</Link>}
       {coverage && <div className="coverage-banner" role="status">
         <span className="coverage-label"><span className="coverage-ring" aria-hidden="true" />{coverage.label}</span>
         {coverage.apps.map((a) => <Link key={a.app} href={a.href} aria-label={`Connect ${a.name}`}>Connect {a.name}</Link>)}
       </div>}
       {children}
     </main>
-    <nav className="space-tabs" aria-label="Main">
-      <Link href="/space" aria-current={root || selected ? "page" : undefined}>Home</Link>
-      <Link href="/space/agents" aria-current={agentsPage ? "page" : undefined}>Agents</Link>
-    </nav>
     <SearchDialog account={account} dialog={search} />
   </div>;
 }

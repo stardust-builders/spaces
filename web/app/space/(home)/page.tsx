@@ -6,7 +6,7 @@ import { topicHref } from "@/lib/note-links";
 import { getSetup } from "@/lib/setup";
 import { agoShort } from "@/lib/format";
 import { AgentIcon } from "@/components/ui";
-import { FloatingOnboardPill, OnboardPill, SearchButton } from "@/components/space/HomeClient";
+import { AccountMenu, OnboardPill, SearchButton } from "@/components/space/HomeClient";
 
 export const metadata = { title: "Your space · Spaces" };
 
@@ -15,14 +15,15 @@ export default async function SpaceHome() {
   const [data, setup] = await Promise.all([
     inSpace(ctx, async (tx) => {
       const who = await agentDirectory(tx);
-      const [topics, recent] = await Promise.all([
+      const [topics, recent, skills] = await Promise.all([
         topicDirectory(tx, ctx.p), recentChanges(tx, who, { limit: 5, agentsOnly: true, days: 60 }),
+        tx.query<{ skills: boolean }>("select exists(select 1 from documents where shape='skill' and status='active') skills").then((r) => r[0]?.skills ?? false),
       ]);
-      return { topics, recent };
+      return { topics, recent, hasSkills: skills };
     }),
     getSetup(ctx.session.accountId),
   ]);
-  const { topics, recent } = data;
+  const { topics, recent, hasSkills } = data;
   const onboarding = !setup.completed_at && !setup.done_at;
   const list = [
     ...topics.filter((t) => (t.slug === "inbox" && t.status === "active") || t.slug === "@you").sort((a, b) => (a.slug === "inbox" ? -1 : b.slug === "inbox" ? 1 : 0)),
@@ -35,7 +36,7 @@ export default async function SpaceHome() {
       <h1>{ctx.spaceName}</h1>
       <span className="space-home-tools">
         <SearchButton />
-        <Link className="round-btn round-btn-me" href="/space/settings" aria-label="Settings">{initial}</Link>
+        <AccountMenu initial={initial} hasSkills={hasSkills} />
       </span>
       {onboarding && <span className="space-home-pill"><OnboardPill /></span>}
     </header>
@@ -63,6 +64,5 @@ export default async function SpaceHome() {
       </ul> : <p className="home-empty">Nothing yet. When an agent saves something, it shows up here.</p>}
     </section>
 
-    {onboarding && <FloatingOnboardPill account={ctx.p.accountId} />}
   </div>;
 }

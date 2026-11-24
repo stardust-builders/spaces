@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { APP_NAMES, DAILY_APPS, isConnectApp, type ConnectApp } from "../../../src/connect-apps";
 import { parseOtherApps, setupProgress, type SetupProgress, type SetupStep } from "../../../src/setup-progress";
@@ -49,6 +49,8 @@ const andList = (names: string[]) => names.length < 2 ? names.join("") : `${name
 
 export function Wizard({ progress, live, app, step }: { progress: SetupProgress; live: ConnectApp[]; app?: ConnectApp; step: SetupStep }) {
   const router = useRouter();
+  // Opened from Agents' "Connect": Back returns there, not to the onboarding agent picker.
+  const fromAgents = useSearchParams().get("from") === "agents";
   const [state, setState] = useState(progress);
   const [picked, setPicked] = useState<ConnectApp[]>(progress.daily?.apps ?? []);
   const [otherOn, setOtherOn] = useState(Boolean(progress.daily?.other_text));
@@ -166,7 +168,8 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
 
   // From the checklist, skipping unconnected apps needs a second, explicit tap (see the reminder below).
   const skip = () => step === 3 || step === 4 ? visit(5, app) : step === 5 && daily && !checklist.complete ? setSkipAsk(true) : transition({ action: "skip" }, "/space");
-  const back = () => step === 2 ? daily ? visit(5) : visit(1) : visit(5, app);
+  const back = () => step === 2 && fromAgents ? router.push("/space/agents#connect")
+    : step === 2 ? daily ? visit(5) : visit(1) : visit(5, app);
   const connected = [...new Set([...state.connected, ...live])];
   const connect = (id: ConnectApp) => { setNote(null); setRecalled(false); launch(id); void visit(2, id); };
 

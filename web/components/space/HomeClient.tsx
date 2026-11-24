@@ -1,37 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { CopyGlyph, PillStack } from "@/components/Brand";
+import { PillStack } from "@/components/Brand";
 import { OPEN_SEARCH } from "@/components/shell/Shell";
+import { Icon } from "@/components/ui/Icon";
+import { Menu, signOut } from "@/components/ui/client";
 
-/** The mockup's round search button: a plain ring. */
 export function SearchButton() {
   return <button type="button" className="round-btn" aria-label="Search" onClick={() => window.dispatchEvent(new Event(OPEN_SEARCH))}>
-    <span className="search-ring" aria-hidden="true" />
+    <Icon name="search" size={19} />
   </button>;
 }
 
-/** The dark "Onboard your agent" pill: replaces the old step banner and Getting Started topic. Opens onboarding. */
-export function OnboardPill({ label = "Onboard your agent", href = "/start?step=1", size = "md" }: { label?: string; href?: string; size?: "sm" | "md" | "lg" }) {
+/** Phone Home: the avatar opens everything that isn't a topic (there's no tab bar). */
+export function AccountMenu({ initial, hasSkills }: { initial: string; hasSkills: boolean }) {
+  return <Menu label="Account" triggerClass="round-btn round-btn-me" trigger={initial} items={[
+    { label: "Agents", icon: "agents", href: "/space/agents" },
+    { label: "Recent activity", icon: "activity", href: "/space/activity" },
+    ...(hasSkills ? [{ label: "Skills", icon: "skills", href: "/space/skills" }] : []),
+    { label: "Settings", icon: "settings", href: "/space/settings" },
+    { label: "Help", icon: "info", href: "/docs" },
+    { sep: true as const },
+    { label: "Sign out", icon: "logout", onSelect: () => signOut() },
+  ]} />;
+}
+
+/** The dark "Connect an agent" pill. Goes to the connect list on Agents, never back into onboarding. */
+export function OnboardPill({ label = "Connect an agent", href = "/space/agents#connect", size = "md" }: { label?: string; href?: string; size?: "sm" | "md" | "lg" }) {
   return <Link className={`dark-pill dark-pill-${size} onboard-pill`} href={href}>
     <PillStack size={size === "lg" ? 30 : size === "md" ? 28 : 26} />
     <span className="pill-label">{label}</span>
-    <CopyGlyph size={size === "sm" ? 15 : 16} />
+    <Icon name="arrowRight" size={size === "sm" ? 15 : 16} />
   </Link>;
-}
-
-/** Mobile: the pill floats above the tabs until dismissed (remembered per account in this browser). */
-export function FloatingOnboardPill({ account }: { account: string }) {
-  const key = `spaces.onboard-pill.${account}`;
-  const [hidden, setHidden] = useState(true);
-  useEffect(() => { try { setHidden(localStorage.getItem(key) === "dismissed"); } catch { setHidden(false); } }, [key]);
-  if (hidden) return null;
-  return <div className="floating-pill">
-    <OnboardPill />
-    <button type="button" className="floating-pill-x" aria-label="Dismiss" onClick={() => {
-      setHidden(true);
-      try { localStorage.setItem(key, "dismissed"); } catch { /* private mode: dismiss for this visit only */ }
-    }}>×</button>
-  </div>;
 }
