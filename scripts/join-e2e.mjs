@@ -108,9 +108,11 @@ for (const vp of ["desktop", "mobile"]) {
     await flow(`link with ${label} code shows why`, vp, async (p) => {
       await p.goto(`/join?code=${code}`);
       await has(p, re);
-      await p.getByRole("link", { name: "Enter another code" }).click();
-      await expectPath(p, /^\/join$/);
-      await p.getByLabel("Invite code").waitFor();
+      // The code stays editable right there: fix it and carry on.
+      const good = await newCode(); await as(uniq("l"));
+      await p.getByLabel("Invite code").fill(good);
+      await p.getByRole("button", { name: "Continue with Google" }).click();
+      return expectPath(p, /^\/start/);
     });
   }
 
@@ -132,10 +134,10 @@ for (const vp of ["desktop", "mobile"]) {
     await p.getByRole("link", { name: "Sign in" }).click();
     await expectPath(p, /^\/activate/);
     await p.getByLabel("Invite code").fill("WXYZ-2345");
-    await p.getByRole("button", { name: /Activate/ }).click();
+    await p.getByRole("button", { name: "Open my space" }).click();
     await has(p, /couldn.t find/);
     await p.getByLabel("Invite code").fill(code);
-    await p.getByRole("button", { name: /Activate/ }).click();
+    await p.getByRole("button", { name: "Open my space" }).click();
     return expectPath(p, /^\/start/);
   });
 
@@ -163,7 +165,7 @@ for (const vp of ["desktop", "mobile"]) {
     await p.goto("/auth/login");
     await expectPath(p, /^\/activate/);
     await p.goto(`/join?code=${code}`);
-    await p.getByRole("button", { name: "Sign out" }).click();
+    await p.getByRole("button", { name: "Not you?" }).click();
     const at = await expectPath(p, /^\/join\?code=/);
     await p.getByRole("link", { name: "Continue with Google" }).waitFor();
     return at;

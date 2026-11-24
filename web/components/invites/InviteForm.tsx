@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { SubmitButton } from "@/components/ui/client";
 import { inviteDate, type InviteFeedback, type InviteFormState } from "@/lib/invite-state";
@@ -14,17 +13,17 @@ function Feedback({ value, canSignIn }: { value: InviteFeedback | null; canSignI
     case "ok":
       return <>Your code is ready.</>;
     case "used":
-      return <p>This code has already been used. {canSignIn && <>Already joined? <a href="/auth/login">Sign in</a>. </>}Ask Michael for a new invite if you need one.</p>;
+      return <>This code has already been used. {canSignIn ? <>Already joined? <a href="/auth/login">Sign in</a>. Otherwise, ask</> : "Ask"} whoever invited you for a new one.</>;
     case "revoked":
-      return <>This invite was cancelled. Ask Michael for a new one.</>;
+      return <>This invite was cancelled. Ask whoever invited you for a new one.</>;
     case "expired":
-      return <>This code expired{value.expiresAt && " on " + inviteDate(value.expiresAt)}. Ask Michael for a new invite.</>;
+      return <>This code expired{value.expiresAt && " on " + inviteDate(value.expiresAt)}. Ask whoever invited you for a new one.</>;
     case "rate_limited":
       return <>Too many tries. Please wait a minute, then try again.</>;
     case "expired_session":
       return <>Please <a href="/activate">sign in again</a> to use your invite.</>;
     default:
-      return <>We couldn't find that code. Check for typos. Codes look like ABCD-2345.</>;
+      return <>We couldn’t find that code. Check for typos: codes look like ABCD-2345.</>;
   }
 }
 
@@ -79,7 +78,7 @@ export function InviteForm({ mode, initial, action, check, fromLink = false, sig
     <div className={`invite-field${error ? " is-error" : ""}`}>
       <input
         id="invite-code" className="invite-code" name="code" value={input} placeholder="ABCD-2345"
-        autoFocus={mode === "join" && !readOnly && !fromLink} autoComplete="off" autoCapitalize="characters"
+        autoComplete="off" autoCapitalize="characters"
         spellCheck={false} maxLength={64} required aria-describedby="invite-feedback" aria-invalid={!!error}
         readOnly={readOnly || busy}
         onChange={(event) => { request.current++; setInput(event.target.value); setBlurred(null); }}
@@ -104,14 +103,13 @@ export function InviteForm({ mode, initial, action, check, fromLink = false, sig
   return (
     <>
       {mode === "join" && fromLink && feedback?.status === "ok" && feedback.inviter && <p className="invite-chip">{feedback.inviter} invited you</p>}
-      <h1>{mode === "join" ? "Join Spaces" : "Spaces is invite-only for now"}</h1>
+      <h1>{mode === "join" ? "Join Spaces" : "Almost there"}</h1>
       <p className="invite-intro">
-        {mode === "activate" ? "Enter your invite code to open your space."
+        {mode === "activate" ? "Spaces is invite-only for now. Enter your code to open your space."
           : redeem ? "Use your invite to open your space." : "One shared memory for all your AI agents."}
       </p>
       {signInFailed && <p className="invite-feedback is-error invite-retry" role="alert">Sign-in didn’t finish. You can try again below.</p>}
       {linkReady && !redeem ? <div className="invite-form">{field(true)}<SignInChoices invite={input} next="/start" app={app} /></div>
-        : fromLink && !linkReady ? <div role="status" className="invite-feedback is-error"><Feedback value={feedback} canSignIn={canSignIn} /></div>
         : (
           <form className="invite-form" action={submit}>
             {field(false)}
@@ -122,13 +120,10 @@ export function InviteForm({ mode, initial, action, check, fromLink = false, sig
               <button className="invite-btn" type="submit" disabled={busy} aria-busy={busy && method.current === "email"} onClick={() => { method.current = "email"; }}>
                 {busy && method.current === "email" ? pendingText : "Continue with email"}</button>
             </div> : <SubmitButton size="lg" pendingText="Opening your space…">
-              {redeem ? "Use my invite" : "Activate my space"}
+              {redeem ? "Use my invite" : "Open my space"}
             </SubmitButton>}
           </form>
         )}
-      {mode === "join" && fromLink && !linkReady && (
-        <Link className="btn btn-ghost invite-full" href={redeem ? "/activate" : "/join"}>Enter another code</Link>
-      )}
     </>
   );
 }

@@ -1,8 +1,10 @@
 /* Invite entry and activation: mockup D1 (desktop) / M1 (phone). */
 .invite-shell { min-height: 100dvh; display: flex; flex-direction: column; padding: calc(var(--safe-t)) 24px calc(34px + var(--safe-b)); }
-.invite-header, .invite-identity { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.invite-identity { justify-content: flex-end; min-width: 0; }
-.invite-account { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.invite-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.invite-account { margin-top: 16px; font: 400 13px/1.5 var(--sans); color: var(--mut); text-align: center; overflow-wrap: anywhere; }
+.invite-account strong { font-weight: 500; color: var(--body); }
+.invite-signout { display: inline; padding: 0; border: 0; background: none; font: inherit; color: var(--acc); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.invite-signout:hover { color: var(--acc-ink); }
 .invite-logo { display: flex; align-items: center; gap: 9px; min-height: 44px; color: var(--ink); text-decoration: none; }
 .invite-logo span { font: 500 20px/1 var(--serif); }
 .invite-card { margin-top: auto; }
@@ -27,24 +29,30 @@
 .invite-btn-primary { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 .invite-btn-primary:hover { background: #13201d; color: var(--paper); }
 .invite-btn:disabled, .invite-btn[aria-disabled="true"] { opacity: .7; cursor: progress; }
-.invite-form > .btn { width: 100%; margin-top: 12px; height: 54px; border-radius: 14px; }
+.invite-form > .btn { width: 100%; margin-top: 12px; height: 54px; border-radius: 14px; font: 500 16px var(--sans); }
+.invite-choices.invite-next { margin-top: 26px; }
 .invite-feedback { margin-top: 10px; font-size: var(--fs-sm); }
 .invite-feedback:empty { display: none; }
 .invite-feedback.is-error { padding: 10px 12px; background: var(--paper-2); border: 1px solid var(--line-2); border-radius: 10px; }
 .invite-retry { margin-top: 16px; }
 .invite-feedback a { color: var(--acc-ink); text-decoration: underline; font-weight: 600; }
-.invite-footer { margin-top: 16px; color: var(--body); line-height: 1.5; }
+.invite-footer { margin-top: 16px; font: 400 13px/1.5 var(--sans); color: var(--body); }
+.invite-footer strong { font-weight: 600; color: var(--ink); }
 .invite-full { width: 100%; margin-top: 8px; min-height: 48px; }
 .invite-terms { margin-top: 16px; text-align: center; font: 400 12px/1.5 var(--sans); color: var(--mut); }
 .invite-terms a { color: var(--acc); text-decoration: none; }
 .invite-terms a:hover { color: var(--acc-ink); }
 @media (min-width: 768px) {
   .invite-shell { padding: 24px 32px; }
+  /* Mockup D1: the logo row is 22px tall; keep the 44px tap target without pushing the form down. */
+  .invite-header { height: 22px; }
+  .invite-logo { margin-block: -11px; }
   .invite-card { margin: auto; width: 380px; }
   .invite-card h1 { font-size: 46px; }
   .invite-form { margin-top: 28px; }
   .invite-field, .invite-btn, .invite-form > .btn { height: 52px; }
-  .invite-btn { font-size: 15px; }
+  .invite-btn, .invite-form > .btn { font-size: 15px; }
+  .invite-choices.invite-next { margin-top: 28px; }
   .invite-terms { margin-top: 0; line-height: normal; }
 }
 
@@ -81,8 +89,6 @@
   .admin-invite-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-  .invite-header .invite-identity { gap: 0 4px; min-width: 0; }
-  .invite-identity .btn { padding-inline: 8px; }
   .admin-invite-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-invite-table, .admin-invite-table tbody { display: block; }
   .admin-invite-table thead {

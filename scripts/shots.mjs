@@ -233,7 +233,7 @@ for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
       const res = await page.goto(path, { waitUntil: "load", timeout: 60000 });
       if (target?.submit) {
         await page.getByLabel("Invite code", { exact: true }).fill(typeof target.submit === "string" ? target.submit : target.submit[vpName]);
-        await page.getByRole("button", { name: "Activate my space" }).click();
+        await page.getByRole("button", { name: "Open my space" }).click();
       }
       if (target?.select && vp.isMobile) await page.locator(`label[for="${target.select}"]`).click();
       if (target?.mobileClick && vp.isMobile) await page.getByRole("button", { name: target.mobileClick, exact: true }).click();

@@ -19,10 +19,12 @@ export default async function Activate({ searchParams }: { searchParams: Promise
     const app = connectedApp("", session.activationApp);
     return (
       <InviteShell account={session.email}>
-        <h1>You're in!</h1>
+        <h1>You’re in</h1>
         <p className="invite-intro">Your space is ready. Go back to {session.activationApp} and ask your question again.</p>
-        <Link className="btn btn-primary btn-lg invite-full" href="/space">Go to my space</Link>
-        <Link className="btn btn-ghost invite-full" href={`/start?app=${app}`}>Show me around</Link>
+        <div className="invite-choices invite-next">
+          <Link className="invite-btn invite-btn-primary" href="/space">Go to my space</Link>
+          <Link className="invite-btn" href={`/start?app=${app}`}>Show me around</Link>
+        </div>
       </InviteShell>
     );
   }
@@ -44,11 +46,9 @@ export default async function Activate({ searchParams }: { searchParams: Promise
   return (
     <InviteShell account={pending.email}>
       <InviteForm mode="activate" initial={{ input: "", feedback }} action={activate} />
-      <div className="invite-footer sm">
-        <p><strong>No code?</strong> {pending.email
-          ? "You're on the waitlist. Michael may email you when a spot opens up."
-          : "Ask Michael for an invite."}</p>
-      </div>
+      <p className="invite-footer"><strong>No code yet?</strong> {pending.email
+        ? "You’re on the waitlist. We’ll email you when a spot opens up."
+        : "Ask someone who uses Spaces to invite you."}</p>
     </InviteShell>
   );
 }
