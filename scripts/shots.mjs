@@ -25,7 +25,6 @@ const VIEWPORTS = {
 const PAGES = [
   ["landing", null, "/"],
   ["landing-signed-in", "demo", "/"],
-  ["landing-with-spaces", null, { path: "/#how-demo", select: "demo-with" }],
   ["docs", null, "/docs"],
   ["join", null, "/join"],
   ["join-prefilled", null, "/join?code=K7QM-4TXD"],
@@ -34,10 +33,10 @@ const PAGES = [
   ["join-expired", null, "/join?code=B4RT-7YEV"],
   ["activate-signedout", null, "/activate"],
   ["activate", "pending", "/activate"],
-  ["activate-invalid", "pending-scenario", { path: "/activate", submit: "K7QM-4TXB", expect: "We couldn't find that code." }],
+  ["activate-invalid", "pending-scenario", { path: "/activate", submit: "K7QM-4TXB", expect: "We couldn’t find that code." }],
   ["activate-used", "pending-scenario", { path: "/activate", submit: "P2KW-9HCN", expect: "This code has already been used." }],
   ["activate-expired", "pending-scenario", { path: "/activate", submit: "B4RT-7YEV", expect: "This code expired" }],
-  ["activate-valid", "pending-scenario", { path: "/activate", submit: { mobile: "H8VD-2KQA", desktop: "Q7YW-4DPN" }, expect: "You're in!" }],
+  ["activate-valid", "pending-scenario", { path: "/activate", submit: { mobile: "H8VD-2KQA", desktop: "Q7YW-4DPN" }, expect: "You’re in" }],
   ["start-signedout", null, "/start"],
   ["start-demo", "demo", "/start?step=1"],
   ["start-new", "new", "/start?step=1"],
@@ -59,8 +58,8 @@ const PAGES = [
   ["notes-starter", "new", "/space/t/getting-started"],
   ["notes-detail", "demo", { from: "/space/t/kitchen-renovation", css: 'a.note-row:has-text("Chose oak countertops")' }],
   ["notes-details-panel", "demo", { from: "/space/t/kitchen-renovation", css: 'a.note-row:has-text("Chose oak countertops")', suffix: "?details=1" }],
-  ["notes-history", "demo", { from: "/space/t/kitchen-renovation", css: 'a.note-row:has-text("Chose oak countertops")', suffix: "?details=1", mobileClick: "History" }],
-  ["notes-search", "demo", { path: "/space/t/kitchen-renovation", searchQuery: "countertops" }],
+  ["notes-history", "demo", { from: "/space/t/kitchen-renovation", css: 'a.note-row:has-text("Chose oak countertops")', suffix: "?details=1", desktopOnly: true }],
+  ["notes-search", "demo", { path: "/space", searchQuery: "countertops" }],
   ["doc-artifact", "demo", { from: "/space/t/kitchen-renovation", css: 'a.note-row:has-text("Contractor quote comparison")' }],
   ["doc-overview-edit", "demo", { from: "/space/t/kitchen-renovation", css: 'a.note-row:has-text("About this topic")', suffix: "?edit=1" }],
   ["skills", "demo", "/space/skills"],
@@ -195,6 +194,7 @@ for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
     return (contexts[who ?? "anon"] = ctx);
   };
   for (const [name, who, target] of PAGES) {
+    if (target?.desktopOnly && vp.isMobile) continue;
     const ctx = await ctxFor(who);
     const page = await ctx.newPage();
     const consoleErrors = [], pageErrors = [], failed = [];
@@ -236,7 +236,6 @@ for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
         await page.getByRole("button", { name: "Open my space" }).click();
       }
       if (target?.select && vp.isMobile) await page.locator(`label[for="${target.select}"]`).click();
-      if (target?.mobileClick && vp.isMobile) await page.getByRole("button", { name: target.mobileClick, exact: true }).click();
       if (target?.searchQuery) {
         if (vp.isMobile) await page.getByRole("button", { name: "Search", exact: true }).click();
         else await page.keyboard.press("Control+k");

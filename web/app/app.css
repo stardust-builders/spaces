@@ -209,7 +209,6 @@ dl.meta dd{font-family:var(--mono);font-size:12.5px;overflow-wrap:anywhere;color
 }
 
 /* ---------- home, topic and settings ---------- */
-.simple-page{max-width:720px;margin-inline:auto}
 .simple-page .ph h1{overflow-wrap:anywhere}
 .simple-section{margin-bottom:var(--s8);overflow-wrap:anywhere}
 .simple-section h2{font:500 var(--fs-xl)/1.25 var(--serif);margin-bottom:var(--s2)}

@@ -53,8 +53,11 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none;box
 .skip:focus{transform:none}
 
 /* ---------- logo ---------- */
-.logo{display:inline-flex;align-items:center;gap:10px;font:600 21px/1 var(--serif);color:var(--ink);text-decoration:none;min-height:var(--tap)}
-.logo i,.logo-dot{width:22px;height:22px;display:block;flex:none;background:url("/icon.svg") center/contain no-repeat}
+.logo{display:inline-flex;align-items:center;gap:9px;font:500 20px/1 var(--serif);color:var(--ink);text-decoration:none;min-height:var(--tap)}
+/* The ring mark (same as SpacesMark 22), so every header carries the one logo. */
+.logo i{position:relative;width:22px;height:22px;display:block;flex:none;border-radius:50%;border:2px solid #23433f}
+.logo i::after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:#23433f;top:3px;left:10px}
+.logo-dot{width:22px;height:22px;display:block;flex:none;background:url("/icon.svg") center/contain no-repeat}
 
 /* ---------- buttons ---------- */
 .btn{--h:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:var(--h);min-height:var(--h);padding:0 16px;border-radius:10px;font-size:var(--fs-md);font-weight:500;line-height:1;white-space:nowrap;text-decoration:none;border:1px solid transparent;transition:background .15s,border-color .15s,box-shadow .15s,color .15s;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -285,6 +288,8 @@ dialog.sheet[open] .dlg-panel{animation:up .2s ease-out}
 .spaces-mark-24 b{width:5px;height:5px;top:12px;left:4px;background:#7a9a8d}
 .spaces-mark-22{width:22px;height:22px}.spaces-mark-22 i{width:7px;height:7px;top:3px;left:10px}
 .spaces-mark-20{width:20px;height:20px}.spaces-mark-20 i{width:6px;height:6px;top:3px;left:9px}
+.spaces-mark-16{width:16px;height:16px;border-width:1.6px}.spaces-mark-16 i{width:5px;height:5px;top:2px;left:7px}
+.spaces-mark-12{width:12px;height:12px;border-width:1.4px}.spaces-mark-12 i{width:3.5px;height:3.5px;top:1.5px;left:5.2px}
 .brand-logo{display:block;flex:none}
 .pill-stack{display:flex}
 .pill-stack>span{display:grid;place-items:center;border-radius:50%;border:2px solid #1d1d1f}

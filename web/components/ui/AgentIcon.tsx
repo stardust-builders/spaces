@@ -8,7 +8,7 @@ export function AgentIcon({ kind, size = "md", title, px }: { kind: AgentKind; s
   const logo = px ?? (size === "sm" ? 12 : size === "lg" ? 22 : 16);
   return (
     <span className={`agent-ic k-${kind}${size !== "md" ? ` ${size}` : ""}`} title={title} aria-hidden={title ? undefined : true}>
-      {kind === "you" ? <Icon name="profile" size={logo} strokeWidth={2} /> : kind === "spaces" ? <SpacesMark size={20} />
+      {kind === "you" ? <Icon name="profile" size={logo} strokeWidth={2} /> : kind === "spaces" ? <SpacesMark size={logo <= 12 ? 12 : logo <= 16 ? 16 : 20} />
         : isBrandApp(kind) ? <BrandLogo app={kind} size={logo} /> : <M id={KIND_MARK[kind]} size={logo} />}
     </span>
   );

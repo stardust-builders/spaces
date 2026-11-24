@@ -176,7 +176,13 @@
 .workspace-content > .page { width: 100%; }
 /* Pages without their own wrapper (review, activity, skills…) get the design's page padding. */
 .workspace-content:not(:has(> .notes-workspace, > .page, > .space-home, > .agents-page, > .rv-page, > .simple-page)) { width: 100%; max-width: 808px; padding: 44px 64px 96px; }
-@media (max-width: 767px) { .workspace-content:not(:has(> .notes-workspace, > .page, > .space-home, > .agents-page, > .rv-page, > .simple-page)) { padding: calc(16px + var(--safe-t)) 20px 32px; } }
+/* Settings and its subpages share the page frame (title at the same place as every other page). */
+.simple-page { width: 100%; max-width: 808px; padding: 44px 64px 96px; }
+@media (max-width: 1279px) and (min-width: 768px) {
+  .workspace-content:not(:has(> .notes-workspace, > .page, > .space-home, > .agents-page, > .rv-page, > .simple-page)), .simple-page { padding: 32px 32px 96px; }
+}
+/* Phones: 24px margins and the title 44px down, like Agents (M8). */
+@media (max-width: 767px) { .workspace-content:not(:has(> .notes-workspace, > .page, > .space-home, > .agents-page, > .rv-page, > .simple-page)), .simple-page { padding: calc(44px + var(--safe-t)) 24px 32px; } }
 
 .note-row-meta .agent-ic.k-you, .note-byline .agent-ic.k-you, .note-details .agent-ic.k-you, .note-search .agent-ic.k-you { color: var(--ink-2); }
 .note-filters a { justify-content: center; min-width: 44px; }
@@ -250,7 +256,8 @@
 .note-list-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .note-list-heading :is(h1, h2) { margin: 0; font: 400 30px/1.05 var(--serif); letter-spacing: -.02em; overflow-wrap: anywhere; }
 .note-list-tools { display: flex; align-items: center; gap: 2px; flex: none; }
-.note-list-tools .iconbtn { width: 32px; height: 32px; color: var(--mut); }
+.note-list-tools .iconbtn { position: relative; width: 32px; height: 32px; color: var(--mut); }
+.note-list-tools .iconbtn::after { content: ""; position: absolute; inset: -6px; }
 .add-note { display: inline-flex; align-items: center; min-height: 32px; color: var(--acc); font: 500 13.5px var(--sans); }
 .add-note:hover { color: var(--acc-ink); }
 .note-list-sub { margin-top: 4px; color: var(--mut); font: 400 13px var(--sans); }
@@ -296,7 +303,7 @@
 .nv-earlier-link { margin-top: 5px; font: 400 14px/1.45 var(--sans); }
 .nv-earlier-link a { color: var(--acc); text-decoration: none; }
 .nv-earlier-by { margin-top: 5px; font: 400 12px var(--sans); color: var(--mut); }
-.nv-earlier .restore-version { display: inline; height: auto; min-height: 0; padding: 0; margin: 0; border: 0; background: none; box-shadow: none; color: var(--acc); font: inherit; }
+.nv-earlier .restore-version { display: inline-block; height: auto; min-height: 0; padding: 12px 6px; margin: -12px -6px; border: 0; background: none; box-shadow: none; color: var(--acc); font: inherit; }
 .nv-label { margin-top: 30px; font: 500 12px var(--sans); color: var(--mut); }
 .nv-related { margin-top: 6px; list-style: none; }
 .nv-related a { display: flex; align-items: center; gap: 10px; min-height: 42px; border-bottom: 1px solid var(--line); color: var(--ink); font: 400 14px var(--sans); text-decoration: none; }
@@ -377,6 +384,9 @@
 .home-recent li { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .home-recent-ic { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--card); border: 1px solid #ece5d9; }
 .home-recent-ic .agent-ic { width: 14px; height: 14px; background: none; border: 0; }
+.home-recent li { position: relative; }
+/* The whole row opens the note, not just the line of text. */
+.home-recent a::after { content: ""; position: absolute; inset: 0; }
 .home-recent a { display: block; color: var(--ink); text-decoration: none; font: 400 14.5px/1.4 var(--sans); overflow-wrap: anywhere; }
 .home-recent a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .home-recent small { display: block; margin-top: 3px; color: var(--mut); font: 400 12px var(--sans); }
@@ -431,7 +441,7 @@
   .nv-top { justify-content: space-between; align-items: center; }
   .nv-back, .nv-edit-m { display: flex; align-items: center; min-height: 44px; font: 500 15px var(--sans); text-decoration: none; }
   .nv-back { color: var(--ink); min-width: 0; }
-  .nv-edit-m { color: var(--acc); }
+  .nv-edit-m { color: var(--acc); padding-inline: 10px; margin-right: -10px; }
   .nv-tools { display: none; }
   .nv-reading { margin-top: 22px; }
   .nv-text { font-size: 28px; }

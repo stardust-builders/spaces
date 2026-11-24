@@ -1,7 +1,7 @@
 // The Spaces ring mark and the app logos used across the design (direction 2a mockup).
 
 /** The ring mark. 24 = landing (with the small sage dot), 22 = join/start, 20 = sidebar. */
-export function SpacesMark({ size = 24 }: { size?: 20 | 22 | 24 }) {
+export function SpacesMark({ size = 24 }: { size?: 12 | 16 | 20 | 22 | 24 }) {
   return <span className={`spaces-mark spaces-mark-${size}`} aria-hidden="true"><i />{size === 24 && <b />}</span>;
 }
 

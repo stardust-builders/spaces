@@ -23,7 +23,7 @@ export default async function Skills() {
       <Link href={`/space/doc/${s.id}`} className="card skill">
         <span className="skill-ic"><Icon name="skills" /></span>
         <span className="grow">
-          <h3>{displayTitle(s.title, s.body)}{builtin && <Badge tone="quiet">Built in</Badge>}{s.stance === "proposed" && <Badge tone="proposed" icon="clock">Needs review</Badge>}{s.status !== "active" && <Badge tone="quiet">Archived</Badge>}</h3>
+          <h3>{displayTitle(s.title, s.body)}{builtin && <Badge tone="quiet">Built in</Badge>}{s.status !== "active" && <Badge tone="quiet">Archived</Badge>}</h3>
           {s.summary && <p>{s.summary}</p>}
           {!builtin && <small><AgentIcon kind={w.kind} size="sm" />Saved by {w.name} · {ago(s.updated_at)}</small>}
         </span>

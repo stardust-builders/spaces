@@ -3,7 +3,7 @@
 .invite-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .invite-account { margin-top: 16px; font: 400 13px/1.5 var(--sans); color: var(--mut); text-align: center; overflow-wrap: anywhere; }
 .invite-account strong { font-weight: 500; color: var(--body); }
-.invite-signout { display: inline; padding: 0; border: 0; background: none; font: inherit; color: var(--acc); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.invite-signout { display: inline-block; padding: 12px 4px; margin: -12px -4px; border: 0; background: none; font: inherit; color: var(--acc); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .invite-signout:hover { color: var(--acc-ink); }
 .invite-logo { display: flex; align-items: center; gap: 9px; min-height: 44px; color: var(--ink); text-decoration: none; }
 .invite-logo span { font: 500 20px/1 var(--serif); }

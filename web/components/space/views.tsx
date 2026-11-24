@@ -33,7 +33,6 @@ export function ChangeLine({ c, showWhen = true }: { c: Change; showWhen?: boole
         {showWhen && (
           <span className="feed-when">
             {ago(c.at)}
-            {c.stance === "proposed" && c.who.kind !== "you" && <><span aria-hidden="true">·</span><span style={{ color: "var(--warn)" }}>needs review</span></>}
           </span>
         )}
       </p>
@@ -51,7 +50,6 @@ export function TopicCardView({ t }: { t: TopicCard }) {
         <span>{t.lastWho ? `${t.lastWho.name} · ` : ""}{ago(t.updatedAt)}</span>
         <span aria-hidden="true">·</span>
         <span>{plural(t.entries, "note")}</span>
-        {t.proposed > 0 && <Badge tone="proposed">{t.proposed} to review</Badge>}
       </div>
     </Link>
   );
@@ -62,7 +60,6 @@ export function UnsortedCard({ t }: { t: TopicCard }) {
     <Link href={`/space/topics/${t.slug}`} className="card unsorted">
       <span className="unsorted-ic"><Icon name="inbox" /></span>
       <span className="grow"><b>Inbox</b><span>{t.entries ? `${plural(t.entries, "note")} agents couldn't file under a topic` : "Notes agents couldn't file under a topic land here"}</span></span>
-      {t.proposed > 0 && <Badge tone="proposed">{t.proposed} to review</Badge>}
       <Icon name="chevronRight" size={16} />
     </Link>
   );

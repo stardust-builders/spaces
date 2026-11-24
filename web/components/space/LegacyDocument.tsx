@@ -7,7 +7,7 @@ import { cleanMarkdown, displayTitle } from "@/lib/content";
 import { lineDiff } from "@/lib/diff";
 import { LOG_LINE } from "../../../src/manage";
 import { ago, shortDate } from "@/lib/format";
-import { AgentIcon, Badge, ButtonLink, Card, CardHeader, Icon, PageHeader, StanceBadge } from "@/components/ui";
+import { AgentIcon, Badge, ButtonLink, Card, CardHeader, Icon, PageHeader } from "@/components/ui";
 import { EntryItem } from "@/components/space/EntryItem";
 import { DocEditor, DocMenu, RestoreButton } from "@/components/space/DocEditor";
 import { ConfirmDocButton } from "@/components/space/TopicMenu";
@@ -59,7 +59,6 @@ export async function LegacyDocument({ id, q, canonical }: { id: string; q: { re
         </> : undefined}>
         <div className="prov" style={{ marginTop: 10 }}>
           <AgentIcon kind={curWho.kind} size="sm" /><span>{curWho.name} {KIND[cur?.change_kind] ?? "updated it"} · {ago(d.updated_at)}</span>
-          {cur?.stance === "proposed" && !isLog && <StanceBadge stance="proposed" />}
         </div>
       </PageHeader>
 
