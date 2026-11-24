@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   experimental: { externalDir: true },
   outputFileTracingRoot: path.join(__dirname, ".."),
   serverExternalPackages: ["pg"],
-  // stardust.builders/spaces is the shareable entry: it opens onboarding (signed out, /start sends you to /join).
+  // spacesmem.com/spaces is the shareable entry: it opens onboarding (signed out, /start sends you to /join).
   async redirects() {
     return [{ source: "/spaces", destination: "/start", permanent: false }];
   },
