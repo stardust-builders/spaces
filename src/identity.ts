@@ -1,6 +1,6 @@
 import type { Db } from "./db.js";
 import { createAccount } from "./core.js";
-import { emailList, normalizeCode, peekCode, redeemCode, type InviteFailure } from "./invites.js";
+import { adminEmails, emailList, normalizeCode, peekCode, redeemCode, type InviteFailure } from "./invites.js";
 
 export interface Identity { sub: string; email: string | null; emailVerified?: boolean; issuer?: string | null }
 interface ResolveOptions { invite?: string; source?: string }
@@ -67,7 +67,8 @@ export async function resolveAccount(db: Db, id: Identity, opts: ResolveOptions 
   if (known) return { kind: "account", accountId: known };
 
   const inviteOnly = (process.env.INVITE_ONLY ?? (process.env.NODE_ENV === "production" ? "1" : "0")) === "1";
-  const bypass = verifiedEmail && emailList(process.env.INVITE_BYPASS_EMAILS).includes(verifiedEmail);
+  // Admins always get in, so an admin who deleted their account can sign back in and still reach /admin.
+  const bypass = verifiedEmail && [...adminEmails(), ...emailList(process.env.INVITE_BYPASS_EMAILS)].includes(verifiedEmail);
   const gated = inviteOnly && !bypass;
   try {
     return await db.transaction(async (tx) => {

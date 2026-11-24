@@ -176,5 +176,7 @@ describe("invite-only account resolution", () => {
     expect(await resolveAccount(db, { sub: "user_review_verified", email: "REVIEW@Example.com" })).toMatchObject({ kind: "account" });
     expect(await resolveAccount(db, user("second-review"))).toMatchObject({ kind: "account" });
     expect(await resolveAccount(db, { sub: "user_other", email: "other@example.com" })).toMatchObject({ kind: "held" });
+    expect(await resolveAccount(db, { sub: "user_second_admin", email: "Second@Example.com" })).toMatchObject({ kind: "account" });
+    expect(await resolveAccount(db, { sub: "user_second_admin_unverified", email: "second@example.com", emailVerified: false })).toMatchObject({ kind: "held" });
   });
 });
