@@ -2,7 +2,7 @@
 
 Hosted remote MCP server that gives all of your AI agents (ChatGPT, Claude Code, Grok Bot, …) one shared, versioned Markdown context space: a profile, skills (`SKILL.md`), an inbox, and topics with an overview, an append-only log and artifacts.
 
-Spaces is in invite-only beta. The web app is at [stardust.builders](https://stardust.builders), and the hosted MCP endpoint is `https://spaces.stardust.builders/mcp`. The hosted service uses Vercel, Neon and WorkOS AuthKit.
+Spaces is in invite-only beta. The web app is at [spacesmem.com](https://spacesmem.com), and the hosted MCP endpoint is `https://mcp.spacesmem.com/mcp`. The hosted service uses Vercel, Neon and WorkOS AuthKit.
 
 ## Tools (v0.2, five)
 
@@ -47,12 +47,12 @@ Other admin commands: `revoke-token <token>`, `export <accountId> <dir>` (writes
 | `PGLITE_DIR` | PGlite data dir (default `./.data/pglite`). |
 | `AUTO_MIGRATE` | `1` runs migrations on cold start. Otherwise run `npm run migrate` during deploy. |
 | `AUTHKIT_DOMAIN` | AuthKit issuer. Setting it enables OAuth. |
-| `PUBLIC_BASE_URL` | MCP origin, default `https://spaces.stardust.builders`. The OAuth resource is `<base>/mcp`. Set this to your tunnel URL for local OAuth testing. |
-| `PUBLIC_WEB_URL` | Web origin used in MCP activation messages and CLI invite links. Defaults to `https://stardust.builders`. |
+| `PUBLIC_BASE_URL` | MCP origin, default `https://mcp.spacesmem.com`. The OAuth resource is `<base>/mcp`. Set this to your tunnel URL for local OAuth testing. |
+| `PUBLIC_WEB_URL` | Web origin used in MCP activation messages and CLI invite links. Defaults to `https://spacesmem.com`. |
 | `INVITE_ONLY` | Set to `1` to require an invite for new accounts or `0` to allow open signup. Defaults to `1` in production. Set the same value on both services. |
 | `INVITE_BYPASS_EMAILS` | Comma-separated verified reviewer emails that can join without a code. Set it on both services. |
 | `ADMIN_EMAILS` | Comma-separated admin emails for the web admin pages and the CLI issuer. Defaults to Michael's email. |
-| `OAUTH_EXTRA_AUDIENCES` | Additional comma-separated full JWT audiences (`https://host/mcp`). All three production MCP resources (spaces.stardust.builders, mcp.stardust.builders, spaces-phi-nine.vercel.app) are accepted automatically when a production origin is configured. |
+| `OAUTH_EXTRA_AUDIENCES` | Additional comma-separated full JWT audiences (`https://host/mcp`). All four production MCP resources (mcp.spacesmem.com, spaces.stardust.builders, mcp.stardust.builders, spaces-phi-nine.vercel.app) are accepted automatically when a production origin is configured. |
 | `OAUTH_SKIP_AUDIENCE` | `1` disables the token-audience check (debug only). |
 | `PORT` | Port for the local server (default 3000). |
 
@@ -67,8 +67,8 @@ Admins issue and revoke one-use codes at `/admin/invites` and review the waitlis
 
 Remote clients need a public HTTPS URL. Before the service is deployed, you can expose your local server with a tunnel, for example `cloudflared tunnel --url http://localhost:3000`, and use `<url>/mcp`.
 
-- **Claude Code**: `claude mcp add --transport http spaces https://spaces.stardust.builders/mcp`. To load context automatically, use the [SessionStart hook](docs/claude-code-hooks.md).
-- **ChatGPT / Claude (OAuth):** add a custom connector with URL `https://spaces.stardust.builders/mcp` and sign in through AuthKit when prompted. See the [Spaces connection guide](https://stardust.builders/docs).
+- **Claude Code**: `claude mcp add --transport http spaces https://mcp.spacesmem.com/mcp`. To load context automatically, use the [SessionStart hook](docs/claude-code-hooks.md).
+- **ChatGPT / Claude (OAuth):** add a custom connector with URL `https://mcp.spacesmem.com/mcp` and sign in through AuthKit when prompted. See the [Spaces connection guide](https://spacesmem.com/docs).
 - **ChatGPT** (Settings → Connectors → Developer mode → custom MCP connector): as last known, the UI offers OAuth or "No authentication" and has no field for a static bearer header (re-check in M1), so **ChatGPT needs the OAuth step** below. Using "No auth" for a public server would be unsafe. Whether ChatGPT also needs `search`/`fetch`-named tools is an M1 check.
 - **Grok Bot**: add it as a remote MCP connector with the URL. If the connector accepts a custom `Authorization` header, use a token issued with label `grok-bot`; otherwise it waits for OAuth. To be verified in M1.
 

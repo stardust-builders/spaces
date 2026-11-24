@@ -5,7 +5,7 @@ import { BearerTokenAuthenticator, issueToken } from "../src/auth.js";
 import { createAccount } from "../src/core.js";
 import { createHandler } from "../src/handler.js";
 import { CompositeAuthenticator, OAuthAuthenticator, oauthConfigFromEnv, type OAuthConfig } from "../src/oauth.js";
-import { ALIAS_MCP_BASE_URL, DEFAULT_MCP_BASE_URL, DEFAULT_MCP_URL, LEGACY_MCP_BASE_URL } from "../src/public-urls.js";
+import { ALIAS_MCP_BASE_URL, DEFAULT_MCP_BASE_URL, DEFAULT_MCP_URL, LEGACY_MCP_BASE_URL, LEGACY_SPACES_MCP_BASE_URL } from "../src/public-urls.js";
 import { resolveAccount } from "../src/identity.js";
 import { generateCodes } from "../src/invites.js";
 import { freshDb } from "./helpers.js";
@@ -17,9 +17,10 @@ let staticToken: string;
 let existingAccount: string;
 const legacyResource = `${LEGACY_MCP_BASE_URL}/mcp`;
 const aliasResource = `${ALIAS_MCP_BASE_URL}/mcp`;
+const spacesResource = `${LEGACY_SPACES_MCP_BASE_URL}/mcp`;
 const cfg: Omit<OAuthConfig, "jwks"> = {
   issuer: "https://test.authkit.app", fallbackIssuers: ["https://staging.authkit.app"],
-  baseUrl: DEFAULT_MCP_BASE_URL, resource: DEFAULT_MCP_URL, extraAudiences: [aliasResource, legacyResource],
+  baseUrl: DEFAULT_MCP_BASE_URL, resource: DEFAULT_MCP_URL, extraAudiences: [spacesResource, aliasResource, legacyResource],
 };
 
 beforeAll(async () => {
@@ -49,9 +50,9 @@ describe("OAuth (AuthKit) auth", () => {
     vi.stubEnv("OAUTH_EXTRA_AUDIENCES", " https://another.example/mcp, ");
     try {
       vi.stubEnv("PUBLIC_BASE_URL", undefined);
-      expect(oauthConfigFromEnv()).toMatchObject({ baseUrl: cfg.baseUrl, resource: cfg.resource, extraAudiences: ["https://another.example/mcp", aliasResource, legacyResource] });
+      expect(oauthConfigFromEnv()).toMatchObject({ baseUrl: cfg.baseUrl, resource: cfg.resource, extraAudiences: ["https://another.example/mcp", spacesResource, aliasResource, legacyResource] });
       vi.stubEnv("PUBLIC_BASE_URL", `${LEGACY_MCP_BASE_URL}/`);
-      expect(oauthConfigFromEnv()).toMatchObject({ baseUrl: LEGACY_MCP_BASE_URL, resource: legacyResource, extraAudiences: ["https://another.example/mcp", cfg.resource, aliasResource] });
+      expect(oauthConfigFromEnv()).toMatchObject({ baseUrl: LEGACY_MCP_BASE_URL, resource: legacyResource, extraAudiences: ["https://another.example/mcp", cfg.resource, spacesResource, aliasResource] });
       vi.stubEnv("PUBLIC_BASE_URL", "https://preview.example/");
       expect(oauthConfigFromEnv()).toMatchObject({ baseUrl: "https://preview.example", resource: "https://preview.example/mcp", extraAudiences: ["https://another.example/mcp"] });
     } finally {
@@ -59,7 +60,7 @@ describe("OAuth (AuthKit) auth", () => {
     }
   });
 
-  it.each([cfg.baseUrl, ALIAS_MCP_BASE_URL, LEGACY_MCP_BASE_URL])("serves matching RFC 9728 metadata and 401 challenges for %s", async (base) => {
+  it.each([cfg.baseUrl, LEGACY_SPACES_MCP_BASE_URL, ALIAS_MCP_BASE_URL, LEGACY_MCP_BASE_URL])("serves matching RFC 9728 metadata and 401 challenges for %s", async (base) => {
     const host = new URL(base).host;
     for (const suffix of ["", "/mcp"]) {
       const r = await handle(new Request(cfg.baseUrl + metadataPath + suffix, { headers: { host } }));
@@ -96,9 +97,9 @@ describe("OAuth (AuthKit) auth", () => {
   });
 
   it("accepts tokens issued for either resource on either host", async () => {
-    for (const aud of [cfg.resource, aliasResource, legacyResource]) {
+    for (const aud of [cfg.resource, spacesResource, aliasResource, legacyResource]) {
       const token = await sign({ sub: "user_migration", email: "migration@example.com" }, { aud });
-      for (const base of [cfg.baseUrl, ALIAS_MCP_BASE_URL, LEGACY_MCP_BASE_URL]) {
+      for (const base of [cfg.baseUrl, LEGACY_SPACES_MCP_BASE_URL, ALIAS_MCP_BASE_URL, LEGACY_MCP_BASE_URL]) {
         const response = await rpc(token, "tools/list", undefined, new URL(base).host);
         expect(response.status).toBe(200);
         expect((await response.json()).result.tools).toHaveLength(5);
