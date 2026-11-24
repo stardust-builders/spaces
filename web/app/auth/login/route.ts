@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { WORKOS_CLIENT_ID, WORKOS_FALLBACK_CLIENT_ID } from "@/lib/config";
+import { WORKOS_API_URL, WORKOS_CLIENT_ID, WORKOS_FALLBACK_CLIENT_ID } from "@/lib/config";
 import { authOrigin } from "@/lib/auth-origin";
 import { getSession } from "@/lib/session";
 import { normalizeCode } from "../../../../src/invites";
@@ -12,11 +12,12 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   const origin = authOrigin(req);
   const verifier = randomBytes(32).toString("base64url");
-  const state = randomBytes(16).toString("base64url");
+  const invite = normalizeCode(req.nextUrl.searchParams.get("invite") ?? "");
+  // The invite rides along in state too, so a sign-in that outlives the cookie can still send people back to it.
+  const state = randomBytes(16).toString("base64url") + (invite ? "." + invite : "");
   const challenge = createHash("sha256").update(verifier).digest("base64url");
   const nextParam = req.nextUrl.searchParams.get("next");
   const next = nextParam && /^\/(?!\/)[\w\-/?=&.%]*$/.test(nextParam) ? nextParam : "";
-  const invite = normalizeCode(req.nextUrl.searchParams.get("invite") ?? "");
   // Already signed in: skip the identity provider.
   const session = await getSession().catch(() => null);
   if (session && req.nextUrl.searchParams.get("via") !== "fallback") {
@@ -25,7 +26,7 @@ export async function GET(req: NextRequest) {
   }
   const clientId = req.nextUrl.searchParams.get("via") === "fallback" && WORKOS_FALLBACK_CLIENT_ID ? WORKOS_FALLBACK_CLIENT_ID : WORKOS_CLIENT_ID;
   const viaGoogle = req.nextUrl.searchParams.get("method") === "google";
-  const url = new URL("https://api.workos.com/user_management/authorize");
+  const url = new URL(`${WORKOS_API_URL}/user_management/authorize`);
   url.search = new URLSearchParams({
     client_id: clientId,
     redirect_uri: `${origin}/auth/callback`,
@@ -38,7 +39,7 @@ export async function GET(req: NextRequest) {
   }).toString();
   const res = NextResponse.redirect(url);
   res.cookies.set("spaces_pkce", JSON.stringify({ verifier, state, clientId, next, ...(invite ? { invite } : {}) }), {
-    httpOnly: true, secure: true, sameSite: "lax", path: "/auth", maxAge: 600,
+    httpOnly: true, secure: true, sameSite: "lax", path: "/auth", maxAge: 1800,
   });
   return res;
 }

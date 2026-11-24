@@ -4,7 +4,8 @@ import { PENDING_COOKIE, SESSION_COOKIE, pendingCookieOptions, sessionCookieOpti
 export const dynamic = "force-dynamic";
 
 function signOut(req: NextRequest, next: string | null) {
-  const to = next === "/activate" ? "/activate" : "/";
+  // Only back to the invite pages (keeping a code), never an arbitrary URL.
+  const to = next === "/activate" || (next && /^\/join(\?code=[\w-]{1,64})?$/.test(next)) ? next : "/";
   // 303 so a POST is followed by a GET page load (fresh render, no client router cache).
   const res = NextResponse.redirect(new URL(to, req.url), 303);
   res.cookies.set(SESSION_COOKIE, "", { ...sessionCookieOptions, maxAge: 0 });

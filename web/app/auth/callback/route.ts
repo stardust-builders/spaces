@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { WORKOS_CLIENT_ID, WORKOS_FALLBACK_CLIENT_ID } from "@/lib/config";
+import { WORKOS_API_URL, WORKOS_CLIENT_ID, WORKOS_FALLBACK_CLIENT_ID } from "@/lib/config";
 import { authOrigin } from "@/lib/auth-origin";
 import { encodePending, encodeSession, PENDING_COOKIE, SESSION_COOKIE, pendingCookieOptions, sessionCookieOptions } from "@/lib/session";
 import { mayTryActivation } from "@/lib/invites";
@@ -14,22 +14,22 @@ export async function GET(req: NextRequest) {
   const fail = (why: string) => NextResponse.redirect(`${origin}/?auth_error=${encodeURIComponent(why)}`);
   const code = req.nextUrl.searchParams.get("code");
   const state = req.nextUrl.searchParams.get("state");
-  let pkce: { verifier: string; state: string; next: string; clientId?: string; invite?: string };
+  let pkce: { verifier: string; state: string; next: string; clientId?: string; invite?: string } | null = null;
   try {
     pkce = JSON.parse(req.cookies.get("spaces_pkce")?.value ?? "");
-  } catch {
-    return fail("expired");
-  }
-  if (!state || !pkce || state !== pkce.state || typeof pkce.verifier !== "string"
-    || (pkce.invite !== undefined && typeof pkce.invite !== "string")) return fail("state");
-  const invite = normalizeCode(pkce.invite ?? "");
+  } catch { /* handled below */ }
+  // An invite also travels in state, so an expired or mismatched sign-in still returns to that invite.
+  const invite = normalizeCode((pkce && typeof pkce.invite === "string" ? pkce.invite : null) ?? state?.split(".")[1] ?? "");
   const retry = (reason: string) => invite
     ? NextResponse.redirect(origin + "/join?" + new URLSearchParams({ code: invite, auth_error: "1" }))
     : fail(reason);
+  if (!pkce || typeof pkce !== "object") return retry("expired");
+  if (!state || state !== pkce.state || typeof pkce.verifier !== "string"
+    || (pkce.invite !== undefined && typeof pkce.invite !== "string")) return retry("state");
   if (!code) return retry("cancelled");
   const clientId = pkce.clientId && pkce.clientId === WORKOS_FALLBACK_CLIENT_ID ? pkce.clientId : WORKOS_CLIENT_ID;
 
-  const r = await fetch("https://api.workos.com/user_management/authenticate", {
+  const r = await fetch(`${WORKOS_API_URL}/user_management/authenticate`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ client_id: clientId, grant_type: "authorization_code", code, code_verifier: pkce.verifier }),
@@ -45,8 +45,8 @@ export async function GET(req: NextRequest) {
     emailVerified: user.email_verified !== false,
     name: [user.first_name, user.last_name].filter(Boolean).join(" ") || null,
   };
-  const allowed = !pkce.invite || await mayTryActivation(identity.sub, clientIp(req));
-  const result = await resolveAccount(identity, allowed ? pkce.invite : undefined);
+  const allowed = !invite || await mayTryActivation(identity.sub, clientIp(req));
+  const result = await resolveAccount(identity, allowed && invite ? invite : undefined);
   const go = (path: string) => {
     const res = NextResponse.redirect(origin + path);
     res.cookies.set("spaces_pkce", "", { path: "/auth", maxAge: 0 });
@@ -63,10 +63,11 @@ export async function GET(req: NextRequest) {
     return res;
   }
 
-  // No explicit destination: people with a set-up space go to it, everyone else to setup.
+  // People with a set-up space go to it (even from an invite link, which asks for setup); everyone else to setup.
   const { accountId } = result;
-  const next = typeof pkce.next === "string" && /^\/(?!\/)[\w\-/?=&.%]*$/.test(pkce.next) ? pkce.next
-    : (await isAccountOnboarded(accountId).catch(() => true)) ? "/space" : "/start";
+  const asked = typeof pkce.next === "string" && /^\/(?!\/)[\w\-/?=&.%]*$/.test(pkce.next) ? pkce.next : "";
+  const onboarded = !asked || asked.startsWith("/start") ? await isAccountOnboarded(accountId).catch(() => true) : false;
+  const next = asked && !(onboarded && asked.startsWith("/start")) ? asked : onboarded ? "/space" : "/start";
   const res = go(next);
   res.cookies.set(SESSION_COOKIE, encodeSession({ ...identity, accountId }), sessionCookieOptions);
   res.cookies.set(PENDING_COOKIE, "", { ...pendingCookieOptions, maxAge: 0 });

@@ -46,3 +46,9 @@ redirect hops, console and page errors, horizontal overflow with the offending e
 smaller than 44px on mobile, unlabeled images/inputs/buttons, and load time. Redirects to WorkOS end on a local stub
 page. The `next dev` HMR websocket error is filtered out as harness noise.
 The `activate-valid` screenshot redeems a separate code in each viewport. Restart the harness to repeat this capture.
+
+## Signup / join end to end
+
+`node scripts/fake-workos.mjs` stands in for WorkOS on :3199. Start `next dev` with `WORKOS_API_URL=http://localhost:3199`
+(plus the env above and `INVITE_ONLY=1`), then `node scripts/join-e2e.mjs <outDir>` walks every join, invite-link,
+waitlist/activate and returning-member path at desktop and phone size, with a screenshot per flow.

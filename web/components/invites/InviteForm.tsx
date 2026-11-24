@@ -15,6 +15,8 @@ function Feedback({ value, canSignIn }: { value: InviteFeedback | null; canSignI
       return <>Your code is ready.</>;
     case "used":
       return <p>This code has already been used. {canSignIn && <>Already joined? <a href="/auth/login">Sign in</a>. </>}Ask Michael for a new invite if you need one.</p>;
+    case "revoked":
+      return <>This invite was cancelled. Ask Michael for a new one.</>;
     case "expired":
       return <>This code expired{value.expiresAt && " on " + inviteDate(value.expiresAt)}. Ask Michael for a new invite.</>;
     case "rate_limited":
@@ -24,18 +26,6 @@ function Feedback({ value, canSignIn }: { value: InviteFeedback | null; canSignI
     default:
       return <>We couldn't find that code. Check for typos. Codes look like ABCD-2345.</>;
   }
-}
-
-function RedeemInvite({ code, action }: { code: string; action: InviteAction }) {
-  const [state, redeem] = useActionState(action, null);
-
-  return (
-    <form className="invite-form" action={redeem}>
-      <input type="hidden" name="code" value={code} />
-      {state && <div role="status" className="invite-feedback is-error"><Feedback value={state.feedback} canSignIn={false} /></div>}
-      <SubmitButton size="lg" pendingText="Opening your space…">Use my invite</SubmitButton>
-    </form>
-  );
 }
 
 function signInHref(invite: string, app: string | undefined, method?: string) {
@@ -50,14 +40,16 @@ export function InviteForm({ mode, initial, action, check, fromLink = false, sig
   check?: (input: string) => Promise<InviteFeedback>;
   fromLink?: boolean;
   signInFailed?: boolean;
+  /** Already signed in but waiting for a code: the form redeems the code directly, in one tap. */
   redeem?: InviteAction;
   app?: string;
 }) {
   const [typed, setInput] = useState<string | null>(null);
   const [blurred, setBlurred] = useState<InviteFormState | null>(null);
+  const [leaving, setLeaving] = useState(false);
   const method = useRef<string | undefined>(undefined);
   const request = useRef(0);
-  const [submitted, submit, submitting] = useActionState(action, null);
+  const [submitted, submit, submitting] = useActionState(redeem ?? action, null);
   const input = typed ?? submitted?.input ?? initial.input;
   const checked = submitted?.input === input ? submitted.feedback : null;
   const feedback = checked ?? (blurred?.input === input ? blurred.feedback : initial.input === input ? initial.feedback : null);
@@ -65,23 +57,36 @@ export function InviteForm({ mode, initial, action, check, fromLink = false, sig
   const error = feedback && feedback.status !== "ok";
   const canSignIn = mode === "join" && !redeem;
   const valid = feedback?.status === "ok";
+  const busy = submitting || leaving;
+  const signIn = mode === "join" && !redeem;
 
   // Join: one step, like the mockup. Checking the code and choosing Google or email happen in the same tap.
   useEffect(() => {
-    if (mode === "join" && !redeem && checked?.status === "ok") location.href = signInHref(input, app, method.current);
-  }, [checked, mode, redeem, input, app]);
+    if (signIn && checked?.status === "ok") {
+      setLeaving(true);
+      location.href = signInHref(input, app, method.current);
+    }
+  }, [checked, signIn, input, app]);
+  // Coming back with the browser's Back button restores this page as it was left: make it usable again.
+  useEffect(() => {
+    const reset = (event: PageTransitionEvent) => { if (event.persisted) setLeaving(false); };
+    addEventListener("pageshow", reset);
+    return () => removeEventListener("pageshow", reset);
+  }, []);
 
   const field = (readOnly: boolean) => <>
     <label htmlFor="invite-code">Invite code</label>
     <div className={`invite-field${error ? " is-error" : ""}`}>
       <input
         id="invite-code" className="invite-code" name="code" value={input} placeholder="ABCD-2345"
-        autoFocus={mode === "join" && !readOnly} autoComplete="off" autoCapitalize="characters"
+        autoFocus={mode === "join" && !readOnly && !fromLink} autoComplete="off" autoCapitalize="characters"
         spellCheck={false} maxLength={64} required aria-describedby="invite-feedback" aria-invalid={!!error}
-        readOnly={readOnly || submitting}
+        readOnly={readOnly || busy}
         onChange={(event) => { request.current++; setInput(event.target.value); setBlurred(null); }}
-        onBlur={async () => {
-          if (readOnly || !check || !input.trim() || feedback || submitting) return;
+        onBlur={async (event) => {
+          // A submit button press checks the code itself; don't check it twice.
+          if (event.relatedTarget instanceof HTMLButtonElement && event.relatedTarget.type === "submit") return;
+          if (readOnly || !check || !input.trim() || feedback || busy) return;
           const current = ++request.current;
           const result = await check(input).catch(() => null);
           if (current === request.current && result) setBlurred({ input, feedback: result });
@@ -91,35 +96,37 @@ export function InviteForm({ mode, initial, action, check, fromLink = false, sig
     </div>
   </>;
 
+  const pendingText = leaving ? "Opening sign-in…" : "Checking your code…";
+  const message = <div id="invite-feedback" role="status" className={error ? "invite-feedback is-error" : "invite-feedback"}>
+    {error && <Feedback value={feedback} canSignIn={canSignIn} />}
+  </div>;
+
   return (
     <>
       {mode === "join" && fromLink && feedback?.status === "ok" && feedback.inviter && <p className="invite-chip">{feedback.inviter} invited you</p>}
       <h1>{mode === "join" ? "Join Spaces" : "Spaces is invite-only for now"}</h1>
       <p className="invite-intro">
         {mode === "activate" ? "Enter your invite code to open your space."
-          : redeem && valid ? "Use your invite to open your space." : "One shared memory for all your AI agents."}
+          : redeem ? "Use your invite to open your space." : "One shared memory for all your AI agents."}
       </p>
       {signInFailed && <p className="invite-feedback is-error invite-retry" role="alert">Sign-in didn’t finish. You can try again below.</p>}
-      {redeem && (linkReady || checked?.status === "ok") ? <RedeemInvite code={input} action={redeem} />
-        : linkReady ? <div className="invite-form">{field(true)}<SignInChoices invite={input} next="/start" app={app} /></div>
-        : fromLink ? <div role="status" className="invite-feedback is-error"><Feedback value={feedback} canSignIn={canSignIn} /></div>
+      {linkReady && !redeem ? <div className="invite-form">{field(true)}<SignInChoices invite={input} next="/start" app={app} /></div>
+        : fromLink && !linkReady ? <div role="status" className="invite-feedback is-error"><Feedback value={feedback} canSignIn={canSignIn} /></div>
         : (
           <form className="invite-form" action={submit}>
             {field(false)}
-            <div id="invite-feedback" role="status" className={error ? "invite-feedback is-error" : "invite-feedback"}>
-              {error && <Feedback value={feedback} canSignIn={canSignIn} />}
-            </div>
-            {mode === "join" && !redeem ? <div className="invite-choices">
-              <button className="invite-btn invite-btn-primary" type="submit" disabled={submitting} onClick={() => { method.current = "google"; }}>
-                {submitting && method.current === "google" ? "Checking your code…" : "Continue with Google"}</button>
-              <button className="invite-btn" type="submit" disabled={submitting} onClick={() => { method.current = "email"; }}>
-                {submitting && method.current === "email" ? "Checking your code…" : "Continue with email"}</button>
-            </div> : <SubmitButton size="lg" pendingText={mode === "join" ? "Checking your code…" : "Opening your space…"}>
-              {mode === "join" ? "Check invite" : "Activate my space"}
+            {message}
+            {signIn ? <div className="invite-choices">
+              <button className="invite-btn invite-btn-primary" type="submit" disabled={busy} aria-busy={busy && method.current === "google"} onClick={() => { method.current = "google"; }}>
+                {busy && method.current === "google" ? pendingText : "Continue with Google"}</button>
+              <button className="invite-btn" type="submit" disabled={busy} aria-busy={busy && method.current === "email"} onClick={() => { method.current = "email"; }}>
+                {busy && method.current === "email" ? pendingText : "Continue with email"}</button>
+            </div> : <SubmitButton size="lg" pendingText="Opening your space…">
+              {redeem ? "Use my invite" : "Activate my space"}
             </SubmitButton>}
           </form>
         )}
-      {mode === "join" && ((fromLink && !linkReady) || (redeem && valid)) && (
+      {mode === "join" && fromLink && !linkReady && (
         <Link className="btn btn-ghost invite-full" href={redeem ? "/activate" : "/join"}>Enter another code</Link>
       )}
     </>

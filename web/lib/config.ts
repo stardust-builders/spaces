@@ -11,3 +11,5 @@ Once connected:
 export const WORKOS_CLIENT_ID = process.env.WORKOS_CLIENT_ID ?? "client_01M7QHP9BNDM7RCBW19E8TBTQ9";
 // Optional older AuthKit client kept as a sign-in fallback (/auth/login?via=fallback) while moving environments.
 export const WORKOS_FALLBACK_CLIENT_ID = process.env.WORKOS_FALLBACK_CLIENT_ID || null;
+// Overridable so the local harness can stand in for WorkOS (scripts/fake-workos.mjs).
+export const WORKOS_API_URL = (process.env.WORKOS_API_URL || "https://api.workos.com").replace(/\/+$/, "");

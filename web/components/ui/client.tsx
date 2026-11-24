@@ -205,7 +205,7 @@ export function signOut(next?: "/activate") {
   f.submit();
 }
 
-export function SignOutButton({ className = "btn btn-secondary", next, style, children = "Sign out" }: { className?: string; next?: "/activate"; style?: import("react").CSSProperties; children?: ReactNode }) {
+export function SignOutButton({ className = "btn btn-secondary", next, style, children = "Sign out" }: { className?: string; next?: string; style?: import("react").CSSProperties; children?: ReactNode }) {
   return (
     <form method="post" action="/auth/logout" style={{ display: "contents" }}>
       {next && <input type="hidden" name="next" value={next} />}
