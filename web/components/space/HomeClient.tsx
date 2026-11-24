@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { PillStack } from "@/components/Brand";
+import { CopyGlyph, PillStack } from "@/components/Brand";
+import { SETUP_PROMPT } from "@/lib/config";
+import { useState } from "react";
+import { useToast } from "@/components/ui/client";
 import { OPEN_SEARCH } from "@/components/shell/Shell";
 import { Icon } from "@/components/ui/Icon";
 import { Menu, signOut } from "@/components/ui/client";
@@ -25,11 +28,17 @@ export function AccountMenu({ initial, hasSkills }: { initial: string; hasSkills
   ]} />;
 }
 
-/** The dark "Connect an agent" pill. Goes to the connect list on Agents, never back into onboarding. */
-export function OnboardPill({ label = "Connect an agent", href = "/space/agents#connect", size = "md" }: { label?: string; href?: string; size?: "sm" | "md" | "lg" }) {
-  return <Link className={`dark-pill dark-pill-${size} onboard-pill`} href={href}>
+/** "Connect your agent": copies the one setup prompt that works in any app. */
+export function OnboardPill({ label = "Connect your agent", size = "md" }: { label?: string; size?: "sm" | "md" | "lg" }) {
+  const [copied, setCopied] = useState(false);
+  const toast = useToast();
+  return <button type="button" className={`dark-pill dark-pill-${size} onboard-pill`} onClick={async () => {
+    try { await navigator.clipboard.writeText(SETUP_PROMPT); } catch { toast("Couldn't copy to your clipboard.", true); return; }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2400);
+  }}>
     <PillStack size={size === "lg" ? 30 : size === "md" ? 28 : 26} />
-    <span className="pill-label">{label}</span>
-    <Icon name="arrowRight" size={size === "sm" ? 15 : 16} />
-  </Link>;
+    <span className="pill-label" aria-live="polite">{copied ? "Copied. Paste it into your agent" : label}</span>
+    {copied ? <Icon name="check" size={size === "sm" ? 15 : 16} /> : <CopyGlyph size={size === "sm" ? 15 : 16} />}
+  </button>;
 }

@@ -361,7 +361,10 @@
 .agents-empty { margin-top: 16px; color: var(--mut); font: 400 14.5px/1.45 var(--sans); }
 .connect-section { margin-top: 40px; scroll-margin-top: 24px; }
 .connect-section h2 { font: 400 26px var(--serif); }
-.connect-section .agent-list { margin-top: 14px; }
+.connect-section > p { margin-top: 6px; max-width: 600px; font: 400 14.5px/1.45 var(--sans); color: var(--body); }
+.connect-copy { margin-top: 16px; }
+.connect-section h3 { margin-top: 28px; font: 500 13px var(--sans); color: var(--mut); }
+.connect-section .agent-list { margin-top: 10px; }
 
 /* ---------- Home (M4; desktop follows D5's page frame) ---------- */
 .space-home { width: 100%; max-width: 808px; padding: 44px 64px 96px; }
@@ -463,6 +466,7 @@
   .agents-page { padding: calc(44px + var(--safe-t)) 24px 48px; }
   .connect-section { margin-top: 28px; }
   .connect-section h2 { font: 500 17px var(--sans); }
+  .connect-copy .dark-pill { width: 100%; justify-content: center; }
   .agents-head h1 { margin-top: 8px; font-size: 36px; }
   .agents-head-pill { display: none; }
   .agent-list { margin-top: 16px; padding: 0; border: 0; border-radius: 0; background: none; }

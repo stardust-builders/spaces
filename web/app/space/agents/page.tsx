@@ -24,13 +24,13 @@ export default async function Agents() {
   const blind = setupProgress(setup, live).remaining;
   const unsupported = setup.daily?.other ?? [];
   const others = DAILY_APPS.filter((app) => !live.includes(app) && !blind.includes(app));
-  const pillLabel = agents.length ? "Connect another agent" : "Connect an agent";
+  const pillLabel = agents.length ? "Connect another agent" : "Connect your agent";
   const chips = <div className="never-chips">{NEVER_SAVE.map((x) => <span key={x}>Never save {x}</span>)}</div>;
 
   return <div className="agents-page">
     <header className="agents-head">
       <h1>Agents</h1>
-      <span className="agents-head-pill"><OnboardPill size="sm" label={pillLabel} href="#connect" /></span>
+      <span className="agents-head-pill"><OnboardPill size="sm" label={pillLabel} /></span>
     </header>
 
     {!agents.length && !blind.length ? <p className="agents-empty">No agents connected yet. Connect one below; it shows up here after its first request.</p>
@@ -59,8 +59,12 @@ export default async function Agents() {
       </li>)}
     </ul>}
 
-    {others.length > 0 && <section className="connect-section" id="connect" aria-labelledby="connect-title">
-      <h2 id="connect-title">{agents.length ? "Connect another agent" : "Connect an agent"}</h2>
+    <section className="connect-section" id="connect" aria-labelledby="connect-title">
+      <h2 id="connect-title">{pillLabel}</h2>
+      <p>Copy the setup prompt and paste it into any AI app. It connects Spaces, adds the rules to its instructions and offers to import what it already knows about you.</p>
+      <div className="connect-copy"><OnboardPill label="Copy setup prompt" /></div>
+      {others.length > 0 && <>
+      <h3>Or set up one app by hand</h3>
       <ul className="agent-list">
         {others.map((app) => <li key={app}>
           <span className="agent-tile">{isBrandApp(app) ? <BrandLogo app={app} size={19} /> : APP_NAMES[app][0]}</span>
@@ -68,7 +72,8 @@ export default async function Agents() {
           <ButtonLink href={`${setupHref(2, app)}&from=agents`} variant="secondary" size="sm">Connect</ButtonLink>
         </li>)}
       </ul>
-    </section>}
+      </>}
+    </section>
 
     <section className="rules-section" aria-labelledby="rules-title">
       <h2 id="rules-title">Rules</h2>
