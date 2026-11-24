@@ -1,7 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 
-export interface Session { sub: string; accountId: string; email: string | null; name: string | null; emailVerified?: boolean; activationApp?: string; exp: number }
+/** wsid: the WorkOS (AuthKit) session id, so signing out of Spaces can end it too. */
+export interface Session { sub: string; accountId: string; email: string | null; name: string | null; emailVerified?: boolean; activationApp?: string; wsid?: string; exp: number }
 export interface PendingSession {
   sub: string;
   email: string | null;
@@ -10,6 +11,7 @@ export interface PendingSession {
   source: string;
   clientName: string | null;
   expiresAt?: string;
+  wsid?: string;
   exp: number;
 }
 export const SESSION_COOKIE = "spaces_session";

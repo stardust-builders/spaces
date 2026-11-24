@@ -1,9 +1,24 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { PENDING_COOKIE, SESSION_COOKIE, pendingCookieOptions, sessionCookieOptions } from "@/lib/session";
+import { PENDING_COOKIE, SESSION_COOKIE, decodePending, decodeSession, pendingCookieOptions, sessionCookieOptions } from "@/lib/session";
+import { WORKOS_API_URL } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
-function signOut(req: NextRequest, next: string | null) {
+/** End the AuthKit session too. Otherwise "Continue with email" silently signs the last person back in. */
+async function endAuthKitSession(req: NextRequest) {
+  const wsid = decodeSession(req.cookies.get(SESSION_COOKIE)?.value)?.wsid ?? decodePending(req.cookies.get(PENDING_COOKIE)?.value)?.wsid;
+  if (!wsid) return;
+  try {
+    const r = await fetch(`${WORKOS_API_URL}/user_management/sessions/logout?session_id=${encodeURIComponent(wsid)}`,
+      { redirect: "manual", signal: AbortSignal.timeout(4000) });
+    if (r.status >= 400) console.error("workos logout failed", r.status, (await r.text().catch(() => "")).slice(0, 200));
+  } catch (e) {
+    console.error("workos logout failed", (e as Error).message);
+  }
+}
+
+async function signOut(req: NextRequest, next: string | null) {
+  await endAuthKitSession(req);
   // Only back to the invite pages (keeping a code), never an arbitrary URL.
   const to = next === "/activate" || (next && /^\/join(\?code=[\w-]{1,64})?$/.test(next)) ? next : "/";
   // 303 so a POST is followed by a GET page load (fresh render, no client router cache).

@@ -38,7 +38,13 @@ export async function GET(req: NextRequest) {
     console.error("workos authenticate failed", r.status, await r.text().catch(() => ""));
     return retry("exchange");
   }
-  const { user } = (await r.json()) as { user: { id: string; email?: string; email_verified?: boolean; first_name?: string | null; last_name?: string | null } };
+  const { user, access_token } = (await r.json()) as { access_token?: string; user: { id: string; email?: string; email_verified?: boolean; first_name?: string | null; last_name?: string | null } };
+  // The AuthKit session id (sid claim). The token came straight from WorkOS over TLS, so it is read, not verified.
+  let wsid: string | undefined;
+  try {
+    const sid = JSON.parse(Buffer.from(access_token?.split(".")[1] ?? "", "base64url").toString()).sid;
+    if (typeof sid === "string" && /^[\w-]{1,100}$/.test(sid)) wsid = sid;
+  } catch { /* no session id: sign-out just won't end the AuthKit session */ }
   const identity = {
     sub: user.id,
     email: user.email?.toLowerCase() ?? null,
@@ -57,7 +63,7 @@ export async function GET(req: NextRequest) {
     const reason = !allowed ? "rate_limited" : result.reason === "revoked" ? "invalid" : result.reason;
     const res = go("/activate?reason=" + reason);
     res.cookies.set(PENDING_COOKIE, encodePending({
-      ...identity, source: result.source, clientName: result.clientName, expiresAt: result.expiresAt,
+      ...identity, source: result.source, clientName: result.clientName, expiresAt: result.expiresAt, wsid,
     }), pendingCookieOptions);
     res.cookies.set(SESSION_COOKIE, "", { ...sessionCookieOptions, maxAge: 0 });
     return res;
@@ -69,7 +75,7 @@ export async function GET(req: NextRequest) {
   const onboarded = !asked || asked.startsWith("/start") ? await isAccountOnboarded(accountId).catch(() => true) : false;
   const next = asked && !(onboarded && asked.startsWith("/start")) ? asked : onboarded ? "/space" : "/start";
   const res = go(next);
-  res.cookies.set(SESSION_COOKIE, encodeSession({ ...identity, accountId }), sessionCookieOptions);
+  res.cookies.set(SESSION_COOKIE, encodeSession({ ...identity, accountId, wsid }), sessionCookieOptions);
   res.cookies.set(PENDING_COOKIE, "", { ...pendingCookieOptions, maxAge: 0 });
   return res;
 }
