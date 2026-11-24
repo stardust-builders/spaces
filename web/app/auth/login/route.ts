@@ -36,6 +36,9 @@ export async function GET(req: NextRequest) {
     code_challenge: challenge,
     code_challenge_method: "S256",
     ...(!viaGoogle && req.nextUrl.searchParams.get("signup") ? { screen_hint: "sign-up" } : {}),
+    // Signing out of Spaces doesn't end the AuthKit session, so without this AuthKit silently
+    // signs the last person back in. Always ask who is signing in.
+    ...(!viaGoogle ? { max_age: "0" } : {}),
   }).toString();
   const res = NextResponse.redirect(url);
   res.cookies.set("spaces_pkce", JSON.stringify({ verifier, state, clientId, next, ...(invite ? { invite } : {}) }), {
