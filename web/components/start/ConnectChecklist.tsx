@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { APP_NAMES, type ConnectApp } from "../../../src/connect-apps";
 import { SETUP_PROMPT } from "@/lib/config";
-import { CHAT_LINKS } from "@/lib/connect";
+import { CHAT_LINKS, CLAUDE_CODE_SETUP_COMMAND } from "@/lib/connect";
 import { BrandLogo, isBrandApp, SpacesMark } from "@/components/Brand";
 import { M } from "@/components/Marks";
 import { Icon } from "@/components/ui/Icon";
-import { useToast } from "@/components/ui/client";
+import { CopyButton, useToast } from "@/components/ui/client";
 import { OnboardPill } from "@/components/space/HomeClient";
 
 const MARKS: Partial<Record<ConnectApp, string>> = { "claude-code": "claudecode", instinct: "plug", other: "plug" };
@@ -99,13 +99,19 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
         {apps.map((app) => {
           const done = live.includes(app);
           const chat = Object.hasOwn(CHAT_LINKS, app) ? CHAT_LINKS[app as keyof typeof CHAT_LINKS] : undefined;
-          return <li key={app} className={done ? "is-on" : undefined}>
+          const cmd = !done && app === "claude-code";
+          return <li key={app} className={done ? "is-on" : cmd ? "has-cmd" : undefined}>
             <AppMark app={app} />
             <span className="grow">
               <b>{APP_NAMES[app]}</b>
               {done ? <small className="is-on"><Icon name="check" size={14} />Connected</small>
                 : <small><span className="pulse" aria-hidden="true" />Waiting · <Link href={`/start?step=2&app=${app}${from}`}>Set up by hand</Link></small>}
             </span>
+            {cmd && <CopyButton text={CLAUDE_CODE_SETUP_COMMAND} label="Copy" ariaLabel="Copy the Claude Code setup command" />}
+            {cmd && <p className="checklist-cmd">
+              <span>Run in a terminal instead of pasting the prompt. Claude Code starts with Spaces ready, so you sign in right in the chat.</span>
+              <code>{CLAUDE_CODE_SETUP_COMMAND}</code>
+            </p>}
             {!done && chat && <a className="btn btn-secondary btn-sm" href={chat} target="_blank" rel="noopener noreferrer"
               aria-label={`Open ${APP_NAMES[app]}`}>Open<Icon name="external" size={14} /></a>}
           </li>;

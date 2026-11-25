@@ -11,11 +11,11 @@ export const BOOTSTRAP_BLOCK = `Spaces is my shared memory across AI apps.
 - Your own memory can stay on, but Spaces is the layer my other apps share, so save there too.`;
 export const SETUP_PROMPT = `Set up Spaces, my shared memory across AI apps, in this app. Do these steps in order:
 
-1. Connect the Spaces MCP server: ${MCP_URL} (Streamable HTTP, sign-in with OAuth, no API key). If it needs sign-in and you can start that yourself (for example with an authenticate tool for Spaces), do it and give me the sign-in link right here. If you added it just now and this app only loads new servers on restart (Claude Code does), tell me to quit, run \`claude --continue\` and say "continue"; then start the sign-in. Only if none of that works, tell me the exact clicks to make in this app. Then wait for me to sign in.
+1. Connect the Spaces MCP server: ${MCP_URL} (Streamable HTTP, sign-in with OAuth, no API key). If it needs sign-in and you can start that yourself (for example with an authenticate tool for Spaces), do it and give me the sign-in link right here, then wait for me to sign in. If you're Claude Code and Spaces isn't loaded in this session, add it with \`claude mcp add --transport http --scope user spaces ${MCP_URL}\` and tell me to restart with \`claude --continue\` and say "continue". Only if none of that works, tell me the exact clicks to make in this app.
 2. Call get_context. Follow the rules it returns, and confirm my name with me. If Spaces shows more tools than get_context, search and remember, refresh or reconnect it to get the current version.
 3. Add the block below to your custom instructions (or memory) so you use Spaces every time. If you can't, give it to me to paste, shortened to fit this app's limit.
-4. Offer to import what you already know about me. Leave out anything get_context already has, show me the rest first, and save only the ones I approve with remember, one fact per call.
-5. Finish with a one-line summary of what you set up.
+4. Import what you already know about me. Look everywhere you can: your memory and custom instructions, past chats you can search, and, if you can read files, my CLAUDE.md files, your memory files and my recent projects. Leave out anything get_context already has and anything sensitive. Show me 10-20 items grouped by topic, numbered, each saying where you found it. Save the ones I approve with remember, one fact per call, each with a topic; "all" approves everything.
+5. Finish with one line: how many notes you saved, in which topics. Then suggest I open another AI app and ask "what am I working on?" to see it already know.
 
 Block for your instructions:
 ${BOOTSTRAP_BLOCK}`;
