@@ -1,0 +1,132 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { APP_NAMES, type ConnectApp } from "../../../src/connect-apps";
+import { SETUP_PROMPT } from "@/lib/config";
+import { CHAT_LINKS } from "@/lib/connect";
+import { BrandLogo, isBrandApp, SpacesMark } from "@/components/Brand";
+import { M } from "@/components/Marks";
+import { Icon } from "@/components/ui/Icon";
+import { useToast } from "@/components/ui/client";
+import { OnboardPill } from "@/components/space/HomeClient";
+
+const MARKS: Partial<Record<ConnectApp, string>> = { "claude-code": "claudecode", instinct: "plug", other: "plug" };
+const andList = (names: string[]) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
+function AppMark({ app }: { app: ConnectApp }) {
+  return <span className={`wizard-app-icon wizard-app-${app}`} aria-hidden="true">
+    {isBrandApp(app) ? <BrandLogo app={app} size={18} /> : <M id={MARKS[app] ?? "plug"} size={18} />}
+  </span>;
+}
+
+/**
+ * The center of onboarding: the same setup prompt goes into every app the person picked, and each row ticks
+ * as that app's agent connects. Finishing needs at least one connection; leaving apps unconnected asks first.
+ */
+export function ConnectChecklist({ apps, other, connected: initial, fromAgents }: {
+  apps: ConnectApp[]; other: string[]; connected: ConnectApp[]; fromAgents: boolean;
+}) {
+  const router = useRouter();
+  const toast = useToast();
+  const [live, setLive] = useState(initial);
+  const [pending, setPending] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const on = apps.filter((a) => live.includes(a));
+  const remaining = apps.filter((a) => !live.includes(a));
+  const complete = apps.length > 0 && remaining.length === 0;
+  const any = on.length > 0 || (apps.length === 0 && live.length > 0);
+  const from = fromAgents ? "&from=agents" : "";
+
+  // Poll every connected app; each row ticks on its own.
+  useEffect(() => {
+    if (complete) return;
+    const abort = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    async function check() {
+      try {
+        const r = await fetch("/api/onboard/connection?app=all", { signal: abort.signal, cache: "no-store" });
+        if (r.ok && !abort.signal.aborted) {
+          const { apps: now } = await r.json() as { apps: ConnectApp[] };
+          setLive((was) => now.length === was.length && now.every((a) => was.includes(a)) ? was : now);
+        }
+      } catch { /* keep watching through brief network drops */ }
+      if (!abort.signal.aborted) timer = setTimeout(check, document.hidden ? 6000 : 2000);
+    }
+    timer = setTimeout(check, 1500);
+    return () => { abort.abort(); clearTimeout(timer); };
+  }, [complete]);
+
+  async function finish() {
+    if (!complete && !confirm) { setConfirm(true); return; }
+    setPending(true);
+    try {
+      const r = await fetch("/api/onboard/progress", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: complete ? "done" : "skip" }) });
+      if (!r.ok) throw new Error();
+      if (fromAgents) router.push("/space/agents"); else window.location.assign("/space");
+    } catch {
+      setPending(false);
+      toast("We couldn't save that. Try again.", true);
+    }
+  }
+
+  const title = complete ? "You're set!" : fromAgents ? "Connect your agents" : "Connect your agents";
+  return <div className="invite-shell wizard">
+    <header className="invite-header">
+      <Link className="invite-logo" href="/"><SpacesMark size={22} /><span>Spaces</span></Link>
+      {fromAgents && <Link className="wizard-skip-link" href="/space/agents">Cancel</Link>}
+    </header>
+    <main className="invite-card wizard-card checklist" id="main">
+      <h1>{title}</h1>
+      <p className="invite-intro">{complete
+        ? "Every app you picked can now save to and read from the same space."
+        : "Paste this prompt into each app below. The agent adds Spaces and sets itself up, and the app checks off here."}</p>
+
+      <section className="setup-prompt" aria-label="Setup prompt">
+        <pre tabIndex={0}>{SETUP_PROMPT}</pre>
+        <div className="setup-prompt-copy"><OnboardPill size="lg" label="Copy prompt" copiedLabel="Copied" /></div>
+      </section>
+
+      <div className="wizard-count">
+        <b role="status">{on.length} of {apps.length} connected</b>
+        <Link className="btn btn-ghost" href={`/start?step=1${from}`}>Change apps</Link>
+      </div>
+      <div className="wizard-bar" aria-hidden="true"><i style={{ width: `${apps.length ? Math.round((on.length / apps.length) * 100) : 0}%` }} /></div>
+
+      <ul className="wizard-checklist checklist-apps">
+        {apps.map((app) => {
+          const done = live.includes(app);
+          const chat = Object.hasOwn(CHAT_LINKS, app) ? CHAT_LINKS[app as keyof typeof CHAT_LINKS] : undefined;
+          return <li key={app} className={done ? "is-on" : undefined}>
+            <AppMark app={app} />
+            <span className="grow">
+              <b>{APP_NAMES[app]}</b>
+              {done ? <small className="is-on"><Icon name="check" size={14} />Connected</small>
+                : <small><span className="pulse" aria-hidden="true" />Waiting · <Link href={`/start?step=2&app=${app}${from}`}>Set up by hand</Link></small>}
+            </span>
+            {!done && chat && <a className="btn btn-secondary btn-sm" href={chat} target="_blank" rel="noopener noreferrer"
+              aria-label={`Open ${APP_NAMES[app]}`}>Open<Icon name="external" size={14} /></a>}
+          </li>;
+        })}
+        {other.map((name) => <li key={name}>
+          <AppMark app="other" /><span className="grow"><b>{name}</b></span><small className="wizard-unsupported">Not supported yet</small>
+        </li>)}
+      </ul>
+
+      {confirm && !complete ? <div className="wizard-skip" role="alert">
+        <p><b>{andList(remaining.map((a) => APP_NAMES[a]))} will be {remaining.length === 1 ? "a blind spot" : "blind spots"}.</b>{" "}
+          What {remaining.length === 1 ? "it learns" : "they learn"} won&apos;t reach your other agents. You can connect {remaining.length === 1 ? "it" : "them"} later from Agents.</p>
+        <div className="wizard-actions">
+          <button className="btn btn-primary" type="button" disabled={pending} onClick={finish}>{fromAgents ? "Done" : "Open my space"} anyway</button>
+          <button className="btn btn-secondary" type="button" disabled={pending} onClick={() => setConfirm(false)}>Keep connecting</button>
+        </div>
+      </div> : <div className="wizard-actions wizard-continue">
+        <button className="btn btn-primary btn-lg" type="button" disabled={pending || !any} onClick={finish}>{fromAgents ? "Done" : "Open my space"}</button>
+        {!any && <small>Connect at least one app to continue.</small>}
+      </div>}
+    </main>
+    <Link className="btn btn-ghost wizard-help" href="/docs">Need help?</Link>
+  </div>;
+}

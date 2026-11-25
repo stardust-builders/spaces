@@ -44,7 +44,7 @@ const PAGES = [
   ["start-cursor", "new", "/start?app=cursor"],
   ["start-first-note", "setup-waiting", { path: "/start?step=3&app=claude", expect: "Ask Claude to save a note" }],
   ["start-see-note", "setup", { path: "/start?step=4&app=claude", expect: "Claude saved your first note" }],
-  ["start-done", "setup", { path: "/start?step=5&app=claude", expect: "Connect your agent" }],
+  ["start-done", "setup", { path: "/start?step=5", expect: "agents" }],
   ["space", "demo", "/space"],
   ["review", "demo", "/space/review"],
   ["profile", "demo", "/space/profile"],

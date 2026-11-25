@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { APP_NAMES, DAILY_APPS, isConnectApp, type ConnectApp } from "../../../src/connect-apps";
-import { parseOtherApps, setupProgress, type SetupProgress, type SetupStep } from "../../../src/setup-progress";
+import { isDailyApp, parseOtherApps, setupProgress, type SetupProgress, type SetupStep } from "../../../src/setup-progress";
 import { ConnectSteps } from "@/lib/connect-steps";
 import { CHAT_LINKS, CLAUDE_LINK, CHATGPT_LINK, CURSOR_LINK, GROK_LINK } from "@/lib/connect";
 import { MCP_URL } from "@/lib/config";
@@ -52,7 +52,7 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
   // Opened from Agents' "Connect": Back returns there, not to the onboarding agent picker.
   const fromAgents = useSearchParams().get("from") === "agents";
   const [state, setState] = useState(progress);
-  const [picked, setPicked] = useState<ConnectApp[]>(progress.daily?.apps ?? []);
+  const [picked, setPicked] = useState<ConnectApp[]>(() => [...new Set([...(progress.daily?.apps ?? []), ...live.filter(isDailyApp)])]);
   const [otherOn, setOtherOn] = useState(Boolean(progress.daily?.other_text));
   const [otherText, setOtherText] = useState(progress.daily?.other_text ?? "");
   const [skipAsk, setSkipAsk] = useState(false);
@@ -76,7 +76,8 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
   async function transition(update: ProgressUpdate, to: string, replace = false) {
     if (busy.current) return;
     // The picker and checklist are gone (setup is one copy-paste prompt): leaving a per-app screen goes back to where it was opened.
-    if (/^\/start\?step=[15](&|$)/.test(to)) to = fromAgents ? "/space/agents" : "/start";
+    if (/^\/start\?step=5(&|$)/.test(to)) to = `/start?step=5${fromAgents ? "&from=agents" : ""}`;
+    else if (/^\/start\?step=1(&|$)/.test(to)) to = `/start?step=1${fromAgents ? "&from=agents" : ""}`;
     busy.current = true;
     setPending(true);
     setError(false);
@@ -169,15 +170,14 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
   }, [app, step, currentVisit, starting, noteSince, recallMode, name]);
 
   // From the checklist, skipping unconnected apps needs a second, explicit tap (see the reminder below).
-  const skip = () => step === 3 || step === 4 ? visit(5, app) : step === 5 && daily && !checklist.complete ? setSkipAsk(true) : transition({ action: "skip" }, "/space");
-  const back = () => step === 2 ? router.push(fromAgents ? "/space/agents#connect" : "/start") : visit(5, app);
+  const back = () => step === 2 ? router.push(`/start?step=5${fromAgents ? "&from=agents" : ""}`) : visit(5, app);
   const connected = [...new Set([...state.connected, ...live])];
   const connect = (id: ConnectApp) => { setNote(null); setRecalled(false); launch(id); void visit(2, id); };
 
   return <div className="invite-shell wizard">
     <header className="invite-header">
       <Link className="invite-logo" href="/"><SpacesMark size={22} /><span>Spaces</span></Link>
-      <button className="wizard-skip-link" type="button" disabled={pending} onClick={skip}>Skip for now</button>
+      {fromAgents && <Link className="wizard-skip-link" href="/space/agents">Cancel</Link>}
     </header>
     <main className="invite-card wizard-card" id="main">
       {step > 1 && step < 5 && <div className="wizard-top">
@@ -189,7 +189,7 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
         <div className="wizard-apps" role="group" aria-label="Agents you use daily">
           {DAILY_APPS.map((id) => { const on = picked.includes(id); return <button key={id} type="button" disabled={pending} aria-pressed={on}
             className={`btn ${on ? "btn-primary" : "btn-secondary"} wizard-pick`} onClick={() => setPicked(on ? picked.filter((a) => a !== id) : [...picked, id])}>
-            <AppMark app={id} /><span className="grow">{APP_NAMES[id]}</span>{on && <Icon name="check" size={15} />}
+            <AppMark app={id} /><span className="grow">{APP_NAMES[id]}{live.includes(id) && <small className="wizard-pick-note">Connected</small>}</span>{on && <Icon name="check" size={15} />}
           </button>; })}
           <button type="button" disabled={pending} aria-pressed={otherOn} className={`btn ${otherOn ? "btn-primary" : "btn-secondary"} wizard-pick wizard-other`}
             onClick={() => setOtherOn(!otherOn)}><AppMark app="other" /><span className="grow">Other</span>{otherOn && <Icon name="check" size={15} />}</button>
@@ -203,7 +203,7 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
         <div className="wizard-actions wizard-continue">
           <button className="btn btn-primary btn-lg" type="button" disabled={pending || !canContinue}
             onClick={() => transition({ action: "select", apps: picked, other_text: otherOn ? otherText : "" }, urlFor(5))}>Continue</button>
-          <small role="status">{canContinue ? "Next, you'll connect each one." : "Pick at least one agent."}</small>
+          <small role="status">{canContinue ? "Next, you'll paste one prompt into each." : "Pick at least one agent."}</small>
         </div>
       </>}
       {step === 2 && app && <>

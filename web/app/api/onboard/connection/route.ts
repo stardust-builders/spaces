@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { DAILY_APPS, isConnectApp } from "../../../../../src/connect-apps";
-import { hasConnectedApp } from "../../../../../src/connect-status";
+import { connectedApps, hasConnectedApp } from "../../../../../src/connect-status";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
 
@@ -10,6 +10,8 @@ export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
   const app = params.get("app");
   const since = Date.parse(params.get("since") ?? "");
+  // app=all: every app that has ever connected. Used by the connect checklist.
+  if (app === "all") return NextResponse.json({ apps: await connectedApps(db(), session.accountId) }, { headers: { "cache-control": "no-store" } });
   // app=any: which supported app (if any) connected since then. Used by the copy-prompt setup screen.
   if (app === "any" && Number.isFinite(since) && since <= Date.now()) {
     for (const each of DAILY_APPS) {

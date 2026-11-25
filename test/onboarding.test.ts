@@ -108,6 +108,10 @@ it("finishes only when every daily app is connected, or by skipping them explici
   const one = { ...four, connected: ["claude" as const] };
   expect(nextSetup(one, { action: "done" }, later)).toEqual(one);
   expect(nextSetup(one, { action: "done" }, later, ["chatgpt", "cursor", "grok"]).done_at).toBe(later);
+  // Picked apps but none connected: there's no leaving setup.
+  const none = { ...four, connected: [] };
+  expect(nextSetup(none, { action: "skip" }, later)).toEqual(none);
+  expect(nextSetup(none, { action: "skip" }, later, ["cursor"]).skipped_at).toBe(later);
   const skipped = nextSetup(one, { action: "skip" }, later, ["cursor"]);
   expect(skipped).toMatchObject({ skipped_at: later, skipped_apps: ["chatgpt", "grok"] });
   // Without a daily selection (accounts from before this step) done and skip behave as before.

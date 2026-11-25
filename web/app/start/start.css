@@ -60,7 +60,7 @@
 
 /* Mockup D2/M2 language: no card, big centered serif title, Skip for now as quiet text. */
 .wizard.invite-shell .invite-card { margin: auto 0; width: 100%; padding: 24px 0; }
-.wizard-skip-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--mut); font: 500 14px var(--sans); }
+.wizard-skip-link { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--mut); font: 500 14px var(--sans); }
 .wizard-skip-link:hover { color: var(--ink); }
 .wizard-card h1 { margin-top: 0; text-align: center; font: 400 38px/1.04 var(--serif); letter-spacing: -.025em; }
 .wizard-card > .invite-intro { margin: 12px auto 24px; max-width: 46ch; text-align: center; text-wrap: pretty; }
@@ -75,6 +75,32 @@
   .wizard-card h1 { font-size: 52px; line-height: 1.02; letter-spacing: -.028em; }
   .wizard-card > .invite-intro { font-size: 17px; margin-top: 14px; }
 }
+
+/* Connect checklist: one prompt, a row per picked app that ticks as it connects. */
+.wizard-pick-note { display: block; font-size: 12px; opacity: .7; }
+.setup-prompt { margin: 0 0 24px; border: 1px solid #ece5d9; border-radius: 16px; background: var(--card); overflow: hidden; }
+.setup-prompt pre { margin: 0; padding: 14px 16px; max-height: 200px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  font: 400 12.5px/1.55 var(--mono); color: var(--ink-2); }
+.setup-prompt pre:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
+.setup-prompt pre { mask-image: linear-gradient(#000 80%, transparent); }
+.setup-prompt-copy { display: flex; justify-content: center; padding: 4px 12px 12px; }
+.setup-prompt-copy .dark-pill { width: 100%; justify-content: center; box-shadow: none; }
+.setup-prompt-copy .pill-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.checklist .wizard-count { margin-bottom: 8px; }
+.checklist .wizard-count b { font-size: 15px; font-weight: 600; }
+.checklist-apps { display: grid; gap: 8px; margin-top: 12px; }
+.checklist-apps > li { gap: 12px; min-height: 64px; padding: 8px 10px 8px 14px; border-radius: 14px; background: var(--card); border-color: var(--line-2); }
+.checklist-apps > li.is-on { border-color: color-mix(in srgb, var(--acc) 40%, var(--line-2)); }
+.checklist-apps .grow { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.checklist-apps b { font: 600 15px var(--sans); }
+.checklist-apps small { display: flex; align-items: center; gap: 6px; color: var(--mut); font-size: 13px; }
+.checklist-apps small a { color: var(--acc); text-decoration: underline; text-underline-offset: 2px; }
+.checklist-apps small.is-on { color: var(--acc); font-weight: 600; }
+.checklist-apps .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--acc); flex: none; animation: connect-pulse 1.4s ease-in-out infinite; }
+.checklist-apps .btn-sm { min-height: 44px; gap: 6px; padding-inline: 14px; border-radius: 12px; }
+.checklist .wizard-skip { margin-top: 8px; }
+.checklist .wizard-continue { margin-top: 20px; }
+@media (prefers-reduced-motion: reduce) { .checklist-apps .pulse { animation: none; } }
 
 /* Copy-prompt setup (the whole signup setup) */
 .connect-prompt-copy { display: flex; justify-content: center; }

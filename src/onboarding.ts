@@ -40,6 +40,8 @@ export function nextSetup(state: SetupProgress, update: SetupUpdate, now: string
       step_started_at: now, skipped_at: undefined, skipped_apps: undefined, done_at: undefined };
   }
   if (update.action === "skip") {
+    // Connecting is the point of setup: once apps are picked, at least one must connect before leaving.
+    if (state.daily && !state.connected.length && !live.length) return state;
     const remaining = setupProgress(state, live).remaining;
     return { ...state, skipped_at: now, completed_at: state.completed_at ?? now, ...(state.daily && { skipped_apps: remaining }) };
   }

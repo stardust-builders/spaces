@@ -28,17 +28,24 @@ export function AccountMenu({ initial, hasSkills }: { initial: string; hasSkills
   ]} />;
 }
 
-/** "Connect your agent": copies the one setup prompt that works in any app. */
-export function OnboardPill({ label = "Connect your agent", size = "md" }: { label?: string; size?: "sm" | "md" | "lg" }) {
+/** "Connect your agent": with `href`, opens the connect flow; without, copies the one setup prompt that works in any app. */
+export function OnboardPill({ label = "Connect your agent", copiedLabel = "Copied. Paste it into your agent", size = "md", href }: {
+  label?: string; copiedLabel?: string; size?: "sm" | "md" | "lg"; href?: string;
+}) {
   const [copied, setCopied] = useState(false);
   const toast = useToast();
+  if (href) return <Link className={`dark-pill dark-pill-${size} onboard-pill`} href={href}>
+    <PillStack size={size === "lg" ? 30 : size === "md" ? 28 : 26} />
+    <span className="pill-label">{label}</span>
+    <Icon name="chevronRight" size={size === "sm" ? 15 : 16} />
+  </Link>;
   return <button type="button" className={`dark-pill dark-pill-${size} onboard-pill`} onClick={async () => {
     try { await navigator.clipboard.writeText(SETUP_PROMPT); } catch { toast("Couldn't copy to your clipboard.", true); return; }
     setCopied(true);
     setTimeout(() => setCopied(false), 2400);
   }}>
     <PillStack size={size === "lg" ? 30 : size === "md" ? 28 : 26} />
-    <span className="pill-label" aria-live="polite">{copied ? "Copied. Paste it into your agent" : label}</span>
+    <span className="pill-label" aria-live="polite">{copied ? copiedLabel : label}</span>
     {copied ? <Icon name="check" size={size === "sm" ? 15 : 16} /> : <CopyGlyph size={size === "sm" ? 15 : 16} />}
   </button>;
 }
