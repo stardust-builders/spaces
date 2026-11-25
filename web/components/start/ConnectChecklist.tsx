@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { APP_NAMES, type ConnectApp } from "../../../src/connect-apps";
 import { SETUP_PROMPT } from "@/lib/config";
 import { CHAT_LINKS, CLAUDE_CODE_SETUP_COMMAND } from "@/lib/connect";
@@ -13,6 +13,7 @@ import { CopyButton, useToast } from "@/components/ui/client";
 import { OnboardPill } from "@/components/space/HomeClient";
 
 const MARKS: Partial<Record<ConnectApp, string>> = { "claude-code": "claudecode", instinct: "plug", other: "plug" };
+const AGAIN_KEY = "spaces.reconnect";
 const andList = (names: string[]) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
 function AppMark({ app }: { app: ConnectApp }) {
@@ -30,7 +31,15 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
 }) {
   const router = useRouter();
   const toast = useToast();
-  const [live, setLive] = useState(initial);
+  const [connected, setLive] = useState(initial);
+  // Reconnect: an app the person is connecting again counts as waiting until it calls Spaces after `again[app]`.
+  const [again, setAgain] = useState<Partial<Record<ConnectApp, number>>>({});
+  useEffect(() => { try { setAgain(JSON.parse(localStorage.getItem(AGAIN_KEY) ?? "{}")); } catch { /* none saved */ } }, []);
+  const saveAgain = (next: Partial<Record<ConnectApp, number>>) => {
+    setAgain(next);
+    try { localStorage.setItem(AGAIN_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+  };
+  const live = connected.filter((a) => !again[a]);
   const [pending, setPending] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const on = apps.filter((a) => live.includes(a));
@@ -38,6 +47,11 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
   const complete = apps.length > 0 && remaining.length === 0;
   const any = on.length > 0 || (apps.length === 0 && live.length > 0);
   const from = fromAgents ? "&from=agents" : "";
+
+  const againRef = useRef(again);
+  againRef.current = again;
+  const saveAgainRef = useRef(saveAgain);
+  saveAgainRef.current = saveAgain;
 
   // Poll every connected app; each row ticks on its own.
   useEffect(() => {
@@ -50,6 +64,13 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
         if (r.ok && !abort.signal.aborted) {
           const { apps: now } = await r.json() as { apps: ConnectApp[] };
           setLive((was) => now.length === was.length && now.every((a) => was.includes(a)) ? was : now);
+        }
+        for (const [app, since] of Object.entries(againRef.current) as [ConnectApp, number][]) {
+          const q = await fetch(`/api/onboard/connection?app=${app}&since=${encodeURIComponent(new Date(since).toISOString())}`, { signal: abort.signal, cache: "no-store" });
+          if (q.ok && !abort.signal.aborted && (await q.json() as { connected: boolean }).connected) {
+            const { [app]: _done, ...rest } = againRef.current;
+            saveAgainRef.current(rest);
+          }
         }
       } catch { /* keep watching through brief network drops */ }
       if (!abort.signal.aborted) timer = setTimeout(check, document.hidden ? 6000 : 2000);
@@ -100,20 +121,16 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
           const done = live.includes(app);
           const chat = Object.hasOwn(CHAT_LINKS, app) ? CHAT_LINKS[app as keyof typeof CHAT_LINKS] : undefined;
           const cmd = !done && app === "claude-code";
-          return <li key={app} className={done ? "is-on" : cmd ? "has-cmd" : undefined}>
+          return <li key={app} className={done ? "is-on" : undefined}>
             <AppMark app={app} />
             <span className="grow">
               <b>{APP_NAMES[app]}</b>
-              {done ? <small className="is-on"><Icon name="check" size={14} />Connected</small>
+              {done ? <small className="is-on"><Icon name="check" size={14} />Connected
+                <span className="checklist-sep" aria-hidden="true">·</span>
+                <button type="button" className="checklist-link" onClick={() => saveAgain({ ...again, [app]: Date.now() })}>Reconnect</button></small>
                 : <small><span className="pulse" aria-hidden="true" />Waiting · <Link href={`/start?step=2&app=${app}${from}`}>Set up by hand</Link></small>}
             </span>
-            {cmd && <CopyButton text={CLAUDE_CODE_SETUP_COMMAND} label="Copy" ariaLabel="Copy the Claude Code setup command" />}
-            {cmd && <p className="checklist-cmd">
-              <span>Run in a terminal instead of pasting the prompt. Claude Code starts with Spaces ready, so you sign in right in the chat.</span>
-              <code>{CLAUDE_CODE_SETUP_COMMAND}</code>
-            </p>}
-            {!done && chat && <a className="btn btn-secondary btn-sm" href={chat} target="_blank" rel="noopener noreferrer"
-              aria-label={`Open ${APP_NAMES[app]}`}>Open<Icon name="external" size={14} /></a>}
+            {cmd && <CopyButton text={CLAUDE_CODE_SETUP_COMMAND} label="Copy command" className="btn btn-secondary btn-sm checklist-cc-copy" ariaLabel="Copy a terminal command that adds Spaces and starts Claude Code with the setup prompt" />}
           </li>;
         })}
         {other.map((name) => <li key={name}>

@@ -114,7 +114,9 @@
 @keyframes connect-pulse { 50% { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) { .connect-prompt .wizard-wait > span { animation: none; } }
 @media (max-width: 767px) { .connect-prompt-copy .dark-pill { width: 100%; justify-content: center; } }
-.checklist-apps > li.has-cmd { flex-wrap: wrap; padding-bottom: 12px; }
-.checklist-apps .checklist-cmd { flex: 1 0 100%; margin: 0; display: grid; gap: 6px; color: var(--mut); font-size: 13px; line-height: 1.45; }
-.checklist-apps .checklist-cmd code { padding: 8px 10px; border: 1px solid #ece5d9; border-radius: 10px; background: #fbf8f2;
-  font: 12px/1.5 var(--mono); color: #3b362f; overflow-wrap: anywhere; user-select: all; }
+.checklist-apps small { flex-wrap: wrap; }
+.checklist-apps .checklist-sep { color: var(--mut); font-weight: 400; }
+.checklist-apps .checklist-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 400; color: var(--acc);
+  text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+/* Claude Code runs on a computer; on phones the row stays as clean as the others. */
+@media (max-width: 600px) { .checklist-apps .checklist-cc-copy { display: none; } }
