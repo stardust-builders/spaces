@@ -68,7 +68,7 @@ export async function isNewSpace(db: Db, p: Principal): Promise<boolean> {
   return !!row?.fresh;
 }
 
-const NEW_SPACE = "This space is new. Save durable facts with `remember` (one per call). Getting Started notes explain the rules: read /topics/getting-started/artifacts/for-ai-apps.";
+const NEW_SPACE = "This space is new. Save durable facts with `remember` (one per call). Getting Started notes explain the rules: `search` with ids [\"/topics/getting-started/artifacts/for-ai-apps\"].";
 
 const topicLines = (ts: TopicRow[]) =>
   ts.map((t) => `- \`${t.slug}\` — ${t.summary || t.title}${t.status !== "active" ? ` (${t.status})` : ""}${t.n ? ` · ${t.n} notes, last ${t.last}` : ""}`).join("\n");
@@ -89,13 +89,13 @@ export async function userInstructions(db: Db, p: Principal): Promise<string> {
   ].join("\n");
 }
 
-/** One result line. Entries are self-contained; sections carry the document id for `read`. */
+/** One result line. Entries carry their note id (for `replaces_id`); sections carry the document id (for `search` ids). */
 export function hitLine(h: Hit, maxLen = 320): string {
   const text = h.text.length > maxLen ? h.text.slice(0, maxLen) + "…" : h.text;
   if (h.entry_date) {
     const where = h.shape === "profile" ? "profile" : h.topic_slug ?? h.shape;
     const tag = h.older ? ` *(older — see ${h.older})*` : h.superseded ? " *(superseded)*" : "";
-    return `- ${h.entry_date} · ${where} · ${h.kind ?? "note"}${h.stance === "proposed" ? " · proposed" : ""} — ${text}${tag}`;
+    return `- ${h.entry_date} · ${where} · ${h.kind ?? "note"}${h.stance === "proposed" ? " · proposed" : ""} — ${text}${tag} (id \`${entryId(h)}\`)`;
   }
   const where = h.shape === "profile" ? "profile" : `${h.doc_title}${h.heading && h.heading !== h.doc_title ? ` › ${h.heading}` : ""}`;
   return `- ${where} — ${text} (id \`${h.document_id}\`)`;
@@ -174,7 +174,7 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
     : (await db.query("select title from documents where space_id=$1 and shape='skill' and status='active' order by title limit $2", [p.spaceId, CAP.skills])).map((s) => s.title);
   if (skillRows.length) parts.push("## Skills", skillRows.map((s) => `- \`${s}\` (read with \`search\` shape=skill)`).join("\n"));
 
-  parts.push("## Write-back", "Call `remember` for each durable decision, preference, fact or result (one per call; set `replaces` when it changes an older note). `read` an id for a full document.");
+  parts.push("## Write-back", "Call `remember` for each durable decision, preference, fact or result (one per call; when it changes a note above, pass that note's id as `replaces_id`). `search` with `ids` for full text.");
   const out = parts.join("\n\n");
   return out.length > CAP.total ? out.slice(0, CAP.total) + "\n…(truncated)" : out;
 }
@@ -195,6 +195,8 @@ export interface RememberInput {
   note: string; topic?: string; kind?: string; stance?: string;
   /** A few words (or date + text) of an older note this one updates or contradicts; it gets marked superseded. */
   replaces?: string;
+  /** Entry id (n_…) of the older note this one updates, from get_context/search/remember. Preferred over `replaces`. */
+  replaces_id?: string;
   /** Extra search terms: synonyms, translations (e.g. Hebrew/English), names. Stored with the entry, search-only. */
   keywords?: string[] | string;
   /** Internal only (not in the MCP schema): ISO date to back-date the note, used by eval fixtures. */
@@ -325,8 +327,12 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
   if (quota) return quota;
   await ensureIndex(db, p);
   const notes: string[] = [];
-  const replaces = input.replaces?.trim() || null;
-  const old = replaces ? await findReplaced(db, p, note, replaces) : [];
+  const replacesId = input.replaces_id?.trim() || null;
+  const replacesText = input.replaces?.trim() || null;
+  const replaces = [replacesId, replacesText].filter(Boolean).join(" ") || null;
+  // The id wins; the free-text `replaces` is the fallback when there is no id or it matches nothing.
+  let old = replacesId ? await findReplaced(db, p, note, replacesId) : [];
+  if (!old.length && replacesText) old = await findReplaced(db, p, note, replacesText);
 
   let target: { docId: string; where: string; topic?: TopicRef } | null = null;
   let createdTopic = false;
@@ -393,7 +399,7 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
         superseded: { date: pick.entry_date, text: pick.text }, message: "This note was already saved; the older note it replaces is now marked superseded. Nothing else to do." };
     }
     return { status: "duplicate", where: dup.path, id: dup.document_id, entry_id: entryId(dup), existing: `${dup.entry_date ?? ""} ${dup.text}`.trim(),
-      message: "Already saved — nothing added. To record a change later, call remember with the new state and replaces=<entry_id>." };
+      message: "Already saved — nothing added. To record a change later, call remember with the new state and replaces_id=<entry_id>." };
   }
   // Restating something saved earlier today that a newer note in the same topic has since updated
   // (offer received → accepted): the space already has it, and re-adding it would bring the stale state back.
@@ -402,7 +408,7 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
     ? nearAll.find((h) => h.superseded && h.entry_date === today && h.topic_id === topicId && covers(h.text, note)) : undefined;
   if (restated) {
     return { status: "duplicate", where: restated.path, id: restated.document_id, entry_id: entryId(restated), existing: `${restated.entry_date} ${restated.text}`.trim(),
-      message: "Already saved earlier today and since updated by a newer note in this topic — nothing added. Pass replaces=<entry_id> only when the state actually changes." };
+      message: "Already saved earlier today and since updated by a newer note in this topic — nothing added. Pass replaces_id=<entry_id> only when the state actually changes." };
   }
 
   // Supersede: explicit `replaces`; else merge a note this one fully contains (same document, e.g. an earlier
@@ -439,8 +445,8 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
     status: merged ? "updated" : "saved", where: target.where, ...(target.topic ? { topic: target.topic.slug } : {}), kind, stance, entry_id: id, id: d.id, revision,
     ...(createdTopic ? { created_topic: true } : {}), ...(superseded ? { superseded } : {}),
     ...(merged ? { message: "This updates your earlier note on the same subject, so that one is now marked superseded (no second copy)." } : {}),
-    ...(related.length ? { related, hint: "If this note changes one of these, call remember again with the same note and replaces=<its entry_id> (no copy is added)." }
-      : { hint: `If this changes later in the conversation (e.g. decided, accepted, new date), save the new state with replaces="${id}" instead of a second copy.` }),
+    ...(related.length ? { related, hint: "If this note changes one of these, call remember again with the same note and replaces_id=<its entry_id> (no copy is added)." }
+      : { hint: `If this changes later in the conversation (e.g. decided, accepted, new date), save the new state with replaces_id="${id}" instead of a second copy.` }),
     ...(notes.length ? { notes } : {}),
   };
 }

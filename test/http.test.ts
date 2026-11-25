@@ -6,6 +6,7 @@ import type { Db } from "../src/db.js";
 import { BearerTokenAuthenticator, issueToken, revokeToken } from "../src/auth.js";
 import { createHandler } from "../src/handler.js";
 import { freshDb, newPrincipal } from "./helpers.js";
+import { DESCRIPTIONS, GENERIC_INSTRUCTIONS } from "../src/mcp.js";
 
 let db: Db;
 let server: Server;
@@ -31,7 +32,7 @@ beforeAll(async () => {
   await new Promise<void>((r) => server.listen(0, r));
   base = `http://localhost:${(server.address() as any).port}`;
 });
-afterAll(() => server?.close());
+afterAll(() => { server?.close(); delete process.env.SPACES_WRITE_TOOL; });
 
 async function connect(token: string) {
   const client = new Client({ name: "test-client", version: "1.0.0" });
@@ -47,12 +48,12 @@ describe("MCP over Streamable HTTP", () => {
     expect(r.headers.get("www-authenticate")).toMatch(/^Bearer/);
   });
 
-  it("lists exactly five tools, start/save_session prompts, guide/profile/topic resources, per-user instructions", async () => {
+  it("lists three tools by default, start/save_session prompts, guide/profile/topic resources, per-user instructions", async () => {
     const c = await connect(tokenA);
     const { tools } = await c.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(["get_context", "read", "remember", "search", "write"]);
+    expect(tools.map((t) => t.name).sort()).toEqual(["get_context", "remember", "search"]);
     for (const { name, title, annotations } of tools) {
-      const readOnly = name === "get_context" || name === "read" || name === "search";
+      const readOnly = name === "get_context" || name === "search";
       expect(title, name).toMatch(/\S/);
       expect(annotations, name).toMatchObject({
         readOnlyHint: readOnly,
@@ -65,8 +66,21 @@ describe("MCP over Streamable HTTP", () => {
     expect((await c.listResources()).resources.map((r) => r.uri)).toEqual(expect.arrayContaining(["spaces://guide", "spaces://profile"]));
     expect((await c.listResourceTemplates()).resourceTemplates.map((r) => r.uriTemplate)).toEqual(["spaces://topic/{slug}"]);
     expect(c.getInstructions()).toMatch(/get_context[\s\S]*## This user[\s\S]*## Topics/);
+    expect(c.getServerVersion()).toMatchObject({ name: "spaces", title: "Spaces", description: expect.stringMatching(/\S/), icons: [expect.objectContaining({ src: expect.stringMatching(/logo\.png$/) })] });
     expect(((await c.readResource({ uri: "spaces://guide" })).contents[0] as any).text).toContain("get_context");
     await c.close();
+  });
+
+  it("write is opt-in behind SPACES_WRITE_TOOL", async () => {
+    const off = await connect(tokenA);
+    expect((await off.callTool({ name: "write", arguments: { stance: "confirmed" } })).isError).toBe(true);
+    await off.close();
+    process.env.SPACES_WRITE_TOOL = "on";
+    const on = await connect(tokenA);
+    const tools = (await on.listTools()).tools;
+    expect(tools.map((t) => t.name).sort()).toEqual(["get_context", "remember", "search", "write"]);
+    expect(tools.find((t) => t.name === "write")!.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+    await on.close();
   });
 
   it("cross-client handoff: decision saved by one client is found and read by another", async () => {
@@ -82,8 +96,11 @@ describe("MCP over Streamable HTTP", () => {
     expect(ctx.content[0].text).toContain("`kitchen-renovation`");
     expect(ctx.content.at(-1).text).toMatch(/call `remember`/);
     const found = parse(await gpt.callTool({ name: "search", arguments: { query: "countertops" } }));
-    const doc = parse(await gpt.callTool({ name: "read", arguments: { id: found.results[0].id } }));
+    const { results: [doc] } = parse(await gpt.callTool({ name: "search", arguments: { ids: [found.results[0].id] } }));
     expect(doc.body).toContain("oak countertops");
+    // `read` is unlisted but still answers for one release (old clients cached it).
+    expect(parse(await gpt.callTool({ name: "read", arguments: { id: doc.id } })).body).toContain("oak countertops");
+    expect(parse(await gpt.callTool({ name: "search", arguments: { ids: ["nope"] } })).results).toEqual([{ id: "nope", error: "not_found" }]);
     expect(doc.provenance).toMatchObject({ agent_client_id: "claude-code", stance: "confirmed" });
     const bad = await gpt.callTool({ name: "write", arguments: { id: doc.id, expected_revision: 99, stance: "confirmed", append: { body: "x" } } });
     expect(bad.isError).toBe(true);
@@ -107,6 +124,21 @@ describe("MCP over Streamable HTTP", () => {
     expect(rows.find((r) => r.error_code === "conflict")).toBeTruthy();
   });
 
+  it("get_context shows note ids, and remember replaces_id supersedes exactly that note", async () => {
+    const c = await connect(tokenA);
+    for (const note of ["Backsplash tile: white subway tile, glossy.", "Floor tile: grey porcelain, matte.", "Bathroom wall tile: green zellige."])
+      await c.callTool({ name: "remember", arguments: { note, topic: "tiles", kind: "decision", stance: "confirmed" } });
+    const md = (await c.callTool({ name: "get_context", arguments: { task: "which tiles did we pick" } }) as any).content[0].text as string;
+    const idOf = (word: string) => md.split("\n").find((l) => l.includes(word))?.match(/\(id `(n_[0-9a-f]{10})`\)/)?.[1];
+    const [subway, floor, zellige] = [idOf("subway"), idOf("grey porcelain"), idOf("zellige")];
+    expect(subway && floor && zellige).toBeTruthy();
+    const r = parse(await c.callTool({ name: "remember", arguments: { note: "Floor tile changed to oak-look porcelain.", topic: "tiles", kind: "decision", stance: "confirmed", replaces_id: floor } }));
+    expect(r.superseded).toMatchObject({ entry_id: floor });
+    const { results } = parse(await c.callTool({ name: "search", arguments: { ids: [subway, floor, zellige] } }));
+    expect(results.map((x: any) => x.superseded)).toEqual([false, true, false]);
+    await c.close();
+  });
+
   it("GET /context returns markdown and the Claude Code hook envelope", async () => {
     const md = await (await fetch(`${base}/context?task=countertops`, { headers: { authorization: `Bearer ${tokenA}` } })).text();
     expect(md).toMatch(/^# Spaces context[\s\S]*oak countertops/);
@@ -126,5 +158,22 @@ describe("MCP over Streamable HTTP", () => {
     await expect(connect(tokenB)).rejects.toThrow();
     const r = await fetch(`${base}/export`, { headers: { authorization: `Bearer ${tokenB}` } });
     expect(r.status).toBe(401);
+  });
+});
+
+describe("tool descriptions and server instructions", () => {
+  it("open every description with when to call it, within the ~80 characters some clients show", () => {
+    for (const [name, text] of Object.entries(DESCRIPTIONS)) {
+      const head = text.slice(0, 80).toLowerCase();
+      expect(head, name).toContain("call");
+      expect(head, name).toContain("user");
+      expect(text.length, name).toBeLessThanOrEqual(600);
+    }
+  });
+
+  it("keep the routing rules inside the first 512 characters of the instructions", () => {
+    const head = GENERIC_INSTRUCTIONS.slice(0, 512);
+    for (const word of ["Spaces", "get_context", "search", "remember", "secrets"]) expect(head).toContain(word);
+    expect(head).toMatch(/sensitive personal data\./);
   });
 });

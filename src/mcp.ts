@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { RULES, RULES_INTRO } from "./rules.js";
+import { INSTRUCTIONS_LEAD, RULES } from "./rules.js";
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { scoped, type Db } from "./db.js";
@@ -81,91 +81,142 @@ const asResult = (res: any, withFooter = true) => ({
   ...(res?.error ? { isError: true } : {}),
 });
 
-export const GENERIC_INSTRUCTIONS = [RULES_INTRO, ...RULES.map((rule) => `- ${rule}`)].join("\n");
+export const GENERIC_INSTRUCTIONS = [INSTRUCTIONS_LEAD, "", "Details:", ...RULES.map((rule) => `- ${rule}`)].join("\n");
 
-const stance = z.string().optional().describe("'confirmed' (user stated/approved) or 'proposed' (your inference). Required.");
+/** Tool descriptions. Clients such as Claude.ai show the model only about the first 80 characters until it loads the
+ *  tool, so each one opens with when to call it (tested: "call" + "user" in the first 80, at most 600 in total). */
+export const DESCRIPTIONS = {
+  get_context: "Call FIRST for anything about the user's own work, projects, people or preferences. Loads their Spaces memory, shared across their AI apps: profile and preferences, the notes most relevant to the task (each with its id), and their topics. Skip it for general questions unrelated to the user. Read-only; returns compact Markdown.",
+  search: "Call to find more in the user's Spaces memory when get_context lacks it, or to fetch full notes by id. Searches saved notes and documents by words (typo-tolerant; English and Hebrew); try two or three phrasings if nothing matches. Pass `ids` (note ids n_…, document ids or /topics/… paths from get_context or earlier results) to get each one's full text, revision and topic. An empty query lists documents. Read-only.",
+  remember: "Call in the same turn the user states a durable fact, decision or preference, to save it to their Spaces memory. One fact per call, self-contained, with names and real dates. Never save passwords, ID or account numbers, health details or other sensitive personal data. If it updates an older note, pass that note's id as `replaces_id` so the old one is marked superseded. Adds a note; never deletes or overwrites.",
+  write: "Call only when the user explicitly asks to edit or archive their Spaces documents (advanced). Creates a topic or document, replaces one section or a whole document, or archives one. Earlier versions stay in the history and can be restored in the web app. For simple notes, use `remember` instead.",
+} as const;
+
+const DOC_SHAPES = ["guide", "profile", "skill", "inbox", "overview", "log", "artifact"] as const;
+const CREATE_SHAPES = ["profile", "skill", "inbox", "overview", "log", "artifact"] as const;
+
+/** Tools that still answer calls but are left out of tools/list. `read` was folded into `search` (`ids`); kept for
+ *  one release so clients that cached it keep working. Its calls are logged under tool "read" (the deprecation count). */
+const UNLISTED = new Set(["read"]);
+
+/** `write` is opt-in (SPACES_WRITE_TOOL=on): by default agents see get_context, search and remember only. */
+export const writeToolEnabled = () => /^(1|on|true|yes)$/i.test(process.env.SPACES_WRITE_TOOL ?? "");
+
+/** Full notes or documents by id, path or note id, in input order; unknown ids come back as not_found. */
+async function fetchByIds(tx: Db, p: core.Principal, ids: string[]) {
+  const results: any[] = [];
+  for (const id of ids) {
+    const doc: any = await core.read(tx, p, { id });
+    results.push(doc?.error ? { id, error: doc.error } : doc);
+  }
+  return { results };
+}
 
 type ToolHandler = (tx: Db, p: core.Principal, args: any) => Promise<unknown>;
 
 function registerTools(server: McpServer, tool: (name: string, handler: ToolHandler, withFooter?: boolean) =>
   (args: any) => Promise<ReturnType<typeof asResult>>) {
+  const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
   server.registerTool("get_context", {
     title: "Get Context",
-    description: "Load what the user has saved in Spaces, their memory shared across AI apps: profile and preferences, the notes most relevant to the task, and their list of topics. Call it first when a request involves the user's own work, projects, plans, people or preferences. Skip it for general questions. Read-only; returns compact Markdown.",
+    description: DESCRIPTIONS.get_context,
     inputSchema: {
       task: z.string().max(1000).optional().describe("What you are about to do, in the user's words"),
       keywords: z.array(z.string().max(80)).max(16).optional().describe("Optional: key names/terms plus synonyms and translations (Hebrew↔English etc.) — improves recall across languages and wording"),
     },
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: readOnly,
   }, tool("get_context", (tx, p, a) => getContext(tx, p, a.task, a.keywords)));
+
+  server.registerTool("search", {
+    title: "Search Notes",
+    description: DESCRIPTIONS.search,
+    inputSchema: {
+      query: z.string().max(500).optional().describe("Search text; empty to list documents"),
+      ids: z.array(z.string().max(512)).min(1).max(20).optional().describe("Fetch these in full instead of searching: note ids (n_…), document ids or /topics/… paths"),
+      keywords: z.array(z.string().max(80)).max(16).optional().describe("Optional extra terms: synonyms, translations"),
+      shape: z.enum(DOC_SHAPES).optional().describe("Only documents of this kind"),
+      topic_id: z.string().max(100).optional().describe("Only documents in this topic (topic id)"),
+      include_archived: z.boolean().optional().describe("Also list archived documents"),
+      limit: z.number().int().min(1).max(50).optional().describe("Results per page, 1–50 (default 10)"),
+      cursor: z.string().max(20).optional().describe("next_cursor from a previous page"),
+    },
+    annotations: readOnly,
+  }, tool("search", (tx, p, { ids, ...a }) => ids?.length ? fetchByIds(tx, p, ids) : core.search(tx, p, a)));
 
   server.registerTool("remember", {
     title: "Remember",
-    description: "Save one durable note to the user's Spaces: a decision, a preference, a fact about their projects or plans, or a result. Call it in the same turn when the user states or settles one. One fact per call, self-contained, with names and real dates. Never save passwords, ID or account numbers, health details or other sensitive personal data. If the note updates an older one, set `replaces` so the old note is marked superseded. Adds a note; it never deletes or overwrites existing notes.",
+    description: DESCRIPTIONS.remember,
     inputSchema: {
       note: z.string().max(2000).describe("The fact/decision/preference/result, self-contained, 1-3 sentences"),
       topic: z.string().max(80).optional().describe("Topic slug from get_context, or a new lowercase-kebab slug (e.g. 'kitchen-renovation')"),
       kind: z.enum(KINDS as [string, ...string[]]).optional().describe("decision | preference | fact | result | note (default)"),
       stance: z.enum(["proposed", "confirmed"]).optional().describe("'confirmed' if the user stated/approved it; default 'proposed' (your inference)"),
-      replaces: z.string().max(300).optional().describe("A few words of the older note this one updates or contradicts"),
+      replaces_id: z.string().max(40).optional().describe("Id (n_…) of the older note this one updates or contradicts, from get_context or search"),
+      replaces: z.string().max(300).optional().describe("Fallback when you have no id: a few words of the older note this one updates"),
       keywords: z.array(z.string().max(80)).max(12).optional().describe("Optional search terms: synonyms, translations (Hebrew↔English etc.), names"),
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   }, tool("remember", (tx, p, { at: _at, ...a }) => remember(tx, p, a), false));
 
-  server.registerTool("search", {
-    title: "Search Notes",
-    description: "Search the user's saved Spaces notes and documents by words or phrases (typo-tolerant; English and Hebrew). Try two or three phrasings if nothing matches. An empty query lists documents. Read-only.",
-    inputSchema: {
-      query: z.string().max(500).optional().describe("Search text; empty to list"),
-      keywords: z.array(z.string().max(80)).max(16).optional().describe("Optional extra terms: synonyms, translations"),
-      shape: z.string().optional().describe("guide | profile | skill | inbox | overview | log | artifact"),
-      topic_id: z.string().optional(),
-      include_archived: z.boolean().optional(),
-      limit: z.number().int().optional(),
-      cursor: z.string().optional().describe("next_cursor from a previous page"),
-    },
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-  }, tool("search", (tx, p, a) => core.search(tx, p, a)));
-
-  server.registerTool("read", {
-    title: "Read Note",
-    description: "Read one note or document from the user's Spaces by id: a document id, a note id (n_…), or a path (/topics/…). Returns the text, its revision (needed for edits), its topic, and which app last changed it. Read-only.",
-    inputSchema: { id: z.string().max(512) },
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-  }, tool("read", (tx, p, a) => core.read(tx, p, a)));
-
-  server.registerTool("write", {
+  if (writeToolEnabled()) server.registerTool("write", {
     title: "Edit Notes",
-    description: "Advanced editing of the user's Spaces, for deliberate changes the user asked for: create a topic or document, replace one section of a document, replace a whole document, or archive one. It can overwrite or archive existing content; earlier versions stay in the history and can be restored in the web app. For simple notes, use `remember` instead.",
+    description: DESCRIPTIONS.write,
     inputSchema: {
-      id: z.string().optional().describe("Document id (update)"),
-      expected_revision: z.number().int().optional().describe("Current revision you read (update)"),
-      stance,
-      shape: z.string().optional().describe("Create: profile | skill | inbox | overview | log | artifact"),
-      slug: z.string().optional().describe("Create: lowercase-words-with-dashes (inbox: YYYY-MM-DD)"),
-      topic_id: z.string().optional().describe("Create: existing topic for overview/log/artifact"),
-      path: z.string().optional().describe("NOT accepted — paths are server-generated"),
+      id: z.string().max(100).optional().describe("Document id (update)"),
+      expected_revision: z.number().int().min(0).optional().describe("Current revision you read (update)"),
+      stance: z.enum(["proposed", "confirmed"]).optional().describe("'confirmed' (user stated/approved) or 'proposed' (your inference). Required."),
+      shape: z.enum(CREATE_SHAPES).optional().describe("Create: kind of document"),
+      slug: z.string().max(80).optional().describe("Create: lowercase-words-with-dashes (inbox: YYYY-MM-DD)"),
+      topic_id: z.string().max(100).optional().describe("Create: existing topic for overview/log/artifact"),
       fields: z.object({
-        title: z.string().optional(), body: z.string().optional(), summary: z.string().optional(),
-        status: z.string().optional().describe("active | archived"), metadata: z.record(z.string(), z.unknown()).optional(),
-      }).optional(),
-      append: z.object({ body: z.string(), at: z.string().optional() }).optional().describe("Append a dated entry (logs, inbox)"),
-      replace_section: z.object({ heading: z.string(), body: z.string() }).optional().describe("Replace one Markdown section; others untouched"),
+        title: z.string().optional().describe("Document title"), body: z.string().optional().describe("Whole Markdown body"),
+        summary: z.string().optional().describe("One-line summary"),
+        status: z.enum(["active", "archived"]).optional().describe("Set archived to archive the document"),
+        metadata: z.record(z.string(), z.unknown()).optional().describe("Free-form metadata"),
+      }).optional().describe("Fields to set"),
+      append: z.object({ body: z.string().describe("Entry text"), at: z.string().optional().describe("ISO date (default today)") }).optional().describe("Append a dated entry (logs, inbox)"),
+      replace_section: z.object({ heading: z.string().describe("Existing heading text"), body: z.string().describe("New section body") }).optional().describe("Replace one Markdown section; others untouched"),
       create_topic: z.object({
-        title: z.string(), slug: z.string(), summary: z.string().optional(), parent_id: z.string().optional(),
-        visibility: z.string().optional().describe("private (default) | published"), confirm: z.boolean().optional(),
-      }).optional(),
-      topic_update: z.object({ status: z.string().optional(), visibility: z.string().optional(), summary: z.string().optional(), title: z.string().optional() })
-        .optional().describe("Update: change the parent topic's status (active|paused|done|archived), visibility, summary, title"),
-      confirm_create: z.boolean().optional(),
+        title: z.string().describe("Topic title"), slug: z.string().describe("lowercase-kebab slug"), summary: z.string().optional().describe("One-line summary"),
+        parent_id: z.string().optional().describe("Parent topic id"),
+        visibility: z.enum(["private", "published"]).optional().describe("Default private"), confirm: z.boolean().optional().describe("Confirm creating a topic similar to an existing one"),
+      }).optional().describe("Create a topic"),
+      topic_update: z.object({
+        status: z.enum(["active", "paused", "done", "archived"]).optional(), visibility: z.enum(["private", "published"]).optional(),
+        summary: z.string().optional(), title: z.string().optional(),
+      }).optional().describe("Update: change the parent topic's status, visibility, summary or title"),
+      confirm_create: z.boolean().optional().describe("Confirm creating a document similar to an existing one"),
     },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   }, tool("write", (tx, p, a) => core.write(tx, p, a)));
+
+  server.registerTool("read", {
+    title: "Read Note",
+    description: "Deprecated: use `search` with `ids`. Reads one note or document from the user's Spaces by id or path. Read-only.",
+    inputSchema: { id: z.string().max(512) },
+    annotations: readOnly,
+  }, tool("read", (tx, p, a) => core.read(tx, p, a)));
+
+  // Leave UNLISTED tools out of tools/list; they still answer tools/call. The SDK has no public switch for
+  // "callable but unlisted" (disable() also rejects calls), so wrap its list handler.
+  const handlers: Map<string, (req: any, extra: any) => Promise<any>> = (server.server as any)._requestHandlers;
+  const list = handlers.get("tools/list")!;
+  handlers.set("tools/list", async (req, extra) => {
+    const res = await list(req, extra);
+    return { ...res, tools: res.tools.filter((t: { name: string }) => !UNLISTED.has(t.name)) };
+  });
 }
 
+export const SERVER_INFO = {
+  name: "spaces",
+  title: "Spaces",
+  version: "0.3.0",
+  description: "Your personal memory, shared across your AI apps: preferences, projects, people and decisions.",
+};
+
 function mcpServer(instructions: string) {
-  return new McpServer({ name: "spaces", version: "0.2.0" }, { instructions });
+  const web = publicWebUrl();
+  return new McpServer({ ...SERVER_INFO, websiteUrl: web, icons: [{ src: `${web}/logo.png`, mimeType: "image/png" }] }, { instructions });
 }
 
 export function activationMessage(principal: HeldPrincipal) {

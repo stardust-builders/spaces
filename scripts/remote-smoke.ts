@@ -1,4 +1,5 @@
 /** Remote E2E smoke test. Set SPACES_TOKEN_CLAUDE_CODE and SPACES_TOKEN_CHATGPT.
+ *  The `write` checks run only when the server lists `write` (SPACES_WRITE_TOOL=on); by default it has 3 tools.
  *  Optional: SPACES_URL to override the public MCP endpoint.
  *  Optional: VERCEL_BYPASS (protection-bypass secret, to test a protected preview deployment). */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -35,23 +36,25 @@ const big = await fetch(url, { method: "POST", headers: { "content-type": "appli
 check("oversized request -> 413", big.status === 413, String(big.status));
 const a = await connect(process.env.SPACES_TOKEN_CLAUDE_CODE!);
 const tools = (await a.listTools()).tools.map((t) => t.name).sort();
-check("exactly 5 tools", JSON.stringify(tools) === '["get_context","read","remember","search","write"]', tools.join(","));
+const hasWrite = tools.includes("write");
+check("default tools (get_context, remember, search; + write when opted in)", JSON.stringify(tools.filter((t) => t !== "write")) === '["get_context","remember","search"]', tools.join(","));
 check("initialize instructions contain the user's profile + topics", /## This user[\s\S]*## Topics/.test(a.getInstructions() ?? ""));
 const gc: any = await a.callTool({ name: "get_context", arguments: {} });
 check("get_context returns profile + topic map", /## Profile[\s\S]*## Topics/.test(gc.content[0].text), `${gc.content[0].text.length} chars`);
 check("footer nudges remember", /call `remember`/.test(gc.content.at(-1).text));
 
-const created = parse(await a.callTool({ name: "write", arguments: {
+const byId = async (c: Client, id: string) => parse(await c.callTool({ name: "search", arguments: { ids: [id] } })).results[0];
+const created = !hasWrite ? null : parse(await a.callTool({ name: "write", arguments: {
   stance: "confirmed", shape: "log", create_topic: { title: `Smoke ${run}`, slug: `smoke-${run}`, confirm: true },
   append: { body: `Decided ${run}: oak countertops.` } } }));
-const heb = parse(await a.callTool({ name: "write", arguments: {
+const heb = !created ? null : parse(await a.callTool({ name: "write", arguments: {
   stance: "confirmed", shape: "artifact", slug: "hebrew-notes", topic_id: created.topic_id,
   fields: { title: `סיכום פגישה ${run}`, body: "החלטנו להשתמש ב-Postgres לחיפוש בעברית ובאנגלית." }, confirm_create: true } }));
-if (!heb.created) throw new Error(`Hebrew fixture not created: ${JSON.stringify(heb)}`);
+if (heb && !heb.created) throw new Error(`Hebrew fixture not created: ${JSON.stringify(heb)}`);
 
 const rem1 = parse(await a.callTool({ name: "remember", arguments: { note: `Smoke ${run}: chose quartz countertops.`, topic: `smoke-${run}`, kind: "decision" } }));
 const rem2 = parse(await a.callTool({ name: "remember", arguments: { note: `Smoke ${run}: chose quartz countertops`, topic: `smoke-${run}` } }));
-const logDoc = parse(await a.callTool({ name: "read", arguments: { id: rem1.id } }));
+const logDoc = await byId(a, rem1.id);
 check("remember appends (proposed, dated) and dedupes", rem1.status === "saved" && rem1.where === `/topics/smoke-${run}/log` && rem2.status === "duplicate"
   && new RegExp(`^- \\d{4}-\\d{2}-\\d{2} · proposed · decision — Smoke ${run}`, "m").test(logDoc.body), `${rem1.status}/${rem2.status} -> ${rem1.where}`);
 const newSlug = `newtopic-${Date.now() % 100000}`;
@@ -62,14 +65,15 @@ const toolsFull = (await a.listTools()).tools;
 check("every tool has title + annotations", toolsFull.every((t: any) => t.title && t.annotations && (t.annotations.readOnlyHint !== undefined || t.annotations.destructiveHint !== undefined)));
 check("remember with new topic slug creates it", rem3.created_topic === true && rem3.where === `/topics/${newSlug}/log`, rem3.where);
 const newOv = parse(await a.callTool({ name: "search", arguments: { shape: "overview", query: "" , limit: 50 } })).results.find((r: any) => r.path === `/topics/${newSlug}/overview`);
-if (newOv) await a.callTool({ name: "write", arguments: { id: newOv.id, expected_revision: newOv.revision, stance: "confirmed", fields: { status: "archived" }, topic_update: { status: "archived" } } });
+if (newOv && hasWrite) await a.callTool({ name: "write", arguments: { id: newOv.id, expected_revision: newOv.revision, stance: "confirmed", fields: { status: "archived" }, topic_update: { status: "archived" } } });
 await a.close();
 const b = await connect(process.env.SPACES_TOKEN_CHATGPT!);
-const found = parse(await b.callTool({ name: "search", arguments: { query: `Decided ${run}`, topic_id: created.topic_id } }));
-const doc = found.results[0] && parse(await b.callTool({ name: "read", arguments: { id: found.results[0].id } }));
-check("cross-token write/read with provenance", doc?.body?.includes(`Decided ${run}`) && doc.provenance?.agent_client_id === "claude-code" && ["confirmed", "proposed"].includes(doc.provenance?.stance),
+const found = parse(await b.callTool({ name: "search", arguments: { query: created ? `Decided ${run}` : `Smoke ${run} quartz countertops`, ...(created ? { topic_id: created.topic_id } : {}) } }));
+const doc = found.results[0] && await byId(b, found.results[0].id);
+check("cross-token write/read with provenance", doc?.body?.includes(created ? `Decided ${run}` : `Smoke ${run}`) && doc.provenance?.agent_client_id === "claude-code" && ["confirmed", "proposed"].includes(doc.provenance?.stance),
   `read via chatgpt token, provenance=${doc?.provenance?.agent_client_id}/${doc?.provenance?.stance}`);
 
+if (created && heb) {
 const titles = async (q: string) => parse(await b.callTool({ name: "search", arguments: { query: q, topic_id: created.topic_id } })).results.map((r: any) => r.id);
 check("Hebrew exact word (להשתמש)", (await titles("להשתמש"))[0] === heb.id);
 check("Hebrew prefixed form (חיפוש → לחיפוש)", (await titles("חיפוש")).includes(heb.id));
@@ -83,6 +87,7 @@ check("stale revision -> conflict, then fresh write ok", stale.isError === true 
 // cleanup: archive the smoke topic so it doesn't clutter bootstrap
 const ov = parse(await b.callTool({ name: "search", arguments: { shape: "overview", topic_id: created.topic_id } })).results[0];
 await b.callTool({ name: "write", arguments: { id: ov.id, expected_revision: ov.revision, stance: "confirmed", fields: { status: "archived" }, topic_update: { status: "archived" } } });
+} else console.log("SKIP  write checks (write tool not offered)");
 await b.close();
 
 for (const [n, p, i] of results) console.log(`${p ? "PASS" : "FAIL"}  ${n}${i ? `  (${i})` : ""}`);

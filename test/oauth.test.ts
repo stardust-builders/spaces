@@ -102,7 +102,7 @@ describe("OAuth (AuthKit) auth", () => {
       for (const base of [cfg.baseUrl, LEGACY_SPACES_MCP_BASE_URL, ALIAS_MCP_BASE_URL, LEGACY_MCP_BASE_URL]) {
         const response = await rpc(token, "tools/list", undefined, new URL(base).host);
         expect(response.status).toBe(200);
-        expect((await response.json()).result.tools).toHaveLength(5);
+        expect((await response.json()).result.tools).toHaveLength(3);
       }
     }
   });
@@ -156,8 +156,8 @@ describe("OAuth (AuthKit) auth", () => {
       const heldTools = (await (await rpc(token, "tools/list")).json()).result.tools;
       const staticTools = (await (await rpc(staticToken, "tools/list")).json()).result.tools;
       expect(heldTools).toEqual(staticTools);
-      expect(heldTools).toHaveLength(5);
-      for (const [name, args] of Object.entries({ get_context: {}, remember: { note: "Book club meets Thursday" }, search: {}, read: { id: "placeholder" }, write: {} })) {
+      expect(heldTools).toHaveLength(3);
+      for (const [name, args] of Object.entries({ get_context: {}, remember: { note: "Book club meets Thursday" }, search: {}, read: { id: "placeholder" } })) {
         const response = await rpc(token, "tools/call", { name, arguments: args });
         expect(response.status).toBe(200);
         expect(response.headers.get("www-authenticate")).toBeNull();
@@ -167,7 +167,7 @@ describe("OAuth (AuthKit) auth", () => {
         expect(result.content[0].text).toContain("https://web.example/activate");
       }
       expect(await db.query("select account_id from calls where error_code='not_activated' and agent_id='oauth:client_held'"))
-        .toEqual(Array.from({ length: 5 }, () => ({ account_id: null })));
+        .toEqual(Array.from({ length: 4 }, () => ({ account_id: null })));
       const otherRoute = await handle(new Request(cfg.baseUrl + "/export", { headers: { authorization: "Bearer " + token } }));
       expect(otherRoute.status).toBe(403);
       expect(otherRoute.headers.get("www-authenticate")).toBeNull();
