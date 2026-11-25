@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { onboard } from "@/lib/spaces";
 import { Wizard } from "@/components/start/Wizard";
+import { ConnectPrompt } from "@/components/start/ConnectPrompt";
 import { isConnectApp } from "../../../src/connect-apps";
 import { isSetupStep } from "../../../src/onboarding";
 import { getSetup } from "@/lib/setup";
@@ -24,6 +25,8 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
 
   const [query, setup, live] = await Promise.all([searchParams, getSetup(session.accountId), connectedApps(db(), session.accountId)]);
   const requestedStep = Number(query.step);
+  // Setup is one copy-paste prompt. The per-app screens stay only for "set up one app by hand" links (?app=…).
+  if (!isConnectApp(query.app) || ![2, 3, 4].includes(requestedStep)) return <ConnectPrompt connected={live} />;
   const requestedApp = isConnectApp(query.app) ? query.app : undefined;
   const app = requestedStep === 1 ? undefined : requestedApp ?? setup.app;
   const candidate = isSetupStep(requestedStep) ? requestedStep : requestedApp ? 2 : setup.step ?? 1;

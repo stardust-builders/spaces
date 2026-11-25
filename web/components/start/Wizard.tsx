@@ -75,6 +75,8 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
 
   async function transition(update: ProgressUpdate, to: string, replace = false) {
     if (busy.current) return;
+    // The picker and checklist are gone (setup is one copy-paste prompt): leaving a per-app screen goes back to where it was opened.
+    if (/^\/start\?step=[15](&|$)/.test(to)) to = fromAgents ? "/space/agents" : "/start";
     busy.current = true;
     setPending(true);
     setError(false);
@@ -168,8 +170,7 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
 
   // From the checklist, skipping unconnected apps needs a second, explicit tap (see the reminder below).
   const skip = () => step === 3 || step === 4 ? visit(5, app) : step === 5 && daily && !checklist.complete ? setSkipAsk(true) : transition({ action: "skip" }, "/space");
-  const back = () => step === 2 && fromAgents ? router.push("/space/agents#connect")
-    : step === 2 ? daily ? visit(5) : visit(1) : visit(5, app);
+  const back = () => step === 2 ? router.push(fromAgents ? "/space/agents#connect" : "/start") : visit(5, app);
   const connected = [...new Set([...state.connected, ...live])];
   const connect = (id: ConnectApp) => { setNote(null); setRecalled(false); launch(id); void visit(2, id); };
 

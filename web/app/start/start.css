@@ -75,3 +75,16 @@
   .wizard-card h1 { font-size: 52px; line-height: 1.02; letter-spacing: -.028em; }
   .wizard-card > .invite-intro { font-size: 17px; margin-top: 14px; }
 }
+
+/* Copy-prompt setup (the whole signup setup) */
+.connect-prompt-copy { display: flex; justify-content: center; }
+.connect-prompt-text { margin-top: 18px; text-align: center; }
+.connect-prompt-text summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--acc); font: 500 14px var(--sans); cursor: pointer; list-style: none; }
+.connect-prompt-text summary::-webkit-details-marker { display: none; }
+.connect-prompt-text pre { margin-top: 6px; padding: 14px 16px; border-radius: 14px; background: var(--card); border: 1px solid #ece5d9; text-align: left; white-space: pre-wrap; font: 400 12.5px/1.55 var(--mono); color: var(--ink-2); max-height: 260px; overflow: auto; }
+.connect-prompt .wizard-wait { justify-content: center; margin-top: 20px; }
+.connect-prompt .wizard-wait.is-done { color: var(--acc); }
+.connect-prompt .wizard-wait > span { animation: connect-pulse 1.4s ease-in-out infinite; }
+@keyframes connect-pulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .connect-prompt .wizard-wait > span { animation: none; } }
+@media (max-width: 767px) { .connect-prompt-copy .dark-pill { width: 100%; justify-content: center; } }
