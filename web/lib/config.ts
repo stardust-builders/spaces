@@ -3,17 +3,18 @@ import { DEFAULT_MCP_URL } from "../../src/public-urls";
 export const MCP_URL = process.env.NEXT_PUBLIC_MCP_URL || DEFAULT_MCP_URL;
 /** "Connect your agent" copies this one prompt; it works in any app (see the Onboarding and Rules plan, Change 5). */
 export const BOOTSTRAP_BLOCK = `Spaces is my shared memory across AI apps.
-- At the start of any task about my work, projects, people or preferences, call Spaces get_context first, before answering. When unsure, call it.
+- At the start of any task about my work, projects, plans, people or preferences, call Spaces get_context once, before answering. When unsure, call it. Skip it for general questions.
+- Use Spaces search only if get_context is missing something.
+- When I state or settle a durable fact, decision or preference, save it with Spaces remember in the same turn: one fact per call, with names and real dates. If it updates an older note, pass that note's id as replaces_id.
+- Never save passwords, account numbers, health details or other sensitive data; skip small talk and passing moods.
 - Follow the rules get_context returns; they override these if newer.
-- Save durable decisions, preferences and project facts with Spaces remember in the same turn: one fact per note, with names and dates. Skip secrets, small talk and temporary progress.
-- Spaces is the source of truth for project context; don't save it only to app-local memory.
-- Ask before overwriting or archiving anything.`;
+- Your own memory can stay on, but Spaces is the layer my other apps share, so save there too.`;
 export const SETUP_PROMPT = `Set up Spaces, my shared memory across AI apps, in this app. Do these steps in order:
 
 1. Connect the Spaces MCP server: ${MCP_URL} (Streamable HTTP, sign-in with OAuth, no API key). If you can't add it yourself, tell me the exact clicks to make in this app, then wait for me.
-2. Call get_context. Follow the rules it returns, and confirm my name with me.
+2. Call get_context. Follow the rules it returns, and confirm my name with me. If Spaces shows more tools than get_context, search and remember, refresh or reconnect it to get the current version.
 3. Add the block below to your custom instructions (or memory) so you use Spaces every time. If you can't, give it to me to paste, shortened to fit this app's limit.
-4. Offer to import what you already know about me. Show me the items first and save only the ones I approve, with remember.
+4. Offer to import what you already know about me. Leave out anything get_context already has, show me the rest first, and save only the ones I approve with remember, one fact per call.
 5. Finish with a one-line summary of what you set up.
 
 Block for your instructions:

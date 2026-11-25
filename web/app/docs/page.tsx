@@ -86,9 +86,9 @@ export default function Docs() {
             </div>
             <h3>Available tools</h3>
             <ul>
-              <li><code>get_context</code> loads your profile and relevant notes.</li>
-              <li><code>search</code> and <code>read</code> find and open saved content.</li>
-              <li><code>remember</code> saves a new note. <code>write</code> can create, replace, or archive content.</li>
+              <li><code>get_context</code> loads your profile, the notes relevant to the task (each with its id) and your topics.</li>
+              <li><code>search</code> finds more when get_context lacks it, or fetches full notes by id.</li>
+              <li><code>remember</code> saves one new note. Pass <code>replaces_id</code> when it updates an older one.</li>
             </ul>
           </details>
         </article>
