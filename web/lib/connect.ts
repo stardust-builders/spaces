@@ -11,8 +11,9 @@ export const CURSOR_LINK = `cursor://anysphere.cursor-deeplink/mcp/install?name=
 export const INSTINCT_LINK = "https://app.instinct.com";
 export const CLAUDE_CODE_COMMAND = `claude mcp add --transport http --scope user spaces ${MCP_URL}`;
 /** Adds Spaces, then starts Claude Code with the setup prompt, so the session loads Spaces from the start: the sign-in
- *  link comes back in the chat and the tools turn on without a restart. `;` so it still launches if Spaces was added before. */
-export const CLAUDE_CODE_SETUP_COMMAND = `${CLAUDE_CODE_COMMAND}; claude "$(curl -fsSL ${DEFAULT_WEB_URL}/setup.txt)"`;
+ *  link comes back in the chat and the tools turn on without a restart. `;` so it still launches if Spaces was added before; the space before it
+ *  stops zsh's paste handling (url-quote-magic) from escaping it into the URL. */
+export const CLAUDE_CODE_SETUP_COMMAND = `${CLAUDE_CODE_COMMAND} ; claude "$(curl -fsSL ${DEFAULT_WEB_URL}/setup.txt)"`;
 export const VSCODE_LINK = `https://vscode.dev/redirect/mcp/install?name=spaces&config=${encodeURIComponent(JSON.stringify({ type: "http", url: MCP_URL }))}`;
 
 export const CHAT_LINKS = {
