@@ -14,10 +14,10 @@ const n = (x: any) => Number(x ?? 0).toLocaleString("en-US");
 const t = (d: any) => (d ? new Date(d).toLocaleString("en-GB", { timeZone: "UTC", dateStyle: "short", timeStyle: "short" }) : "–");
 const pct = (a: number, b: number) => (b > 0 ? Math.min(100, Math.round((100 * a) / b)) : 0);
 
-/** Models worth trying, cheapest first (AI Gateway list prices per million tokens, Nov 2026). */
+/** Models worth trying (AI Gateway list prices per million tokens, Nov 2026); the first one won the librarian eval. */
 const SUGGESTED = [
-  ["deepseek/deepseek-v4-flash", "DeepSeek V4 Flash · $0.13 in / $0.26 out"],
-  ["zai/glm-5.3-flash", "GLM 5.3 Flash · $0.15 in / $0.50 out"],
+  ["zai/glm-5.3-flash", "GLM 5.3 Flash · $0.15 in / $0.50 out · eval winner (Nov 2026)"],
+  ["deepseek/deepseek-v4-flash", "DeepSeek V4 Flash · $0.13 in / $0.26 out · too slow in the eval (>5 min)"],
   ["zai/glm-5.3-flashx", "GLM 5.3 FlashX · $0.37 in / $1.25 out"],
   ["claude-haiku-5-5", "Claude Haiku 5.5 (Anthropic API) · $0.10 in / $0.50 out"],
   ["zai/glm-5.3", "GLM 5.3 · $1.40 in / $4.40 out"],
