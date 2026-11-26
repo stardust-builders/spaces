@@ -1,68 +1,12 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { scoped, type Db } from "../src/db.js";
-import { getContext, IMPORT_INTENT, looksSecret, remember, shouldOfferImport, userInstructions } from "../src/context.js";
+import { looksSecret, remember } from "../src/context.js";
 import { setupHaul } from "../src/onboarding.js";
 import { freshDb, newPrincipal } from "./helpers.js";
 
 let db: Db;
 beforeAll(async () => { db = await freshDb(); });
 afterAll(async () => { await db?.close(); });
-
-const logGetContext = (p: { accountId: string; agentClientId: string | null }) =>
-  db.query("insert into calls (account_id, agent_id, tool, ok, latency_ms) values ($1,$2,'get_context',true,1)", [p.accountId, p.agentClientId]);
-
-it("offers each new app to bring what it already knows, until it saves something", async () => {
-  const p = await newPrincipal(db, "oauth:chatgpt");
-  await scoped(db, p, async (tx) => {
-    const ctx = await getContext(tx, p, "plan my week");
-    expect(ctx).toContain("## Bring what you already know");
-    expect(ctx).toMatch(/at most 20 items/);
-    expect(ctx).toMatch(/Skip one-off questions[^\n]+sensitive \(health, money/);
-  });
-  await scoped(db, p, (tx) => remember(tx, p, { note: "Michael is building Spaces, a shared memory for AI apps.", topic: "spaces", stance: "confirmed" }));
-  expect(await scoped(db, p, (tx) => getContext(tx, p, "plan my week"))).not.toContain("## Bring what you already know");
-  // Another app on the same account still gets its own offer.
-  const claude = { ...p, agentClientId: "oauth:claude" };
-  expect(await scoped(db, claude, (tx) => shouldOfferImport(tx, claude))).toBe(true);
-});
-
-it("puts the offer in the server instructions, for apps that never call get_context", async () => {
-  const p = await newPrincipal(db, "oauth:instructions");
-  const text = await scoped(db, p, (tx) => userInstructions(tx, p));
-  expect(text).toMatch(/## Bring what you already know\n[^\n]+offer once/);
-  await scoped(db, p, (tx) => remember(tx, p, { note: "Lives in Haifa and works remotely.", topic: "profile", kind: "fact" }));
-  expect(await scoped(db, p, (tx) => userInstructions(tx, p))).not.toContain("Bring what you already know");
-});
-
-it("gives the import steps whenever the user asks, even after the offer has lapsed", async () => {
-  const p = await newPrincipal(db, "oauth:asked");
-  await db.query("update accounts set created_at = now() - interval '90 days' where id=$1", [p.accountId]);
-  await scoped(db, p, (tx) => remember(tx, p, { note: "Lives in Haifa and works remotely.", topic: "profile", kind: "fact" }));
-  expect(await scoped(db, p, (tx) => getContext(tx, p, "plan my week"))).not.toContain("Bring what you already know");
-  for (const task of ["Bring what you already know about me into Spaces.", "import your memories of me into Spaces", "save what you know about me to Spaces"]) {
-    const ctx = await scoped(db, p, (tx) => getContext(tx, p, task));
-    expect(ctx, task).toMatch(/## Bring what you already know\n+The user asked[\s\S]+at most 20 items/);
-  }
-  for (const task of ["What do you know about me?", "tell me everything you know about me", "move everything to next week", "import the CSV into my budget sheet"]) {
-    expect(IMPORT_INTENT.test(task), task).toBe(false);
-  }
-});
-
-it("stops offering after an app's first few get_context calls", async () => {
-  const p = await newPrincipal(db, "oauth:grok");
-  for (let i = 0; i < 2; i++) await logGetContext(p);
-  expect(await scoped(db, p, (tx) => shouldOfferImport(tx, p))).toBe(true);
-  await logGetContext(p);
-  expect(await scoped(db, p, (tx) => shouldOfferImport(tx, p))).toBe(false);
-});
-
-it("doesn't offer in an older account or to the web app", async () => {
-  const p = await newPrincipal(db, "oauth:older");
-  await db.query("update accounts set created_at = now() - interval '45 days' where id=$1", [p.accountId]);
-  expect(await scoped(db, p, (tx) => shouldOfferImport(tx, p))).toBe(false);
-  const web = { ...(await newPrincipal(db, "x")), agentClientId: "web" };
-  expect(await scoped(db, web, (tx) => shouldOfferImport(tx, web))).toBe(false);
-});
 
 it("refuses notes that hold a secret, and keeps ordinary numbers", async () => {
   for (const secret of [

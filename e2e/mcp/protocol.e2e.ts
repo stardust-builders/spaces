@@ -10,7 +10,7 @@ import { cleanupCreated, createTestAccount, type TestAccount } from "../lib/acco
 import { testDb } from "../lib/db.js";
 import { IS_PROD, MCP_HOSTS } from "../lib/env.js";
 import { INIT, connectAgent, rpc, type Agent } from "../lib/mcp.js";
-import { check, soft } from "../lib/report.js";
+import { check } from "../lib/report.js";
 
 const db = testDb();
 let acct: TestAccount;
@@ -86,7 +86,7 @@ for (const base of MCP_HOSTS) {
       });
     }
 
-    check(`${host}: initialize returns serverInfo, capabilities and per-user instructions`, async () => {
+    check(`${host}: initialize returns serverInfo, capabilities and static instructions`, async () => {
       const info: any = agent.client.getServerVersion();
       expect(info).toMatchObject({ name: "spaces", title: "Spaces" });
       expect(info.version).toMatch(/^\d+\.\d+\.\d+/);
@@ -98,7 +98,8 @@ for (const base of MCP_HOSTS) {
       expect(ins.length).toBeGreaterThan(600);
       expect(ins).toMatch(/get_context/);
       expect(ins).toMatch(/remember/);
-      expect(ins).toMatch(/## This user[\s\S]*## Topics/);
+      expect(ins).not.toMatch(/## (This user|Profile|Topics)/);
+      expect(ins).toContain("ask before every save");
       // ChatGPT reads only the opening paragraph: it must stand alone in under 512 characters.
       const lead = ins.split(/\n\s*\n/)[0];
       expect(lead.length).toBeLessThanOrEqual(512);
@@ -114,17 +115,17 @@ for (const base of MCP_HOSTS) {
       expect(r.json?.result?.instructions?.length).toBeGreaterThan(600);
     });
 
-    check(`${host}: tools/list = get_context, remember, search; every inputSchema is valid JSON Schema`, async () => {
+    check(`${host}: tools/list = get_context, remember, search, write; every inputSchema is valid JSON Schema`, async () => {
       const { tools } = await agent.client.listTools();
       const names = tools.map((t) => t.name).sort();
-      expect(names.filter((n) => n !== "write")).toEqual(["get_context", "remember", "search"]);
+      expect(names).toEqual(["get_context", "remember", "search", "write"]);
       expect(names).not.toContain("read"); // deprecated, unlisted
       for (const t of tools as any[]) {
         expect(t.title, t.name).toBeTruthy();
         expect(t.annotations, t.name).toBeTruthy();
         expect(t.description.length, t.name).toBeLessThanOrEqual(600);
-        // Clients show ~80 chars until they load the tool: it must say when to call it.
-        expect(t.description.slice(0, 80), t.name).toMatch(/call/i);
+        // Clients show ~80 chars until they load the tool: the purpose needs to be clear.
+        expect(t.description.slice(0, 80), t.name).toMatch(/^(use|saves) .*user/i);
         const schema = t.inputSchema;
         expect(schema.type, t.name).toBe("object");
         const ajv = String(schema.$schema ?? "").includes("2020-12")
@@ -137,12 +138,15 @@ for (const base of MCP_HOSTS) {
       expect(rem.properties.note.maxLength).toBe(2000);
       expect((tools.find((t) => t.name === "get_context") as any).annotations.readOnlyHint).toBe(true);
       expect((tools.find((t) => t.name === "search") as any).annotations.readOnlyHint).toBe(true);
+      for (const name of ["remember", "write"]) {
+        expect(tools.find((t) => t.name === name)?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true, openWorldHint: false });
+      }
       return names.join(",");
     });
 
-    check(`${host}: prompts (start, save_session) and resources (guide, profile, topic template)`, async () => {
+    check(`${host}: prompt (start) and resources (guide, profile, topic template)`, async () => {
       const prompts = (await agent.client.listPrompts()).prompts.map((p) => p.name).sort();
-      expect(prompts).toEqual(expect.arrayContaining(["save_session", "start"]));
+      expect(prompts).toEqual(["start"]);
       const res = (await agent.client.listResources()).resources.map((r) => r.uri);
       expect(res).toEqual(expect.arrayContaining(["spaces://guide", "spaces://profile"]));
       const tpl = (await agent.client.listResourceTemplates()).resourceTemplates.map((r) => r.uriTemplate);
@@ -156,6 +160,7 @@ for (const base of MCP_HOSTS) {
     check(`${host}: deprecated 'read' still answers tools/call`, async () => {
       const r = await agent.tool("read", { id: "/profile" });
       expect(r.path).toBe("/profile");
+      expect((await agent.tool("read", { id: r.id })).path).toBe("/profile");
     });
 
     check(`${host}: GET /mcp -> 405, oversized body -> 413, unknown path -> 404`, async () => {
@@ -184,23 +189,24 @@ for (const base of MCP_HOSTS) {
   });
 }
 
-check("every result except remember's ends with the remember nudge", async () => {
+check("get_context and search each return one result without a remember footer", async () => {
   const a = await connectAgent(token(), { name: "e2e-protocol" });
   try {
-    const gc: any = await a.call("get_context", {});
-    expect(gc.content.at(-1).text).toMatch(/call `remember`/);
-    const s: any = await a.call("search", { query: "welcome" });
-    expect(s.content.at(-1).text).toMatch(/call `remember`/);
+    for (const [name, args] of Object.entries({ get_context: {}, search: { query: "welcome" } })) {
+      const result = await a.call(name, args);
+      expect(result.content).toHaveLength(1);
+      expect(JSON.stringify(result)).not.toContain("— Spaces: learned something durable");
+    }
   } finally { await a.close(); }
 });
 
-check("instructions are identical in shape on every host (same deployment)", async () => {
+check("initialize instructions are identical across hosts", async () => {
   if (MCP_HOSTS.length < 2) return "single host";
-  const lens: number[] = [];
+  const instructions: string[] = [];
   for (const base of MCP_HOSTS) {
     const a = await connectAgent(token(), { base, name: "e2e-protocol" });
-    lens.push((a.client.getInstructions() ?? "").length);
+    instructions.push(a.client.getInstructions() ?? "");
     await a.close();
   }
-  soft("instructions length equal across hosts", new Set(lens).size === 1, lens.join(" vs "));
+  expect(new Set(instructions).size).toBe(1);
 });

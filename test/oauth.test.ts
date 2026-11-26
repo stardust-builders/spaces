@@ -3,6 +3,7 @@ import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from "jose";
 import type { Db } from "../src/db.js";
 import { BearerTokenAuthenticator, issueToken } from "../src/auth.js";
 import { createAccount } from "../src/core.js";
+import { GENERIC_INSTRUCTIONS } from "../src/mcp.js";
 import { createHandler } from "../src/handler.js";
 import { CompositeAuthenticator, OAuthAuthenticator, oauthConfigFromEnv, type OAuthConfig } from "../src/oauth.js";
 import { ALIAS_MCP_BASE_URL, DEFAULT_MCP_BASE_URL, DEFAULT_MCP_URL, LEGACY_MCP_BASE_URL, LEGACY_SPACES_MCP_BASE_URL } from "../src/public-urls.js";
@@ -102,7 +103,7 @@ describe("OAuth (AuthKit) auth", () => {
       for (const base of [cfg.baseUrl, LEGACY_SPACES_MCP_BASE_URL, ALIAS_MCP_BASE_URL, LEGACY_MCP_BASE_URL]) {
         const response = await rpc(token, "tools/list", undefined, new URL(base).host);
         expect(response.status).toBe(200);
-        expect((await response.json()).result.tools).toHaveLength(3);
+        expect((await response.json()).result.tools).toHaveLength(4);
       }
     }
   });
@@ -148,7 +149,7 @@ describe("OAuth (AuthKit) auth", () => {
       const init = await rpc(token, "initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "claude-ai", version: "1" } });
       expect(init.status).toBe(200);
       expect(init.headers.get("www-authenticate")).toBeNull();
-      expect((await init.json()).result.instructions).toContain("https://web.example/activate");
+      expect((await init.json()).result.instructions).toBe(GENERIC_INSTRUCTIONS);
       expect(await db.query("select source, client_name from waitlist where sub=$1", [identity.sub]))
         .toEqual([{ source: "mcp:client_held", client_name: "claude-ai" }]);
       expect(await db.query("select id from accounts where external_id=$1", [identity.sub])).toEqual([]);
@@ -156,18 +157,19 @@ describe("OAuth (AuthKit) auth", () => {
       const heldTools = (await (await rpc(token, "tools/list")).json()).result.tools;
       const staticTools = (await (await rpc(staticToken, "tools/list")).json()).result.tools;
       expect(heldTools).toEqual(staticTools);
-      expect(heldTools).toHaveLength(3);
-      for (const [name, args] of Object.entries({ get_context: {}, remember: { note: "Book club meets Thursday", topic: "book-club" }, search: {}, read: { id: "placeholder" } })) {
+      expect(heldTools).toHaveLength(4);
+      for (const [name, args] of Object.entries({ get_context: {}, remember: { note: "Book club meets Thursday", topic: "book-club" }, search: {}, write: {}, read: { id: "placeholder" } })) {
         const response = await rpc(token, "tools/call", { name, arguments: args });
         expect(response.status).toBe(200);
         expect(response.headers.get("www-authenticate")).toBeNull();
         const { result } = await response.json();
         expect(result.isError).toBe(true);
-        expect(result.content).toEqual([{ type: "text", text: expect.stringContaining("this account (held@example.com) isn't activated yet") }]);
+        expect(result.content).toEqual([{ type: "text", text: expect.stringContaining("this account isn't activated yet") }]);
         expect(result.content[0].text).toContain("https://web.example/activate");
+        expect(result.content[0].text).not.toContain("held@example.com");
       }
       expect(await db.query("select account_id from calls where error_code='not_activated' and agent_id='oauth:client_held'"))
-        .toEqual(Array.from({ length: 4 }, () => ({ account_id: null })));
+        .toEqual(Array.from({ length: 5 }, () => ({ account_id: null })));
       const otherRoute = await handle(new Request(cfg.baseUrl + "/export", { headers: { authorization: "Bearer " + token } }));
       expect(otherRoute.status).toBe(403);
       expect(otherRoute.headers.get("www-authenticate")).toBeNull();
@@ -176,7 +178,7 @@ describe("OAuth (AuthKit) auth", () => {
       expect(await resolveAccount(db, identity, { invite: code })).toMatchObject({ kind: "account" });
       expect(await db.query("select sub from waitlist where sub=$1", [identity.sub])).toEqual([]);
       const activated = await mcpList(token);
-      expect((await activated.json()).result).toMatchObject({ content: [expect.objectContaining({ text: expect.stringContaining("Spaces context") }), expect.anything()] });
+      expect((await activated.json()).result).toMatchObject({ content: [expect.objectContaining({ text: expect.stringContaining("Spaces context") })] });
     } finally {
       vi.unstubAllEnvs();
     }

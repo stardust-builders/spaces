@@ -4,7 +4,7 @@ import { INSTRUCTION_SETTINGS, MCP_URL, SPACE_INSTRUCTION } from "@/lib/config";
 import { CHATGPT_LINK, CLAUDE_ACCOUNT_NOTE, CLAUDE_CODE_COMMAND, CLAUDE_LINK, GROK_LINK, LISTING } from "@/lib/connect";
 import { CopyField } from "@/components/ui/client";
 import { Icon } from "@/components/ui/Icon";
-import { IMPORT_ASK } from "../../src/rules";
+import { IMPORT_PROMPT } from "./import-prompt";
 
 /** What to type into an app's "add app" form. */
 const NAME = "Spaces";
@@ -54,8 +54,8 @@ function Instructions({ app }: { app: ConnectApp }) {
 
 /** The last step everywhere: a new space starts with what the app already knows, not empty. */
 const IMPORT = <Step title="Bring what it already knows">
-  <p>In a new chat, say this. It shows you what it found and saves only what you approve.</p>
-  <div className="manual-form"><div className="manual-field is-wrap"><CopyField text={IMPORT_ASK} ariaLabel="Copy what to say" /></div></div>
+  <p>Copy this prompt into a new chat. The app shows you what it found and saves only what you approve.</p>
+  <div className="manual-form"><div className="manual-field is-wrap"><CopyField text={IMPORT_PROMPT} ariaLabel="Copy what to say" /></div></div>
 </Step>;
 
 export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectApp; fallbackId?: string }) {

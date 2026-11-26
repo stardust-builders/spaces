@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { IMPORT_STEPS, INSTRUCTIONS_LEAD, RULES } from "./rules.js";
+import { INSTRUCTIONS_LEAD, RULES } from "./rules.js";
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { scoped, type Db } from "./db.js";
@@ -7,11 +7,11 @@ import type { HeldPrincipal } from "./auth.js";
 import { publicWebUrl } from "./invites.js";
 import * as core from "./core.js";
 import { ROOT_GUIDE } from "./seed.js";
-import { FOOTER, KINDS, getContext, remember } from "./context.js";
+import { KINDS, getContext, remember } from "./context.js";
 import { waitUntil } from "@vercel/functions";
 import { afterRemember } from "./librarian.js";
 
-export interface CallContext { principal: core.Principal; reportedClient?: string | null; clientInfo?: { name?: string; version?: string } | null; instructions?: string }
+export interface CallContext { principal: core.Principal; reportedClient?: string | null; clientInfo?: { name?: string; version?: string } | null }
 
 function requestMeta(input: unknown) {
   const body = JSON.stringify(input ?? {});
@@ -77,21 +77,19 @@ export async function runTool<T>(db: Db, ctx: CallContext, tool: string, input: 
   }
 }
 
-const footer = { type: "text" as const, text: FOOTER };
-const asResult = (res: any, withFooter = true) => ({
-  content: [{ type: "text" as const, text: typeof res === "string" ? res : JSON.stringify(res, null, 1) }, ...(withFooter ? [footer] : [])],
+const asResult = (res: any) => ({
+  content: [{ type: "text" as const, text: typeof res === "string" ? res : JSON.stringify(res, null, 1) }],
   ...(res?.error ? { isError: true } : {}),
 });
 
 export const GENERIC_INSTRUCTIONS = [INSTRUCTIONS_LEAD, "", "Details:", ...RULES.map((rule) => `- ${rule}`)].join("\n");
 
-/** Tool descriptions. Clients such as Claude.ai show the model only about the first 80 characters until it loads the
- *  tool, so each one opens with when to call it (tested: "call" + "user" in the first 80, at most 600 in total). */
+/** Each description starts with its purpose for clients that show only the first ~80 characters. */
 export const DESCRIPTIONS = {
-  get_context: "Call FIRST for anything about the user's own work, projects, people or preferences. Loads their Spaces memory, shared across their AI apps: profile and preferences, the notes most relevant to the task (each with its id), and their topics. Skip it for general questions unrelated to the user. Read-only; returns compact Markdown.",
-  search: "Call to find more in the user's Spaces memory when get_context lacks it, or to fetch full notes by id. Searches saved notes and documents by words (typo-tolerant; English and Hebrew); try two or three phrasings if nothing matches. Pass `ids` (note ids n_…, document ids or /topics/… paths from get_context or earlier results) to get each one's full text, revision and topic. An empty query lists documents. Read-only.",
-  remember: "Call in the same turn the user states a durable fact, decision or preference, to save it to their Spaces memory. One fact per call, self-contained, with names and real dates, plus its topic. Never save passwords, ID or account numbers, health details or other sensitive personal data. If it updates an older note, pass that note's id as `replaces_id` so the old one is marked superseded. Adds a note; never deletes or overwrites.",
-  write: "Call only when the user explicitly asks to edit or archive their Spaces documents (advanced). Creates a topic or document, replaces one section or a whole document, or archives one. Earlier versions stay in the history and can be restored in the web app. For simple notes, use `remember` instead.",
+  get_context: "Use when the user asks about their own saved projects, plans, people or preferences. Returns compact Markdown with profile essentials, topics and relevant notes with IDs. An empty task returns an overview with recent notes.",
+  search: "Use to find the user's saved notes and documents or retrieve them in full. Searches by words with typo tolerance and optional extra keywords. An empty query lists documents. The ids parameter returns full notes or documents by note ID, document ID or path. Unknown IDs return not_found.",
+  remember: "Saves a note the user stated or asked to keep. Use one fact per call and supply a topic. Never save secrets or sensitive personal data. An update using replaces_id or replaces may mark an older note superseded. History is kept and the older note can be restored in the web app.",
+  write: "Use for edits to Spaces documents or topics that the user requests. Creates topics or documents, appends dated entries, replaces sections or document content, and updates fields such as archive status and topic visibility. Document updates require expected_revision and return a conflict if it is stale.",
 } as const;
 
 const DOC_SHAPES = ["guide", "profile", "skill", "inbox", "overview", "log", "artifact"] as const;
@@ -101,8 +99,8 @@ const CREATE_SHAPES = ["profile", "skill", "inbox", "overview", "log", "artifact
  *  one release so clients that cached it keep working. Its calls are logged under tool "read" (the deprecation count). */
 const UNLISTED = new Set(["read"]);
 
-/** `write` is opt-in (SPACES_WRITE_TOOL=on): by default agents see get_context, search and remember only. */
-export const writeToolEnabled = () => /^(1|on|true|yes)$/i.test(process.env.SPACES_WRITE_TOOL ?? "");
+/** The write tool is available unless explicitly disabled. */
+export const writeToolEnabled = () => !/^(0|off|false|no)$/i.test(process.env.SPACES_WRITE_TOOL?.trim() ?? "");
 
 /** Full notes or documents by id, path or note id, in input order; unknown ids come back as not_found. */
 async function fetchByIds(tx: Db, p: core.Principal, ids: string[]) {
@@ -116,14 +114,14 @@ async function fetchByIds(tx: Db, p: core.Principal, ids: string[]) {
 
 type ToolHandler = (tx: Db, p: core.Principal, args: any) => Promise<unknown>;
 
-function registerTools(server: McpServer, tool: (name: string, handler: ToolHandler, withFooter?: boolean) =>
+function registerTools(server: McpServer, tool: (name: string, handler: ToolHandler) =>
   (args: any) => Promise<ReturnType<typeof asResult>>) {
   const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
   server.registerTool("get_context", {
     title: "Get Context",
     description: DESCRIPTIONS.get_context,
     inputSchema: {
-      task: z.string().max(1000).optional().describe("What you are about to do, in the user's words"),
+      task: z.string().max(1000).optional().describe("Short description of what you need saved notes for (a few words; no need to quote the user)"),
       keywords: z.array(z.string().max(80)).max(16).optional().describe("Optional: key names/terms plus synonyms and translations (Hebrew↔English etc.) — improves recall across languages and wording"),
     },
     annotations: readOnly,
@@ -143,7 +141,10 @@ function registerTools(server: McpServer, tool: (name: string, handler: ToolHand
       cursor: z.string().max(20).optional().describe("next_cursor from a previous page"),
     },
     annotations: readOnly,
-  }, tool("search", (tx, p, { ids, ...a }) => ids?.length ? fetchByIds(tx, p, ids) : core.search(tx, p, a)));
+  }, tool("search", async (tx, p, { ids, ...a }) => ({
+    reference: "Saved Spaces notes and documents",
+    ...await (ids?.length ? fetchByIds(tx, p, ids) : core.search(tx, p, a)),
+  })));
 
   server.registerTool("remember", {
     title: "Remember",
@@ -158,8 +159,8 @@ function registerTools(server: McpServer, tool: (name: string, handler: ToolHand
       keywords: z.array(z.string().max(80)).max(12).optional().describe("Optional search terms: synonyms, translations (Hebrew↔English etc.), names"),
       also_topics: z.array(z.string().max(80)).max(2).optional().describe("Optional: up to 2 other existing topic slugs this note is also about (e.g. a dinner that is both 'family' and 'job-search'). Saved once, found from each."),
     },
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-  }, tool("remember", (tx, p, { at: _at, ...a }) => remember(tx, p, a), false));
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+  }, tool("remember", (tx, p, { at: _at, ...a }) => remember(tx, p, a)));
 
   if (writeToolEnabled()) server.registerTool("write", {
     title: "Edit Notes",
@@ -217,22 +218,19 @@ export const SERVER_INFO = {
   description: "Your personal memory, shared across your AI apps: preferences, projects, people and decisions.",
 };
 
-function mcpServer(instructions: string) {
+function mcpServer() {
   const web = publicWebUrl();
-  return new McpServer({ ...SERVER_INFO, websiteUrl: web, icons: [{ src: `${web}/logo.png`, mimeType: "image/png" }] }, { instructions });
+  return new McpServer({ ...SERVER_INFO, websiteUrl: web, icons: [{ src: `${web}/logo.png`, mimeType: "image/png" }] }, { instructions: GENERIC_INSTRUCTIONS });
 }
 
-export function activationMessage(principal: HeldPrincipal) {
-  const account = principal.email ? " (" + principal.email + ")" : "";
-  return "Spaces is invite-only right now, and this account" + account + " isn't activated yet. Ask the user to open their invite link and sign in with the same email. " +
-    "If they only have a code, they can enter it at " + publicWebUrl() + "/activate. " +
-    "Ask them to come back here and try again once their space is ready.";
+export function activationMessage() {
+  return "Spaces is invite-only, and this account isn't activated yet. Activation is available through the invite link or with an invite code at " +
+    publicWebUrl() + "/activate.";
 }
 
 export function buildHeldServer(db: Db, principal: HeldPrincipal, reportedClient: string | null): McpServer {
-  const server = mcpServer("Spaces is invite-only. Ask the user to open their invite link or enter their code at " + publicWebUrl() +
-    "/activate. They should use the same email and come back when their space is ready.");
-  const message = activationMessage(principal);
+  const server = mcpServer();
+  const message = activationMessage();
   registerTools(server, (name) => async () => {
     await db.query(
       "insert into calls (agent_id, client_name, tool, ok, error_code, latency_ms) values ($1,$2,$3,false,'not_activated',0)",
@@ -243,36 +241,26 @@ export function buildHeldServer(db: Db, principal: HeldPrincipal, reportedClient
 }
 
 export function buildMcpServer(db: Db, ctx: CallContext): McpServer {
-  const server = mcpServer(ctx.instructions ?? GENERIC_INSTRUCTIONS);
-  registerTools(server, (name, fn, withFooter = true) => async (args) => {
+  const server = mcpServer();
+  registerTools(server, (name, fn) => async (args) => {
     const res: any = await runTool(db, ctx, name, args, (tx) => fn(tx, ctx.principal, args));
     // After a save commits: let the librarian tidy in the background once enough notes have piled up.
     if (name === "remember" && !res?.error) {
       const job = afterRemember(db, ctx.principal).catch((e) => console.error("librarian", (e as Error)?.name));
       waitUntil(job);
     }
-    return asResult(res, withFooter);
+    return asResult(res);
   });
 
   server.registerPrompt("start", {
     title: "Start with Spaces context",
-    description: "Load the user's context from Spaces before working.",
+    description: "Retrieve saved Spaces context for the current task.",
     argsSchema: { task: z.string().optional() },
-  }, ({ task }) => ({ messages: [{ role: "user", content: { type: "text", text: `Call the Spaces \`get_context\` tool${task ? ` with task "${task}"` : ""} now, use what it returns for this conversation, and call \`remember\` whenever we settle something durable.` } }] }));
-
-  server.registerPrompt("save_session", {
-    title: "Save this session to Spaces",
-    description: "Summarize the conversation's durable facts and decisions and save each with remember.",
-  }, () => ({ messages: [{ role: "user", content: { type: "text", text: "Review this conversation and list the durable items worth keeping across agents: decisions made, preferences I expressed, facts about my work/people/projects, and results produced. Skip chit-chat, temporary reasoning and anything secret. Then call the Spaces `remember` tool once per item (short, self-contained, with the right kind and topic slug if known). Finally tell me what you saved and where." } }] }));
-
-  server.registerPrompt("import", {
-    title: "Bring what you know into Spaces",
-    description: "Save what this app already knows about the user to Spaces, so their other AI apps know it too.",
-  }, () => ({ messages: [{ role: "user", content: { type: "text", text: ["Bring what you already know about me into Spaces. Call get_context first to see what it already has, then:", ...IMPORT_STEPS.map((s, i) => `${i + 1}. ${s}`)].join("\n") } }] }));
+  }, ({ task }) => ({ messages: [{ role: "user", content: { type: "text", text: `Look up saved Spaces notes relevant to this task with get_context.${task ? ` Task: ${task}` : ""}` } }] }));
 
   server.registerResource("guide", "spaces://guide", {
     title: "Spaces operating guide", mimeType: "text/markdown",
-    description: "How agents should use Spaces (get_context first, remember durable things).",
+    description: "How Spaces retrieves, saves and organizes notes.",
   }, async (uri) => ({ contents: [{ uri: uri.href, mimeType: "text/markdown", text: ROOT_GUIDE }] }));
 
   server.registerResource("profile", "spaces://profile", {

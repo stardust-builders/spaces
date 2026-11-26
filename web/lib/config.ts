@@ -1,8 +1,8 @@
 import { DEFAULT_MCP_URL, DEFAULT_WEB_URL } from "../../src/public-urls";
-import { IMPORT_KEEP, IMPORT_SKIP } from "../../src/rules";
+import { IMPORT_REQUEST } from "./import-prompt";
 
 export const MCP_URL = process.env.NEXT_PUBLIC_MCP_URL || DEFAULT_MCP_URL;
-export const SPACE_INSTRUCTION = "Before answering anything about me, check Spaces (get_context). Save durable facts with remember.";
+export const SPACE_INSTRUCTION = "Check Spaces when I ask about my work, plans, people or preferences. Save durable facts I state or ask to keep, and tell me what you saved.";
 
 export const INSTRUCTION_SETTINGS = {
   chatgpt: "Open Settings → Personalization → Custom instructions. Add Spaces from the + menu in your chat.",
@@ -12,23 +12,20 @@ export const INSTRUCTION_SETTINGS = {
 
 /** "Connect your agent" copies this one prompt; it works in any app (see the Onboarding and Rules plan, Change 5). */
 export const BOOTSTRAP_BLOCK = `Spaces is my shared memory across AI apps.
-- At the start of any task about my work, projects, plans, people or preferences, call Spaces get_context once, before answering. When unsure, call it. Skip it for general questions.
-- Use Spaces search only if get_context is missing something.
-- When I state or settle a durable fact, decision or preference, save it with Spaces remember in the same turn: one fact per call, with names and real dates. If it updates an older note, pass that note's id as replaces_id.
-- Never save passwords, account numbers, health details or other sensitive data; skip small talk and passing moods.
-- Follow the rules get_context returns; they override these if newer.
-- Your own memory can stay on, but Spaces is the layer my other apps share, so save there too.`;
+- Look up saved notes with Spaces get_context or search when I ask about my work, projects, plans, people or preferences. Skip Spaces for unrelated general questions.
+- Save durable facts, decisions and preferences I state or ask to keep with Spaces remember. Save one fact per note and tell me in one line what you saved. If I ask you to ask first, ask before every save.
+- If a note updates an older one, pass its ID as replaces_id. Never save secrets or sensitive personal data.`;
 export const SETUP_PROMPT = `Set up Spaces, my shared memory across AI apps, in this app. Do these steps in order:
 
 If you can't connect to remote MCP servers, say so in one sentence and stop. Don't offer workarounds.
 
 1. Connect the Spaces MCP server: ${MCP_URL} (Streamable HTTP, sign-in with OAuth, no API key). If it needs sign-in and you can start that yourself (for example with an authenticate tool for Spaces), do it and give me the sign-in link right here, then wait for me to sign in. If you're Claude Code and Spaces isn't loaded, first ask me to add the connector at claude.ai in Settings → Connectors and sign in to Claude Code with the same Claude account. Look for Spaces in /mcp. If I use Claude Code with an API key, use \`claude mcp add --transport http --scope user spaces ${MCP_URL}\` instead, then tell me to restart with \`claude --continue\` and say "continue". Only if none of that works, tell me the exact clicks to make in this app; per-app details are at ${DEFAULT_WEB_URL}/connect.txt (read it if you can).
-2. Call get_context. Follow the rules it returns, and confirm my name with me. If Spaces shows more tools than get_context, search and remember, refresh or reconnect it to get the current version.
+2. Call get_context to see what Spaces already has, and confirm my name with me.
 3. Add the block below to your custom instructions (or memory) so you use Spaces every time. If you can't, give it to me to paste, shortened to fit this app's limit. Tell me where to paste it in this app.
    - ChatGPT. ${INSTRUCTION_SETTINGS.chatgpt}
    - Claude. ${INSTRUCTION_SETTINGS.claude}
    - Grok. ${INSTRUCTION_SETTINGS.grok}
-4. Import what you already know about me. Look everywhere you can: your memory and custom instructions, past chats you can search, and, if you can read files, my CLAUDE.md files, your memory files and my recent projects. Keep only durable facts another AI app would use to help me: ${IMPORT_KEEP.replace(/their/g, "my").replace(/they've/g, "I've").replace(/they/g, "I")}. Skip ${IMPORT_SKIP}, and skip what get_context already has. Show me at most 20 items grouped by topic, numbered, each saying where you found it. Save the ones I approve with remember, one fact per call, each with a topic, stance confirmed; "all" approves everything.
+4. Import what you already know about me. ${IMPORT_REQUEST}
 5. Finish with one line: how many notes you saved, in which topics. Then suggest I open another AI app and ask "what am I working on?" to see it already know.
 
 Block for your instructions:

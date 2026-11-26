@@ -10,6 +10,7 @@ import { captureEvents, type ProductEvent } from "../src/events.js";
 import { freshDb, newPrincipal } from "./helpers.js";
 
 import { BOOTSTRAP_BLOCK, SETUP_PROMPT } from "../web/lib/config.js";
+import { IMPORT_PROMPT } from "../web/lib/import-prompt.js";
 
 it("keeps the bootstrap block and tells users where to paste it in each app", () => {
   expect(SETUP_PROMPT).toContain(BOOTSTRAP_BLOCK);
@@ -18,6 +19,14 @@ it("keeps the bootstrap block and tells users where to paste it in each app", ()
   expect(SETUP_PROMPT).toContain("ChatGPT. Open Settings → Personalization → Custom instructions. Add Spaces from the + menu in your chat.");
   expect(SETUP_PROMPT).toContain("Claude. Open Settings → Your Claude (or Account in the older layout)");
   expect(SETUP_PROMPT).toContain("Grok. Open Settings → Customize → Custom Instructions.");
+});
+
+it("keeps the approval steps in the user-pasted web import prompts", () => {
+  for (const prompt of [SETUP_PROMPT, IMPORT_PROMPT]) {
+    expect(prompt).toContain("skip anything already saved in Spaces (check with get_context)");
+    expect(prompt).toContain("Show me at most 20 items");
+    expect(prompt).toContain("Save only the items I approve with remember");
+  }
 });
 
 const time = "2026-11-22T09:00:00.000Z";

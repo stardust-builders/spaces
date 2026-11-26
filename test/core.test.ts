@@ -27,7 +27,7 @@ beforeAll(async () => {
 describe("bootstrap", () => {
   it("returns guide, skill summaries and topic map, not full corpus", async () => {
     const b: any = await core.bootstrap(db, p);
-    expect(b.root_guide.body).toContain("Session routine");
+    expect(b.root_guide.body).toContain("Finding and saving notes");
     expect(b.skills).toEqual([expect.objectContaining({ title: "maintaining-context", path: "/skills/maintaining-context/SKILL.md", summary: expect.stringContaining("clean") })]);
     expect(b.skills[0].body).toBeUndefined();
     expect(b.topics).toEqual([expect.objectContaining({ id: topicId, slug: "spaces-product", status: "active", visibility: "private", summary: "Shared context MCP service", overview_id: overviewId, log_id: logId })]);
@@ -67,6 +67,31 @@ describe("write: create", () => {
     expect(b.candidates[0].id).toBe(a.id);
     const c: any = await core.write(db, p, { stance: "proposed", shape: "artifact", slug: "pricing-memo-v2", topic_id: topicId, fields: { title: "Pricing memo v2", body: "x" }, confirm_create: true });
     expect(c).toMatchObject({ created: true, path: "/topics/spaces-product/artifacts/pricing-memo-v2" });
+  });
+
+  it("rolls back the new topic when its artifact needs confirmation", async () => {
+    const owner = await newPrincipal(db, "create-rollback");
+    const existing = await core.write(db, owner, {
+      stance: "confirmed", shape: "artifact", slug: "release-calendar",
+      fields: { title: "Release calendar" },
+      create_topic: { title: "Planning", slug: "planning", confirm: true },
+    });
+    expect(existing).toMatchObject({ created: true });
+
+    const input: core.WriteInput = {
+      stance: "confirmed", shape: "artifact", slug: "release-calendar-v2",
+      fields: { title: "Release calendar v2" },
+      create_topic: { title: "Operations", slug: "operations", confirm: true },
+    };
+    const rejected = await db.transaction((tx) => core.write(tx, owner, input));
+    expect(rejected).toMatchObject({ error: "confirm_create", candidates: [expect.objectContaining({ id: existing.id })] });
+    expect(await db.query("select id from topics where space_id=$1 and slug=$2", [owner.spaceId, "operations"])).toEqual([]);
+    expect(await db.query("select id from documents where space_id=$1 and path=$2", [owner.spaceId, "/topics/operations/overview"])).toEqual([]);
+
+    const created = await db.transaction((tx) => core.write(tx, owner, { ...input, confirm_create: true }));
+    expect(created).toMatchObject({ created: true, path: "/topics/operations/artifacts/release-calendar-v2" });
+    expect(await db.query("select shape from documents where topic_id=$1 order by shape", [created.topic_id]))
+      .toEqual([{ shape: "artifact" }, { shape: "overview" }]);
   });
 
   it("topic creation needs confirm, is private by default, and checks similar topics", async () => {

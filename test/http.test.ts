@@ -1,42 +1,43 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createServer, type Server } from "node:http";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Db } from "../src/db.js";
 import { BearerTokenAuthenticator, issueToken, revokeToken } from "../src/auth.js";
+import { createAccount } from "../src/core.js";
+import { INSTRUCTIONS_LEAD, RULES } from "../src/rules.js";
+import { GETTING_STARTED, MAINTAIN_SKILL } from "../src/seed.js";
 import { createHandler } from "../src/handler.js";
 import { freshDb, newPrincipal } from "./helpers.js";
 import { DESCRIPTIONS, GENERIC_INSTRUCTIONS } from "../src/mcp.js";
 
 let db: Db;
-let server: Server;
-let base: string;
+let handle: ReturnType<typeof createHandler>;
+const base = "http://localhost";
+const fetch: typeof globalThis.fetch = (input, init) => handle(new Request(input, init));
 let tokenA: string;
 let tokenB: string;
+const originalWriteToolSetting = process.env.SPACES_WRITE_TOOL;
+const setWriteTool = (value: string | undefined) => {
+  if (value === undefined) delete process.env.SPACES_WRITE_TOOL;
+  else process.env.SPACES_WRITE_TOOL = value;
+};
 
 beforeAll(async () => {
+  setWriteTool(undefined);
   db = await freshDb();
   const a = await newPrincipal(db, "owner");
   tokenA = await issueToken(db, a.accountId, "claude-code");
   tokenB = await issueToken(db, a.accountId, "chatgpt");
-  const handle = createHandler(db, new BearerTokenAuthenticator(db));
-  server = createServer(async (req, res) => {
-    const chunks: Buffer[] = [];
-    for await (const c of req) chunks.push(c as Buffer);
-    const headers = new Headers();
-    for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string") headers.set(k, v);
-    const out = await handle(new Request(`http://localhost${req.url}`, { method: req.method, headers, body: chunks.length ? Buffer.concat(chunks) : undefined }));
-    res.writeHead(out.status, Object.fromEntries(out.headers));
-    res.end(Buffer.from(await out.arrayBuffer()));
-  });
-  await new Promise<void>((r) => server.listen(0, r));
-  base = `http://localhost:${(server.address() as any).port}`;
+  handle = createHandler(db, new BearerTokenAuthenticator(db));
 });
-afterAll(() => { server?.close(); delete process.env.SPACES_WRITE_TOOL; });
+afterAll(async () => {
+  setWriteTool(originalWriteToolSetting);
+  await db?.close();
+});
 
 async function connect(token: string) {
   const client = new Client({ name: "test-client", version: "1.0.0" });
-  await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { authorization: `Bearer ${token}` } } }));
+  await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { fetch, requestInit: { headers: { authorization: `Bearer ${token}` } } }));
   return client;
 }
 const parse = (r: any) => JSON.parse(r.content[0].text);
@@ -48,24 +49,24 @@ describe("MCP over Streamable HTTP", () => {
     expect(r.headers.get("www-authenticate")).toMatch(/^Bearer/);
   });
 
-  it("lists three tools by default, start/save_session/import prompts, guide/profile/topic resources, per-user instructions", async () => {
+  it("lists four tools by default, the start prompt, and guide/profile/topic resources", async () => {
     const c = await connect(tokenA);
     const { tools } = await c.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(["get_context", "remember", "search"]);
+    expect(tools.map((t) => t.name).sort()).toEqual(["get_context", "remember", "search", "write"]);
     for (const { name, title, annotations } of tools) {
       const readOnly = name === "get_context" || name === "search";
       expect(title, name).toMatch(/\S/);
       expect(annotations, name).toMatchObject({
         readOnlyHint: readOnly,
-        destructiveHint: name === "write",
+        destructiveHint: !readOnly,
         idempotentHint: readOnly,
         openWorldHint: false,
       });
     }
-    expect((await c.listPrompts()).prompts.map((p) => p.name).sort()).toEqual(["import", "save_session", "start"]);
+    expect((await c.listPrompts()).prompts.map((p) => p.name).sort()).toEqual(["start"]);
     expect((await c.listResources()).resources.map((r) => r.uri)).toEqual(expect.arrayContaining(["spaces://guide", "spaces://profile"]));
     expect((await c.listResourceTemplates()).resourceTemplates.map((r) => r.uriTemplate)).toEqual(["spaces://topic/{slug}"]);
-    expect(c.getInstructions()).toMatch(/get_context[\s\S]*## This user[\s\S]*## Topics/);
+    expect(c.getInstructions()).toBe(GENERIC_INSTRUCTIONS);
     expect(c.getServerVersion()).toMatchObject({ name: "spaces", title: "Spaces", description: expect.stringMatching(/\S/), icons: [expect.objectContaining({ src: expect.stringMatching(/logo\.png$/) })] });
     expect(((await c.readResource({ uri: "spaces://guide" })).contents[0] as any).text).toContain("get_context");
     await c.close();
@@ -116,16 +117,16 @@ describe("MCP over Streamable HTTP", () => {
     expect(saved.status).toBe("saved");
   });
 
-  it("write is opt-in behind SPACES_WRITE_TOOL", async () => {
-    const off = await connect(tokenA);
-    expect((await off.callTool({ name: "write", arguments: { stance: "confirmed" } })).isError).toBe(true);
-    await off.close();
-    process.env.SPACES_WRITE_TOOL = "on";
-    const on = await connect(tokenA);
-    const tools = (await on.listTools()).tools;
-    expect(tools.map((t) => t.name).sort()).toEqual(["get_context", "remember", "search", "write"]);
-    expect(tools.find((t) => t.name === "write")!.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true });
-    await on.close();
+  it.each(["off", "0", "false", "no"])("disables write when SPACES_WRITE_TOOL=%s", async (setting) => {
+    setWriteTool(setting);
+    const c = await connect(tokenA);
+    try {
+      expect((await c.listTools()).tools.map((t) => t.name).sort()).toEqual(["get_context", "remember", "search"]);
+      expect((await c.callTool({ name: "write", arguments: {} })).isError).toBe(true);
+    } finally {
+      setWriteTool(undefined);
+      await c.close();
+    }
   });
 
   it("cross-client handoff: decision saved by one client is found and read by another", async () => {
@@ -139,13 +140,13 @@ describe("MCP over Streamable HTTP", () => {
     const gpt = await connect(tokenB);
     const ctx = await gpt.callTool({ name: "get_context", arguments: {} }) as any;
     expect(ctx.content[0].text).toContain("`kitchen-renovation`");
-    expect(ctx.content.at(-1).text).toMatch(/call `remember`/);
     const found = parse(await gpt.callTool({ name: "search", arguments: { query: "countertops" } }));
     const { results: [doc] } = parse(await gpt.callTool({ name: "search", arguments: { ids: [found.results[0].id] } }));
     expect(doc.body).toContain("oak countertops");
     // `read` is unlisted but still answers for one release (old clients cached it).
     expect(parse(await gpt.callTool({ name: "read", arguments: { id: doc.id } })).body).toContain("oak countertops");
     expect(parse(await gpt.callTool({ name: "search", arguments: { ids: ["nope"] } })).results).toEqual([{ id: "nope", error: "not_found" }]);
+    expect(parse(await gpt.callTool({ name: "read", arguments: { id: doc.path } })).id).toBe(doc.id);
     expect(doc.provenance).toMatchObject({ agent_client_id: "claude-code", stance: "confirmed" });
     const bad = await gpt.callTool({ name: "write", arguments: { id: doc.id, expected_revision: 99, stance: "confirmed", append: { body: "x" } } });
     expect(bad.isError).toBe(true);
@@ -198,6 +199,72 @@ describe("MCP over Streamable HTTP", () => {
     expect(files["/topics/kitchen-renovation/log.md"]).toContain("oak countertops");
   });
 
+  it("uses identical initialize instructions for different users and keeps personal data in context", async () => {
+    const other = await newPrincipal(db, "another-user");
+    const a = await connect(tokenA);
+    const b = await connect(await issueToken(db, other.accountId, "another-client"));
+    try {
+      expect(a.getInstructions()).toBe(GENERIC_INSTRUCTIONS);
+      expect(b.getInstructions()).toBe(a.getInstructions());
+      expect(b.getInstructions()).not.toMatch(/## (This user|Profile|Topics)|aisle seats|kitchen-renovation|another-user/);
+      const aContext = await a.callTool({ name: "get_context", arguments: {} });
+      const bContext = await b.callTool({ name: "get_context", arguments: {} });
+      expect(JSON.stringify(aContext)).toContain("aisle seats");
+      expect(JSON.stringify(aContext)).toContain("kitchen-renovation");
+      expect(JSON.stringify(bContext)).not.toMatch(/aisle seats|kitchen-renovation/);
+    } finally {
+      await a.close();
+      await b.close();
+    }
+  });
+
+  it("serves policy-safe tool, prompt, resource and new-space text", async () => {
+    const fresh = await createAccount(db, { gettingStarted: true });
+    const c = await connect(await issueToken(db, fresh.accountId, "fresh-client"));
+    const banned = /call .*first|even if|without asking|don't need to ask|custom instructions|past chats|CLAUDE\.md|chat history/i;
+    try {
+      const tools = await c.listTools();
+      const prompts = await c.listPrompts();
+      const resources = await c.listResources();
+      const templates = await c.listResourceTemplates();
+      const context = await c.callTool({ name: "get_context", arguments: { task: "plan my week" } });
+      const contextText = (context as { content: { text: string }[] }).content[0].text;
+      const importRequest = await c.callTool({
+        name: "get_context", arguments: { task: "Bring what you already know about me into Spaces." },
+      });
+      expect(JSON.stringify(importRequest)).not.toContain("## Bring what you already know");
+      expect(contextText).toMatch(/## Profile[\s\S]*## Topics[\s\S]*getting-started[\s\S]*## New space/);
+      const texts = [
+        c.getInstructions(), c.getServerVersion(), RULES, tools, prompts, resources, templates, contextText, importRequest,
+        GETTING_STARTED.notes, MAINTAIN_SKILL,
+        ...await Promise.all(prompts.prompts.map(({ name }) => c.getPrompt({ name }))),
+        ...await Promise.all(resources.resources.map(({ uri }) => c.readResource({ uri }))),
+      ];
+      for (const value of texts) {
+        expect(JSON.stringify(value)).not.toMatch(banned);
+      }
+    } finally {
+      await c.close();
+    }
+  });
+
+  it("returns a single result without the remember footer for each tool", async () => {
+    const c = await connect(tokenA);
+    try {
+      for (const [name, args] of Object.entries({
+        get_context: {}, search: {}, read: { id: "/profile" },
+        remember: { note: "Prefers window seats on trains.", topic: "profile" },
+        write: { id: "unknown", expected_revision: 1, stance: "confirmed" },
+      })) {
+        const result = await c.callTool({ name, arguments: args });
+        expect(result.content, name).toHaveLength(1);
+        expect(JSON.stringify(result), name).not.toContain("— Spaces: learned something durable");
+      }
+    } finally {
+      await c.close();
+    }
+  });
+
   it("revoked credentials are rejected", async () => {
     expect(await revokeToken(db, tokenB)).toBe(true);
     await expect(connect(tokenB)).rejects.toThrow();
@@ -207,18 +274,21 @@ describe("MCP over Streamable HTTP", () => {
 });
 
 describe("tool descriptions and server instructions", () => {
-  it("open every description with when to call it, within the ~80 characters some clients show", () => {
+  it("open every description with its purpose, within the ~80 characters some clients show", () => {
     for (const [name, text] of Object.entries(DESCRIPTIONS)) {
       const head = text.slice(0, 80).toLowerCase();
-      expect(head, name).toContain("call");
-      expect(head, name).toContain("user");
+      expect(head, name).toMatch(/^(use|saves) .*user/);
       expect(text.length, name).toBeLessThanOrEqual(600);
     }
   });
 
   it("keep the routing rules inside the first 512 characters of the instructions", () => {
-    const head = GENERIC_INSTRUCTIONS.slice(0, 512);
+    const head = GENERIC_INSTRUCTIONS.split("\n\n")[0];
+    expect(head).toBe(INSTRUCTIONS_LEAD);
+    expect(head.length).toBeLessThan(512);
     for (const word of ["Spaces", "get_context", "search", "remember", "secrets"]) expect(head).toContain(word);
+    expect(head).toContain("ask before every save");
+    expect(head).toContain("tell them in one line what was saved");
     expect(head).toMatch(/sensitive personal data\./);
   });
 });

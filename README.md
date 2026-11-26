@@ -4,22 +4,22 @@ Hosted remote MCP server that gives all of your AI agents (ChatGPT, Claude Code,
 
 Spaces is in invite-only beta. The web app is at [spacesmem.com](https://spacesmem.com), and the hosted MCP endpoint is `https://mcp.spacesmem.com/mcp`. The hosted service uses Vercel, Neon and WorkOS AuthKit.
 
-## Tools (v0.3: three, plus an opt-in fourth)
+## Tools (v0.3)
 
 | Tool | What it does |
 | --- | --- |
-| `get_context(task?)` | **Call first.** Returns compact Markdown (under ~1,500 tokens): profile essentials, topic map (slug and one line each), top matching notes for the task (each with its note id `n_…`), relevant skills, and a write-back note. An empty task returns the full overview. |
-| `remember(note, topic?, kind?, replaces_id?)` | One-call write-back. The server picks where the note goes: the given topic slug, else preferences go to the profile, else the best-matching topic, else the `inbox` topic. It skips near-duplicates and appends a dated `proposed` line with provenance. `replaces_id` (a note id from `get_context`/`search`) marks the older note superseded; free-text `replaces` is the fallback. |
+| `get_context(task?)` | For requests about the user’s saved projects, plans, people or preferences. Returns compact Markdown (under ~1,500 tokens): profile essentials, topic map (slug and one line each), top matching notes for the task (each with its note id `n_…`), and relevant skills. An empty task returns the full overview. |
+| `remember(note, topic, kind?, replaces_id?, replaces?)` | Saves one durable fact, decision or preference the user stated or asks to keep. Supply a topic slug. The server skips near-duplicates and records provenance. `replaces_id` or the free-text fallback `replaces` may mark an older note superseded. Its history remains available in the web app. |
 | `search(query?, ids?)` | Full-text search (`simple` config, safe for Hebrew) plus `pg_trgm` fuzzy matching. Filters by shape and topic; `limit` 1–50. An empty query returns a list. `ids` (note ids, document ids or paths) returns each one in full with its revision and provenance. |
-| `write` | **Opt-in** (`SPACES_WRITE_TOOL=on`; off by default). Advanced edits: create a document or topic, `replace_section`, full replace, or archive, with `expected_revision` checking for conflicts. |
+| `write` | Enabled by default. Set `SPACES_WRITE_TOOL` to `off`, `0`, `false`, or `no` to disable it. Creates topics or documents, appends dated entries, replaces sections or whole documents, and changes fields such as archive status and topic visibility. Document updates check `expected_revision` for conflicts. |
 
 `read` was folded into `search` (`ids`). It's left out of `tools/list` but still answers calls for one release; those calls are logged under tool `read`.
 
-Every description opens with when to call it, because some clients show the model only the first ~80 characters. Tool annotations are set (`readOnlyHint` on `get_context` and `search`, `destructiveHint` on `write`), so ChatGPT doesn't ask to confirm reads. `serverInfo` carries a title, description, website and icon.
+Every description opens with its purpose, because some clients show the model only the first ~80 characters. Tool annotations are set (`readOnlyHint` on `get_context` and `search`, `destructiveHint` on `remember` and `write`), so ChatGPT doesn't ask to confirm reads. `serverInfo` carries a title, description, website and icon.
 
-Every result except `remember`'s ends with a one-line nudge to call `remember`. On `initialize`, the server's `instructions` open with a self-contained routing paragraph (under 512 characters, as ChatGPT asks), then the detailed rules, a per-user profile summary and the topic list.
+On `initialize`, every account receives the same instructions. A self-contained opening of under 512 characters is followed by detailed rules. `get_context` returns the saved profile and topics as data.
 
-**Prompts:** `start` (loads `get_context`) and `save_session` (summarizes the conversation's durable items and calls `remember` for each). **Resources:** `spaces://guide`, `spaces://profile`, and `spaces://topic/{slug}` (the topic's overview).
+**Prompts:** `start` (looks up saved notes with `get_context`). **Resources:** `spaces://guide`, `spaces://profile`, and `spaces://topic/{slug}` (the topic's overview).
 
 **HTTP:** `GET /context?task=&format=hook|text` (authenticated) serves the same output as `get_context`, for hooks. See [docs/claude-code-hooks.md](docs/claude-code-hooks.md).
 
@@ -83,7 +83,7 @@ Issue a separate token for each client (`claude-code`, `chatgpt`, `grok-bot`). T
 migrations/001_init.sql  schema: accounts, spaces, api_tokens, topics, documents (+tsvector/trgm), revisions, tool_calls
 src/config.ts            organization model as config (shapes, paths, guards, limits)
 src/core.ts              document logic (search/read/write/export, topic map)
-src/context.ts           v0.2 agent layer: get_context, remember, per-user instructions
+src/context.ts           Agent memory tools: get_context and remember
 src/mcp.ts               MCP server: tool schemas, prompt, resource, atomic tool-call logging
 src/auth.ts              Authenticator interface + bearer-token stub (hashed, revocable)
 src/handler.ts           Web-standard Request→Response handler (stateless Streamable HTTP)

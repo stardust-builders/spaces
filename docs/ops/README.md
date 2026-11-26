@@ -21,6 +21,8 @@ Use https://spacesmem.com for web and https://mcp.spacesmem.com/mcp for MCP. Kee
 
 Match `INVITE_ONLY`, `INVITE_BYPASS_EMAILS`, `ADMIN_EMAILS`, `AUTHKIT_DOMAIN`, `DATABASE_URL`, and `AI_GATEWAY_API_KEY` across both projects for Production, Preview, and Development as applicable. Use `vercel env pull` into a gitignored file if needed. Keep values out of logs and chat. Get Michael's approval for new keys, top-ups, or cap changes.
 
+On the MCP server project, `write` is enabled by default. Set `SPACES_WRITE_TOOL` to `off`, `0`, `false`, or `no` to disable it.
+
 ## Safe inspect queries
 
 - `npm run ops:inspect -- funnel` shows the 100 newest accounts, setup progress, connected apps, and activity counts.

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createAccount, read, search, type Principal } from "../src/core.js";
-import { getContext, remember, userInstructions, moveNote } from "../src/context.js";
+import { getContext, remember, moveNote } from "../src/context.js";
 import { entryHistory, noteId, type EntryRevision } from "../src/entry-history.js";
 import { parseLog, restoreDeletedEntry, updateEntry } from "../src/manage.js";
 import { ensureIndex, retrieve } from "../src/retrieval.js";
@@ -87,7 +87,6 @@ it("surfaces Getting Started only for eligible new spaces and excludes it from r
   await as(older, async (tx) => expect(await getContext(tx, older)).not.toContain("## New space"));
   await as(p, async (tx) => {
     expect(await getContext(tx, p)).toMatch(/getting-started[\s\S]+## New space/);
-    expect(await userInstructions(tx, p)).toContain("getting-started");
     expect(await retrieve(tx, p, "Spaces oak countertops", { includeSystem: false, shapes: ["artifact"] })).toEqual([]);
     const [help] = await tx.query("select id from topics where slug='getting-started'");
     expect((await search(tx, p, { query: "oak countertops", topic_id: help.id })).results).not.toHaveLength(0);
@@ -95,7 +94,6 @@ it("surfaces Getting Started only for eligible new spaces and excludes it from r
       expect(await remember(tx, p, { note, topic: "getting-started", stance: "confirmed" })).toMatchObject({ where: "/topics/inbox/log", status: "saved" });
     }
     expect(await getContext(tx, p)).not.toMatch(/getting-started|## New space/);
-    expect(await userInstructions(tx, p)).not.toContain("getting-started");
     expect(await read(tx, p, { id: "/topics/getting-started/artifacts/for-ai-apps" })).toMatchObject({ title: "For AI apps: when to check Spaces" });
   });
 });

@@ -4,8 +4,8 @@ import { scoped, type Db } from "./db.js";
 import { RATE } from "./config.js";
 import { clientIp, hit, peek } from "./ratelimit.js";
 import { exportSpace } from "./core.js";
-import { GENERIC_INSTRUCTIONS, activationMessage, buildHeldServer, buildMcpServer, logLite } from "./mcp.js";
-import { getContext, userInstructions } from "./context.js";
+import { activationMessage, buildHeldServer, buildMcpServer, logLite } from "./mcp.js";
+import { getContext } from "./context.js";
 import { resourceMetadata, type OAuthConfig } from "./oauth.js";
 import { sweep } from "./librarian.js";
 
@@ -84,7 +84,7 @@ export function createHandler(db: Db, auth: Authenticator, oauth: OAuthConfig | 
       return json({ error: "unauthorized" }, 401, { "www-authenticate": auth.challenge(req) });
     }
     if ("held" in principal) {
-      if (url.pathname !== "/mcp") return json({ error: "not_activated", message: activationMessage(principal) }, 403);
+      if (url.pathname !== "/mcp") return json({ error: "not_activated", message: activationMessage() }, 403);
     } else {
       if ((await hit(db, `acct:${principal.accountId}:m`, 60)) > RATE.accountPerMinute) return tooMany(60, "per account per minute");
       if ((await hit(db, `acct:${principal.accountId}:d`, 86400)) > RATE.accountPerDay) return tooMany(3600, "per account per day");
@@ -107,7 +107,7 @@ export function createHandler(db: Db, auth: Authenticator, oauth: OAuthConfig | 
     }
 
     if (req.method !== "POST") return json({ jsonrpc: "2.0", error: { code: -32000, message: "Method not allowed (stateless server)" }, id: null }, 405);
-    // Stateless: only an initialize request gets per-user instructions + a clientInfo log row.
+    // Stateless: only an initialize request gets a clientInfo log row.
     const raw = await req.clone().text();
     if (Buffer.byteLength(raw) > RATE.maxRequestBytes) return json({ error: "too_large", message: `Request body over ${RATE.maxRequestBytes} bytes` }, 413);
     let rpc: any = null;
@@ -125,9 +125,8 @@ export function createHandler(db: Db, auth: Authenticator, oauth: OAuthConfig | 
       }
       server = buildHeldServer(db, principal, reportedClient);
     } else {
-      const ctx = { principal, reportedClient, clientInfo, instructions: undefined as string | undefined };
+      const ctx = { principal, reportedClient, clientInfo };
       if (init) {
-        ctx.instructions = `${GENERIC_INSTRUCTIONS}\n\n${await scoped(db, principal, (tx) => userInstructions(tx, principal)).catch(() => "")}`.trim();
         await logLite(db, ctx, "initialize", true, null, 0).catch(() => {});
       }
       server = buildMcpServer(db, ctx);

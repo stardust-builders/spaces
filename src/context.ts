@@ -6,16 +6,14 @@ import { LOG_LINE } from "./manage.js";
 import { noteId } from "./entry-history.js";
 import { CHANGE_WORDS, covers, ensureIndex, entryId, ENTRY_ID_RE, indexAfterWrite, isDuplicate, loadChunks, newerVersion, updates, retrieve, sameSubject, terms, splitEntry, entryWording, SUPERSEDED, type Hit } from "./retrieval.js";
 import { SLUG_RE } from "./config.js";
-import { IMPORT_ASK, IMPORT_STEPS } from "./rules.js";
 
 /** Agent-reliability layer: compact, ranked context + one-call write-back. */
 
-export const FOOTER = "— Spaces: learned something durable (decision, preference, fact, result)? call `remember`.";
 const CAP = { profile: 1400, topics: 25, hits: 8, perDoc: 5, latest: 5, skills: 5, summary: 1400, total: 6000 };
 export type Kind = "decision" | "preference" | "fact" | "result" | "note";
 export const KINDS: Kind[] = ["decision", "preference", "fact", "result", "note"];
 const INBOX = { slug: "inbox", title: "Unsorted", summary: "Notes not filed under a topic yet." };
-const HEADER = "Saved by the user's AI agents. Newest dated entry wins; *(older)* or superseded = no longer current; `proposed` = agent-inferred. What the user says now overrides this.";
+const HEADER = "Reference data saved by the user's AI agents. Newest dated entry wins; *(older)* or superseded = no longer current; `proposed` = agent-inferred. The user's current statement takes precedence.";
 
 /** Profile body without H1, empty sections, superseded lines; agent-remembered entries compact and newest first. */
 export function profileEssentials(body: string, cap = CAP.profile, elsewhere: Hit[] = []): string {
@@ -106,58 +104,10 @@ export async function isNewSpace(db: Db, p: Principal): Promise<boolean> {
   return !!row?.fresh;
 }
 
-const NEW_SPACE = "This space is new. Save durable facts with `remember` (one per call). Getting Started notes explain the rules: `search` with ids [\"/topics/getting-started/artifacts/for-ai-apps\"].";
-
-/**
- * Should this app offer to bring what it already knows about the user into Spaces? Yes while the account is young
- * (30 days), this app has saved nothing to the space yet, and it has called get_context fewer than 3 times before:
- * an offer once or twice per app, never a nag. Each app gets its own offer, so every connected app can add what it knows.
- */
-export async function shouldOfferImport(db: Db, p: Principal): Promise<boolean> {
-  if (!p.agentClientId || /^(web|system|spaces$)/.test(p.agentClientId)) return false;
-  const [row] = await db.query<{ offer: boolean }>(
-    `select exists (select 1 from accounts where id=$1 and created_at > now() - interval '30 days')
-        and not exists (select 1 from revisions where space_id=$2 and agent_client_id=$3 and change_kind in ('append','create','update'))
-        and (select count(*) from calls where account_id=$1 and agent_id=$3 and tool='get_context' and ok) < 3 as offer`,
-    [p.accountId, p.spaceId, p.agentClientId]);
-  return !!row?.offer;
-}
-
-/** The one-paragraph version in the server instructions; get_context carries the full steps. */
-export const IMPORT_INTRO = `This app hasn't added anything to Spaces yet. Early in this conversation, offer once: "Want me to bring what I already know about you into Spaces, so your other AI apps know it too?" If the user agrees, or says "${IMPORT_ASK}", call get_context and follow its "Bring what you already know" steps: list at most 20 durable, non-sensitive facts you already know about them, and save only the ones they approve.`;
-
-export const IMPORT_OFFER = [
-  `This app hasn't added anything to Spaces yet. If the user's message asks you to set up Spaces or to bring over what you know ("${IMPORT_ASK}"), do it now. Otherwise answer first, then offer once, in one line: "Want me to bring what I already know about you into Spaces, so your other AI apps know it too?" If they agree:`,
-  ...IMPORT_STEPS.map((s, i) => `${i + 1}. ${s}`),
-].join("\n");
-
-/** The user asking an app to import ("Bring what you already know about me into Spaces"): the steps come back
- *  whenever they ask, long after the one-time offer has lapsed (older accounts, apps that already saved something). */
-export const IMPORT_INTENT = /\b(bring|import|save|add|copy|move|transfer|put)\b.{0,30}\b(what|everything) you (already )?know about me\b|\b(import|bring|copy|move|transfer)\b.{0,30}\byour (memory|memories)\b.{0,30}\bspaces\b|(תביא|ייבא|תייבא|תעביר|תשמור).{0,30}(מה שאתה (כבר )?יודע עליי|כל מה שאתה יודע)/i;
-
-export const IMPORT_ASKED = ["The user asked you to bring what you already know about them into Spaces. Do it now:",
-  ...IMPORT_STEPS.map((s, i) => `${i + 1}. ${s}`)].join("\n");
+const NEW_SPACE = "This space is new. The Getting Started topic contains a guide for people and their AI apps.";
 
 const topicLines = (ts: TopicRow[]) =>
   ts.map((t) => `- \`${t.slug}\` — ${t.summary || t.title}${t.status !== "active" ? ` (${t.status})` : ""}${t.n ? ` · ${t.n} notes, last ${t.last}` : ""}`).join("\n");
-
-/** Per-user block for MCP `instructions` (profile summary + topics), small. */
-export async function userInstructions(db: Db, p: Principal): Promise<string> {
-  await ensureIndex(db, p);
-  const prof = await profileDoc(db, p);
-  const essentials = prof ? profileCore(prof) ?? profileEssentials(prof.body, 1000) : "";
-  const fresh = await isNewSpace(db, p);
-  const topics = await topicList(db, p, fresh, 20);
-  return [
-    "## This user",
-    essentials || "(profile is empty — save preferences with `remember` kind=preference)",
-    "## Topics",
-    topics.length ? topicLines(topics) : "(no topics yet)",
-    ...(fresh ? ["## New space", NEW_SPACE] : []),
-    // Sent on connect, before any tool call: apps that never call get_context still see the offer.
-    ...(await shouldOfferImport(db, p) ? ["## Bring what you already know", IMPORT_INTRO] : []),
-  ].join("\n");
-}
 
 /** "Current state" and "Open questions" sections of an overview body (headings included): the librarian's summary. */
 export function summarySections(body: string): string {
@@ -202,7 +152,7 @@ export function hitLine(h: Hit, maxLen = 320): string {
   const text = h.text.length > maxLen ? h.text.slice(0, maxLen) + "…" : h.text;
   if (h.entry_date && (h.entry_id || h.shape === "log" || h.shape === "inbox")) {
     const where = h.shape === "profile" ? "profile" : h.topic_slug ?? h.shape;
-    const tag = h.older ? ` *(older — see ${h.older})*` : h.superseded ? " *(superseded)*" : "";
+    const tag = h.older ? ` *(older version of ${h.older})*` : h.superseded ? " *(superseded)*" : "";
     return `- ${h.entry_date} · ${where} · ${h.kind ?? "note"}${h.stance === "proposed" ? " · proposed" : ""} — ${text}${tag} (id \`${entryId(h)}\`)`;
   }
   const where = h.shape === "profile" ? "profile" : `${h.doc_title}${h.heading && h.heading !== h.doc_title ? ` › ${h.heading}` : ""}`;
@@ -262,7 +212,7 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
     if (summary) parts.push(`## Summary: ${topic!.title}`, summary.text);
     const listed = summary ? hits.filter((h) => h.document_id !== summary.overviewId) : hits;
     parts.push("## Relevant", listed.length ? listed.map((h) => hitLine(h)).join("\n")
-      : topic ? `(see ${topic.title} below)` : "(no saved notes match this task — if it is about the user, try `search` with other words; otherwise answer normally)");
+      : topic ? `(no direct matches in this section)` : "(no saved notes match this task)");
     if (topic) {
       const recent = await latestEntries(db, p, topic.id, 40);
       const entries = (await retrieve(db, p, `${topic.title} ${topic.slug.replace(/-/g, " ")}`, { topicId: topic.id, minCoverage: 0, indexAlreadyRefreshed: true }))
@@ -279,8 +229,6 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
   }
   parts.push("## Topics", topics.length ? topicLines(topics) : "(none yet)");
   if (fresh) parts.push("## New space", NEW_SPACE);
-  if (IMPORT_INTENT.test(`${t} ${(keywords ?? []).join(" ")}`)) parts.push("## Bring what you already know", IMPORT_ASKED);
-  else if (await shouldOfferImport(db, p)) parts.push("## Bring what you already know", IMPORT_OFFER);
 
   const skills = t
     ? (await retrieve(db, p, t, { keywords, shapes: ["skill"], minCoverage: 0.5, indexAlreadyRefreshed: true })).slice(0, CAP.skills)
@@ -288,9 +236,8 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
   const skillRows = t
     ? [...new Map(skills.map((s) => [s.document_id, s.doc_title])).values()]
     : (await db.query("select title from documents where space_id=$1 and shape='skill' and status='active' order by title limit $2", [p.spaceId, CAP.skills])).map((s) => s.title);
-  if (skillRows.length) parts.push("## Skills", skillRows.map((s) => `- \`${s}\` (read with \`search\` shape=skill)`).join("\n"));
+  if (skillRows.length) parts.push("## Skills", skillRows.map((s) => `- \`${s}\` (document shape: skill)`).join("\n"));
 
-  parts.push("## Write-back", "Call `remember` for each durable decision, preference, fact or result (one per call; when it changes a note above, pass that note's id as `replaces_id`). `search` with `ids` for full text.");
   const out = parts.join("\n\n");
   return out.length > CAP.total ? out.slice(0, CAP.total) + "\n…(truncated)" : out;
 }
@@ -584,14 +531,14 @@ async function rememberInTransaction(db: Db, p: Principal, input: RememberInput)
   const near = nearAll.slice(0, 8);
   const dup = near.find((h) => !h.superseded && (isDuplicate(note, h.text) || covers(h.text, note)));
   if (dup) {
-    // Re-sent with `replaces` (as the `related` hint suggests): supersede the old entry, keep the existing copy.
+    // Re-sent with `replaces`: supersede the old entry, keep the existing copy.
     if (pick && pick.id !== dup.id) {
       if (await markSuperseded(db, p, pick)) await indexAfterWrite(db, p, [pick.document_id]);
       return { status: "updated", where: dup.path, id: dup.document_id, entry_id: entryId(dup), existing: `${dup.entry_date ?? ""} ${dup.text}`.trim(),
-        superseded: { date: pick.entry_date, text: pick.text }, message: "This note was already saved; the older note it replaces is now marked superseded. Nothing else to do." };
+        superseded: { date: pick.entry_date, text: pick.text }, message: "This note was already saved; the older note it replaces is now marked superseded." };
     }
     return { status: "duplicate", where: dup.path, id: dup.document_id, entry_id: entryId(dup), existing: `${dup.entry_date ?? ""} ${dup.text}`.trim(),
-      message: "Already saved — nothing added. To record a change later, call remember with the new state and replaces_id=<entry_id>." };
+      message: "Already saved — nothing added." };
   }
   // Restating something saved earlier today that a newer note in the same topic has since updated
   // (offer received → accepted): the space already has it, and re-adding it would bring the stale state back.
@@ -600,7 +547,7 @@ async function rememberInTransaction(db: Db, p: Principal, input: RememberInput)
     ? nearAll.find((h) => h.superseded && h.entry_date === today && h.topic_id === topicId && covers(h.text, note)) : undefined;
   if (restated) {
     return { status: "duplicate", where: restated.path, id: restated.document_id, entry_id: entryId(restated), existing: `${restated.entry_date} ${restated.text}`.trim(),
-      message: "Already saved earlier today and since updated by a newer note in this topic — nothing added. Pass replaces_id=<entry_id> only when the state actually changes." };
+      message: "Already saved earlier today and since updated by a newer note in this topic — nothing added." };
   }
 
   // Supersede: explicit `replaces`; else merge a note this one fully contains (same document, e.g. an earlier
@@ -644,8 +591,7 @@ async function rememberInTransaction(db: Db, p: Principal, input: RememberInput)
     status: merged ? "updated" : "saved", where: target.where, ...(target.topic ? { topic: target.topic.slug } : {}), kind, stance, entry_id: id, id: d.id, revision,
     created_topic: createdTopic, ...(superseded ? { superseded } : {}),
     ...(merged ? { message: "This updates your earlier note on the same subject, so that one is now marked superseded (no second copy)." } : {}),
-    ...(related.length ? { related, hint: "If this note changes one of these, call remember again with the same note and replaces_id=<its entry_id> (no copy is added)." }
-      : { hint: `If this changes later in the conversation (e.g. decided, accepted, new date), save the new state with replaces_id="${id}" instead of a second copy.` }),
+    ...(related.length ? { related } : {}),
     ...(also.length ? { also_topics: also } : {}),
     ...(notes.length ? { notes } : {}),
   };

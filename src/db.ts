@@ -10,6 +10,18 @@ export interface Db {
   close(): Promise<void>;
 }
 
+async function withSavepoint<T>(tx: Db, fn: (tx: Db) => Promise<T>): Promise<T> {
+  await tx.query("savepoint spaces_nested");
+  try {
+    return await fn(tx);
+  } catch (error) {
+    await tx.query("rollback to savepoint spaces_nested");
+    throw error;
+  } finally {
+    await tx.query("release savepoint spaces_nested");
+  }
+}
+
 export async function pgDb(connectionString: string): Promise<Db> {
   const { default: pg } = await import("pg");
   const pool = new pg.Pool({ connectionString, max: 5 });
@@ -23,7 +35,7 @@ export async function pgDb(connectionString: string): Promise<Db> {
       const client = await pool.connect();
       try {
         await client.query("begin");
-        const tx: Db = { ...wrap(client), transaction: (f) => f(tx), close: async () => {} };
+        const tx: Db = { ...wrap(client), transaction: (f) => withSavepoint(tx, f), close: async () => {} };
         const out = await fn(tx);
         await client.query("commit");
         return out;
@@ -42,12 +54,15 @@ export async function pgliteDb(dataDir?: string): Promise<Db> {
   const { PGlite } = await import("@electric-sql/pglite");
   const { pg_trgm } = await import("@electric-sql/pglite/contrib/pg_trgm");
   const db = await PGlite.create(dataDir, { extensions: { pg_trgm } });
-  const wrap = (c: any): Db => ({
-    query: async (s, p) => (await c.query(s, p)).rows,
-    exec: async (s) => { await c.exec(s); },
-    transaction: (fn) => c.transaction ? c.transaction((t: any) => fn(wrap(t))) : fn(wrap(c)),
-    close: async () => { if (c.close) await c.close(); },
-  });
+  const wrap = (c: any, nested = false): Db => {
+    const conn: Db = {
+      query: async (s, p) => (await c.query(s, p)).rows,
+      exec: async (s) => { await c.exec(s); },
+      transaction: (fn) => nested ? withSavepoint(conn, fn) : c.transaction((t: any) => fn(wrap(t, true))),
+      close: async () => { if (c.close) await c.close(); },
+    };
+    return conn;
+  };
   return wrap(db);
 }
 

@@ -6,7 +6,7 @@ export interface Scope { accountId: string; spaceId: string }
 /**
  * Run `fn` in a transaction as the non-bypass `spaces_app` role with app.account_id/app.space_id set,
  * so Postgres row-level security confines every statement to this tenant even if a query forgets its
- * filter. Nested calls reuse the outer transaction (and its scope).
+ * filter. Nested calls use a savepoint within the outer transaction.
  */
 export async function scoped<T>(db: Db, s: Scope, fn: (tx: Db) => Promise<T>): Promise<T> {
   if (!s.accountId || !s.spaceId) throw new Error("scoped(): accountId and spaceId are required");

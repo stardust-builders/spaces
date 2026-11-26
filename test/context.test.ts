@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Db } from "../src/db.js";
 import * as core from "../src/core.js";
-import { getContext, profileEssentials, remember, userInstructions } from "../src/context.js";
+import { getContext, profileEssentials, remember } from "../src/context.js";
 import { resetEmbedder } from "../src/embed.js";
 import { ensureIndex } from "../src/retrieval.js";
 import { scoped } from "../src/scope.js";
@@ -24,12 +24,11 @@ beforeAll(async () => {
 });
 
 describe("get_context", () => {
-  it("full overview: profile essentials, topic map, write-back note, compact", async () => {
+  it("full overview: profile essentials, topic map, compact", async () => {
     const md = await getContext(db, p);
     expect(md).toContain("Concise answers in English.");
     expect(md).not.toContain("## Constraints"); // empty sections dropped
     expect(md).toContain("- `kitchen-renovation` — Renovating the kitchen");
-    expect(md).toMatch(/## Write-back[\s\S]*remember/);
     expect(md.length).toBeLessThan(6100);
   });
   it("task: relevant snippets via any-word search, relevant skills", async () => {
@@ -57,9 +56,6 @@ describe("get_context", () => {
   });
   it("profileEssentials drops empty headings", () => {
     expect(profileEssentials("# P\n\n## A\n\n## B\n- x\n")).toBe("**B**\n- x");
-  });
-  it("userInstructions includes profile and topics", async () => {
-    expect(await userInstructions(db, p)).toMatch(/## This user\n[\s\S]*Concise[\s\S]*## Topics\n- `kitchen-renovation`/);
   });
 });
 

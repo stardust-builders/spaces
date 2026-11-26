@@ -4,6 +4,8 @@ description: Ship Spaces to production. Verifies, pushes master, deploys the MCP
 ---
 Read `docs/ops/README.md` first. Keep all stardust.builders hosts, OAuth audiences, and WorkOS callbacks active.
 
+On the MCP server project, `write` is enabled by default. Set `SPACES_WRITE_TOOL` to `off`, `0`, `false`, or `no` to disable it.
+
 1. Verify with `npm run ops:check -- --local` and the release checks: `npm test`, `npm run typecheck`, `cd web && npx tsc --noEmit`, `cd web && npx next build`. Stop and fix anything that fails.
 2. If the change includes a new migration, stop and ask Michael before applying it to prod. Migrations go
    **before** the code. Follow `docs/migrations.md` and `docs/ops/README.md`.

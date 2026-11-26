@@ -9,9 +9,9 @@ import { CLAUDE_ACCOUNT_NOTE, CHAT_LINKS } from "@/lib/connect";
 import { BrandLogo, isBrandApp, SpacesMark } from "@/components/Brand";
 import { M } from "@/components/Marks";
 import { Icon } from "@/components/ui/Icon";
-import { useToast } from "@/components/ui/client";
+import { CopyButton, useToast } from "@/components/ui/client";
 import { OnboardPill } from "@/components/space/HomeClient";
-import { IMPORT_ASK } from "../../../src/rules";
+import { IMPORT_PROMPT } from "@/lib/import-prompt";
 
 const MARKS: Partial<Record<ConnectApp, string>> = { instinct: "plug", other: "plug" };
 const AGAIN_KEY = "spaces.reconnect";
@@ -128,7 +128,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
     <main className="invite-card wizard-card checklist" id="main">
       <h1>{title}</h1>
       <p className="invite-intro">{fromAgents
-        ? <>Paste this prompt into the app you want to add. For an app that&apos;s already connected, start a new chat and say “{IMPORT_ASK}”</>
+        ? <>Paste this prompt into the app you want to add. For an app that&apos;s already connected, copy the import prompt into a new chat.</>
         : complete
         ? total ? `Your apps brought ${plural(total, "note")} about you. Every app you picked can now read and add to them.`
           : "Every app you picked can now save to and read from the same space."
@@ -138,6 +138,8 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
         <pre tabIndex={0}>{SETUP_PROMPT}</pre>
         <div className="setup-prompt-copy"><OnboardPill size="lg" label="Copy prompt" copiedLabel="Copied" /></div>
       </section>}
+
+      {fromAgents && <CopyButton text={IMPORT_PROMPT} label="Copy import prompt" className="btn btn-secondary" />}
 
       {!fromAgents && <>
         <div className="wizard-count">

@@ -203,6 +203,12 @@ export interface WriteInput {
   confirm_create?: boolean;
 }
 
+class CreateRejected extends Error {
+  constructor(readonly result: ToolError) {
+    super(result.error);
+  }
+}
+
 export async function write(db: Db, p: Principal, input: WriteInput) {
   if (input.path !== undefined) return err("invalid_path", "paths are built by the server from shape/topic/slug");
   if (input.stance !== "confirmed" && input.stance !== "proposed") return err("stance_required", "stance must be 'confirmed' or 'proposed'");
@@ -212,7 +218,17 @@ export async function write(db: Db, p: Principal, input: WriteInput) {
   if ((input.fields?.summary?.length ?? 0) > 1000) return err("limit", "summary exceeds 1000 characters");
   const quota = await checkQuota(db, p, { newDoc: !input.id, newTopic: !!input.create_topic });
   if (quota) return quota;
-  return input.id ? update(db, p, input as WriteInput & { id: string }) : db.transaction((tx) => create(tx, p, input));
+  if (input.id) return update(db, p, input as WriteInput & { id: string });
+  try {
+    return await db.transaction(async (tx) => {
+      const result = await create(tx, p, input);
+      if ("error" in result) throw new CreateRejected(result);
+      return result;
+    });
+  } catch (error) {
+    if (error instanceof CreateRejected) return error.result;
+    throw error;
+  }
 }
 
 async function update(db: Db, p: Principal, input: WriteInput & { id: string }) {
@@ -304,7 +320,8 @@ async function create(db: Db, p: Principal, input: WriteInput) {
       if (!t) return (await existingTopic()) ?? err("path_collision", "topic already exists");
       topic = t;
       if (shape !== "overview") {
-        await insertDoc(db, p, { shape: "overview", slug: "overview", title: ct.title, topic, body: `# ${ct.title}\n\n## Current state\n\n## Open questions\n`, summary: ct.summary ?? "", stance: input.stance as Stance });
+        const overview = await insertDoc(db, p, { shape: "overview", slug: "overview", title: ct.title, topic, body: `# ${ct.title}\n\n## Current state\n\n## Open questions\n`, summary: ct.summary ?? "", stance: input.stance as Stance });
+        if ("error" in overview) return overview;
       }
     } else {
       if (!input.topic_id || !isUuid(input.topic_id)) return err("invalid_input", `${shape} needs topic_id (or create_topic)`);

@@ -62,7 +62,7 @@ JSON
 }
 ```
 
-This costs one extra short model step per turn. A lighter option is to skip the Stop hook and run the MCP prompt `/mcp__spaces__save_session` at the end of a working session.
+This costs one extra short model step per turn.
 
 ## 4. MCP connection
 

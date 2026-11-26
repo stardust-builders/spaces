@@ -32,5 +32,5 @@ once in the browser. Find the user's app below, do what you can yourself, and gi
   ${MCP_URL} and sign in when asked.
 
 ## After connecting
-- Call get_context first, then follow the rules it returns.
+- Use get_context to see your saved profile, topics and notes.
 `;
