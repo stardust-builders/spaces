@@ -6,7 +6,7 @@
 import { issueToken } from "../../src/auth.js";
 import { createAccount } from "../../src/core.js";
 import type { Db } from "../../src/db.js";
-import { E2E_EMAIL_RE, E2E_EMAIL_SQL_RE, RUN_ID, e2eEmail } from "./env.js";
+import { E2E_EMAIL_RE, E2E_EMAIL_SQL_RE, RUN_ID, e2eEmail, redact } from "./env.js";
 
 export interface TestAccount { email: string; accountId: string; spaceId: string; tokens: Record<string, string> }
 
@@ -91,11 +91,18 @@ export async function e2eAccountIds(db: Db, scope: Scope = "all", staleMinutes =
   return rows.filter((r) => E2E_EMAIL_RE.test(r.email) && (scope === "all" || r.email.startsWith(`e2e+${RUN_ID}-`) || (scope === "stale" && r.stale))).map((r) => r.id);
 }
 
+let waitlistDeleteErrors = 0;
+
 export async function cleanupAll(db: Db, scope: Scope = "all"): Promise<number> {
   const ids = await e2eAccountIds(db, scope);
   // Waitlist rows are keyed by sub/email (no account): remove e2e emails only.
-  if (scope === "all") await db.query("delete from waitlist where email ~ $1", [E2E_EMAIL_SQL_RE]).catch(() => {});
-  else await db.query("delete from waitlist where email like $1", [`e2e+${RUN_ID}-%`]).catch(() => {});
+  try {
+    if (scope === "all") await db.query("delete from waitlist where email ~ $1", [E2E_EMAIL_SQL_RE]);
+    else await db.query("delete from waitlist where email like $1", [`e2e+${RUN_ID}-%`]);
+  } catch (e) {
+    waitlistDeleteErrors++;
+    console.warn("[e2e] waitlist cleanup failed:", redact((e as Error).message));
+  }
   let n = 0;
   for (let i = 0; i < ids.length; i += 50) n += await deleteAccounts(db, ids.slice(i, i + 50));
   return n;
@@ -105,6 +112,11 @@ export async function cleanupAll(db: Db, scope: Scope = "all"): Promise<number> 
 export async function leftovers(db: Db, scope: Scope = "all"): Promise<Record<string, number>> {
   const ids = await e2eAccountIds(db, scope);
   const out: Record<string, number> = { accounts: ids.length };
+  if (waitlistDeleteErrors) out.waitlist_delete_errors = waitlistDeleteErrors;
+  for (const t of ["calls", "tool_calls", "agents", "api_tokens", "spaces", "documents", "chunks", "revisions", "topics"]) {
+    const [r] = await db.query<{ n: string }>(`select count(*) n from ${t} x where not exists (select 1 from accounts a where a.id = x.account_id)`);
+    if (Number(r.n)) out[`orphans_${t}`] = Number(r.n);
+  }
   if (!ids.length) return out;
   for (const t of ["spaces", "documents", "revisions", "chunks", "topics", "tool_calls", "calls", "agents", "api_tokens", "librarian_runs", "account_identities"]) {
     const [r] = await db.query<{ n: string }>(`select count(*) n from ${t} where account_id = any($1::uuid[])`, [ids]);

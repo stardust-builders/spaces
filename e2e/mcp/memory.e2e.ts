@@ -174,9 +174,10 @@ describe("Hebrew and fuzzy recall", () => {
 describe("limits, validation, sensitive data, dedupe", () => {
   check("note limit: 2000 chars accepted, 2001 rejected; empty note and bad topic rejected", async () => {
     const base = `Long note ${marker("lx")} about the renovation schedule. `;
-    const ok = await A.tool("remember", { note: (base + "x".repeat(2000)).slice(0, 2000), topic, kind: "note" });
+    const exact = (n: number) => (base + "x".repeat(n)).slice(0, n).padEnd(n, "x");
+    const ok = await A.tool("remember", { note: exact(2000), topic, kind: "note" });
     expect(["saved", "updated"]).toContain(ok.status);
-    const tooLong: any = await A.call("remember", { note: base + "y".repeat(2000), topic });
+    const tooLong: any = await A.call("remember", { note: exact(2001), topic });
     expect(tooLong.isError).toBe(true);
     expect(tooLong.content[0].text).toMatch(/2000|too_big|too long/i);
     const empty = await A.tool("remember", { note: "   ", topic });

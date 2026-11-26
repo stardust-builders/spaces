@@ -34,11 +34,18 @@ export default async function setup() {
       console.log(`[e2e] cleanup: deleted ${n} e2e account(s); leftovers ${JSON.stringify(left)}`);
     } catch (e) {
       console.error("[e2e] CLEANUP FAILED — run `npm run e2e:cleanup`:", redact((e as Error).message));
+      process.exitCode = 1;
     } finally {
       await db.close();
       await stopHarness();
     }
     summarize(left);
+    const bad = Object.entries(left).filter(([k, v]) => v > 0 && !(k === "accounts" && process.env.E2E_KEEP === "1"));
+    if (bad.length) {
+      console.error(`[e2e] LEFTOVERS: ${JSON.stringify(Object.fromEntries(bad))}: run \`npm run e2e:cleanup\``);
+      process.exitCode = 1;
+    }
+    if (process.exitCode === 1 && !bad.length) console.error("[e2e] teardown failed");
   };
 }
 

@@ -33,6 +33,13 @@ export function record(e: Omit<Entry, "target" | "suite"> & { suite?: string }) 
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e)).split("\n").slice(0, 6).join(" ").slice(0, 1200);
 
+/** Redact any value (strings, objects, arrays) by round-tripping through redacted JSON. */
+function deepRedact(v: unknown): unknown {
+  if (typeof v === "string") return redact(v);
+  if (v === null || typeof v !== "object") return v;
+  try { return JSON.parse(redact(JSON.stringify(v))); } catch { return redact(String(v)); }
+}
+
 /** Re-throw with secrets stripped from the message, stack and assertion diff (vitest prints all three). */
 function redacted(e: unknown): Error {
   if (!(e instanceof Error)) return new Error(redact(String(e)));
@@ -40,7 +47,8 @@ function redacted(e: unknown): Error {
   out.name = e.name;
   out.stack = redact(e.stack ?? "");
   for (const k of ["actual", "expected", "showDiff", "operator"] as const)
-    if (k in e) (out as any)[k] = typeof (e as any)[k] === "string" ? redact((e as any)[k]) : (e as any)[k];
+    if (k in e) (out as any)[k] = deepRedact((e as any)[k]);
+  if ("diff" in e) (out as any).diff = deepRedact((e as any).diff);
   return out;
 }
 const isAssertion = (e: unknown) => e instanceof Error && (e.name === "AssertionError" || /^expected /.test(e.message));
