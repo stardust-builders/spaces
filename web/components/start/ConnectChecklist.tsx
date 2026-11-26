@@ -121,15 +121,20 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
           const done = live.includes(app);
           const chat = Object.hasOwn(CHAT_LINKS, app) ? CHAT_LINKS[app as keyof typeof CHAT_LINKS] : undefined;
           const cmd = !done && app === "claude-code";
-          return <li key={app} className={done ? "is-on" : undefined}>
-            <AppMark app={app} />
+          return <li key={app} className={done ? "is-on" : "is-waiting"}>
+            <span className="checklist-tile"><AppMark app={app} /></span>
             <span className="grow">
               <b>{APP_NAMES[app]}</b>
-              {done ? <small className="is-on"><Icon name="check" size={14} />Connected
+              {done ? <small className="is-on">Connected
                 <span className="checklist-sep" aria-hidden="true">·</span>
                 <button type="button" className="checklist-link" onClick={() => saveAgain({ ...again, [app]: Date.now() })}>Reconnect</button></small>
-                : <small><span className="pulse" aria-hidden="true" />Waiting · <Link href={`/start?step=2&app=${app}${from}`}>Set up by hand</Link></small>}
+                : <small><span className="checklist-spin" aria-hidden="true" />Waiting
+                  <span className="checklist-sep" aria-hidden="true">·</span>
+                  <Link href={`/start?step=2&app=${app}${from}`}>Set up by hand</Link></small>}
             </span>
+            {done && <span className="checklist-check" role="img" aria-label="Connected"><Icon name="check" size={16} /></span>}
+            {!done && chat && <a className="btn btn-secondary btn-sm" href={chat} target="_blank" rel="noopener noreferrer"
+              aria-label={`Open ${APP_NAMES[app]}`}>Open<Icon name="external" size={14} /></a>}
             {cmd && <CopyButton text={CLAUDE_CODE_SETUP_COMMAND} label="Copy command" className="btn btn-secondary btn-sm checklist-cc-copy" ariaLabel="Copy a terminal command that adds Spaces and starts Claude Code with the setup prompt" />}
           </li>;
         })}

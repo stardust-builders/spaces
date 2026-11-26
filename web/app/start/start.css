@@ -89,18 +89,13 @@
 .checklist .wizard-count { margin-bottom: 8px; }
 .checklist .wizard-count b { font-size: 15px; font-weight: 600; }
 .checklist-apps { display: grid; gap: 8px; margin-top: 12px; }
-.checklist-apps > li { gap: 12px; min-height: 64px; padding: 8px 10px 8px 14px; border-radius: 14px; background: var(--card); border-color: var(--line-2); }
-.checklist-apps > li.is-on { border-color: color-mix(in srgb, var(--acc) 40%, var(--line-2)); }
 .checklist-apps .grow { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .checklist-apps b { font: 600 15px var(--sans); }
 .checklist-apps small { display: flex; align-items: center; gap: 6px; color: var(--mut); font-size: 13px; }
 .checklist-apps small a { color: var(--acc); text-decoration: underline; text-underline-offset: 2px; }
-.checklist-apps small.is-on { color: var(--acc); font-weight: 600; }
-.checklist-apps .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--acc); flex: none; animation: connect-pulse 1.4s ease-in-out infinite; }
 .checklist-apps .btn-sm { min-height: 44px; gap: 6px; padding-inline: 14px; border-radius: 12px; }
 .checklist .wizard-skip { margin-top: 8px; }
 .checklist .wizard-continue { margin-top: 20px; }
-@media (prefers-reduced-motion: reduce) { .checklist-apps .pulse { animation: none; } }
 
 /* Copy-prompt setup (the whole signup setup) */
 .connect-prompt-copy { display: flex; justify-content: center; }
@@ -115,8 +110,29 @@
 @media (prefers-reduced-motion: reduce) { .connect-prompt .wizard-wait > span { animation: none; } }
 @media (max-width: 767px) { .connect-prompt-copy .dark-pill { width: 100%; justify-content: center; } }
 .checklist-apps small { flex-wrap: wrap; }
-.checklist-apps .checklist-sep { color: var(--mut); font-weight: 400; }
-.checklist-apps .checklist-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 400; color: var(--acc);
-  text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 /* Claude Code runs on a computer; on phones the row stays as clean as the others. */
 @media (max-width: 600px) { .checklist-apps .checklist-cc-copy { display: none; } }
+
+/* Checklist rows: waiting is a quiet card with a spinner; connected turns soft green with a check that pops in. */
+.checklist-apps > li { gap: 12px; min-height: 68px; padding: 10px 12px 10px 10px; border-radius: 16px; background: var(--card);
+  border-color: var(--line); transition: background-color .35s ease, border-color .35s ease; }
+.checklist-apps > li.is-on { background: var(--acc-soft); border-color: var(--acc-line); }
+.checklist-tile { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 12px;
+  background: var(--white); border: 1px solid var(--line); }
+.checklist-apps > li.is-on .checklist-tile { border-color: var(--acc-line); }
+.checklist-apps small.is-on { color: var(--acc-ink); font-weight: 600; }
+.checklist-apps .checklist-sep { color: var(--faint); font-weight: 400; }
+.checklist-apps .checklist-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 400; color: var(--mut);
+  text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 2px; cursor: pointer; }
+.checklist-apps .checklist-link:hover { color: var(--acc-ink); text-decoration-color: currentColor; }
+.checklist-spin { width: 12px; height: 12px; flex: none; border-radius: 50%; border: 2px solid var(--acc-line);
+  border-top-color: var(--acc); animation: checklist-spin .9s linear infinite; }
+@keyframes checklist-spin { to { transform: rotate(360deg); } }
+.checklist-check { display: grid; place-items: center; width: 32px; height: 32px; margin-right: 6px; flex: none; border-radius: 50%;
+  background: var(--acc); color: #fff; animation: checklist-pop .45s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes checklist-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .checklist-spin { animation-duration: 2.4s; }
+  .checklist-check { animation: none; }
+  .checklist-apps > li { transition: none; }
+}
