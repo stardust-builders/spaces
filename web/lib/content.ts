@@ -27,6 +27,9 @@ export function cleanMarkdown(body: string, opts: { keepH1?: boolean; dropLog?: 
   return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
+/** True when a page has nothing a person would read: only its title, agent instructions, placeholders or empty headings. */
+export const isBlankPage = (body: string) => !cleanMarkdown(body, { dropLog: true });
+
 const stripMd = (s: string) => s.replace(/^\s*([-*+]|\d+\.)\s+/, "").replace(/[*_`#>]/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim();
 
 /** First meaningful line of a cleaned document (for card summaries). */

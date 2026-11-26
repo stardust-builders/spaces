@@ -6,7 +6,7 @@ import { entryHistory, noteId, type EntryRevision } from "../../src/entry-histor
 import { parseLog, type LogEntry } from "../../src/manage";
 import { entryWording, ensureIndex, newerVersion, retrieve, type Hit } from "../../src/retrieval";
 import { agentDirectory, entryAuthors, type Who } from "./data";
-import { cleanMarkdown, displayTitle, firstLine, parseProfile } from "./content";
+import { cleanMarkdown, displayTitle, firstLine, isBlankPage, parseProfile } from "./content";
 import { addedRemoved } from "./diff";
 import { entryTitle, noteHref, topicHref } from "./note-links";
 
@@ -115,6 +115,9 @@ export async function listNotes(tx: Db, p: Principal, slug: string, directory?: 
       if (doc.shape === "artifact" || doc.shape === "overview") notes.push(rowForDoc(doc, who(doc.saved_by)));
       continue;
     }
+    // A topic's About page is created blank with the topic and filled once there's something to summarize; until then
+    // it's not shown.
+    if (doc.shape === "overview" && isBlankPage(doc.body)) continue;
     if (!container(doc) || doc.shape === "profile") notes.push(rowForDoc(doc, who(doc.saved_by)));
     if (container(doc)) {
       for (const entry of parseLog(doc.body).reverse()) {
@@ -221,7 +224,7 @@ export async function noteMatches(tx: Db, p: Principal, query: string, options: 
   const who = await agentDirectory(tx);
   return selected.flatMap((hit) => {
     const doc = docs.find((d) => d.id === hit.document_id);
-    if (!doc) return [];
+    if (!doc || (doc.shape === "overview" && isBlankPage(doc.body))) return [];
     if (!hit.entry_id) return [{ ...rowForDoc(doc, who(doc.saved_by)), snippet: hit.text }];
     const entry = parseLog(doc.body).find((row) => noteId(doc.id, row) === hit.entry_id);
     if (!entry) return [];
@@ -236,6 +239,15 @@ export async function matchingTopics(tx: Db, query: string) {
        and (strpos(lower(title || ' ' || summary), lower($1)) > 0 or title % $1)
      order by similarity(title,$1) desc limit 5`, [query, /\b(?:spaces|getting[ -]started)\b/i.test(query)]);
   return rows.map(({ slug, title }) => ({ id: slug, href: topicHref(slug), title: slug === "inbox" ? "Unsorted" : title }));
+}
+
+/** What to search for a note's Related list: the note's own words, never a fixed label like "About this topic".
+ *  Empty when there's nothing to match on (a blank page). */
+export function relatedQuery(note: NoteDetail): string {
+  if (note.entry) return note.snippet;
+  const body = cleanMarkdown(note.body, { dropLog: true });
+  if (!body) return "";
+  return `${note.shape === "overview" ? note.topic : note.title} ${firstLine(note.body)}`;
 }
 
 export function noteBody(note: NoteDetail, revision?: number) {

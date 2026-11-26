@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getNote, listNotes, listRemoved, noteMatches, topicDirectory } from "@/lib/notes";
+import { getNote, listNotes, listRemoved, noteMatches, relatedQuery, topicDirectory } from "@/lib/notes";
 import { requireCtx, inSpace } from "@/lib/space";
 import { Icon } from "@/components/ui/Icon";
 import { NoteList, noteFilter, type NoteQuery } from "./NoteList";
@@ -15,7 +15,8 @@ export async function Workspace({ slug, noteId, query }: { slug: string; noteId?
     const list = await listNotes(tx, ctx.p, slug, topics);
     if (!list && !note) return null;
     const legacy = note && ["guide", "skill", "log", "inbox"].includes(note.shape);
-    const related = note && !legacy ? await noteMatches(tx, ctx.p, note.entry ? note.snippet : note.title + " " + note.snippet, { relatedTo: note, limit: 3 }) : [];
+    const search = note && !legacy ? relatedQuery(note) : "";
+    const related = note && search ? await noteMatches(tx, ctx.p, search, { relatedTo: note, limit: 3 }) : [];
     const removed = list ? await listRemoved(tx, slug) : [];
     return { note, list, related, removed, topics, legacy };
   });
