@@ -2,8 +2,8 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { scoped, type Db } from "../src/db.js";
 import { remember } from "../src/context.js";
 import { write } from "../src/core.js";
-import { answerNamePrompt, namePromptState, shouldAskName } from "../src/name-prompt.js";
-import { dailySelection, isEmailHandle, newestSetupNote, nextSetup, onboardingIdentity, parseOtherApps, parseSetup, parseSetupUpdate, setupCoverage, setupProgress, suggestedName, updateSetup } from "../src/onboarding.js";
+import { answerNamePrompt, namePromptState, safeStartPath, shouldAskName } from "../src/name-prompt.js";
+import { dailySelection, isEmailHandle, isLegacyProfileHandle, newestSetupNote, nextSetup, onboardingIdentity, parseOtherApps, parseSetup, parseSetupUpdate, setupCoverage, setupProgress, suggestedName, updateSetup } from "../src/onboarding.js";
 import { DAILY_APPS } from "../src/connect-apps.js";
 import { connectedApps } from "../src/connect-status.js";
 import { captureEvents, type ProductEvent } from "../src/events.js";
@@ -213,7 +213,7 @@ it("replaces the legacy About name via write and preserves other profile lines a
     eligible: false, account: { display_name: "Maya Chen" }, about: "- Name: Maya Chen\n- About: Hiking",
   });
   expect(await db.query("select name from spaces where id=$1", [p.spaceId])).toEqual([{ name: "Custom space" }]);
-  expect(shouldAskName({ email: "legacy-handle@example.com", display_name: null, onboarding: {} }, "- Name: Maya")).toBe(false);
+  expect(shouldAskName({ email: "legacy-handle@example.com", display_name: null, onboarding: {} }, "- Name: Maya")).toBe(true);
 });
 
 it("inserts an answered Name and renames a default space", async () => {
@@ -226,16 +226,40 @@ it("inserts an answered Name and renames a default space", async () => {
 });
 
 it("treats empty and handle answers as Skip and preserves the flag across wizard updates", async () => {
-  for (const [client, answer] of [["skip-name", "  "], ["skip-handle", "SKIP-HANDLE"]]) {
+  for (const [client, answerFor] of [["skip-name", (email: string) => "  "], ["skip-handle", (email: string) => email]] as const) {
     const p = await newPrincipal(db, client);
+    const [account] = await db.query<{ email: string }>("select email from accounts where id=$1", [p.accountId]);
     const state = () => scoped(db, p, (tx) => namePromptState(tx, p));
     const before = await state();
     expect(before.eligible).toBe(true);
-    await answerNamePrompt(db, p, answer);
+    await answerNamePrompt(db, p, answerFor(account.email));
     const progress = await updateSetup(db, p.accountId, { action: "visit", step: 1 });
     expect(progress?.name_prompt?.skipped_at).toEqual(expect.any(String));
     expect(parseSetup({ name_prompt: { skipped_at: "invalid" } }).name_prompt).toBeUndefined();
     await answerNamePrompt(db, p, "Too late");
     expect(await state()).toMatchObject({ eligible: false, profile: before.profile, account: { display_name: null } });
   }
+});
+
+it("asks when display_name is missing or the profile Name is the email handle", () => {
+  const account = (email: string, display_name: string | null, onboarding: unknown = {}) => ({ email, display_name, onboarding });
+  expect(shouldAskName(account("ada.l@example.com", null), "")).toBe(true);
+  expect(shouldAskName(account("ada.l@example.com", "Ada"), "- Name: Ada")).toBe(false);
+  expect(shouldAskName(account("ada@example.com", "Ada Lovelace"), "- Name: ada")).toBe(true);
+  expect(shouldAskName(account("ada@example.com", null, { name_prompt: { skipped_at: "2026-11-26T00:00:00Z" } }), "- Name: ada")).toBe(false);
+});
+
+it("returns to the /start page the person was opening, and nowhere else", () => {
+  expect(safeStartPath("/start?step=2&app=claude")).toBe("/start?step=2&app=claude");
+  expect(safeStartPath("/start")).toBe("/start");
+  expect(safeStartPath("https://evil.example/start")).toBe("/start?step=1");
+  expect(safeStartPath("/space")).toBe("/start?step=1");
+});
+
+it("lets someone called Ada use ada@…, but still flags a legacy mailbox Name line", () => {
+  expect(onboardingIdentity("Ada", "ada@example.com").name).toBe("Ada");
+  expect(isEmailHandle("Ada", "ada@example.com")).toBe(false);
+  expect(isEmailHandle("ada@example.com", "ada@example.com")).toBe(true);
+  expect(isEmailHandle("michaelimas98", "michaelimas98@gmail.com")).toBe(true);
+  expect(isLegacyProfileHandle("Ada", "ada@example.com")).toBe(true);
 });

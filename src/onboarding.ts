@@ -186,6 +186,17 @@ export function onboardingIdentity(sessionName?: string | null, email?: string |
 export function isEmailHandle(name: string, email?: string | null): boolean {
   const value = name.trim().toLowerCase();
   const address = email?.trim().toLowerCase();
+  if (!value || !address) return false;
+  if (value === address) return true;
+  const local = address.split("@")[0];
+  // A mailbox like "ada" is often a real first name; only treat technical local parts as handles.
+  return value === local && /[0-9+.]/.test(local);
+}
+
+/** The pre-F3 bug wrote the mailbox, even a plain given name, into the profile Name line. */
+export function isLegacyProfileHandle(name: string, email?: string | null): boolean {
+  const value = name.trim().toLowerCase();
+  const address = email?.trim().toLowerCase();
   return !!value && !!address && (value === address || value === address.split("@")[0]);
 }
 

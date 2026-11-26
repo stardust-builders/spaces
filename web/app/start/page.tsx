@@ -24,6 +24,11 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
   const ctx = await requireCtx("/start");
   const query = await searchParams;
   const fromAgents = query.from === "agents";
+  const nextParams = new URLSearchParams();
+  if (query.step) nextParams.set("step", query.step);
+  if (query.app) nextParams.set("app", query.app);
+  if (query.from) nextParams.set("from", query.from);
+  const next = "/start" + (nextParams.size ? `?${nextParams}` : "");
   // Eligible people still in signup (or mid-setup) see the name question here; people already in the space
   // who open Manual setup from Agents are asked on the dashboard instead.
   const ask = !fromAgents && await inSpace(ctx, async (tx) => (await namePromptState(tx, ctx.p)).eligible);
@@ -32,7 +37,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
       <Link className="invite-logo" href="/"><SpacesMark size={22} /><span>Spaces</span></Link>
     </header>
     <main className="invite-card wizard-card" id="main">
-      <NamePrompt signup suggested={suggestedName(session)} />
+      <NamePrompt signup suggested={suggestedName(session)} next={next} />
     </main>
   </div>;
 
