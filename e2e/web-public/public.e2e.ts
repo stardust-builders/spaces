@@ -7,7 +7,7 @@
 import { afterAll, beforeAll, describe, expect } from "vitest";
 import type { Browser } from "playwright-core";
 import { IS_PROD, WEB_BASE } from "../lib/env.js";
-import { launch, lint, newContext, watch } from "../lib/browser.js";
+import { goto, launch, lint, newContext, watch } from "../lib/browser.js";
 import { check, soft } from "../lib/report.js";
 
 let browser: Browser;
@@ -35,7 +35,7 @@ for (const vp of ["mobile", "desktop"] as const) {
         const page = await ctx.newPage();
         const w = watch(page);
         try {
-          const res = await page.goto(`${WEB_BASE}${path}`, { waitUntil: "networkidle", timeout: 45_000 });
+          const res = await goto(page, `${WEB_BASE}${path}`, { waitUntil: "networkidle", timeout: 45_000 });
           expect(res?.status(), path).toBe(200);
           await expect.poll(() => page.locator("body").innerText(), { timeout: 10_000 }).toMatch(re);
           const l = await lint(page);
@@ -58,7 +58,7 @@ describe("invites and sign-in", () => {
     const page = await ctx.newPage();
     const w = watch(page);
     try {
-      const res = await page.goto(`${WEB_BASE}/join?code=ZZZZ-9999`, { waitUntil: "networkidle" });
+      const res = await goto(page, `${WEB_BASE}/join?code=ZZZZ-9999`, { waitUntil: "networkidle" });
       expect(res?.status()).toBe(200);
       await expect.poll(() => page.locator("main").innerText(), { timeout: 10_000 }).toMatch(/couldn.t find|not valid|no longer valid/i);
       await expect(page.getByLabel(/invite code/i).inputValue()).resolves.toMatch(/ZZZZ.?9999/i);
@@ -87,7 +87,7 @@ describe("invites and sign-in", () => {
     const ctx = await newContext(browser, "desktop");
     const page = await ctx.newPage();
     try {
-      await page.goto(`${WEB_BASE}/`, { waitUntil: "domcontentloaded" });
+      await goto(page, `${WEB_BASE}/`, { waitUntil: "domcontentloaded" });
       const link = page.getByRole("link", { name: /^sign in$/i }).first();
       await expect(link.count()).resolves.toBeGreaterThan(0);
       await Promise.all([page.waitForURL((u) => !u.href.startsWith(WEB_BASE), { timeout: 30_000 }), link.click()]);

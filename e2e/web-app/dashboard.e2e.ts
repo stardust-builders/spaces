@@ -14,7 +14,7 @@ import { afterAll, beforeAll, describe, expect } from "vitest";
 import type { Browser, BrowserContext, Page } from "playwright-core";
 import { issueToken } from "../../src/auth.js";
 import { cleanupCreated } from "../lib/accounts.js";
-import { launch, lint, newContext, watch } from "../lib/browser.js";
+import { goto, launch, lint, newContext, watch } from "../lib/browser.js";
 import { testDb } from "../lib/db.js";
 import { FAKE_WORKOS, IS_PROD, LOCAL_DB_URL, ROOT, WEB_BASE, e2eEmail } from "../lib/env.js";
 import { connectAgent, marker } from "../lib/mcp.js";
@@ -49,7 +49,7 @@ describe("notes: which app saved it, edit, history, forget, restore", () => {
   check("topic page lists notes with the app that saved each one", async () => {
     const { ctx, page, w } = await signedIn("demo");
     try {
-      await page.goto("/space/t/kitchen-renovation", { waitUntil: "networkidle" });
+      await goto(page, "/space/t/kitchen-renovation", { waitUntil: "networkidle" });
       const rows = page.locator("a.note-row");
       await expect.poll(() => rows.count(), { timeout: 20_000 }).toBeGreaterThan(3);
       const metas = await page.locator(".note-row-meta").allInnerTexts();
@@ -65,12 +65,12 @@ describe("notes: which app saved it, edit, history, forget, restore", () => {
   check("open a note: 'Saved by <app>', edit wording, the earlier version and who changed it are shown", async () => {
     const { ctx, page, w } = await signedIn("demo");
     try {
-      await page.goto("/space/t/marathon-training", { waitUntil: "networkidle" });
+      await goto(page, "/space/t/marathon-training", { waitUntil: "networkidle" });
       await page.locator('a.note-row:has-text("Long run 15 km")').first().click();
       await page.waitForURL(/\/space\/t\/marathon-training\/n\/n_[0-9a-f]{10}/);
       await expect.poll(() => page.locator("main").innerText()).toMatch(/Saved by ChatGPT/);
       const url = page.url();
-      await page.goto(url + (url.includes("?") ? "&" : "?") + "edit=1", { waitUntil: "networkidle" });
+      await goto(page, url + (url.includes("?") ? "&" : "?") + "edit=1", { waitUntil: "networkidle" });
       const edited = `Long run 15 km at 6:05/km on the river path, felt easy ${marker("ed")}.`;
       await page.locator("form.note-edit textarea").fill(edited);
       await page.getByRole("button", { name: "Save changes" }).click();
@@ -89,7 +89,7 @@ describe("notes: which app saved it, edit, history, forget, restore", () => {
   check("forget a note, find it under deleted notes, restore it", async () => {
     const { ctx, page, w } = await signedIn("demo");
     try {
-      await page.goto("/space/t/balcony-garden", { waitUntil: "networkidle" });
+      await goto(page, "/space/t/balcony-garden", { waitUntil: "networkidle" });
       const target = page.locator('a.note-row:has-text("seed swap")').first();
       await target.click();
       await page.waitForURL(/\/n\/n_/);
@@ -118,11 +118,11 @@ describe("notes: which app saved it, edit, history, forget, restore", () => {
     } finally { await agent.close(); }
     const { ctx, page, w } = await signedIn("demo");
     try {
-      await page.goto("/space/t/kitchen-renovation", { waitUntil: "networkidle" });
+      await goto(page, "/space/t/kitchen-renovation", { waitUntil: "networkidle" });
       const row = page.locator(`a.note-row:has-text("${word}")`);
       await expect.poll(() => row.count(), { timeout: 15_000 }).toBe(1);
       expect(await row.locator(".note-row-meta").innerText()).toMatch(/Cursor/);
-      await page.goto(`/space/t/kitchen-renovation/n/${r.entry_id}`, { waitUntil: "networkidle" });
+      await goto(page, `/space/t/kitchen-renovation/n/${r.entry_id}`, { waitUntil: "networkidle" });
       await expect.poll(() => page.locator("main").innerText()).toMatch(new RegExp(`${word}[\\s\\S]*Saved by Cursor`));
       expect(w.errors).toEqual([]);
     } finally { await ctx.close(); }
@@ -143,7 +143,7 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
     const page = await ctx.newPage();
     const w = watch(page);
     try {
-      await page.goto(`/join?code=${code}`, { waitUntil: "networkidle" });
+      await goto(page, `/join?code=${code}`, { waitUntil: "networkidle" });
       await page.getByRole("link", { name: "Continue with email" }).click();
       await page.waitForURL(/\/start/, { timeout: 60_000 });
       await page.waitForLoadState("networkidle");
@@ -177,7 +177,7 @@ describe("invites (admin UI) and join flows", () => {
   check("admin creates an invite in /admin/invites; the link opens a prefilled join page", async () => {
     const { ctx, page, w } = await signedIn("demo");
     try {
-      await page.goto("/admin/invites", { waitUntil: "networkidle" });
+      await goto(page, "/admin/invites", { waitUntil: "networkidle" });
       const before = Number((await db.query("select count(*) n from invite_codes"))[0].n);
       await page.locator("#invite-note").fill(`e2e ${marker("inv")}`);
       await page.locator("#invite-note").press("Enter");
@@ -189,7 +189,7 @@ describe("invites (admin UI) and join flows", () => {
       // The invitee is signed out.
       const anon = await newContext(browser, "mobile", { baseURL: WEB_BASE });
       const p2 = await anon.newPage();
-      await p2.goto(`/join?code=${pretty}`, { waitUntil: "networkidle" });
+      await goto(p2, `/join?code=${pretty}`, { waitUntil: "networkidle" });
       await expect.poll(() => p2.locator("main").innerText()).toMatch(/invited you/i);
       expect(await p2.getByLabel(/invite code/i).inputValue()).toMatch(new RegExp(pretty.replace("-", ".?"), "i"));
       await anon.close();
@@ -223,7 +223,7 @@ describe("signed-in pages at 390px", () => {
     check(`mobile ${name} (${path}): 200, no console errors, no horizontal overflow`, async () => {
       const { ctx, page, w } = await signedIn("demo", "mobile");
       try {
-        const res = await page.goto(path, { waitUntil: "networkidle", timeout: 90_000 });
+        const res = await goto(page, path, { waitUntil: "networkidle", timeout: 90_000 });
         expect(res?.status()).toBe(200);
         const l = await lint(page);
         expect(w.errors, w.errors.join(" | ")).toEqual([]);

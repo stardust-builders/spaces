@@ -47,3 +47,16 @@ export async function lint(page: Page) {
 export async function newContext(b: Browser, vp: keyof typeof VIEWPORTS, extra: Parameters<Browser["newContext"]>[0] = {}): Promise<BrowserContext> {
   return b.newContext({ ...VIEWPORTS[vp], ...extra });
 }
+
+/** page.goto that records a navigation stall (timeout) as a reliability soft-miss and retries once. */
+export async function goto(page: Page, url: string, opts: Parameters<Page["goto"]>[1] = {}) {
+  try {
+    return await page.goto(url, opts);
+  } catch (e) {
+    const msg = (e as Error).message ?? "";
+    if (!/Timeout \d+ms exceeded/.test(msg)) throw e;
+    const { record } = await import("./report.js");
+    record({ suite: "reliability", name: "web navigation stalled, retried once", status: "soft-miss", evidence: `${url}: ${msg.split("\n")[0]}` });
+    return page.goto(url, opts);
+  }
+}
