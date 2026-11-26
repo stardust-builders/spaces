@@ -20,6 +20,8 @@ export const BOOTSTRAP_BLOCK = `Spaces is my shared memory across AI apps.
 - Your own memory can stay on, but Spaces is the layer my other apps share, so save there too.`;
 export const SETUP_PROMPT = `Set up Spaces, my shared memory across AI apps, in this app. Do these steps in order:
 
+If you can't connect to remote MCP servers, say so in one sentence and stop. Don't offer workarounds.
+
 1. Connect the Spaces MCP server: ${MCP_URL} (Streamable HTTP, sign-in with OAuth, no API key). If it needs sign-in and you can start that yourself (for example with an authenticate tool for Spaces), do it and give me the sign-in link right here, then wait for me to sign in. If you're Claude Code and Spaces isn't loaded, first ask me to add the connector at claude.ai in Settings → Connectors and sign in to Claude Code with the same Claude account. Look for Spaces in /mcp. If I use Claude Code with an API key, use \`claude mcp add --transport http --scope user spaces ${MCP_URL}\` instead, then tell me to restart with \`claude --continue\` and say "continue". Only if none of that works, tell me the exact clicks to make in this app; per-app details are at ${DEFAULT_WEB_URL}/connect.txt (read it if you can).
 2. Call get_context. Follow the rules it returns, and confirm my name with me. If Spaces shows more tools than get_context, search and remember, refresh or reconnect it to get the current version.
 3. Add the block below to your custom instructions (or memory) so you use Spaces every time. If you can't, give it to me to paste, shortened to fit this app's limit. Tell me where to paste it in this app.

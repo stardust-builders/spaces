@@ -255,6 +255,7 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
       await goto(page, "/start?from=agents", { waitUntil: "networkidle" });
       await captureBoth(page, "prompt-copy", async (view) => {
         const prompt = view.getByLabel("Setup prompt").locator("pre");
+        expect(await prompt.textContent()).toContain("If you can't connect to remote MCP servers, say so in one sentence and stop. Don't offer workarounds.");
         expect(await prompt.textContent()).toContain("Add the block below to your custom instructions (or memory)");
         expect(await prompt.textContent()).toContain("ChatGPT. Open Settings → Personalization → Custom instructions. Add Spaces from the + menu in your chat.");
         await prompt.evaluate((pre) => {
