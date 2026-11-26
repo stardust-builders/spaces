@@ -21,8 +21,12 @@ const APP_MATCHES: [Exclude<ConnectApp, "other">, RegExp][] = [
   ["instinct", /instinct/i],
 ];
 
-/** Public connect options. Stored app IDs may still use the legacy Claude Code identifier. */
-export const DAILY_APPS = ["claude", "chatgpt", "grok", "instinct"] as const satisfies readonly ConnectApp[];
+/** Public connect options. Stored app IDs may also refer to legacy options. */
+export const DAILY_APPS = ["claude", "chatgpt", "grok"] as const satisfies readonly ConnectApp[];
+
+export function isPublicDailyApp(app: ConnectApp): app is (typeof DAILY_APPS)[number] {
+  return DAILY_APPS.some((option) => option === app);
+}
 
 export function connectOption(app: ConnectApp): Exclude<ConnectApp, "claude-code"> {
   return app === "claude-code" ? "claude" : app;

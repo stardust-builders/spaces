@@ -7,7 +7,6 @@ export const LISTING: { claude: string | null; chatgpt: string | null } = { clau
 export const CLAUDE_LINK = `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Spaces&connectorUrl=${encodeURIComponent(MCP_URL)}`;
 export const CHATGPT_LINK = "https://chatgpt.com/plugins";
 export const GROK_LINK = "https://grok.com/connectors";
-export const INSTINCT_LINK = "https://app.instinct.com";
 export const CLAUDE_CODE_COMMAND = `claude mcp add --transport http --scope user spaces ${MCP_URL}`;
 /** Adds Spaces, then starts Claude Code with the setup prompt, so the session loads Spaces from the start: the sign-in
  *  link comes back in the chat and the tools turn on without a restart. `;` so it still launches if Spaces was added before; the space before it
@@ -19,7 +18,6 @@ export const CHAT_LINKS = {
   claude: "https://claude.ai/new",
   chatgpt: "https://chatgpt.com/",
   grok: "https://grok.com/",
-  instinct: INSTINCT_LINK,
 };
 
 export const CLAUDE_ACCOUNT_NOTE = "Also works in Claude Code when signed in with the same Claude account.";

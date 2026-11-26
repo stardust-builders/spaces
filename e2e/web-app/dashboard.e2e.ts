@@ -188,6 +188,7 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
     await page.getByRole("heading", { name: "Which agents do you use daily?" }).waitFor();
     expect(await page.getByRole("button", { name: "Claude", exact: true }).count()).toBe(1);
     expect(await page.getByRole("button", { name: "Claude Code", exact: true }).count()).toBe(0);
+    expect(await page.getByRole("button", { name: "Instinct", exact: true }).count()).toBe(0);
   }
 
   check("with a first name from WorkOS: prefilled Ada becomes the profile name on Continue", async () => {
@@ -253,6 +254,12 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
     const { ctx, page } = await signedIn("demo", "mobile");
     try {
       await goto(page, "/start?from=agents", { waitUntil: "networkidle" });
+      await captureBoth(page, "connect-list", async (view) => {
+        await view.getByRole("heading", { name: "Connect an agent", exact: true }).waitFor();
+        const list = view.locator(".checklist-apps");
+        await list.getByText("Claude", { exact: true }).waitFor();
+        expect(await list.getByText("Instinct", { exact: true }).count()).toBe(0);
+      });
       await captureBoth(page, "prompt-copy", async (view) => {
         const prompt = view.getByLabel("Setup prompt").locator("pre");
         expect(await prompt.textContent()).toContain("If you can't connect to remote MCP servers, say so in one sentence and stop. Don't offer workarounds.");

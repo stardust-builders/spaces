@@ -1,5 +1,5 @@
 import type { Db } from "./db.js";
-import { connectedApp, connectOption, isConnectApp, type ConnectApp } from "./connect-apps.js";
+import { connectedApp, connectOption, isConnectApp, isPublicDailyApp, type ConnectApp } from "./connect-apps.js";
 import { connectedApps } from "./connect-status.js";
 import { noteId } from "./entry-history.js";
 import { track } from "./events.js";
@@ -24,8 +24,9 @@ export function parseSetupUpdate(input: unknown): SetupUpdate | null {
     if (!Array.isArray(apps) || apps.length > 20 || (other_text !== undefined && typeof other_text !== "string")) return null;
     const text = (other_text ?? "") as string;
     // At least one app, chosen or typed.
-    if (!apps.some(isDailyApp) && !parseOtherApps(text).length) return null;
-    return { action, apps: apps.filter(isDailyApp), other_text: text.slice(0, 400) };
+    const picked = apps.filter(isDailyApp).filter((id) => isPublicDailyApp(connectOption(id)));
+    if (!picked.length && !parseOtherApps(text).length) return null;
+    return { action, apps: picked, other_text: text.slice(0, 400) };
   }
   // Step 5 (the checklist) and step 1 don't need an app; steps 2–4 are about one app.
   if (action === "visit" && isSetupStep(step) && (step === 1 || step === 5 || isConnectApp(app))) {

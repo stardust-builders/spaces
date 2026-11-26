@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { APP_NAMES, connectOption, type ConnectApp } from "../../src/connect-apps";
 import { INSTRUCTION_SETTINGS, MCP_URL, SPACE_INSTRUCTION } from "@/lib/config";
-import { CHATGPT_LINK, CLAUDE_ACCOUNT_NOTE, CLAUDE_CODE_COMMAND, CLAUDE_LINK, GROK_LINK, INSTINCT_LINK, LISTING } from "@/lib/connect";
+import { CHATGPT_LINK, CLAUDE_ACCOUNT_NOTE, CLAUDE_CODE_COMMAND, CLAUDE_LINK, GROK_LINK, LISTING } from "@/lib/connect";
 import { CopyField } from "@/components/ui/client";
 import { Icon } from "@/components/ui/Icon";
 import { IMPORT_ASK } from "../../src/rules";
@@ -59,7 +59,7 @@ const IMPORT = <Step title="Bring what it already knows">
 </Step>;
 
 export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectApp; fallbackId?: string }) {
-  const app = connectOption(requestedApp);
+  const app = requestedApp === "instinct" ? "other" : connectOption(requestedApp);
   const claudeFallback = app === "claude" && <details id={fallbackId} className="claude-fallback">
     <summary>Using Claude Code with an API key?</summary>
     <p>API-key sessions don’t load your claude.ai connectors. Run this command to add Spaces across your projects.</p>
@@ -129,21 +129,7 @@ export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectAp
           {IMPORT}
         </Steps>
       </div>;
-    case "instinct":
-      return <div className="connect-steps">
-        <Steps>
-          <Step title="Open Settings in Instinct"><OpenApp href={INSTINCT_LINK} label="Open Instinct" primary={false} /></Step>
-          <Step title="Add an app">
-            <p>Copy each field into the form.</p>
-            <Form />
-          </Step>
-          {SIGN_IN}
-          <Instructions app={app} />
-          {IMPORT}
-        </Steps>
-        <small>Some Instinct accounts can’t add apps yet.</small>
-      </div>;
-    case "other":
+    default:
       return <div className="connect-steps">
         <Steps>
           <Step title="Find where to add an app">

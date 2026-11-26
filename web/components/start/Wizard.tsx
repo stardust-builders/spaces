@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { APP_NAMES, DAILY_APPS, connectOption, isConnectApp, type ConnectApp } from "../../../src/connect-apps";
-import { isDailyApp, parseOtherApps, setupProgress, type SetupProgress, type SetupStep } from "../../../src/setup-progress";
+import { APP_NAMES, DAILY_APPS, connectOption, isConnectApp, isPublicDailyApp, type ConnectApp } from "../../../src/connect-apps";
+import { parseOtherApps, setupProgress, type SetupProgress, type SetupStep } from "../../../src/setup-progress";
 import { ConnectSteps } from "@/lib/connect-steps";
 import { CLAUDE_ACCOUNT_NOTE, CHAT_LINKS, CLAUDE_LINK, CHATGPT_LINK, GROK_LINK } from "@/lib/connect";
 import { MCP_URL } from "@/lib/config";
@@ -51,7 +51,7 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
   // Opened from Agents' "Connect": Back returns there, not to the onboarding agent picker.
   const fromAgents = useSearchParams().get("from") === "agents";
   const [state, setState] = useState(progress);
-  const [picked, setPicked] = useState<ConnectApp[]>(() => [...new Set([...(progress.daily?.apps ?? []), ...live.filter(isDailyApp)])]);
+  const [picked, setPicked] = useState<ConnectApp[]>(() => [...new Set([...(progress.daily?.apps ?? []), ...live].filter(isPublicDailyApp))]);
   const [otherOn, setOtherOn] = useState(Boolean(progress.daily?.other_text));
   const [otherText, setOtherText] = useState(progress.daily?.other_text ?? "");
   const [skipAsk, setSkipAsk] = useState(false);

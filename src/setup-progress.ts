@@ -1,6 +1,6 @@
 // Pure setup-progress logic shared by the server and the browser (the wizard). Keep this free of server-only
 // imports: the client bundle includes it.
-import { DAILY_APPS, connectOption, isConnectApp, matchApp, type ConnectApp } from "./connect-apps.js";
+import { DAILY_APPS, connectOption, isConnectApp, isPublicDailyApp, matchApp, type ConnectApp } from "./connect-apps.js";
 
 /** Step 1 picks the apps used daily; step 5 is the connect checklist; 2–4 connect one app and try a first note. */
 export type SetupStep = 1 | 2 | 3 | 4 | 5;
@@ -43,7 +43,7 @@ export function dailySelection(apps: readonly unknown[], otherText: string, now:
   const other: string[] = [];
   for (const name of parseOtherApps(otherText)) {
     const app = matchApp(name);
-    if (app) { if (!picked.includes(app)) picked.push(app); } else other.push(name);
+    if (app && isPublicDailyApp(app)) { if (!picked.includes(app)) picked.push(app); } else other.push(name);
   }
   // Registry order keeps the checklist stable however the chips were tapped.
   return { apps: DAILY_APPS.filter((a) => picked.includes(a)), other, other_text: otherText.trim().slice(0, 400), selected_at: now };
@@ -73,7 +73,7 @@ export function parseSetup(input: unknown): SetupProgress {
 
 /** Checklist progress: only supported daily apps count. `live` adds apps the agents table has seen outside the wizard. */
 export function setupProgress(state: SetupProgress, live: readonly ConnectApp[] = []) {
-  const apps = state.daily?.apps ?? [];
+  const apps = state.daily?.apps.filter(isPublicDailyApp) ?? [];
   const isOn = (a: ConnectApp) => state.connected.includes(a) || live.includes(a);
   const connected = apps.filter(isOn);
   const remaining = apps.filter((a) => !isOn(a));

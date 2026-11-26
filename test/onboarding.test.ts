@@ -71,7 +71,7 @@ it("finds a newly saved note by the selected app without mixing in other account
 /* ---------------------------------------------------------------- "Connect your agents" */
 
 it("offers a single Claude daily choice, with Other as free text", () => {
-  expect(DAILY_APPS).toEqual(["claude", "chatgpt", "grok", "instinct"]);
+  expect(DAILY_APPS).toEqual(["claude", "chatgpt", "grok"]);
 });
 
 it("parses Other text into distinct names", () => {
@@ -83,7 +83,7 @@ it("parses Other text into distinct names", () => {
 
 it("builds the daily selection: registry order, typed supported apps folded in, the rest kept as unsupported", () => {
   const sel = dailySelection(["instinct", "instinct", "other", "nope"], "OpenAI, Perplexity, claude code", time);
-  expect(sel).toEqual({ apps: ["claude", "chatgpt", "instinct"], other: ["Perplexity"], other_text: "OpenAI, Perplexity, claude code", selected_at: time });
+  expect(sel).toEqual({ apps: ["claude", "chatgpt"], other: ["Perplexity"], other_text: "OpenAI, Perplexity, claude code", selected_at: time });
 });
 
 it("restores legacy Claude Code selections and connections as Claude", () => {
@@ -99,6 +99,7 @@ it("restores legacy Claude Code selections and connections as Claude", () => {
 
 it("validates a selection: needs at least one app, chosen or typed", () => {
   expect(parseSetupUpdate({ action: "select", apps: [] })).toBeNull();
+  expect(parseSetupUpdate({ action: "select", apps: ["instinct"] })).toBeNull();
   expect(parseSetupUpdate({ action: "select", apps: ["other"], other_text: " , " })).toBeNull();
   expect(parseSetupUpdate({ action: "select", apps: "claude" })).toBeNull();
   expect(parseSetupUpdate({ action: "select", apps: ["claude"], other_text: 5 })).toBeNull();
@@ -111,17 +112,21 @@ it("validates a selection: needs at least one app, chosen or typed", () => {
 it("selecting lands on the checklist and survives a round trip through storage", () => {
   const skipped = { connected: [], skipped_at: time, skipped_apps: ["grok" as const] };
   const picked = nextSetup(skipped, { action: "select", apps: ["claude", "instinct"], other_text: "Perplexity" }, later);
-  expect(picked).toMatchObject({ step: 5, app: undefined, skipped_at: undefined, skipped_apps: undefined, daily: { apps: ["claude", "instinct"], other: ["Perplexity"] } });
+  expect(picked).toMatchObject({ step: 5, app: undefined, skipped_at: undefined, skipped_apps: undefined, daily: { apps: ["claude"], other: ["Perplexity"] } });
   expect(parseSetup(JSON.parse(JSON.stringify(picked)))).toEqual(JSON.parse(JSON.stringify(picked)));
   expect(parseSetup({ daily: { apps: ["claude", "other", "bad"], other: ["X", 3], selected_at: time } }).daily).toEqual({ apps: ["claude"], other: ["X"], other_text: "", selected_at: time });
   expect(parseSetup({ daily: { apps: ["claude"] } }).daily).toBeUndefined();
 });
 
-const four = nextSetup({ connected: [] }, { action: "select", apps: ["claude", "chatgpt", "instinct", "grok"], other_text: "Perplexity" }, time);
+const legacySelection = parseSetup({
+  connected: [],
+  daily: { apps: ["claude", "chatgpt", "grok", "instinct"], other: ["Perplexity"], selected_at: time },
+});
 
 it("counts progress over supported daily apps, from the wizard and from apps seen elsewhere", () => {
-  const two = { ...four, connected: ["claude" as const, "instinct" as const] };
-  expect(setupProgress(two, ["instinct"])).toEqual({ total: 4, connected: 2, remaining: ["chatgpt", "grok"], complete: false, label: "2 of 4 agents connected" });
+  expect(legacySelection.daily?.apps).toContain("instinct");
+  const two = { ...legacySelection, connected: ["claude" as const, "instinct" as const] };
+  expect(setupProgress(two, ["instinct"])).toEqual({ total: 3, connected: 1, remaining: ["chatgpt", "grok"], complete: false, label: "1 of 3 agents connected" });
   expect(setupProgress(two, ["chatgpt", "instinct", "grok"]).complete).toBe(true);
   expect(setupProgress(nextSetup({ connected: [] }, { action: "select", apps: ["grok"], other_text: "" }, time)).label).toBe("0 of 1 agent connected");
   // Only unsupported apps picked: nothing to connect, so the checklist is already complete.
@@ -129,11 +134,11 @@ it("counts progress over supported daily apps, from the wizard and from apps see
 });
 
 it("finishes only when every daily app is connected, or by skipping them explicitly", () => {
-  const one = { ...four, connected: ["claude" as const] };
+  const one = { ...legacySelection, connected: ["claude" as const] };
   expect(nextSetup(one, { action: "done" }, later)).toEqual(one);
   expect(nextSetup(one, { action: "done" }, later, ["chatgpt", "instinct", "grok"]).done_at).toBe(later);
   // Picked apps but none connected: there's no leaving setup.
-  const none = { ...four, connected: [] };
+  const none = { ...legacySelection, connected: [] };
   expect(nextSetup(none, { action: "skip" }, later)).toEqual(none);
   expect(nextSetup(none, { action: "skip" }, later, ["instinct"]).skipped_at).toBe(later);
   const skipped = nextSetup(one, { action: "skip" }, later, ["instinct"]);
@@ -144,10 +149,10 @@ it("finishes only when every daily app is connected, or by skipping them explici
 });
 
 it("shows the coverage indicator after onboarding while a daily app is a blind spot", () => {
-  expect(setupCoverage({ ...four, connected: ["claude", "chatgpt", "instinct"] }).visible).toBe(false); // still onboarding
-  const skipped = nextSetup({ ...four, connected: ["claude", "chatgpt", "instinct"] }, { action: "skip" }, later);
-  expect(setupCoverage(skipped)).toEqual({ visible: true, blindSpots: ["grok"], unsupported: ["Perplexity"], label: "3/4 agents connected · 1 blind spot" });
-  expect(setupCoverage({ ...skipped, connected: ["claude"] }).label).toBe("1/4 agents connected · 3 blind spots");
+  expect(setupCoverage({ ...legacySelection, connected: ["claude", "chatgpt", "instinct"] }).visible).toBe(false); // still onboarding
+  const skipped = nextSetup({ ...legacySelection, connected: ["claude", "chatgpt", "instinct"] }, { action: "skip" }, later);
+  expect(setupCoverage(skipped)).toEqual({ visible: true, blindSpots: ["grok"], unsupported: ["Perplexity"], label: "2/3 agents connected · 1 blind spot" });
+  expect(setupCoverage({ ...skipped, connected: ["claude"] }).label).toBe("1/3 agents connected · 2 blind spots");
   expect(setupCoverage(skipped, ["grok"]).visible).toBe(false); // connected later: the indicator goes away
   // Unsupported (Other) apps are never blind spots.
   const otherOnly = nextSetup(nextSetup({ connected: [] }, { action: "select", apps: [], other_text: "Perplexity" }, time), { action: "skip" }, later);
@@ -156,14 +161,14 @@ it("shows the coverage indicator after onboarding while a daily app is a blind s
 });
 
 it("keeps the indicator after onboarding even when a connect link reopens the wizard", () => {
-  const skipped = nextSetup({ ...four, connected: ["claude"] }, { action: "skip" }, later);
+  const skipped = nextSetup({ ...legacySelection, connected: ["claude"] }, { action: "skip" }, later);
   expect(skipped.completed_at).toBe(later);
   // Tapping "Connect Grok" in the indicator visits step 2, which clears skipped_at (resume setup)...
   const reopened = nextSetup(skipped, { action: "visit", step: 2, app: "grok" }, "2026-11-22T10:00:00.000Z");
   expect(reopened.skipped_at).toBeUndefined();
   // ...but onboarding stays completed, so the space keeps showing coverage rather than "Finish setting up".
   expect(reopened.completed_at).toBe(later);
-  expect(setupCoverage(reopened)).toMatchObject({ visible: true, blindSpots: ["chatgpt", "grok", "instinct"] });
+  expect(setupCoverage(reopened)).toMatchObject({ visible: true, blindSpots: ["chatgpt", "grok"] });
   expect(nextSetup(reopened, { action: "skip" }, "2026-11-22T11:00:00.000Z").completed_at).toBe(later);
   expect(parseSetup(JSON.parse(JSON.stringify(reopened))).completed_at).toBe(later);
 });
@@ -175,23 +180,23 @@ it("persists the selection, counts apps connected outside the wizard, and emits 
     const p = await newPrincipal(db, "claude-code");
     await updateSetup(db, p.accountId, { action: "visit", step: 1 });
     await updateSetup(db, p.accountId, { action: "select", apps: ["claude", "instinct", "grok"], other_text: "Perplexity" });
-    // An OAuth agent row for Cursor: connected without the wizard noticing.
+    // An OAuth agent row for Instinct: connected without the wizard noticing.
     await db.query("insert into agents (account_id, agent_id, client_name) values ($1, 'oauth:abc', 'Instinct')", [p.accountId]);
     expect(await connectedApps(db, p.accountId)).toEqual(["instinct"]);
     await updateSetup(db, p.accountId, { action: "visit", step: 2, app: "claude" });
     await updateSetup(db, p.accountId, { action: "connected", app: "claude" });
     expect(await updateSetup(db, p.accountId, { action: "done" })).toMatchObject({ done_at: undefined });
     const skipped = await updateSetup(db, p.accountId, { action: "skip" });
-    expect(skipped).toMatchObject({ daily: { apps: ["claude", "grok", "instinct"], other: ["Perplexity"] }, connected: ["claude"], skipped_apps: ["grok"] });
+    expect(skipped).toMatchObject({ daily: { apps: ["claude", "grok"], other: ["Perplexity"] }, connected: ["claude"], skipped_apps: ["grok"] });
     const [row] = await db.query("select onboarding from accounts where id=$1", [p.accountId]);
     expect(parseSetup(row.onboarding)).toEqual(skipped);
     expect(events.map((e) => [e.event, e.account_id === p.accountId])).toEqual([
       ["onboarding_step_viewed", true], ["onboarding_agents_selected", true], ["onboarding_step_viewed", true],
       ["onboarding_other_submitted", true], ["agent_connected", true], ["onboarding_skipped", true],
     ]);
-    expect(events[1]).toMatchObject({ apps: ["claude", "grok", "instinct"], other: ["Perplexity"], count: 4 });
+    expect(events[1]).toMatchObject({ apps: ["claude", "grok"], other: ["Perplexity"], count: 3 });
     expect(events[3]).toMatchObject({ text: "Perplexity", unsupported: ["Perplexity"] });
-    expect(events[4]).toMatchObject({ app: "claude", daily: true, progress: "1 of 3 agents connected" });
+    expect(events[4]).toMatchObject({ app: "claude", daily: true, progress: "1 of 2 agents connected" });
     expect(events[5]).toMatchObject({ remaining: 1, apps: ["grok"] });
   } finally { restore(); }
 });
