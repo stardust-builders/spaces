@@ -33,6 +33,7 @@ import { ensureLog, markSuperseded, summarySections, type TopicRef } from "./con
 import { moveEntryBetweenDocs, parseLog } from "./manage.js";
 import { noteId } from "./entry-history.js";
 import { SLUG_RE } from "./config.js";
+import { ensureIndex, entryWording } from "./retrieval.js";
 
 export const LIBRARIAN_AGENT = "librarian";
 
@@ -180,6 +181,7 @@ You get the topic, its previous summary (if any) and its current notes, each wit
 - open_questions: up to 4 things the notes say are still undecided or pending, with their sources. Empty when there are none.
 - outdated: notes that a newer note clearly replaces (a changed date, a reversed decision, a plan that was cancelled or done). Give the old note's id and the id of the newer note that replaces it. Only when the newer note really contradicts or updates the old one; a different fact about the same thing is not a replacement. When unsure, leave it out.
 
+Notes marked "from topic …" live in another topic but are also about this one: use them where they matter here.
 Keep the user's own words for names, places and numbers. Write in the language most of the notes use.
 ${NOTES_ARE_DATA}`;
 
@@ -292,6 +294,7 @@ export async function tidy(db: Db, principal: Principal, trigger: Trigger, model
     const moved = await refile(db, p, call);
     totals.refiled = moved.refiled; totals.topicsCreated = moved.created;
     await save("running");
+    await scoped(db, p, (tx) => ensureIndex(tx, p)); // moves and new notes must be indexed before related-topic checks
     const topics = await dirtyTopics(db, p);
     for (const t of topics) {
       const r = await summarizeTopic(db, p, t, call);
@@ -310,7 +313,8 @@ export async function tidy(db: Db, principal: Principal, trigger: Trigger, model
 }
 
 type Call = (system: string, user: string, schema: Record<string, unknown>) => Promise<any>;
-type Note = { id: string; date: string; kind: string; text: string };
+/** `doc` is the log the note lives in; `from` is set for a note that lives in another topic and is related to this one. */
+type Note = { id: string; date: string; kind: string; text: string; doc: string; from?: string };
 
 /** Active (not superseded) notes of one log document, newest first, with the exact line each came from. */
 async function activeNotes(tx: Db, docId: string): Promise<(Note & { line: string })[]> {
@@ -319,12 +323,22 @@ async function activeNotes(tx: Db, docId: string): Promise<(Note & { line: strin
   const out: (Note & { line: string })[] = [];
   for (const e of parseLog(d.body)) {
     if (/\(superseded(?: \d{4}-\d{2}-\d{2})?\)\s*$/.test(e.text)) continue;
-    out.push({ id: noteId(docId, e), date: e.date, kind: e.kind, text: e.text.replace(/\s*\(keywords: [^)]*\)\s*$/, ""), line: e.line });
+    out.push({ id: noteId(docId, e), date: e.date, kind: e.kind, text: entryWording(e.text).text, doc: docId, line: e.line });
   }
   return out.reverse();
 }
 
-const noteLine = (n: Note) => `[${n.id}] ${n.date} · ${n.kind} — ${n.text.slice(0, 600)}`;
+/** Current notes that live in another topic and name this one in "(also: …)". */
+async function relatedNotes(tx: Db, p: Principal, topicId: string): Promise<Note[]> {
+  const rows = await tx.query<{ entry_id: string; document_id: string; entry_date: string; kind: string | null; text: string; slug: string | null }>(
+    `select c.entry_id, c.document_id, to_char(c.entry_date,'YYYY-MM-DD') entry_date, c.kind, c.text, t.slug
+       from chunks c join documents d on d.id=c.document_id left join topics t on t.id=c.topic_id
+      where c.space_id=$1 and $2 = any(c.also_topic_ids) and c.entry_id is not null and not c.superseded and d.status='active'
+      order by c.entry_date desc limit 30`, [p.spaceId, topicId]);
+  return rows.map((r) => ({ id: r.entry_id, date: r.entry_date, kind: r.kind ?? "note", text: r.text, doc: r.document_id, from: r.slug ?? undefined }));
+}
+
+const noteLine = (n: Note) => `[${n.id}] ${n.date} · ${n.kind}${n.from ? ` · from topic ${n.from}` : ""} — ${n.text.slice(0, 600)}`;
 
 // ---------- 1. refile ----------
 
@@ -393,12 +407,19 @@ async function dirtyTopics(db: Db, p: Principal): Promise<DirtyTopic[]> {
        join documents l on l.topic_id=t.id and l.shape='log' and l.status='active'
        left join documents o on o.topic_id=t.id and o.shape='overview' and o.status='active'
       where t.space_id=$1 and t.kind='user' and t.status<>'archived' and t.slug<>'inbox'
-        and (o.metadata->'librarian' is null or l.revision > coalesce((o.metadata->'librarian'->>'log_revision')::int, 0))
+        and (o.metadata->'librarian' is null or l.revision > coalesce((o.metadata->'librarian'->>'log_revision')::int, 0)
+             or exists (select 1 from chunks c join documents d2 on d2.id=c.document_id
+                         where c.space_id=$1 and t.id = any(c.also_topic_ids) and not c.superseded
+                           and d2.updated_at > (o.metadata->'librarian'->>'at')::timestamptz))
       order by t.updated_at desc limit $2`, [p.spaceId, LIBRARIAN.maxTopics]));
 }
 
 async function summarizeTopic(db: Db, p: Principal, t: DirtyTopic, call: Call): Promise<{ summarized: boolean; superseded: number }> {
-  const notes = await scoped(db, p, (tx) => activeNotes(tx, t.log_id));
+  const notes: Note[] = await scoped(db, p, async (tx) => {
+    const own = await activeNotes(tx, t.log_id);
+    const related = (await relatedNotes(tx, p, t.id)).filter((r) => !own.some((o) => o.id === r.id));
+    return [...own, ...related].sort((a, b) => b.date.localeCompare(a.date));
+  });
   if (notes.length < 2 && !t.lib) {
     // Nothing worth summarizing yet; remember the revision so the topic isn't picked again until it changes.
     await saveOverview(db, p, t, null, []);
@@ -432,7 +453,7 @@ async function summarizeTopic(db: Db, p: Principal, t: DirtyTopic, call: Call): 
   await scoped(db, p, async (tx) => {
     for (const id of outdated) {
       const n = byId.get(id)!;
-      await markSuperseded(tx, p, { document_id: t.log_id, entry_date: n.date, text: n.text });
+      await markSuperseded(tx, p, { document_id: n.doc, entry_date: n.date, text: n.text });
       superseded++;
     }
   });

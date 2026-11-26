@@ -67,7 +67,7 @@ function trigramSim(a: string, b: string): number {
 
 // ---------- chunking ----------
 
-export interface Chunk { ordinal: number; heading: string | null; kind: string | null; stance: string | null; entry_date: string | null; superseded: boolean; text: string; keywords?: string | null; isEntry?: boolean }
+export interface Chunk { ordinal: number; heading: string | null; kind: string | null; stance: string | null; entry_date: string | null; superseded: boolean; text: string; keywords?: string | null; isEntry?: boolean; also?: string[] }
 const ENTRY = /^- (\d{4}-\d{2}-\d{2}) · (\w+) · (\w+) — (.*)$/;
 export const SUPERSEDED = /\s*\(superseded(?: \d{4}-\d{2}-\d{2})?\)\s*$/;
 const TEMPLATE_HEADINGS = new Set(["current state", "open questions", "preferences", "working style", "constraints", "remembered"]);
@@ -98,8 +98,8 @@ export function chunkDocument(shape: string, title: string, body: string): Chunk
     if (e) {
       flush();
       const superseded = SUPERSEDED.test(e[4]);
-      const { text, keywords } = splitKeywords(e[4].replace(SUPERSEDED, "").trim());
-      push({ heading, kind: e[3], stance: e[2], entry_date: e[1], superseded, text, keywords, isEntry: ["log", "inbox", "profile"].includes(shape) });
+      const { text, keywords, also } = splitEntry(e[4].replace(SUPERSEDED, "").trim());
+      push({ heading, kind: e[3], stance: e[2], entry_date: e[1], superseded, text, keywords, also, isEntry: ["log", "inbox", "profile"].includes(shape) });
       continue;
     }
     if (/^\s*[-*]\s+/.test(line) && (shape === "profile" || shape === "overview")) {
@@ -122,6 +122,15 @@ export function splitKeywords(t: string): { text: string; keywords: string | nul
   return m ? { text: t.replace(KW_RE, "").trim(), keywords: m[1] } : { text: t, keywords: null };
 }
 
+/** Entry lines may also carry " (also: slug-a, slug-b)" before the keywords: other topics the note is about. */
+export const ALSO_RE = /\s*\(also: ([\p{Ll}\p{Lo}\p{Nd}, -]+)\)\s*$/u;
+export function splitEntry(t: string): { text: string; keywords: string | null; also: string[] } {
+  const k = splitKeywords(t);
+  const m = k.text.match(ALSO_RE);
+  if (!m) return { ...k, also: [] };
+  return { text: k.text.replace(ALSO_RE, "").trim(), keywords: k.keywords, also: m[1].split(",").map((s) => s.trim()).filter(Boolean) };
+}
+
 // ---------- index maintenance ----------
 
 /** Rebuild chunks for every document in the space whose revision changed since it was last indexed. */
@@ -130,6 +139,9 @@ export async function ensureIndex(db: Db, s: Scope): Promise<number> {
     `select id, topic_id, shape, title, summary, body, status, revision from documents
      where space_id=$1 and account_id=$2 and (indexed_revision is distinct from revision or not entry_indexed)
      order by id for no key update`, [s.spaceId, s.accountId]);
+  // Slugs named in "(also: …)" resolve to topic ids, so a note can be found from every topic it is about.
+  const slugIds = stale.length ? new Map((await db.query<{ slug: string; id: string }>(
+    "select slug, id from topics where space_id=$1 and status<>'archived'", [s.spaceId])).map((t) => [t.slug, t.id])) : new Map<string, string>();
   for (const d of stale) {
     await db.query("delete from chunks where document_id=$1", [d.id]);
     const cs = d.status === "active" && d.shape !== "guide" ? chunkDocument(d.shape, d.title, d.body) : [];
@@ -144,13 +156,14 @@ export async function ensureIndex(db: Db, s: Scope): Promise<number> {
       const values = rows.map((c, j) => {
         const id = c.isEntry ? entryId({ document_id: d.id, entry_date: c.entry_date, text: c.text }) : null;
         const row = [s.accountId, s.spaceId, d.id, d.topic_id, d.shape, c.ordinal, c.heading, c.kind, c.stance, c.entry_date,
-          c.superseded, c.text, c.keywords ?? null, vecs?.[k + j] ?? null, id];
+          c.superseded, c.text, c.keywords ?? null, vecs?.[k + j] ?? null, id,
+          c.also?.length ? c.also.map((slug) => slugIds.get(slug)).filter((x): x is string => !!x && x !== d.topic_id) : null];
         const offset = params.length;
         params.push(...row);
         return `(${row.map((_, i) => `$${offset + i + 1}`).join(",")})`;
       });
       await db.query(
-        `insert into chunks (account_id, space_id, document_id, topic_id, shape, ordinal, heading, kind, stance, entry_date, superseded, text, keywords, embedding, entry_id)
+        `insert into chunks (account_id, space_id, document_id, topic_id, shape, ordinal, heading, kind, stance, entry_date, superseded, text, keywords, embedding, entry_id, also_topic_ids)
          values ${values.join(",")}`, params);
     }
     await db.query("update documents set indexed_revision=$1, entry_indexed=true where id=$2", [d.revision, d.id]);
@@ -184,7 +197,7 @@ async function loadChunks(db: Db, s: Scope, o: RetrieveOpts): Promise<Hit[]> {
   const where = ["c.space_id=$1", "d.status='active'"];
   const params: unknown[] = [s.spaceId];
   if (o.shapes?.length) { params.push(o.shapes); where.push(`c.shape = any($${params.length})`); }
-  if (o.topicId) { params.push(o.topicId); where.push(`c.topic_id=$${params.length}`); }
+  if (o.topicId) { params.push(o.topicId); where.push(`(c.topic_id=$${params.length} or $${params.length}::uuid = any(c.also_topic_ids))`); }
   if (!o.includeSystem && !o.topicId) where.push("t.kind is distinct from 'system'");
   if (!o.topicId && !o.includeArchived) where.push("t.status is distinct from 'archived'");
   return db.query<Hit>(
@@ -395,5 +408,5 @@ export const ENTRY_ID_RE = /\bn_[0-9a-f]{10}\b/;
 
 /** Use the same normalization as the retrieval index for UI links and revision history. */
 export function entryWording(text: string): { text: string; superseded: boolean } {
-  return { text: splitKeywords(text.replace(SUPERSEDED, "").trim()).text, superseded: SUPERSEDED.test(text) };
+  return { text: splitEntry(text.replace(SUPERSEDED, "").trim()).text, superseded: SUPERSEDED.test(text) };
 }

@@ -157,7 +157,7 @@ describe("OAuth (AuthKit) auth", () => {
       const staticTools = (await (await rpc(staticToken, "tools/list")).json()).result.tools;
       expect(heldTools).toEqual(staticTools);
       expect(heldTools).toHaveLength(3);
-      for (const [name, args] of Object.entries({ get_context: {}, remember: { note: "Book club meets Thursday" }, search: {}, read: { id: "placeholder" } })) {
+      for (const [name, args] of Object.entries({ get_context: {}, remember: { note: "Book club meets Thursday", topic: "book-club" }, search: {}, read: { id: "placeholder" } })) {
         const response = await rpc(token, "tools/call", { name, arguments: args });
         expect(response.status).toBe(200);
         expect(response.headers.get("www-authenticate")).toBeNull();

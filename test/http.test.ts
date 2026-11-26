@@ -86,11 +86,13 @@ describe("MCP over Streamable HTTP", () => {
     }
   });
 
-  it("advertises remember's topic as required but still saves a note sent without one", async () => {
+  it("requires a topic on remember", async () => {
     const c = await connect(tokenA);
     const { tools } = await c.listTools();
     expect(tools.find((t) => t.name === "remember")!.inputSchema.required).toEqual(expect.arrayContaining(["note", "topic"]));
-    const saved = parse(await c.callTool({ name: "remember", arguments: { note: "Prefers aisle seats on long flights.", kind: "preference" } }));
+    const r: any = await c.callTool({ name: "remember", arguments: { note: "Prefers aisle seats on long flights.", kind: "preference" } });
+    expect(r.isError).toBe(true);
+    const saved = parse(await c.callTool({ name: "remember", arguments: { note: "Prefers aisle seats on long flights.", kind: "preference", topic: "profile" } }));
     expect(saved.status).toBe("saved");
   });
 

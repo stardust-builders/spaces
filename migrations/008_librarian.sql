@@ -49,6 +49,10 @@ create table if not exists librarian_settings (
 );
 alter table librarian_settings enable row level security; alter table librarian_settings force row level security;
 
+-- A note can be about more than one topic: it lives in one topic's log and names the others on its line
+-- ("(also: slug-a, slug-b)"). The index resolves those to topic ids so topic searches and summaries include it.
+alter table chunks add column if not exists also_topic_ids uuid[];
+
 -- The built-in maintaining-context skill asked the user to approve triage, which contradicts hands-off by default.
 -- Replace it where nobody has edited it since it was seeded (revision 1), keeping the old text in history.
 with old as (

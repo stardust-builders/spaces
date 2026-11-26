@@ -100,7 +100,6 @@ const CREATE_SHAPES = ["profile", "skill", "inbox", "overview", "log", "artifact
 /** Tools that still answer calls but are left out of tools/list. `read` was folded into `search` (`ids`); kept for
  *  one release so clients that cached it keep working. Its calls are logged under tool "read" (the deprecation count). */
 const UNLISTED = new Set(["read"]);
-const ADVERTISED_REQUIRED: Record<string, string[]> = { remember: ["topic"] };
 
 /** `write` is opt-in (SPACES_WRITE_TOOL=on): by default agents see get_context, search and remember only. */
 export const writeToolEnabled = () => /^(1|on|true|yes)$/i.test(process.env.SPACES_WRITE_TOOL ?? "");
@@ -151,12 +150,13 @@ function registerTools(server: McpServer, tool: (name: string, handler: ToolHand
     description: DESCRIPTIONS.remember,
     inputSchema: {
       note: z.string().max(2000).describe("The fact/decision/preference/result, self-contained, 1-3 sentences"),
-      topic: z.string().max(80).optional().describe("Where it belongs: a topic slug from get_context's Topics list, a new lowercase-kebab slug for a new subject (e.g. 'kitchen-renovation'), or 'profile' for a preference about the user"),
+      topic: z.string().min(1).max(80).describe("Where it belongs: a topic slug from get_context's Topics list, a new lowercase-kebab slug for a new subject (e.g. 'kitchen-renovation'), or 'profile' for a preference about the user"),
       kind: z.enum(KINDS as [string, ...string[]]).optional().describe("decision | preference | fact | result | note (default)"),
       stance: z.enum(["proposed", "confirmed"]).optional().describe("'confirmed' if the user stated/approved it; default 'proposed' (your inference)"),
       replaces_id: z.string().max(40).optional().describe("Id (n_…) of the older note this one updates or contradicts, from get_context or search"),
       replaces: z.string().max(300).optional().describe("Fallback when you have no id: a few words of the older note this one updates"),
       keywords: z.array(z.string().max(80)).max(12).optional().describe("Optional search terms: synonyms, translations (Hebrew↔English etc.), names"),
+      also_topics: z.array(z.string().max(80)).max(2).optional().describe("Optional: up to 2 other existing topic slugs this note is also about (e.g. a dinner that is both 'family' and 'job-search'). Saved once, found from each."),
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   }, tool("remember", (tx, p, { at: _at, ...a }) => remember(tx, p, a), false));
@@ -202,17 +202,11 @@ function registerTools(server: McpServer, tool: (name: string, handler: ToolHand
 
   // Leave UNLISTED tools out of tools/list; they still answer tools/call. The SDK has no public switch for
   // "callable but unlisted" (disable() also rejects calls), so wrap its list handler.
-  // ADVERTISED_REQUIRED: listed as required so models always fill them, but still optional when called, so a client
-  // with a cached schema (or an agent that forgets) saves its note instead of getting a validation error.
   const handlers: Map<string, (req: any, extra: any) => Promise<any>> = (server.server as any)._requestHandlers;
   const list = handlers.get("tools/list")!;
   handlers.set("tools/list", async (req, extra) => {
     const res = await list(req, extra);
-    return { ...res, tools: res.tools.filter((t: { name: string }) => !UNLISTED.has(t.name)).map((t: any) => {
-      const extra = ADVERTISED_REQUIRED[t.name];
-      if (!extra || !t.inputSchema) return t;
-      return { ...t, inputSchema: { ...t.inputSchema, required: [...new Set([...(t.inputSchema.required ?? []), ...extra])] } };
-    }) };
+    return { ...res, tools: res.tools.filter((t: { name: string }) => !UNLISTED.has(t.name)) };
   });
 }
 

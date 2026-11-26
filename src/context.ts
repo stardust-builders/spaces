@@ -1,7 +1,7 @@
 import { moveEntryBetweenDocs, moveArtifact } from "./manage.js";
 import type { Db } from "./db.js";
 import { checkQuota, write, type Principal } from "./core.js";
-import { CHANGE_WORDS, covers, ensureIndex, entryId, ENTRY_ID_RE, isDuplicate, newerVersion, updates, retrieve, sameSubject, terms, splitKeywords, SUPERSEDED, type Hit } from "./retrieval.js";
+import { CHANGE_WORDS, covers, ensureIndex, entryId, ENTRY_ID_RE, isDuplicate, newerVersion, updates, retrieve, sameSubject, terms, splitEntry, SUPERSEDED, type Hit } from "./retrieval.js";
 import { SLUG_RE } from "./config.js";
 
 /** Agent-reliability layer: compact, ranked context + one-call write-back. */
@@ -29,7 +29,7 @@ export function profileEssentials(body: string, cap = CAP.profile, elsewhere: Hi
     if (!line.trim() || SUPERSEDED.test(line)) continue;
     if (pending) { out.push(pending.replace(/^#+\s*/, "**") + "**"); pending = null; }
     const e = line.match(/^- (\d{4}-\d{2}-\d{2}) · (\w+) · (\w+) — (.*)$/);
-    const text = e ? splitKeywords(e[4]).text : line;
+    const text = e ? splitEntry(e[4]).text : line;
     const shown = e ? `- ${text} (${e[1]}${e[2] === "proposed" ? ", proposed" : ""})` : line;
     if (remembered) remembered.push({ id: String(remembered.length), document_id: "profile", ordinal: remembered.length, topic_id: null, entry_date: e?.[1] ?? null, superseded: false, text, line: shown });
     else out.push(shown);
@@ -110,7 +110,7 @@ async function topicSummary(db: Db, p: Principal, topic: TopicRow): Promise<{ te
       where topic_id=$1 and space_id=$2 and shape='overview' and status='active' and metadata ? 'librarian'`, [topic.id, p.spaceId]);
   if (!o) return null;
   const live = new Set((await db.query<{ entry_id: string }>(
-    "select entry_id from chunks where space_id=$1 and topic_id=$2 and entry_id is not null and not superseded", [p.spaceId, topic.id])).map((r) => r.entry_id));
+    "select entry_id from chunks where space_id=$1 and (topic_id=$2 or $2 = any(also_topic_ids)) and entry_id is not null and not superseded", [p.spaceId, topic.id])).map((r) => r.entry_id));
   const lines: string[] = [];
   for (const line of summarySections(o.body).split("\n")) {
     if (/^##\s/.test(line)) { lines.push(line.replace(/^##\s+/, "**") + "**"); continue; }
@@ -228,7 +228,7 @@ async function latestEntries(db: Db, p: Principal, topicId: string | null, n: nu
        from chunks c join documents d on d.id=c.document_id left join topics t on t.id=c.topic_id
       where c.space_id=$1 and d.status='active' and c.entry_date is not null and not c.superseded and c.shape in ('log','inbox')
         and t.kind is distinct from 'system' and t.status is distinct from 'archived'
-        and ($2::uuid is null or c.topic_id=$2) order by c.entry_date desc, c.id desc limit $3`, [p.spaceId, topicId, n]);
+        and ($2::uuid is null or c.topic_id=$2 or $2 = any(c.also_topic_ids)) order by c.entry_date desc, c.id desc limit $3`, [p.spaceId, topicId, n]);
 }
 
 // ---------- remember ----------
@@ -241,6 +241,8 @@ export interface RememberInput {
   replaces_id?: string;
   /** Extra search terms: synonyms, translations (e.g. Hebrew/English), names. Stored with the entry, search-only. */
   keywords?: string[] | string;
+  /** Up to 2 other existing topics this note is also about. It is stored once, in `topic`, and found from these too. */
+  also_topics?: string[];
   /** Internal only (not in the MCP schema): ISO date to back-date the note, used by eval fixtures. */
   at?: string;
 }
@@ -358,6 +360,25 @@ async function routeTopic(db: Db, p: Principal, note: string): Promise<TopicRef 
   return a.t;
 }
 
+/**
+ * Related topics for a note (life doesn't fit one folder): existing topics only, at most 2, never the note's own topic.
+ * A slug that doesn't exist resolves to a clearly similar topic or is left out (and said so); it never creates a topic.
+ */
+async function alsoTopics(db: Db, p: Principal, wanted: string[] | undefined, own: string | undefined, notes: string[]): Promise<string[]> {
+  const out: string[] = [];
+  for (const raw of (Array.isArray(wanted) ? wanted : []).slice(0, 4)) {
+    const slug = String(raw).trim().toLowerCase().replace(/[\s_]+/g, "-");
+    if (!slug || slug === own || slug === "profile" || slug === "inbox" || out.includes(slug)) continue;
+    const [t] = await db.query<{ slug: string }>(
+      "select slug from topics where space_id=$1 and slug=$2 and status<>'archived' and kind='user'", [p.spaceId, slug]);
+    const found = t?.slug ?? (await similarTopic(db, p, slug))?.slug;
+    if (!found || found === own || out.includes(found)) { if (!found) notes.push(`also_topics: no topic '${slug}', not linked`); continue; }
+    out.push(found);
+    if (out.length === 2) break;
+  }
+  return out;
+}
+
 /** Server-side placement + dedupe + supersede + conflict-free append. Caller provides the transaction. */
 export async function remember(db: Db, p: Principal, input: RememberInput) {
   const note = (input.note ?? "").replace(/\s+/g, " ").trim().replace(SUPERSEDED, "");
@@ -472,7 +493,8 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
   }
 
   const day = input.at && !isNaN(Date.parse(input.at)) ? new Date(input.at).toISOString().slice(0, 10) : today;
-  const line = `- ${day} · ${stance} · ${kind} — ${note}${kw.length ? ` (keywords: ${kw.join(", ")})` : ""}`;
+  const also = await alsoTopics(db, p, input.also_topics, target.topic?.slug, notes);
+  const line = `- ${day} · ${stance} · ${kind} — ${note}${also.length ? ` (also: ${also.join(", ")})` : ""}${kw.length ? ` (keywords: ${kw.join(", ")})` : ""}`;
   // Row lock makes the append conflict-free: concurrent remembers serialize instead of failing.
   const [d] = await db.query("select id, body, revision, title, summary, status, metadata from documents where id=$1 for update", [target.docId]);
   const body = target.where === "/profile" ? appendToSection(d.body, "Remembered", line) : `${d.body.replace(/\s+$/, "")}\n${line}\n`;
@@ -490,6 +512,7 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
     ...(merged ? { message: "This updates your earlier note on the same subject, so that one is now marked superseded (no second copy)." } : {}),
     ...(related.length ? { related, hint: "If this note changes one of these, call remember again with the same note and replaces_id=<its entry_id> (no copy is added)." }
       : { hint: `If this changes later in the conversation (e.g. decided, accepted, new date), save the new state with replaces_id="${id}" instead of a second copy.` }),
+    ...(also.length ? { also_topics: also } : {}),
     ...(notes.length ? { notes } : {}),
   };
 }

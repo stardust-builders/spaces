@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { scoped, type Db } from "../src/db.js";
 import type { Principal } from "../src/core.js";
 import { ensureInbox, getContext, remember } from "../src/context.js";
+import { retrieve } from "../src/retrieval.js";
 import { afterRemember, costUsd, gatewayModel, librarianConfig, REFILE_SYSTEM, sweep, tidy, type LibrarianModel, type Usage } from "../src/librarian.js";
 import { freshDb, newPrincipal } from "./helpers.js";
 
@@ -290,3 +291,41 @@ describe("librarian", () => {
     expect(r.results.every((x) => x.ran)).toBe(true);
   });
 });
+
+describe("notes about more than one topic", () => {
+  it("saves once, links to existing related topics, and is found from each", async () => {
+    const { db, p, as } = await setup();
+    await save(db, p, "Interview loop at Acme on Dec 2.", "job-search");
+    await save(db, p, "Dana's birthday dinner on Dec 2.", "family");
+    const r: any = await as((tx) => remember(tx, p, { note: "Moved Dana's birthday dinner to Dec 3 because of the Acme interview.", topic: "family",
+      also_topics: ["job-search", "no-such-topic", "family"], stance: "confirmed" }));
+    expect(r).toMatchObject({ topic: "family", also_topics: ["job-search"] }); // "updated": it also supersedes the Dec 2 dinner note
+    expect(r.notes.join(" ")).toContain("no-such-topic");
+    expect(await topicNotes(db, p, "family")).toContain("(also: job-search)");
+    expect(await topicNotes(db, p, "job-search")).not.toContain("Moved Dana");
+    // Same id whether or not the line names related topics.
+    const [{ id: jobId }] = await as((tx) => tx.query("select id from topics where slug='job-search'"));
+    const hits = await as((tx) => retrieve(tx, p, "birthday dinner moved", { topicId: jobId, minCoverage: 0 }));
+    const hit = hits.find((h) => /Moved Dana/.test(h.text))!;
+    expect(hit).toBeTruthy();
+    expect(hit.text).not.toContain("also:");
+    expect(hit.entry_id).toBe(r.entry_id);
+    // get_context for the related topic shows it too.
+    const ctx = await as((tx) => getContext(tx, p, "job search"));
+    expect(ctx).toContain("Moved Dana's birthday dinner");
+  });
+
+  it("feeds related notes into the related topic's summary", async () => {
+    const { db, p } = await setup();
+    await save(db, p, "Interview loop at Acme on Dec 2.", "job-search");
+    await save(db, p, "Sent portfolio to Acme.", "job-search");
+    await save(db, p, "Dana's birthday dinner on Dec 2.", "family");
+    await as2(db, p, (tx) => remember(tx, p, { note: "Took Dec 2 off for the Acme interview.", topic: "family", also_topics: ["job-search"], stance: "confirmed" }));
+    const { model, calls } = fakeModel();
+    await tidy(db, p, "manual", model);
+    const job = calls.find((c) => c.kind === "summary" && c.user.includes("(job-search)"))!;
+    expect(job.user).toMatch(/· from topic family — Took Dec 2 off/);
+  });
+});
+
+const as2 = <T>(db: Db, p: Principal, fn: (tx: Db) => Promise<T>) => scoped(db, p, fn);
