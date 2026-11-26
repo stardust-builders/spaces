@@ -50,3 +50,7 @@ README.md covers the tools, env vars and auth. This file holds only what the cod
 - Michael reviews in production, not in PRs. When a change is finished and verified: commit to `master`, push, deploy
   both services to production, check the live site, then report what's live. Don't stop at a branch or PR.
 - Still ask before anything destructive or hard to reverse: prod data, migrations, domains, deleting deployments.
+
+## Keep ops docs in sync
+
+Changes to deploys, databases or migrations, environment variables, domains, or admin tooling must update the matching skill and the runbook in `docs/ops/` in the same commit. Start with `docs/ops/README.md` and run `npm run ops:check`.
