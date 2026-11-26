@@ -12,7 +12,13 @@
     "bundle": "esbuild api/index.ts --bundle --platform=node --format=esm --target=node20 --minify --external:@electric-sql/pglite --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" --outfile=.deploy/api/index.mjs",
     "smoke:remote": "tsx scripts/remote-smoke.ts",
     "eval": "tsx scripts/evals/run.ts",
-    "eval:agents": "tsx scripts/evals/run.ts --agents"
+    "eval:agents": "tsx scripts/evals/run.ts --agents",
+    "e2e": "node e2e/run.mjs",
+    "e2e:prod": "E2E_TARGET=prod vitest run -c e2e/vitest.config.ts",
+    "e2e:local": "E2E_TARGET=local vitest run -c e2e/vitest.config.ts",
+    "e2e:cleanup": "tsx e2e/cleanup.ts",
+    "e2e:harness": "tsx e2e/harness-cli.ts",
+    "e2e:typecheck": "tsc -p e2e/tsconfig.json"
   },
   "keywords": [],
   "author": "",
@@ -31,6 +37,7 @@
   "devDependencies": {
     "@electric-sql/pglite-socket": "^0.2.19",
     "@huggingface/transformers": "^4.3.2",
+    "@neondatabase/serverless": "^1.2.1",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
     "esbuild": "^0.28.2",
