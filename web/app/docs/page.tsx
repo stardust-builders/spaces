@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { APP_NAMES, type ConnectApp } from "../../../src/connect-apps";
+import { APP_NAMES, DAILY_APPS } from "../../../src/connect-apps";
 import { ConnectSteps } from "@/lib/connect-steps";
-import { CopyButton, CopyField } from "@/components/ui/client";
-import { MCP_URL } from "@/lib/config";
-import { CLAUDE_CODE_COMMAND, VSCODE_LINK } from "@/lib/connect";
+import { CopyField } from "@/components/ui/client";
+import { INSTRUCTION_SETTINGS, MCP_URL, SPACE_INSTRUCTION } from "@/lib/config";
+import { VSCODE_LINK } from "@/lib/connect";
 import { RevealDocSection } from "@/components/start/RevealDocSection";
 
 export const metadata = {
@@ -11,7 +11,7 @@ export const metadata = {
   description: "Connect your AI apps to Spaces, see what they save, and manage your notes.",
 };
 
-const APPS = ["claude", "chatgpt", "grok", "instinct", "claude-code", "other"] satisfies ConnectApp[];
+const APPS = [...DAILY_APPS, "other"] as const;
 
 export default function Docs() {
   return (
@@ -38,7 +38,7 @@ export default function Docs() {
             {APPS.map((app) => (
               <details key={app} className="docs-disclosure">
                 <summary>{APP_NAMES[app]}</summary>
-                <ConnectSteps app={app} />
+                <ConnectSteps app={app} fallbackId={app === "claude" ? "claude-code-setup" : undefined} />
               </details>
             ))}
           </section>
@@ -71,19 +71,20 @@ export default function Docs() {
             <p id="manual-setup">Add Spaces as a remote MCP server using Streamable HTTP. Choose OAuth and sign in to Spaces.</p>
             <CopyField text={MCP_URL} label="Copy address" ariaLabel="Copy the Spaces MCP server URL" />
             <ul>
-              <li><strong>Claude:</strong> In Customize → Connectors, add a custom web connector and paste the server URL. In a chat, enable Spaces from the + menu.</li>
-              <li><strong>ChatGPT:</strong> In Plugins, choose + → Add custom MCP server. Paste the URL, select OAuth, and choose Create as a plugin. In an older workspace, use Settings → Apps → Create and choose Scan Tools. Workspace permissions and plan determine availability. In a chat, select @Spaces.</li>
+              <li><strong>Claude:</strong> In Customize → Connectors, add a custom web connector and paste the server URL.</li>
+              <li><strong>ChatGPT:</strong> In Plugins, choose + → Add custom MCP server. Paste the URL, select OAuth, and choose Create as a plugin. In an older workspace, use Settings → Apps → Create and choose Scan Tools. Workspace permissions and plan determine availability.</li>
               <li><strong>Cursor:</strong> Add the server URL in Cursor Settings → Tools &amp; MCP.</li>
               <li><strong>VS Code:</strong> <a href={VSCODE_LINK}>Add to VS Code</a> and sign in.</li>
               <li>Apps that only accept headers can use an <Link href="/space/settings/keys">access key</Link> with <code>Authorization: Bearer spc_…</code>.</li>
             </ul>
 
-            <h3 id="claude-code-setup">Claude Code</h3>
-            <p>Run this command to add Spaces across your projects. Then run <code>/mcp</code> in Claude Code, select <strong>spaces</strong>, and choose <strong>Authenticate</strong>.</p>
-            <div className="codeblock">
-              <pre>{CLAUDE_CODE_COMMAND}</pre>
-              <CopyButton text={CLAUDE_CODE_COMMAND} label="Copy command" />
-            </div>
+            <p>Add this line to your app’s custom instructions or personalization. “{SPACE_INSTRUCTION}”</p>
+            <ul>
+              <li><strong>ChatGPT.</strong> {INSTRUCTION_SETTINGS.chatgpt}</li>
+              <li><strong>Claude.</strong> {INSTRUCTION_SETTINGS.claude}</li>
+              <li><strong>Grok.</strong> {INSTRUCTION_SETTINGS.grok}</li>
+            </ul>
+
             <h3>Available tools</h3>
             <ul>
               <li><code>get_context</code> loads your profile, the notes relevant to the task (each with its id) and your topics.</li>

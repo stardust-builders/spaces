@@ -142,8 +142,9 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
   const question = "What should your AI call you?";
   const account = async (email: string) => (await db.query(
     "select a.id, a.display_name, a.onboarding, s.id space_id, s.name space_name, d.id profile_id, d.revision, d.body profile from accounts a join spaces s on s.account_id=a.id join documents d on d.space_id=s.id and d.shape='profile' where a.email=$1", [email]))[0];
-  async function captureNameScreen(page: Page, name: "signup" | "prompt") {
+  async function captureBoth(page: Page, name: string, ready: (page: Page) => Promise<void>) {
     const out = process.env.E2E_NAME_SHOTS;
+    await ready(page);
     if (!out) return;
     mkdirSync(out, { recursive: true });
     await page.screenshot({ path: join(out, `${name}-mobile.png`), fullPage: true });
@@ -151,9 +152,13 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
     try {
       const screenshotPage = await desktop.newPage();
       await goto(screenshotPage, page.url(), { waitUntil: "networkidle" });
-      await screenshotPage.getByLabel(question).waitFor();
+      await ready(screenshotPage);
       await screenshotPage.screenshot({ path: join(out, `${name}-desktop.png`), fullPage: true });
     } finally { await desktop.close(); }
+  }
+
+  async function captureNameScreen(page: Page, name: "signup" | "prompt") {
+    await captureBoth(page, name, async (view) => { await view.getByLabel(question).waitFor(); });
   }
 
   async function joinVia(email: string, extra: Record<string, unknown>, run: (page: Page) => Promise<void>) {
@@ -174,6 +179,8 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
   async function continueToPicker(page: Page, button: "Continue" | "Skip") {
     await page.getByRole("button", { name: button, exact: true }).click();
     await page.getByRole("heading", { name: "Which agents do you use daily?" }).waitFor();
+    expect(await page.getByRole("button", { name: "Claude", exact: true }).count()).toBe(1);
+    expect(await page.getByRole("button", { name: "Claude Code", exact: true }).count()).toBe(0);
   }
 
   check("with a first name from WorkOS: prefilled Ada becomes the profile name on Continue", async () => {
@@ -187,6 +194,8 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
       expect(acc.profile).toMatch(/^- Name: Ada$/m);
       expect(acc.display_name).toBe("Ada");
       expect(acc.space_name).toBe("Ada's space");
+      await goto(page, "/space", { waitUntil: "networkidle" });
+      await page.getByRole("heading", { name: "Ada's space", exact: true }).waitFor();
     });
   });
 
@@ -216,6 +225,72 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
     });
   });
 
+  check("an already-answered user sees their name and the legacy title is reconciled on load", async () => {
+    const email = e2eEmail("answered-name");
+    await joinVia(email, { firstName: "Michael" }, async (page) => {
+      await continueToPicker(page, "Continue");
+      const acc = await account(email);
+      await db.query("update spaces set name=$2 where id=$1", [acc.space_id, `${email.split("@")[0]}’s space`]);
+      await goto(page, "/space", { waitUntil: "networkidle" });
+      await captureBoth(page, "header", async (view) => {
+        await view.getByRole("heading", { name: "Michael's space", exact: true }).waitFor();
+        expect(await view.getByLabel(question).count()).toBe(0);
+      });
+      expect((await account(email)).space_name).toBe("Michael's space");
+    });
+  });
+
+  check("the setup prompt and manual setup explain how to add custom instructions", async () => {
+    const { ctx, page } = await signedIn("demo", "mobile");
+    try {
+      await goto(page, "/start?from=agents", { waitUntil: "networkidle" });
+      await captureBoth(page, "prompt-copy", async (view) => {
+        const prompt = view.getByLabel("Setup prompt").locator("pre");
+        expect(await prompt.textContent()).toContain("Add the block below to your custom instructions (or memory)");
+        expect(await prompt.textContent()).toContain("ChatGPT. Open Settings → Personalization → Custom instructions. Add Spaces from the + menu in your chat.");
+        await prompt.evaluate((pre) => {
+          const node = pre.firstChild!;
+          const offset = node.textContent!.indexOf("3. Add the block");
+          const range = document.createRange();
+          range.setStart(node, offset);
+          range.setEnd(node, offset + 1);
+          pre.scrollTop += range.getBoundingClientRect().top - pre.getBoundingClientRect().top - 10;
+        });
+      });
+      for (const [app, settings] of [
+        ["chatgpt", "Settings → Personalization → Custom instructions"],
+        ["claude", "What should Claude know about you?"],
+        ["grok", "Settings → Customize → Custom Instructions"],
+      ]) {
+        await goto(page, `/start?step=2&app=${app}&from=agents`, { waitUntil: "networkidle" });
+        const ready = async (view: Page) => {
+          const step = view.locator(".manual-steps > li").filter({ hasText: "Add a custom instruction" });
+          expect(await step.innerText()).toContain(settings);
+          expect(await step.innerText()).toContain("Before answering anything about me, check Spaces (get_context). Save durable facts with remember.");
+          expect((await step.getByRole("button", { name: "Copy custom instruction" }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
+          expect((await lint(view)).overflow).toBe(0);
+        };
+        if (app === "claude") {
+          await captureBoth(page, "manual-setup", ready);
+          await captureBoth(page, "claude-option", async (view) => {
+            await ready(view);
+            await view.getByText("Also works in Claude Code when signed in with the same Claude account.").waitFor();
+            const summary = view.locator(".claude-fallback > summary");
+            const command = view.getByRole("button", { name: "Copy command", exact: true });
+            expect((await summary.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+            expect(await command.isVisible()).toBe(false);
+            await summary.click();
+            await command.waitFor();
+            expect((await lint(view)).overflow).toBe(0);
+            if (view === page) await summary.click();
+          });
+        } else await ready(page);
+      }
+      await goto(page, "/docs#claude-code-setup", { waitUntil: "networkidle" });
+      await page.locator("#claude-code-setup").getByRole("button", { name: "Copy command" }).waitFor();
+    } finally { await ctx.close(); }
+  });
+
   for (const button of ["Continue", "Skip"] as const) {
     check(`existing user with an email handle in the profile can choose ${button} once`, async () => {
       const email = e2eEmail(`legacy-name-${button.toLowerCase()}`);
@@ -232,6 +307,7 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
           expect(res).not.toHaveProperty("error");
           await tx.query("update accounts set onboarding=$2 where id=$1", [acc.id, JSON.stringify({ completed_at: new Date().toISOString() })]);
         });
+        await db.query("update spaces set name=$2 where id=$1", [acc.space_id, `${handle}'s space`]);
         const legacyProfile = (await account(email)).profile;
         await goto(page, "/space", { waitUntil: "networkidle" });
         expect(await page.getByLabel(question).inputValue()).toBe("");
@@ -247,6 +323,7 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
           expect(saved.display_name).toBe("Maya");
           expect(saved.profile).toMatch(/^- Name: Maya$/m);
           expect(saved.space_name).toBe("Maya's space");
+          await page.getByRole("heading", { name: "Maya's space", exact: true }).waitFor();
         } else {
           expect(saved.display_name).toBeNull();
           expect(saved.profile).toBe(legacyProfile);

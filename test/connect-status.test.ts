@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { connectedApp, isConnectApp } from "../src/connect-apps.js";
-import { hasConnectedApp } from "../src/connect-status.js";
+import { connectedApps, hasConnectedApp } from "../src/connect-status.js";
 import { logLite } from "../src/mcp.js";
 import { waitlistClient } from "../src/invites.js";
 import type { Db } from "../src/db.js";
@@ -29,14 +29,15 @@ describe("app connection detection", () => {
     expect(waitlistClient("web", "Claude-ai")).toBeNull();
   });
 
-  it("detects a matching handshake without waiting for a note", async () => {
+  it("counts a Claude Code handshake toward the unified Claude option", async () => {
     const principal = await newPrincipal(db, "oauth:claude-test");
     const other = await newPrincipal(db, "other-account");
     const since = new Date(Date.now() - 1000).toISOString();
     expect(await hasConnectedApp(db, principal.accountId, "claude", since)).toBe(false);
-    await logLite(db, { principal, clientInfo: { name: "claude-ai" } }, "initialize", true, null, 0);
+    await logLite(db, { principal, clientInfo: { name: "Claude Code" } }, "initialize", true, null, 0);
     expect(await hasConnectedApp(db, principal.accountId, "claude", since)).toBe(true);
-    expect(await hasConnectedApp(db, principal.accountId, "claude-code", since)).toBe(false);
+    expect(await hasConnectedApp(db, principal.accountId, "claude-code", since)).toBe(true);
+    expect(await connectedApps(db, principal.accountId)).toEqual(["claude"]);
     expect(await hasConnectedApp(db, principal.accountId, "other", since)).toBe(false);
     expect(await hasConnectedApp(db, other.accountId, "claude", since)).toBe(false);
   });

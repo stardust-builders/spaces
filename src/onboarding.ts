@@ -1,5 +1,5 @@
 import type { Db } from "./db.js";
-import { connectedApp, isConnectApp, type ConnectApp } from "./connect-apps.js";
+import { connectedApp, connectOption, isConnectApp, type ConnectApp } from "./connect-apps.js";
 import { connectedApps } from "./connect-status.js";
 import { noteId } from "./entry-history.js";
 import { track } from "./events.js";
@@ -19,7 +19,7 @@ export function parseSetupUpdate(input: unknown): SetupUpdate | null {
   if (!input || typeof input !== "object") return null;
   const { action, step, app, apps, other_text } = input as Record<string, unknown>;
   if (action === "skip" || action === "done") return { action };
-  if (action === "connected") return isConnectApp(app) ? { action, app } : null;
+  if (action === "connected") return isConnectApp(app) ? { action, app: connectOption(app) } : null;
   if (action === "select") {
     if (!Array.isArray(apps) || apps.length > 20 || (other_text !== undefined && typeof other_text !== "string")) return null;
     const text = (other_text ?? "") as string;
@@ -29,7 +29,7 @@ export function parseSetupUpdate(input: unknown): SetupUpdate | null {
   }
   // Step 5 (the checklist) and step 1 don't need an app; steps 2–4 are about one app.
   if (action === "visit" && isSetupStep(step) && (step === 1 || step === 5 || isConnectApp(app))) {
-    return { action, step, app: step !== 1 && isConnectApp(app) ? app : undefined };
+    return { action, step, app: step !== 1 && isConnectApp(app) ? connectOption(app) : undefined };
   }
   return null;
 }
@@ -113,7 +113,7 @@ export async function newestSetupNote(db: Db, since: string, app?: ConnectApp) {
         and (prev.body is null or prev.body <> r.body)
       order by r.created_at desc, r.revision desc limit 100`, [since]);
   for (const r of revisions) {
-    if (app && connectedApp(r.agent_client_id, r.client_name) !== app) continue;
+    if (app && connectOption(connectedApp(r.agent_client_id, r.client_name)) !== connectOption(app)) continue;
     const at = new Date(r.created_at).toISOString();
     const old = new Set((r.previous ?? "").split("\n"));
     const current = new Set(parseLog(r.current).map((line) => noteId(r.id, line)));
@@ -162,7 +162,7 @@ export async function setupHaul(db: Db, since: string, recentLimit = 5): Promise
       if (seen.has(id) || !current.has(id)) continue;
       seen.add(id);
       notes.push({ id, text: entryWording(line.text).text, slug, topic: r.topic ?? (slug === "@you" ? "About you" : "Unsorted"),
-        app: connectedApp(r.agent_client_id, r.client_name), at: new Date(r.created_at).toISOString() });
+        app: connectOption(connectedApp(r.agent_client_id, r.client_name)), at: new Date(r.created_at).toISOString() });
     }
   }
   const byApp: Partial<Record<ConnectApp, number>> = {};
@@ -206,4 +206,9 @@ export function suggestedName(session: { name: string | null; firstName?: string
   return onboardingIdentity(first, session.email).name;
 }
 
-export const isDefaultSpaceName = (name: string) => ["", "Personal", "My space", "Your space"].includes(name);
+export function isDefaultSpaceName(name: string, email?: string | null): boolean {
+  const title = name.trim().toLowerCase();
+  if (["", "personal", "my space", "your space"].includes(title)) return true;
+  const mailbox = email?.trim().toLowerCase().split("@")[0];
+  return !!mailbox && [mailbox, `${mailbox}'s space`, `${mailbox}’s space`].includes(title);
+}

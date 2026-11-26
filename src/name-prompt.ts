@@ -28,7 +28,7 @@ export async function answerNamePrompt(db: Db, p: Principal, answer: string) {
   return scoped(db, p, async (tx) => {
     const { account, profile, about, eligible } = await namePromptState(tx, p, true);
     if (!eligible) return;
-    const { name, nameLine, spaceName } = onboardingIdentity(answer, account.email);
+    const { name, nameLine } = onboardingIdentity(answer, account.email);
     if (!nameLine) {
       await tx.query("update accounts set onboarding = coalesce(onboarding, '{}'::jsonb) || $2::jsonb where id=$1",
         [p.accountId, JSON.stringify({ name_prompt: { skipped_at: new Date().toISOString() } })]);
@@ -41,9 +41,24 @@ export async function answerNamePrompt(db: Db, p: Principal, answer: string) {
     });
     if ("error" in result) throw new Error(`profile: ${result.error}`);
     await tx.query("update accounts set display_name=$2 where id=$1", [p.accountId, name]);
-    const [space] = await tx.query<{ name: string }>("select name from spaces where id=$1 for update", [p.spaceId]);
-    if (isDefaultSpaceName(space.name)) await tx.query("update spaces set name=$2 where id=$1", [p.spaceId, spaceName]);
+    await reconcileSpaceName(tx, p, { email: account.email, display_name: name });
   });
+}
+
+export async function reconcileSpaceName(tx: Db, p: Principal, account: { email: string | null; display_name: string | null }) {
+  const readName = async () => {
+    const [space] = await tx.query<{ name: string }>("select name from spaces where id=$1", [p.spaceId]);
+    return space?.name ?? "";
+  };
+  const current = await readName();
+  const identity = onboardingIdentity(account.display_name, account.email);
+  if (identity.name && current !== identity.spaceName && isDefaultSpaceName(current, account.email)) {
+    // Match the title we read so a concurrent custom rename wins.
+    const [updated] = await tx.query<{ name: string }>(
+      "update spaces set name=$2 where id=$1 and name=$3 returning name", [p.spaceId, identity.spaceName, current]);
+    return updated?.name ?? (await readName());
+  }
+  return !current || current === "Personal" ? "My space" : current;
 }
 
 /** Only an in-app /start URL, so the name form cannot bounce elsewhere. */

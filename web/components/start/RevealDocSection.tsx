@@ -7,10 +7,11 @@ export function RevealDocSection() {
     const reveal = () => {
       const hash = location.hash.slice(1);
       if (!["manual-setup", "claude-code-setup", "advanced"].includes(hash)) return;
-      const details = document.querySelector<HTMLDetailsElement>("#advanced");
-      if (!details) return;
-      details.open = true;
-      document.getElementById(hash)?.scrollIntoView();
+      const target = document.getElementById(hash);
+      for (let details = target?.closest("details"); details; details = details.parentElement?.closest("details")) {
+        details.open = true;
+      }
+      target?.scrollIntoView();
     };
     reveal();
     window.addEventListener("hashchange", reveal);

@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { APP_NAMES, DAILY_APPS, isConnectApp, type ConnectApp } from "../../../src/connect-apps";
+import { APP_NAMES, DAILY_APPS, connectOption, isConnectApp, type ConnectApp } from "../../../src/connect-apps";
 import { isDailyApp, parseOtherApps, setupProgress, type SetupProgress, type SetupStep } from "../../../src/setup-progress";
 import { ConnectSteps } from "@/lib/connect-steps";
-import { CHAT_LINKS, CLAUDE_LINK, CHATGPT_LINK, GROK_LINK } from "@/lib/connect";
+import { CLAUDE_ACCOUNT_NOTE, CHAT_LINKS, CLAUDE_LINK, CHATGPT_LINK, GROK_LINK } from "@/lib/connect";
 import { MCP_URL } from "@/lib/config";
 import { CopyButton } from "@/components/ui/client";
 import { M } from "@/components/Marks";
@@ -35,7 +35,7 @@ async function saveProgress(update: ProgressUpdate): Promise<SetupProgress> {
 // Runs inside the tap on an app: opens that app's add-Spaces page (and copies the link it will ask for) so the friend needs no second tap.
 function launch(app: ConnectApp) {
   const web: Partial<Record<ConnectApp, string>> = { claude: CLAUDE_LINK, chatgpt: CHATGPT_LINK, grok: GROK_LINK };
-  if (app !== "claude" && app !== "claude-code" && app !== "other") void navigator.clipboard?.writeText(MCP_URL).catch(() => {});
+  if (app !== "claude" && app !== "other") void navigator.clipboard?.writeText(MCP_URL).catch(() => {});
   if (web[app]) window.open(web[app], "_blank", "noopener,noreferrer");
 }
 
@@ -102,8 +102,8 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
   useEffect(() => {
     if (!app && !location.search) {
       const hash = location.hash.slice(1).toLowerCase();
-      const aliases: Record<string, ConnectApp> = { openai: "chatgpt", claudecode: "claude-code", vscode: "other", "vs-code": "other", code: "other" };
-      const selected = isConnectApp(hash) ? hash : Object.hasOwn(aliases, hash) ? aliases[hash] : null;
+      const aliases: Record<string, ConnectApp> = { openai: "chatgpt", claudecode: "claude", vscode: "other", "vs-code": "other", code: "other" };
+      const selected = isConnectApp(hash) ? connectOption(hash) : Object.hasOwn(aliases, hash) ? aliases[hash] : null;
       if (selected) { router.replace(urlFor(2, selected)); return; }
     }
     if (currentVisit && !state.skipped_at && starting) return;
@@ -186,9 +186,9 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
         <h1 tabIndex={-1} ref={title}>Which agents do you use daily?</h1>
         <p className="invite-intro">{WHY}</p>
         <div className="wizard-apps" role="group" aria-label="Agents you use daily">
-          {DAILY_APPS.map((id) => { const on = picked.includes(id); return <button key={id} type="button" disabled={pending} aria-pressed={on}
+          {DAILY_APPS.map((id) => { const on = picked.includes(id); return <button key={id} type="button" disabled={pending} aria-labelledby={id === "claude" ? "claude-option-label" : undefined} aria-describedby={id === "claude" ? "claude-account-note" : undefined} aria-pressed={on}
             className={`btn ${on ? "btn-primary" : "btn-secondary"} wizard-pick`} onClick={() => setPicked(on ? picked.filter((a) => a !== id) : [...picked, id])}>
-            <AppMark app={id} /><span className="grow">{APP_NAMES[id]}{live.includes(id) && <small className="wizard-pick-note">Connected</small>}</span>{on && <Icon name="check" size={15} />}
+            <AppMark app={id} /><span className="grow"><span id={id === "claude" ? "claude-option-label" : undefined}>{APP_NAMES[id]}</span>{id === "claude" && <small id="claude-account-note" className="wizard-pick-note">{CLAUDE_ACCOUNT_NOTE}</small>}{live.includes(id) && <small className="wizard-pick-note">Connected</small>}</span>{on && <Icon name="check" size={15} />}
           </button>; })}
           <button type="button" disabled={pending} aria-pressed={otherOn} className={`btn ${otherOn ? "btn-primary" : "btn-secondary"} wizard-pick wizard-other`}
             onClick={() => setOtherOn(!otherOn)}><AppMark app="other" /><span className="grow">Other</span>{otherOn && <Icon name="check" size={15} />}</button>

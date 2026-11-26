@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { scoped } from "../../src/scope";
+import { reconcileSpaceName } from "../../src/name-prompt";
 import type { Db } from "../../src/db";
 import type { Principal } from "../../src/core";
 import { agentLabel } from "../../src/agents";
@@ -13,10 +14,15 @@ export interface Ctx { session: Session; p: Principal; spaceName: string }
 export async function requireCtx(next = "/space"): Promise<Ctx> {
   const session = await getSession();
   if (!session) redirect(`/auth/login?next=${encodeURIComponent(next)}`);
-  const [sp] = await db().query("select id, name from spaces where account_id=$1 order by created_at limit 1", [session.accountId]);
+  const [sp] = await db().query("select id from spaces where account_id=$1 order by created_at limit 1", [session.accountId]);
   if (!sp) redirect("/auth/logout");
-  const spaceName = sp.name === "Personal" || !sp.name ? "My space" : sp.name;
-  return { session, spaceName, p: { accountId: session.accountId, spaceId: sp.id, actorAccountId: session.accountId, agentClientId: "web" } };
+  const p = { accountId: session.accountId, spaceId: sp.id, actorAccountId: session.accountId, agentClientId: "web" };
+  const spaceName = await scoped(db(), p, async (tx) => {
+    const [account] = await tx.query<{ email: string | null; display_name: string | null }>(
+      "select email, display_name from accounts where id=$1", [p.accountId]);
+    return reconcileSpaceName(tx, p, account);
+  });
+  return { session, p, spaceName };
 }
 
 /** Run with Postgres row-level security confined to the signed-in user's space. */

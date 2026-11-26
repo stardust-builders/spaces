@@ -5,15 +5,15 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { APP_NAMES, type ConnectApp } from "../../../src/connect-apps";
 import { SETUP_PROMPT } from "@/lib/config";
-import { CHAT_LINKS, CLAUDE_CODE_SETUP_COMMAND } from "@/lib/connect";
+import { CLAUDE_ACCOUNT_NOTE, CHAT_LINKS } from "@/lib/connect";
 import { BrandLogo, isBrandApp, SpacesMark } from "@/components/Brand";
 import { M } from "@/components/Marks";
 import { Icon } from "@/components/ui/Icon";
-import { CopyButton, useToast } from "@/components/ui/client";
+import { useToast } from "@/components/ui/client";
 import { OnboardPill } from "@/components/space/HomeClient";
 import { IMPORT_ASK } from "../../../src/rules";
 
-const MARKS: Partial<Record<ConnectApp, string>> = { "claude-code": "claudecode", instinct: "plug", other: "plug" };
+const MARKS: Partial<Record<ConnectApp, string>> = { instinct: "plug", other: "plug" };
 const AGAIN_KEY = "spaces.reconnect";
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 type Haul = { total: number; byApp: Partial<Record<ConnectApp, number>> };
@@ -30,7 +30,7 @@ function AppMark({ app }: { app: ConnectApp }) {
  * as that app's agent connects. Finishing needs at least one connection; leaving apps unconnected asks first.
  */
 export function ConnectChecklist({ apps, other, connected: initial, fromAgents }: {
-  apps: ConnectApp[]; other: string[]; connected: ConnectApp[]; fromAgents: boolean;
+  apps: readonly ConnectApp[]; other: string[]; connected: ConnectApp[]; fromAgents: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -151,11 +151,11 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
         {apps.map((app) => {
           const done = live.includes(app);
           const chat = Object.hasOwn(CHAT_LINKS, app) ? CHAT_LINKS[app as keyof typeof CHAT_LINKS] : undefined;
-          const cmd = !done && app === "claude-code";
           return <li key={app} className={done ? "is-on" : "is-waiting"}>
             <span className="checklist-tile"><AppMark app={app} /></span>
             <span className="grow">
               <b>{APP_NAMES[app]}</b>
+              {app === "claude" && <small>{CLAUDE_ACCOUNT_NOTE}</small>}
               {done ? <small className="is-on">Connected{haul?.byApp[app] ? <>
                 <span className="checklist-sep" aria-hidden="true">·</span>{plural(haul.byApp[app]!, "note")}</> : null}
                 <span className="checklist-sep" aria-hidden="true">·</span>
@@ -167,7 +167,6 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
             {done && <span className="checklist-check" role="img" aria-label="Connected"><Icon name="check" size={16} /></span>}
             {!done && chat && <a className="btn btn-secondary btn-sm" href={chat} target="_blank" rel="noopener noreferrer"
               aria-label={`Open ${APP_NAMES[app]}`}>Open<Icon name="external" size={14} /></a>}
-            {cmd && <CopyButton text={CLAUDE_CODE_SETUP_COMMAND} label="Copy command" className="btn btn-secondary btn-sm checklist-cc-copy" ariaLabel="Copy a terminal command that adds Spaces and starts Claude Code with the setup prompt" />}
           </li>;
         })}
         {other.map((name) => <li key={name}>

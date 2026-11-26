@@ -8,7 +8,7 @@ import { namePromptState } from "../../../src/name-prompt";
 import { onboard } from "@/lib/spaces";
 import { Wizard } from "@/components/start/Wizard";
 import { ConnectChecklist } from "@/components/start/ConnectChecklist";
-import { DAILY_APPS, isConnectApp } from "../../../src/connect-apps";
+import { DAILY_APPS, connectOption, isConnectApp } from "../../../src/connect-apps";
 import { isSetupStep, suggestedName } from "../../../src/onboarding";
 import { getSetup } from "@/lib/setup";
 import { db } from "@/lib/db";
@@ -57,7 +57,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
     if (requestedStep === 1 || !setup.daily) return <Wizard key="pick" progress={setup} live={live} step={1} />;
     return <ConnectChecklist apps={setup.daily.apps} other={setup.daily.other} connected={live} fromAgents={fromAgents} />;
   }
-  const requestedApp = isConnectApp(query.app) ? query.app : undefined;
+  const requestedApp = isConnectApp(query.app) ? connectOption(query.app) : undefined;
   const app = requestedStep === 1 ? undefined : requestedApp ?? setup.app;
   const candidate = isSetupStep(requestedStep) ? requestedStep : requestedApp ? 2 : setup.step ?? 1;
   // The checklist (step 5) needs a daily selection but no single app.

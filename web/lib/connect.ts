@@ -21,3 +21,5 @@ export const CHAT_LINKS = {
   grok: "https://grok.com/",
   instinct: INSTINCT_LINK,
 };
+
+export const CLAUDE_ACCOUNT_NOTE = "Also works in Claude Code when signed in with the same Claude account.";

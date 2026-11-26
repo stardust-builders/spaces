@@ -8,19 +8,14 @@ export const CONNECT_GUIDE = `# Connecting Spaces to an AI app
 Spaces is an MCP server: ${MCP_URL} (Streamable HTTP, OAuth sign-in, no API key). Once it's added, the user signs in
 once in the browser. Find the user's app below, do what you can yourself, and give the user the exact clicks for the rest.
 
-## Claude Code
-- Add it for every project: ${CLAUDE_CODE_COMMAND}
-- Claude Code loads MCP servers only when a session starts. If you just added Spaces in this session, you can't sign in
-  or call it until a restart: tell the user to quit and run \`claude --continue\`, then say "continue".
-- To skip that restart next time, the user can start setup from a terminal instead:
-  ${CLAUDE_CODE_SETUP_COMMAND}
-- Sign-in: if you have an authenticate tool for Spaces, call it and give the user the link. Otherwise: type /mcp,
-  choose spaces, then Authenticate.
-
-## Claude (claude.ai, desktop and mobile apps)
-- The user adds it as a custom connector (on a computer, not the phone): ${CLAUDE_LINK}
+## Claude (including Claude Code)
+- Add Spaces as a custom connector on claude.ai: ${CLAUDE_LINK}
 - Or: Settings > Connectors > Add custom connector, name Spaces, URL ${MCP_URL}, then Connect and sign in.
-- New chats pick it up; the current chat may need to be reopened.
+- Claude Code loads the same connector when signed in with that Claude account. In /mcp, look for Spaces tagged claude.ai.
+- Only for Claude Code sessions using an API key, which don't load claude.ai connectors: ${CLAUDE_CODE_COMMAND}
+- After adding via the terminal, restart with \`claude --continue\` and say "continue", or start setup with:
+  ${CLAUDE_CODE_SETUP_COMMAND}
+- Sign-in: call the Spaces authenticate tool if available and give the user the link. Otherwise, use /mcp > spaces > Authenticate.
 
 ## ChatGPT
 - Settings > Apps (or Plugins) > + > add an app named Spaces with URL ${MCP_URL}, then sign in. ${CHATGPT_LINK}

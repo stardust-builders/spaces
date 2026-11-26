@@ -10,7 +10,7 @@
 .wizard-apps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .wizard-apps .btn { justify-content: flex-start; padding: 10px; height: auto; min-width: 0; line-height: 1.3; white-space: normal; text-align: left; }
 .wizard-app-icon { display: grid; place-items: center; width: 24px; height: 24px; flex: none; }
-.wizard-app-claude, .wizard-app-claude-code { color: #c75a33; }
+.wizard-app-claude { color: #c75a33; }
 .wizard-app-cursor { color: #4a5578; }
 .wizard-other { grid-column: 1 / -1; }
 .wizard-connect { margin-top: 16px; }
@@ -77,6 +77,8 @@
 }
 
 /* Connect checklist: one prompt, a row per picked app that ticks as it connects. */
+.wizard-apps .wizard-app-claude { flex-shrink: 0; }
+.wizard-apps .wizard-pick[aria-describedby="claude-account-note"] { grid-column: 1 / -1; padding-block: 8px; }
 .wizard-pick-note { display: block; font-size: 12px; opacity: .7; }
 .setup-prompt { margin: 0 0 24px; border: 1px solid #ece5d9; border-radius: 16px; background: var(--card); overflow: hidden; }
 .setup-prompt pre { margin: 0; padding: 14px 16px; max-height: 200px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
@@ -110,8 +112,6 @@
 @media (prefers-reduced-motion: reduce) { .connect-prompt .wizard-wait > span { animation: none; } }
 @media (max-width: 767px) { .connect-prompt-copy .dark-pill { width: 100%; justify-content: center; } }
 .checklist-apps small { flex-wrap: wrap; }
-/* Claude Code runs on a computer; on phones the row stays as clean as the others. */
-@media (max-width: 600px) { .checklist-apps .checklist-cc-copy { display: none; } }
 
 /* Checklist rows: waiting is a quiet card with a spinner; connected turns soft green with a check that pops in. */
 .checklist-apps > li { gap: 12px; min-height: 68px; padding: 10px 12px 10px 10px; border-radius: 16px; background: var(--card);

@@ -2,12 +2,22 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { scoped, type Db } from "../src/db.js";
 import { remember } from "../src/context.js";
 import { write } from "../src/core.js";
-import { answerNamePrompt, namePromptState, safeStartPath, shouldAskName } from "../src/name-prompt.js";
-import { dailySelection, isEmailHandle, isLegacyProfileHandle, newestSetupNote, nextSetup, onboardingIdentity, parseOtherApps, parseSetup, parseSetupUpdate, setupCoverage, setupProgress, suggestedName, updateSetup } from "../src/onboarding.js";
+import { answerNamePrompt, namePromptState, reconcileSpaceName, safeStartPath, shouldAskName } from "../src/name-prompt.js";
+import { dailySelection, isDefaultSpaceName, isEmailHandle, isLegacyProfileHandle, newestSetupNote, nextSetup, onboardingIdentity, parseOtherApps, parseSetup, parseSetupUpdate, setupCoverage, setupProgress, suggestedName, updateSetup } from "../src/onboarding.js";
 import { DAILY_APPS } from "../src/connect-apps.js";
 import { connectedApps } from "../src/connect-status.js";
 import { captureEvents, type ProductEvent } from "../src/events.js";
 import { freshDb, newPrincipal } from "./helpers.js";
+
+import { BOOTSTRAP_BLOCK, SETUP_PROMPT } from "../web/lib/config.js";
+
+it("keeps the bootstrap block and tells users where to paste it in each app", () => {
+  expect(SETUP_PROMPT).toContain(BOOTSTRAP_BLOCK);
+  expect(SETUP_PROMPT).toContain("Add the block below to your custom instructions (or memory)");
+  expect(SETUP_PROMPT).toContain("ChatGPT. Open Settings → Personalization → Custom instructions. Add Spaces from the + menu in your chat.");
+  expect(SETUP_PROMPT).toContain("Claude. Open Settings → Custom instructions");
+  expect(SETUP_PROMPT).toContain("Grok. Open Settings → Customize → Custom Instructions.");
+});
 
 const time = "2026-11-22T09:00:00.000Z";
 const later = "2026-11-22T09:01:00.000Z";
@@ -59,8 +69,8 @@ it("finds a newly saved note by the selected app without mixing in other account
 
 /* ---------------------------------------------------------------- "Connect your agents" */
 
-it("offers every named registry app as a daily choice, with Other as free text", () => {
-  expect(DAILY_APPS).toEqual(["claude", "chatgpt", "grok", "claude-code", "instinct"]);
+it("offers a single Claude daily choice, with Other as free text", () => {
+  expect(DAILY_APPS).toEqual(["claude", "chatgpt", "grok", "instinct"]);
 });
 
 it("parses Other text into distinct names", () => {
@@ -71,8 +81,19 @@ it("parses Other text into distinct names", () => {
 });
 
 it("builds the daily selection: registry order, typed supported apps folded in, the rest kept as unsupported", () => {
-  const sel = dailySelection(["instinct", "claude", "instinct", "other", "nope"], "OpenAI, Perplexity, claude code", time);
-  expect(sel).toEqual({ apps: ["claude", "chatgpt", "claude-code", "instinct"], other: ["Perplexity"], other_text: "OpenAI, Perplexity, claude code", selected_at: time });
+  const sel = dailySelection(["instinct", "instinct", "other", "nope"], "OpenAI, Perplexity, claude code", time);
+  expect(sel).toEqual({ apps: ["claude", "chatgpt", "instinct"], other: ["Perplexity"], other_text: "OpenAI, Perplexity, claude code", selected_at: time });
+});
+
+it("restores legacy Claude Code selections and connections as Claude", () => {
+  const state = parseSetup({
+    app: "claude-code", connected: ["claude-code", "claude"], skipped_apps: ["claude-code"],
+    daily: { apps: ["claude-code", "claude", "grok"], selected_at: time },
+  });
+  expect(state).toMatchObject({
+    app: "claude", connected: ["claude"], skipped_apps: ["claude"], daily: { apps: ["claude", "grok"] },
+  });
+  expect(dailySelection(["claude-code"], "", time).apps).toEqual(["claude"]);
 });
 
 it("validates a selection: needs at least one app, chosen or typed", () => {
@@ -216,8 +237,35 @@ it("replaces the legacy About name via write and preserves other profile lines a
   expect(shouldAskName({ email: "legacy-handle@example.com", display_name: null, onboarding: {} }, "- Name: Maya")).toBe(true);
 });
 
+it("recognizes the old defaults and both mailbox title forms", () => {
+  const email = "Mailbox98@example.com";
+  for (const title of ["", "Personal", "My space", "Your space", "MAILBOX98", "Mailbox98's SPACE", "mailbox98’s space"]) {
+    expect(isDefaultSpaceName(title, email)).toBe(true);
+  }
+  expect(isDefaultSpaceName("Family space", email)).toBe(false);
+  expect(isDefaultSpaceName("someone else's space", email)).toBe(false);
+  expect(isDefaultSpaceName("Mailbox98's space")).toBe(false);
+});
+
+it.each([
+  ["named-user98’s space", "Michael's space"],
+  ["Family space", "Family space"],
+])("renders and reconciles a stored title of %s to %s", async (stored, expected) => {
+  const p = await newPrincipal(db, stored === "Family space" ? "custom-space-owner" : "named-user98");
+  await db.query("update spaces set name=$2 where id=$1", [p.spaceId, stored]);
+  await db.query("update accounts set display_name='Michael' where id=$1", [p.accountId]);
+  const title = await scoped(db, p, async (tx) => {
+    const [account] = await tx.query<{ email: string; display_name: string }>(
+      "select email, display_name from accounts where id=$1", [p.accountId]);
+    return reconcileSpaceName(tx, p, account);
+  });
+  expect(title).toBe(expected);
+  expect(await db.query("select name from spaces where id=$1", [p.spaceId])).toEqual([{ name: expected }]);
+});
+
 it("inserts an answered Name and renames a default space", async () => {
   const p = await newPrincipal(db, "typed-name");
+  await db.query("update spaces set name=$2 where id=$1", [p.spaceId, "TYPED-NAME’s space"]);
   await answerNamePrompt(db, p, "Sam");
   expect(await scoped(db, p, (tx) => namePromptState(tx, p))).toMatchObject({
     eligible: false, about: expect.stringContaining("- Name: Sam"), account: { display_name: "Sam" },

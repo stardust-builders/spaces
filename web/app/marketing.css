@@ -68,3 +68,7 @@ ol.manual-steps { list-style: none; counter-reset: step; margin: 0; padding: 0; 
 
 /* Links inside sentences: a 44px tap area that doesn't change line spacing. */
 .home-lede a, .md p a, .md li a, .home-small a { display: inline-block; min-width: 44px; text-align: left; padding-block: 12px; margin-block: -12px; }
+
+.claude-fallback { border-block-start: 1px solid var(--line); min-width: 0; }
+.claude-fallback summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 650; }
+.claude-fallback[open] > :not(summary) { margin-block: 0 8px; }

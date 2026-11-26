@@ -56,11 +56,15 @@ export async function onboard(accountId: string, input: OnboardInput, { onlyIfNe
   return scoped(d, p, async (tx) => {
     const [prof] = await tx.query("select id, revision, metadata, body from documents where space_id=$1 and shape='profile' and status='active' for update", [p.spaceId]);
     if (onlyIfNew && await isOnboarded(tx)) return { ok: true, created: [] };
+    const [account] = await tx.query<{ email: string | null; display_name: string | null }>("select email, display_name from accounts where id=$1", [accountId]);
     const [space] = await tx.query<{ name: string }>("select name from spaces where id=$1 for update", [p.spaceId]);
-    if (!onlyIfNew || isDefaultSpaceName(space.name)) {
-      await tx.query("update spaces set name=$1 where id=$2 and account_id=$3", [input.spaceName, p.spaceId, accountId]);
+    if (!onlyIfNew || isDefaultSpaceName(space.name, account.email)) {
+      const identity = onboardingIdentity(account.display_name, account.email);
+      const name = onlyIfNew && identity.name ? identity.spaceName : input.spaceName;
+      if (name !== space.name) {
+        await tx.query("update spaces set name=$1 where id=$2 and account_id=$3", [name, p.spaceId, accountId]);
+      }
     }
-    const [account] = await tx.query<{ email: string | null }>("select email from accounts where id=$1", [accountId]);
     const useLine = { work: "Work", personal: "Personal life", both: "Work and personal life" }[input.use];
     const section = [
       onlyIfNew ? readSection(prof?.body ?? "", "About") : onboardingIdentity(input.name, account.email).nameLine,

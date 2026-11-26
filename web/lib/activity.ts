@@ -1,6 +1,6 @@
 import "server-only";
 import { scoped } from "../../src/scope";
-import { connectedApp, type ConnectApp } from "../../src/connect-apps";
+import { connectedApp, connectOption, type ConnectApp } from "../../src/connect-apps";
 import { agentLabel } from "../../src/agents";
 import { db } from "./db";
 import { setupPreview } from "./setup";
@@ -51,7 +51,7 @@ export async function activity(accountId: string, sinceIso?: string, previewApp?
     return {
       ...(previewApp ? { note: await setupPreview(tx, since, previewApp) } : {}),
       agents: ag.map((a: any) => ({ id: a.agent_id, name: names.get(a.agent_id)!, lastSeen: new Date(a.last_seen).toISOString() })),
-      calls: calls.map((c: any) => ({ at: new Date(c.ts).toISOString(), agent: name(c.agent_id, c.client_name), agentId: c.agent_id, app: connectedApp(c.agent_id, clientNames.get(c.agent_id) ?? c.client_name), tool: c.tool, ok: c.ok })),
+      calls: calls.map((c: any) => ({ at: new Date(c.ts).toISOString(), agent: name(c.agent_id, c.client_name), agentId: c.agent_id, app: connectOption(connectedApp(c.agent_id, clientNames.get(c.agent_id) ?? c.client_name)), tool: c.tool, ok: c.ok })),
       check: {
         told: t ? { agent: name(t.agent_id, t.client_name), at: new Date(t.ts).toISOString() } : null,
         asked: pair ? { agent: name(pair.asked.agent_id, pair.asked.client_name), at: new Date(pair.asked.ts).toISOString() } : null,
