@@ -18,7 +18,7 @@ import { goto, launch, lint, newContext, watch } from "../lib/browser.js";
 import { testDb } from "../lib/db.js";
 import { FAKE_WORKOS, IS_PROD, LOCAL_DB_URL, ROOT, WEB_BASE, e2eEmail } from "../lib/env.js";
 import { connectAgent, marker } from "../lib/mcp.js";
-import { check, knownBug, soft } from "../lib/report.js";
+import { check, soft } from "../lib/report.js";
 
 if (IS_PROD) throw new Error("web-app flows run only with E2E_TARGET=local");
 
@@ -162,14 +162,13 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
     expect(errors).toEqual([]);
   });
 
-  knownBug("ODD-B-NAME", "without a first name, the profile does not claim the email handle is the person's name", async () => {
+  check("[ODD-B-NAME] without a first name, the profile does not claim the email handle is the person's name", async () => {
     const email = e2eEmail("noname");
-    const handle = email.split("@")[0];
     const { acc } = await joinVia(email, { firstName: null });
     expect(acc, "account provisioned").toBeTruthy();
     const name = acc.profile.match(/^- Name: (.*)$/m)?.[1] ?? null;
-    expect(name, `profile has "- Name: ${name}" and space "${acc.space_name}"`).not.toBe(handle);
-    expect(acc.space_name).not.toBe(`${handle}'s space`);
+    expect(name).toBeNull();
+    expect(acc.space_name).toBe("My space");
   });
 });
 

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { scoped } from "../../src/scope";
 import type { Db } from "../../src/db";
 import type { Principal } from "../../src/core";
+import { onboardingIdentity } from "../../src/onboarding";
 import { agentLabel } from "../../src/agents";
 import { db } from "./db";
 import { getSession, type Session } from "./session";
@@ -16,8 +17,7 @@ export async function requireCtx(next = "/space"): Promise<Ctx> {
   const [sp] = await db().query("select id, name from spaces where account_id=$1 order by created_at limit 1", [session.accountId]);
   if (!sp) redirect("/auth/logout");
   // "Personal" is the name createAccount gives every space; the user never chose it, so show something personal instead.
-  const first = session.name?.trim().split(/\s+/)[0];
-  const spaceName = sp.name === "Personal" ? (first ? `${first}'s space` : "Your space") : sp.name;
+  const spaceName = sp.name === "Personal" ? onboardingIdentity(session.name).spaceName : sp.name;
   return { session, spaceName, p: { accountId: session.accountId, spaceId: sp.id, actorAccountId: session.accountId, agentClientId: "web" } };
 }
 

@@ -9,10 +9,10 @@ dedupe, supersede, Hebrew search and concurrent writes all held up under the sui
 
 | # | Finding | Severity | Test |
 | --- | --- | --- | --- |
-| F1 | A remembered note isn't indexed until the next read; reads do the indexing (writes, locks, embedding calls) | Medium (nice-to-have; not a blocker) | `mcp/indexing` `[F1-INDEX-LAG]` ×3 |
+| F1 | A remembered note isn't indexed until the next read; reads do the indexing (writes, locks, embedding calls) | Medium (nice-to-have; not a blocker) · fixed in branch, pending deploy | `mcp/indexing` `[F1-INDEX-LAG]` ×3 |
 | F2 | Intermittent MCP request stalls: no HTTP response although the server committed | Medium, investigate | `reliability` soft-misses |
-| F3 | Profile "Name" (and space name) set to the email handle when WorkOS has no first name | Medium (nice-to-have) | `web-app/dashboard` `[ODD-B-NAME]` |
-| F4 | get_context lists one document several times with the same id ("Welcome to Spaces" ×3) | Low | `mcp/oddities` `[ODD-A-DUP-IDS]` |
+| F3 | Profile "Name" (and space name) set to the email handle when WorkOS has no first name | Medium (nice-to-have) · fixed in branch, pending deploy | `web-app/dashboard` `[ODD-B-NAME]` |
+| F4 | get_context lists one document several times with the same id ("Welcome to Spaces" ×3) | Low · fixed in branch, pending deploy | `mcp/oddities` `[ODD-A-DUP-IDS]` |
 | F5 | Cross-language recall without agent keywords: 2/4 | Low (quality) | `memory` soft |
 | F6 | No server-side guard against obvious secrets | Low (product decision) | `memory` soft |
 | F7 | An empty profile is offered as a "Relevant" hit | Low | `oddities` soft |

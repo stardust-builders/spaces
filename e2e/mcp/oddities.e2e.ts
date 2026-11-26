@@ -1,14 +1,9 @@
-/**
- * 5. Regressions for oddities seen in prod. Each asserts the DESIRED behaviour; current failures are known bugs.
- *  (a) get_context lists several bullets with the same document id (Welcome to Spaces x3).          -> bug (minor)
- *  (b) profile Name = email handle when WorkOS has no first name.        -> bug; tested in e2e/web-app (needs web signup)
- *  (c) remember into a brand-new topic returns revision 2 (log created at rev 1, then appended).   -> by design, see FINDINGS
- */
+/** Regression checks for context IDs and the log revision returned by remember. */
 import { afterAll, beforeAll, describe, expect } from "vitest";
 import { cleanupCreated, createTestAccount, type TestAccount } from "../lib/accounts.js";
 import { testDb } from "../lib/db.js";
 import { connectAgent, marker, type Agent } from "../lib/mcp.js";
-import { check, knownBug, soft } from "../lib/report.js";
+import { check, soft } from "../lib/report.js";
 
 const db = testDb();
 let acct: TestAccount;
@@ -33,9 +28,9 @@ describe("(a) duplicate bullets per document in get_context", () => {
     expect(bullets(md, "Relevant").some((b) => b.text.includes("Welcome to Spaces"))).toBe(true);
   });
 
-  knownBug("ODD-A-DUP-IDS", "each Relevant bullet points to a distinct id (same-document sections grouped or anchored)", () => {
+  check("[ODD-A-DUP-IDS] each Relevant bullet points to a distinct id", () => {
     const bs = bullets(md, "Relevant");
-    expect(bs.length, "Relevant section has bullets").toBeGreaterThan(2);
+    expect(bs.length, "Relevant section has bullets").toBeGreaterThan(0);
     expect(bs.filter((b) => !b.id).map((b) => b.text), "every bullet ends with (id `…`)").toEqual([]);
     const ids = bs.map((b) => b.id) as string[];
     const dup = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];

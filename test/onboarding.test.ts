@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { scoped, type Db } from "../src/db.js";
 import { remember } from "../src/context.js";
-import { dailySelection, newestSetupNote, nextSetup, parseOtherApps, parseSetup, parseSetupUpdate, setupCoverage, setupProgress, updateSetup } from "../src/onboarding.js";
+import { dailySelection, newestSetupNote, nextSetup, onboardingIdentity, parseOtherApps, parseSetup, parseSetupUpdate, setupCoverage, setupProgress, updateSetup } from "../src/onboarding.js";
 import { DAILY_APPS } from "../src/connect-apps.js";
 import { connectedApps } from "../src/connect-status.js";
 import { captureEvents, type ProductEvent } from "../src/events.js";
@@ -170,4 +170,12 @@ it("persists the selection, counts apps connected outside the wizard, and emits 
     expect(events[4]).toMatchObject({ app: "claude", daily: true, progress: "1 of 3 agents connected" });
     expect(events[5]).toMatchObject({ remaining: 1, apps: ["grok"] });
   } finally { restore(); }
+});
+
+
+it("uses the authenticated name for signup defaults and omits Name when it is empty", () => {
+  for (const name of [null, "", "   "]) {
+    expect(onboardingIdentity(name)).toEqual({ name: "", nameLine: null, spaceName: "My space" });
+  }
+  expect(onboardingIdentity(" Ada ")).toEqual({ name: "Ada", nameLine: "- Name: Ada", spaceName: "Ada's space" });
 });

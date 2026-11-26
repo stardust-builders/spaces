@@ -3,6 +3,7 @@ import { resolveAccount as resolveIdentity, type Identity } from "../../src/iden
 import { redirect } from "next/navigation";
 import { db } from "./db";
 import { scoped } from "../../src/scope";
+import { onboardingIdentity } from "../../src/onboarding";
 import { agentLabel } from "../../src/agents";
 
 /** Same mapping as the MCP server. Record the verified sign-in's display name for invite cards. */
@@ -64,7 +65,7 @@ export async function onboard(accountId: string, input: OnboardInput, { onlyIfNe
     await tx.query("update spaces set name=$1 where id=$2 and account_id=$3", [input.spaceName, p.spaceId, accountId]);
     const useLine = { work: "Work", personal: "Personal life", both: "Work and personal life" }[input.use];
     const section = [
-      input.name ? `- Name: ${input.name}` : null,
+      onboardingIdentity(input.name).nameLine,
       input.about ? `- About: ${input.about}` : null,
       `- Uses this space for: ${useLine}`,
       input.agents.length ? `- Agents: ${input.agents.join(", ")}` : null,

@@ -45,12 +45,19 @@ describe("documents and topics", () => {
     const w: any = await as(A, (tx) => core.write(tx, A, { stance: "proposed", shape: "inbox", fields: { title: "Note", body: "v1" } }));
     const e: any = await as(web(A), (tx) => m.editDocument(tx, web(A), { id: w.id, expected_revision: 1, body: "v2" }));
     expect(e.revision).toBe(2);
+    const index = () => db.query(
+      `select d.indexed_revision, d.entry_indexed, c.text from documents d
+       left join chunks c on c.document_id=d.id where d.id=$1`, [w.id]);
+    expect(await index()).toEqual([{ indexed_revision: 2, entry_indexed: true, text: "v2" }]);
     const r: any = await as(web(A), (tx) => m.restoreRevision(tx, web(A), { id: w.id, revision: 1 }));
     expect(r.revision).toBe(3);
+    expect(await index()).toEqual([{ indexed_revision: 3, entry_indexed: true, text: "v1" }]);
     expect((await as(A, (tx) => core.read(tx, A, { id: w.id })) as any).body).toBe("v1");
     expect(((await as(B, (tx) => m.deleteDocument(tx, B, w.id))) as any).error).toBe("not_found");
     expect(((await as(web(A), (tx) => m.setDocumentStatus(tx, web(A), { id: w.id, status: "archived" }))) as any).revision).toBe(4);
+    expect(await index()).toEqual([{ indexed_revision: 4, entry_indexed: true, text: null }]);
     await as(web(A), (tx) => m.deleteDocument(tx, web(A), w.id));
+    expect(await index()).toEqual([]);
     expect(await db.query("select 1 from revisions where document_id=$1", [w.id])).toEqual([]);
   });
 

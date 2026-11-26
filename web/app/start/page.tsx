@@ -4,7 +4,7 @@ import { onboard } from "@/lib/spaces";
 import { Wizard } from "@/components/start/Wizard";
 import { ConnectChecklist } from "@/components/start/ConnectChecklist";
 import { DAILY_APPS, isConnectApp } from "../../../src/connect-apps";
-import { isSetupStep } from "../../../src/onboarding";
+import { isSetupStep, onboardingIdentity } from "../../../src/onboarding";
 import { getSetup } from "@/lib/setup";
 import { db } from "@/lib/db";
 import { connectedApps } from "../../../src/connect-status";
@@ -16,10 +16,9 @@ export const metadata = { title: "Connect your agents · Spaces" };
 export default async function Start({ searchParams }: { searchParams: Promise<{ step?: string; app?: string; from?: string }> }) {
   const session = await getSession();
   if (!session) redirect("/join");
-  const name = (session.name?.trim() || session.email?.split("@")[0] || "").replace(/\s+/g, " ").slice(0, 80);
-  const first = name.split(" ")[0];
+  const { name, spaceName } = onboardingIdentity(session.name);
   await onboard(session.accountId, {
-    name, spaceName: first ? `${first.slice(0, 72)}'s space` : "My space",
+    name, spaceName,
     use: "both", topics: [], agents: [], about: "",
   }, { onlyIfNew: true });
 

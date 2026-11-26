@@ -1,7 +1,10 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Db } from "../src/db.js";
 import * as core from "../src/core.js";
 import { getContext, profileEssentials, remember, userInstructions } from "../src/context.js";
+import { resetEmbedder } from "../src/embed.js";
+import { ensureIndex } from "../src/retrieval.js";
+import { scoped } from "../src/scope.js";
 import { freshDb, newPrincipal } from "./helpers.js";
 
 let db: Db;
@@ -34,6 +37,14 @@ describe("get_context", () => {
     expect(md).toMatch(/## Relevant[\s\S]*Kitchen renovation[\s\S]*countertops/);
     const md2 = await getContext(db, p, "how should I maintain context placement");
     expect(md2).toMatch(/## Skills[\s\S]*maintaining-context/);
+  });
+  it("lists each matching section document once in Relevant", async () => {
+    const principal = await newPrincipal(db, "context-sections");
+    const doc: any = await core.write(db, principal, { stance: "confirmed", shape: "inbox",
+      fields: { title: "Equipment", body: "# Equipment\n\n## Storage\n\nCalipers are in the drawer.\n\n## Maintenance\n\nCalipers need monthly calibration." } });
+    const context = await getContext(db, principal, "calipers");
+    const relevant = context.split("\n## Relevant\n")[1].split("\n## ")[0];
+    expect(relevant.match(new RegExp(doc.id, "g"))).toHaveLength(1);
   });
   it("profileEssentials drops empty headings", () => {
     expect(profileEssentials("# P\n\n## A\n\n## B\n- x\n")).toBe("**B**\n- x");
@@ -93,5 +104,77 @@ describe("remember", () => {
     expect(res.every((r: any) => r.status === "saved")).toBe(true);
     const body = await logBody("kitchen-renovation");
     for (const n of notes) expect(body).toContain(n);
+  });
+});
+
+
+describe("write-through indexing", () => {
+  it("commits the entry vector and reindexes a superseded entry in a separate document", async () => {
+    const principal = await newPrincipal(db, "index-writes");
+    const save = (input: Parameters<typeof remember>[2]) => scoped(db, principal, (tx) => remember(tx, principal, input));
+    const vector = [1, 0, 0];
+    vi.stubEnv("EMBEDDINGS", "gateway");
+    vi.stubEnv("EMBEDDINGS_URL", "http://localhost/embeddings");
+    vi.stubEnv("EMBEDDINGS_API_KEY", "test");
+    vi.stubGlobal("fetch", vi.fn(async (_url, request) =>
+      Response.json({ data: JSON.parse(request.body).input.map(() => ({ embedding: vector })) })));
+    resetEmbedder();
+    try {
+      const old: any = await save({ note: "Atlas inspection scheduled for Monday.", topic: "warehouse", at: "2026-01-01" });
+      const current: any = await save({ note: "Atlas inspection moved to Friday.", topic: "inspection-calendar", replaces_id: old.entry_id });
+      expect(current.id).not.toBe(old.id);
+      const chunks = await db.query(
+        `select c.entry_id, c.embedding, c.superseded, d.entry_indexed, d.indexed_revision, d.revision
+         from chunks c join documents d on d.id=c.document_id where c.entry_id=any($1::text[])`,
+        [[old.entry_id, current.entry_id]]);
+      expect(chunks).toHaveLength(2);
+      for (const chunk of chunks) {
+        expect(chunk).toMatchObject({ embedding: vector, entry_indexed: true, superseded: chunk.entry_id === old.entry_id });
+        expect(chunk.indexed_revision).toBe(chunk.revision);
+      }
+      // Existing log appends publish their chunks immediately too.
+      const appended: any = await save({ note: "Rental van booked for next week.", topic: "inspection-calendar" });
+      expect(appended.id).toBe(current.id);
+      expect(await db.query("select embedding from chunks where entry_id=$1", [appended.entry_id])).toEqual([{ embedding: vector }]);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+      resetEmbedder();
+    }
+  });
+
+  it("keeps lexical chunks available while failed embeddings back off, then retries", async () => {
+    const principal = await newPrincipal(db, "index-outage");
+    vi.stubEnv("EMBEDDINGS", "gateway");
+    vi.stubEnv("EMBEDDINGS_URL", "http://localhost/embeddings");
+    vi.stubEnv("EMBEDDINGS_API_KEY", "test");
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const now = vi.spyOn(Date, "now");
+    resetEmbedder();
+    try {
+      const saved: any = await scoped(db, principal, (tx) =>
+        remember(tx, principal, { note: "Magnetic calipers are in drawer seven.", topic: "tool-inventory" }));
+      const state = () => db.query(
+        `select d.entry_indexed, c.id, c.embedding from documents d join chunks c on c.document_id=d.id where c.entry_id=$1`,
+        [saved.entry_id]);
+      const [before] = await state();
+      expect(before).toMatchObject({ entry_indexed: false, embedding: null });
+      const context = await scoped(db, principal, (tx) => getContext(tx, principal, "magnetic calipers"));
+      expect(context).toContain(saved.entry_id);
+      expect(await state()).toEqual([before]);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      now.mockReturnValue(Date.now() + 31_000);
+      fetchMock.mockImplementation(async (_url, request) =>
+        Response.json({ data: JSON.parse(String(request?.body)).input.map(() => ({ embedding: [1, 0, 0] })) }));
+      await scoped(db, principal, (tx) => ensureIndex(tx, principal, [saved.id]));
+      expect(await state()).toEqual([expect.objectContaining({ entry_indexed: true, embedding: [1, 0, 0] })]);
+    } finally {
+      now.mockRestore();
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+      resetEmbedder();
+    }
   });
 });

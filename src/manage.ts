@@ -6,6 +6,7 @@
 import type { Db } from "./db.js";
 import type { Principal, Stance } from "./core.js";
 import { buildPath, LIMITS } from "./config.js";
+import { ensureIndex } from "./retrieval.js";
 
 export const LOG_LINE = /^- (\d{4}-\d{2}-\d{2}) · (proposed|confirmed) · (\w+) — (.*)$/;
 
@@ -37,6 +38,13 @@ export async function newRevision(db: Db, p: Principal, d: any, body: string, ki
   return { id: d.id, revision };
 }
 
+/** Publish web edits and their chunks in the same transaction. */
+async function editRevision(db: Db, p: Principal, d: any, body: string, kind: string, stance?: Stance, status?: string) {
+  const revised = await newRevision(db, p, d, body, kind, stance, status);
+  await ensureIndex(db, p, [revised.id]);
+  return revised;
+}
+
 /** Confirm, edit or delete one `- date · stance · kind — text` entry in a log/profile/inbox body. */
 export async function updateEntry(db: Db, p: Principal, input: { id: string; expected_revision: number; line: string; action: "confirm" | "edit" | "delete"; text?: string }) {
   const d = await lockDoc(db, p, input.id);
@@ -53,7 +61,7 @@ export async function updateEntry(db: Db, p: Principal, input: { id: string; exp
     if (text.length > 2000) return err("limit", "entry too long (max 2000 chars)");
     lines[i] = `- ${m[1]} · confirmed · ${m[3]} — ${text}`;
   }
-  return newRevision(db, p, d, lines.join("\n"), `${input.action}_entry`);
+  return editRevision(db, p, d, lines.join("\n"), `${input.action}_entry`);
 }
 
 /** Mark the current revision as confirmed by the user (no content change). */
@@ -61,7 +69,7 @@ export async function confirmDocument(db: Db, p: Principal, input: { id: string;
   const d = await lockDoc(db, p, input.id);
   if (!d) return err("not_found");
   if (d.revision !== input.expected_revision) return err("conflict", "This was changed elsewhere; reload and try again.", { current_revision: d.revision });
-  return newRevision(db, p, d, d.body, "confirm");
+  return editRevision(db, p, d, d.body, "confirm");
 }
 
 /** Replace a document body from the web editor. */
@@ -71,7 +79,7 @@ export async function editDocument(db: Db, p: Principal, input: { id: string; ex
   if (!d) return err("not_found");
   if (d.revision !== input.expected_revision) return err("conflict", "This was changed elsewhere; reload and try again.", { current_revision: d.revision });
   if (d.body === input.body) return { id: d.id, revision: d.revision, unchanged: true };
-  return newRevision(db, p, d, input.body, "replace");
+  return editRevision(db, p, d, input.body, "replace");
 }
 
 /** Restore an older revision's body as a new confirmed revision. */
@@ -80,14 +88,14 @@ export async function restoreRevision(db: Db, p: Principal, input: { id: string;
   if (!d) return err("not_found");
   const [r] = await db.query("select body from revisions where document_id=$1 and revision=$2", [d.id, input.revision]);
   if (!r) return err("not_found", "revision not found");
-  return newRevision(db, p, d, r.body, "restore", "confirmed", "active");
+  return editRevision(db, p, d, r.body, "restore", "confirmed", "active");
 }
 
 export async function setDocumentStatus(db: Db, p: Principal, input: { id: string; status: "active" | "archived" }) {
   const d = await lockDoc(db, p, input.id);
   if (!d) return err("not_found");
   if (["guide", "profile"].includes(d.shape)) return err("forbidden", "the guide and profile can't be archived");
-  return newRevision(db, p, d, d.body, "meta", "confirmed", input.status);
+  return editRevision(db, p, d, d.body, "meta", "confirmed", input.status);
 }
 
 /** Permanently delete a document and its whole history. */
@@ -159,7 +167,7 @@ export async function restoreDeletedEntry(db: Db, p: Principal, input: { id: str
   if (d.body.split("\n").includes(input.line)) return err("conflict");
   const body = appendLogLine(d.body, d.shape, input.line);
   if (Buffer.byteLength(body) > LIMITS.bodyBytes) return err("limit", "This topic is full.");
-  return newRevision(db, p, d, body, "restore_entry");
+  return editRevision(db, p, d, body, "restore_entry");
 }
 
 export async function moveEntryBetweenDocs(db: Db, p: Principal, input: { id: string; targetId: string; line: string }) {
@@ -176,8 +184,8 @@ export async function moveEntryBetweenDocs(db: Db, p: Principal, input: { id: st
   const body = appendLogLine(target.body, target.shape, input.line);
   if (Buffer.byteLength(body) > LIMITS.bodyBytes) return err("limit", "This topic is full.");
   lines.splice(index, 1);
-  await newRevision(db, p, source, lines.join("\n"), "move_out");
-  return newRevision(db, p, target, body, "move_in");
+  await editRevision(db, p, source, lines.join("\n"), "move_out");
+  return editRevision(db, p, target, body, "move_in");
 }
 
 function appendLogLine(body: string, shape: string, line: string) {
@@ -201,5 +209,5 @@ export async function moveArtifact(db: Db, p: Principal, input: { id: string; to
   if (other) return err("conflict", "That topic already has a document with this name.");
   await db.query("update documents set topic_id=$1, path=$2 where id=$3", [topic.id, path, d.id]);
   await db.query("update topics set updated_at=now() where id=$1", [d.topic_id]);
-  return newRevision(db, p, { ...d, topic_id: topic.id }, d.body, "move");
+  return editRevision(db, p, { ...d, topic_id: topic.id }, d.body, "move");
 }

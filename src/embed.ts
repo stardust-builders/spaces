@@ -11,7 +11,10 @@ export interface Embedder { name: string; embed(texts: string[], role: "query" |
 
 let cached: Promise<Embedder | null> | undefined;
 export function embedder(): Promise<Embedder | null> {
-  return (cached ??= make());
+  return (cached ??= make().catch((error) => {
+    cached = undefined;
+    throw error;
+  }));
 }
 export function resetEmbedder() { cached = undefined; }
 

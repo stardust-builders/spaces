@@ -1,17 +1,10 @@
-/**
- * 3. Regression seen in prod: a note saved by `remember` into a NEW topic's log had documents.entry_indexed=true,
- * indexed_revision=1, revision=2 and ZERO chunks. Root cause (see e2e/FINDINGS.md F1): remember() creates the log
- * (rev 1, header only), then its dedupe step calls retrieve() -> ensureIndex(), which indexes that empty log and stamps
- * indexed_revision=1; the append then moves the document to rev 2 inside the same transaction. The index is lazy, so
- * the entry only gets chunks on the NEXT read in that space (get_context/search/initialize). Readers that query
- * `chunks` without ensureIndex (web notes list, note pages, topic counts) miss the note until then.
- */
+/** Regression checks for indexing a remembered entry in the same transaction as its write. */
 import { afterAll, beforeAll, describe, expect } from "vitest";
 import { cleanupCreated, createTestAccount, type TestAccount } from "../lib/accounts.js";
 import { testDb } from "../lib/db.js";
 import { IS_PROD } from "../lib/env.js";
 import { connectAgent, marker, until, type Agent } from "../lib/mcp.js";
-import { check, knownBug, metric, soft } from "../lib/report.js";
+import { check, metric, soft } from "../lib/report.js";
 
 const db = testDb();
 let acct: TestAccount;
@@ -48,20 +41,20 @@ describe("fresh remember -> index", () => {
     return `new topic: rev ${stateAfterNew.revision}, indexed_revision ${stateAfterNew.indexed_revision}, entry_indexed ${stateAfterNew.entry_indexed}, chunks ${chunksAfterNew.length}`;
   });
 
-  knownBug("F1-INDEX-LAG", "a freshly remembered entry (new topic) has chunk rows with its entry_id right after the call", () => {
-    expect(chunksAfterNew.length, `documents: ${JSON.stringify(stateAfterNew)}; chunks for ${r1.entry_id}: 0`).toBe(1);
+  check("[F1-INDEX-LAG] a freshly remembered entry (new topic) has chunk rows with its entry_id right after the call", () => {
+    expect(chunksAfterNew.length, `documents: ${JSON.stringify(stateAfterNew)}; chunks for ${r1.entry_id}`).toBe(1);
   });
 
-  knownBug("F1-INDEX-LAG", "after remember the target document is indexed at its current revision (no indexed_revision lag)", () => {
+  check("[F1-INDEX-LAG] after remember the target document is indexed at its current revision (no indexed_revision lag)", () => {
     expect(stateAfterNew.indexed_revision, JSON.stringify(stateAfterNew)).toBe(stateAfterNew.revision);
     expect(stateAfterExisting.indexed_revision, JSON.stringify(stateAfterExisting)).toBe(stateAfterExisting.revision);
   });
 
-  knownBug("F1-INDEX-LAG", "a second remember into an existing topic also has its chunk right away", () => {
+  check("[F1-INDEX-LAG] a second remember into an existing topic also has its chunk right away", () => {
     expect(chunksAfterExisting.length, `documents: ${JSON.stringify(stateAfterExisting)}`).toBe(1);
   });
 
-  check("the entry is findable via search for a distinctive phrase within a few seconds (lazy reindex on read)", async () => {
+  check("the indexed entry is findable via search for a distinctive phrase", async () => {
     const { value, ms } = await until(async () => {
       const s = await A.tool("search", { query: `${w1} boiler service` });
       return s.results?.find((x: any) => x.snippet.includes(w1));
@@ -75,7 +68,7 @@ describe("fresh remember -> index", () => {
     return `found after ${ms}ms; chunks now ${after.length}, indexed_revision ${st.indexed_revision}=${st.revision}`;
   });
 
-  check("after reindex every log entry has a stable entry_id equal to what remember returned", async () => {
+  check("every indexed log entry has a stable entry_id equal to what remember returned", async () => {
     const rows = await db.query<{ entry_id: string }>("select entry_id from chunks where document_id=$1 and entry_id is not null order by ordinal", [r1.id]);
     expect(rows.map((r) => r.entry_id)).toEqual(expect.arrayContaining([r1.entry_id, r2.entry_id]));
   });

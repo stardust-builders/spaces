@@ -4,7 +4,7 @@ import { embedder } from "./embed.js";
 
 /**
  * v0.3 retrieval: documents are split into entry-level chunks (one log/profile bullet = one chunk; overview and
- * artifact sections = chunks), kept in a derived `chunks` table that is rebuilt lazily whenever a document's
+ * artifact sections = chunks), kept in a derived `chunks` table that is rebuilt whenever a document's
  * revision moves. Ranking is BM25 over a Hebrew/English-aware tokenizer (prefix letters, light stemming, typo
  * tolerance), optionally fused with embeddings, then weighted by recency/kind with supersede handling.
  */
@@ -133,12 +133,17 @@ export function splitEntry(t: string): { text: string; keywords: string | null; 
 
 // ---------- index maintenance ----------
 
-/** Rebuild chunks for every document in the space whose revision changed since it was last indexed. */
-export async function ensureIndex(db: Db, s: Scope): Promise<number> {
+const embeddingsEnabled = () => (process.env.EMBEDDINGS ?? "none") !== "none";
+let retryEmbeddingsAt = 0;
+
+/** Refresh stale documents, optionally restricted to the documents changed by a write. */
+export async function ensureIndex(db: Db, s: Scope, documentIds?: string[]): Promise<number> {
   const stale = await db.query<{ id: string; topic_id: string | null; shape: string; title: string; summary: string | null; body: string; status: string; revision: number }>(
     `select id, topic_id, shape, title, summary, body, status, revision from documents
-     where space_id=$1 and account_id=$2 and (indexed_revision is distinct from revision or not entry_indexed)
-     order by id for no key update`, [s.spaceId, s.accountId]);
+     where space_id=$1 and account_id=$2
+       and ($3::uuid[] is null or id=any($3::uuid[]))
+       and (indexed_revision is distinct from revision or ($4 and not entry_indexed))
+     order by id for no key update`, [s.spaceId, s.accountId, documentIds ?? null, !embeddingsEnabled() || Date.now() >= retryEmbeddingsAt]);
   // Slugs named in "(also: …)" resolve to topic ids, so a note can be found from every topic it is about.
   const slugIds = stale.length ? new Map((await db.query<{ slug: string; id: string }>(
     "select slug, id from topics where space_id=$1 and status<>'archived'", [s.spaceId])).map((t) => [t.slug, t.id])) : new Map<string, string>();
@@ -148,7 +153,8 @@ export async function ensureIndex(db: Db, s: Scope): Promise<number> {
     // A document with no body content is still findable by its title/summary.
     if (!cs.length && d.status === "active" && d.shape !== "guide" && d.shape !== "log")
       cs.push({ ordinal: 0, heading: d.title, kind: null, stance: null, entry_date: null, superseded: false, text: d.summary || d.title });
-    const vecs = await embedPassages(cs.map((c) => `${c.heading ?? d.title}: ${c.text}${c.keywords ? ` (${c.keywords})` : ""}`));
+    const vecs = cs.length ? await embedPassages(cs.map((c) =>
+      `${c.heading ?? d.title}: ${c.text}${c.keywords ? ` (${c.keywords})` : ""}`)) : null;
     // Batched multi-row insert (one round trip per 400 chunks).
     for (let k = 0; k < cs.length; k += 400) {
       const rows = cs.slice(k, k + 400);
@@ -166,15 +172,28 @@ export async function ensureIndex(db: Db, s: Scope): Promise<number> {
         `insert into chunks (account_id, space_id, document_id, topic_id, shape, ordinal, heading, kind, stance, entry_date, superseded, text, keywords, embedding, entry_id, also_topic_ids)
          values ${values.join(",")}`, params);
     }
-    await db.query("update documents set indexed_revision=$1, entry_indexed=true where id=$2", [d.revision, d.id]);
+    // Track which revision the lexical chunks represent so reads can use them during an outage.
+    const complete = !embeddingsEnabled() || !cs.length || vecs !== null;
+    await db.query("update documents set indexed_revision=$1, entry_indexed=$2 where id=$3", [d.revision, complete, d.id]);
   }
   return stale.length;
 }
 
 async function embedPassages(texts: string[]): Promise<number[][] | null> {
-  const e = await embedder();
-  if (!e || !texts.length) return null;
-  try { return await e.embed(texts, "passage"); } catch { return null; }
+  return embedTexts(texts, "passage");
+}
+
+async function embedTexts(texts: string[], role: "query" | "passage"): Promise<number[][] | null> {
+  if (!embeddingsEnabled() || Date.now() < retryEmbeddingsAt) return null;
+  try {
+    const e = await embedder();
+    const vectors = await e?.embed(texts, role);
+    if (vectors?.length === texts.length && vectors.every((vector) => vector?.length)) return vectors;
+  } catch {
+    // Keep lexical search available during provider failures.
+  }
+  retryEmbeddingsAt = Date.now() + 30_000;
+  return null;
 }
 
 // ---------- ranking ----------
@@ -218,12 +237,14 @@ export async function retrieve(db: Db, s: Scope, query: string, o: RetrieveOpts 
 const queryCache = new Map<string, Promise<number[] | null>>();
 /** One embedding per distinct query per process (get_context retrieves the same task several times). */
 async function queryVector(q: string, kw?: string[]): Promise<number[] | null> {
-  const e = await embedder();
-  if (!e) return null;
+  if (!embeddingsEnabled() || Date.now() < retryEmbeddingsAt) return null;
   const text = [q, ...(kw ?? [])].join(" ");
   let v = queryCache.get(text);
   if (!v) {
-    v = e.embed([text], "query").then((x) => x[0], () => { queryCache.delete(text); return null; }); // don't cache failures
+    v = embedTexts([text], "query").then((vectors) => {
+      if (!vectors) queryCache.delete(text);
+      return vectors?.[0] ?? null;
+    });
     queryCache.set(text, v);
     if (queryCache.size > 200) queryCache.delete(queryCache.keys().next().value!);
   }

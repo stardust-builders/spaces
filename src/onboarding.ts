@@ -169,3 +169,14 @@ export async function setupHaul(db: Db, since: string, recentLimit = 5): Promise
   for (const n of notes) byApp[n.app] = (byApp[n.app] ?? 0) + 1;
   return { total: notes.length, topics: new Set(notes.map((n) => n.slug)).size, byApp, recent: notes.slice(0, recentLimit) };
 }
+
+/** Derive signup defaults from the authenticated user's name. */
+export function onboardingIdentity(sessionName?: string | null) {
+  const name = (sessionName ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
+  const first = name.split(" ")[0].slice(0, 72);
+  return {
+    name,
+    nameLine: name ? `- Name: ${name}` : null,
+    spaceName: first ? `${first}'s space` : "My space",
+  };
+}

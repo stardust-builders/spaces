@@ -212,7 +212,9 @@ export function hitLine(h: Hit, maxLen = 320): string {
 function diversify(hits: Hit[], n: number, perDoc = CAP.perDoc): Hit[] {
   const per = new Map<string, number>(); const out: Hit[] = [];
   for (const h of hits) {
-    const k = (per.get(h.document_id) ?? 0); if (k >= perDoc && !h.older) continue;
+    const k = per.get(h.document_id) ?? 0;
+    const cap = h.entry_date ? perDoc : 1;
+    if (k >= cap && !(h.entry_date && h.older)) continue;
     per.set(h.document_id, k + 1); out.push(h); if (out.length >= n) break;
   }
   return out;
@@ -566,7 +568,7 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
   if (dup) {
     // Re-sent with `replaces` (as the `related` hint suggests): supersede the old entry, keep the existing copy.
     if (pick && pick.id !== dup.id) {
-      await markSuperseded(db, p, pick);
+      if (await markSuperseded(db, p, pick)) await ensureIndex(db, p, [pick.document_id]);
       return { status: "updated", where: dup.path, id: dup.document_id, entry_id: entryId(dup), existing: `${dup.entry_date ?? ""} ${dup.text}`.trim(),
         superseded: { date: pick.entry_date, text: pick.text }, message: "This note was already saved; the older note it replaces is now marked superseded. Nothing else to do." };
     }
@@ -587,8 +589,11 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
   // version from this conversation that the agent extended instead of passing `replaces`).
   let superseded: { date: string | null; text: string; entry_id: string } | null = null;
   let merged = false;
-  if (pick) { await markSuperseded(db, p, pick); superseded = { date: pick.entry_date, text: pick.text, entry_id: entryId(pick) }; }
-  else {
+  const changed = new Set([target.docId]);
+  if (pick) {
+    if (await markSuperseded(db, p, pick)) changed.add(pick.document_id);
+    superseded = { date: pick.entry_date, text: pick.text, entry_id: entryId(pick) };
+  } else {
     if (replaces) notes.push("replaces: no matching older note found; saved without superseding");
     const contained = near.find((h) => h.entry_date && !h.superseded && h.document_id === target!.docId && covers(note, h.text));
     // A reversal shares few words with what it reverses, so look further down this topic's entries for it.
@@ -609,6 +614,7 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
   const revision = d.revision + 1;
   await saveRevision(db, p, d, body, revision, stance);
   if (target.topic) await db.query("update topics set updated_at=now() where space_id=$1 and id=$2", [p.spaceId, target.topic.id]);
+  await ensureIndex(db, p, [...changed]);
   const id = entryId({ document_id: d.id, entry_date: day, text: note });
 
   // Related older notes on the same subject (possible updates the agent can confirm with `replaces`).
@@ -699,7 +705,7 @@ async function saveRevision(db: Db, p: Principal, d: any, body: string, revision
     [d.id, p.accountId, p.spaceId, revision, d.title, body, d.summary, d.status, JSON.stringify(d.metadata ?? {}), p.actorAccountId, p.agentClientId, stance]);
 }
 
-/** Mark one entry line superseded in its document's Markdown (new revision); the index follows lazily. */
+/** Mark one entry line superseded in its document's Markdown (new revision). */
 export async function markSuperseded(db: Db, p: Principal, h: Pick<Hit, "document_id" | "entry_date" | "text">) {
   const [d] = await db.query("select id, body, revision, title, summary, status, metadata from documents where id=$1 for update", [h.document_id]);
   const today = new Date().toISOString().slice(0, 10);
@@ -709,6 +715,7 @@ export async function markSuperseded(db: Db, p: Principal, h: Pick<Hit, "documen
     done = true; return `${l.replace(/\s+$/, "")} (superseded ${today})`;
   }).join("\n");
   if (done) await saveRevision(db, p, d, body, d.revision + 1, "proposed");
+  return done;
 }
 
 function appendToSection(body: string, heading: string, line: string): string {
