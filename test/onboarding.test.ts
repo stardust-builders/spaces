@@ -15,7 +15,7 @@ it("keeps the bootstrap block and tells users where to paste it in each app", ()
   expect(SETUP_PROMPT).toContain(BOOTSTRAP_BLOCK);
   expect(SETUP_PROMPT).toContain("Add the block below to your custom instructions (or memory)");
   expect(SETUP_PROMPT).toContain("ChatGPT. Open Settings → Personalization → Custom instructions. Add Spaces from the + menu in your chat.");
-  expect(SETUP_PROMPT).toContain("Claude. Open Settings → Custom instructions");
+  expect(SETUP_PROMPT).toContain("Claude. Open Settings → Your Claude (or Account in the older layout)");
   expect(SETUP_PROMPT).toContain("Grok. Open Settings → Customize → Custom Instructions.");
 });
 

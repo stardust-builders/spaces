@@ -13,7 +13,7 @@ import "./notes.css";
 export const dynamic = "force-dynamic";
 
 export default async function SpaceLayout({ children }: { children: ReactNode }) {
-  const ctx = await requireCtx();
+  const ctx = await requireCtx("/space", { persistName: true });
   const [navigation, setup, live] = await Promise.all([
     inSpace(ctx, (tx) => shellNotes(tx, ctx.p)),
     getSetup(ctx.session.accountId),

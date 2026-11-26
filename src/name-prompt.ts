@@ -45,20 +45,27 @@ export async function answerNamePrompt(db: Db, p: Principal, answer: string) {
   });
 }
 
+/** Display title: use "<Name>'s space" when the stored title is still a default, without writing. */
+export function resolvedSpaceName(current: string, account: { email: string | null; display_name: string | null }) {
+  const identity = onboardingIdentity(account.display_name, account.email);
+  if (identity.name && current !== identity.spaceName && isDefaultSpaceName(current, account.email)) return identity.spaceName;
+  return !current || current === "Personal" ? "My space" : current;
+}
+
 export async function reconcileSpaceName(tx: Db, p: Principal, account: { email: string | null; display_name: string | null }) {
   const readName = async () => {
     const [space] = await tx.query<{ name: string }>("select name from spaces where id=$1", [p.spaceId]);
     return space?.name ?? "";
   };
   const current = await readName();
-  const identity = onboardingIdentity(account.display_name, account.email);
-  if (identity.name && current !== identity.spaceName && isDefaultSpaceName(current, account.email)) {
+  const next = resolvedSpaceName(current, account);
+  if (next !== current) {
     // Match the title we read so a concurrent custom rename wins.
     const [updated] = await tx.query<{ name: string }>(
-      "update spaces set name=$2 where id=$1 and name=$3 returning name", [p.spaceId, identity.spaceName, current]);
+      "update spaces set name=$2 where id=$1 and name=$3 returning name", [p.spaceId, next, current]);
     return updated?.name ?? (await readName());
   }
-  return !current || current === "Personal" ? "My space" : current;
+  return next;
 }
 
 /** Only an in-app /start URL, so the name form cannot bounce elsewhere. */

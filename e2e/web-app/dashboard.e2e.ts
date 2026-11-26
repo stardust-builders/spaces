@@ -176,6 +176,13 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
     } finally { await ctx.close(); }
   }
 
+  async function finishSetup(email: string) {
+    const acc = await account(email);
+    const onboarding = acc.onboarding && typeof acc.onboarding === "object" ? acc.onboarding : {};
+    await db.query("update accounts set onboarding=$2 where id=$1",
+      [acc.id, JSON.stringify({ ...onboarding, completed_at: onboarding.completed_at ?? new Date().toISOString() })]);
+  }
+
   async function continueToPicker(page: Page, button: "Continue" | "Skip") {
     await page.getByRole("button", { name: button, exact: true }).click();
     await page.getByRole("heading", { name: "Which agents do you use daily?" }).waitFor();
@@ -194,6 +201,7 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
       expect(acc.profile).toMatch(/^- Name: Ada$/m);
       expect(acc.display_name).toBe("Ada");
       expect(acc.space_name).toBe("Ada's space");
+      await finishSetup(email);
       await goto(page, "/space", { waitUntil: "networkidle" });
       await page.getByRole("heading", { name: "Ada's space", exact: true }).waitFor();
     });
@@ -231,6 +239,7 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
       await continueToPicker(page, "Continue");
       const acc = await account(email);
       await db.query("update spaces set name=$2 where id=$1", [acc.space_id, `${email.split("@")[0]}’s space`]);
+      await finishSetup(email);
       await goto(page, "/space", { waitUntil: "networkidle" });
       await captureBoth(page, "header", async (view) => {
         await view.getByRole("heading", { name: "Michael's space", exact: true }).waitFor();
@@ -259,7 +268,7 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
       });
       for (const [app, settings] of [
         ["chatgpt", "Settings → Personalization → Custom instructions"],
-        ["claude", "What should Claude know about you?"],
+        ["claude", "Settings → Your Claude"],
         ["grok", "Settings → Customize → Custom Instructions"],
       ]) {
         await goto(page, `/start?step=2&app=${app}&from=agents`, { waitUntil: "networkidle" });

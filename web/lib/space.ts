@@ -1,7 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { scoped } from "../../src/scope";
-import { reconcileSpaceName } from "../../src/name-prompt";
+import { reconcileSpaceName, resolvedSpaceName } from "../../src/name-prompt";
 import type { Db } from "../../src/db";
 import type { Principal } from "../../src/core";
 import { agentLabel } from "../../src/agents";
@@ -11,7 +11,7 @@ import { getSession, type Session } from "./session";
 export interface Ctx { session: Session; p: Principal; spaceName: string }
 
 /** Session -> principal for web edits (agent "web"). Redirects to sign-in when signed out. */
-export async function requireCtx(next = "/space"): Promise<Ctx> {
+export async function requireCtx(next = "/space", opts?: { persistName?: boolean }): Promise<Ctx> {
   const session = await getSession();
   if (!session) redirect(`/auth/login?next=${encodeURIComponent(next)}`);
   const [sp] = await db().query("select id from spaces where account_id=$1 order by created_at limit 1", [session.accountId]);
@@ -20,7 +20,9 @@ export async function requireCtx(next = "/space"): Promise<Ctx> {
   const spaceName = await scoped(db(), p, async (tx) => {
     const [account] = await tx.query<{ email: string | null; display_name: string | null }>(
       "select email, display_name from accounts where id=$1", [p.accountId]);
-    return reconcileSpaceName(tx, p, account);
+    if (opts?.persistName) return reconcileSpaceName(tx, p, account);
+    const [space] = await tx.query<{ name: string }>("select name from spaces where id=$1", [p.spaceId]);
+    return resolvedSpaceName(space?.name ?? "", account);
   });
   return { session, p, spaceName };
 }

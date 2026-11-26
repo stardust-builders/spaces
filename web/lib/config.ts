@@ -6,7 +6,7 @@ export const SPACE_INSTRUCTION = "Before answering anything about me, check Spac
 
 export const INSTRUCTION_SETTINGS = {
   chatgpt: "Open Settings → Personalization → Custom instructions. Add Spaces from the + menu in your chat.",
-  claude: "Open Settings → Custom instructions (or the “What should Claude know about you?” field). In a new chat, enable Spaces from the + menu if needed.",
+  claude: "Open Settings → Your Claude (or Account in the older layout) and edit the custom instructions. In a new chat, enable Spaces from the + menu if needed.",
   grok: "Open Settings → Customize → Custom Instructions.",
 };
 

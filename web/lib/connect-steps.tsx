@@ -64,7 +64,7 @@ export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectAp
     <summary>Using Claude Code with an API key?</summary>
     <p>API-key sessions don’t load your claude.ai connectors. Run this command to add Spaces across your projects.</p>
     <Field label="Command" text={CLAUDE_CODE_COMMAND} wrap />
-    <p>In Claude Code, run <code>/mcp</code>, select <b>spaces</b>, then choose <b>Authenticate</b>.</p>
+    <p>In Claude Code, run <code>/mcp</code>, select <b>spaces</b>, then choose <b>Authenticate</b>. Then quit and run <code>claude --continue</code> so Spaces loads.</p>
   </details>;
   const listing = app === "claude" || app === "chatgpt" ? LISTING[app] : null;
   if (listing) return (
