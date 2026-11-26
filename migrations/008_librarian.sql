@@ -24,6 +24,11 @@ create table if not exists librarian_runs (
   summarized int not null default 0,
   superseded int not null default 0,
   topics_created int not null default 0,
+  topics_reviewed boolean not null default false,
+  merged int not null default 0,
+  finished int not null default 0,
+  archived int not null default 0,
+  profile_rebuilt boolean not null default false,
   error text
 );
 create index if not exists librarian_runs_space_idx on librarian_runs (space_id, started_at desc);
@@ -52,6 +57,9 @@ alter table librarian_settings enable row level security; alter table librarian_
 -- A note can be about more than one topic: it lives in one topic's log and names the others on its line
 -- ("(also: slug-a, slug-b)"). The index resolves those to topic ids so topic searches and summaries include it.
 alter table chunks add column if not exists also_topic_ids uuid[];
+
+-- A topic the librarian merged into another one: archived, and saves that still name its slug go to the survivor.
+alter table topics add column if not exists merged_into uuid references topics(id) on delete set null;
 
 -- The built-in maintaining-context skill asked the user to approve triage, which contradicts hands-off by default.
 -- Replace it where nobody has edited it since it was seeded (revision 1), keeping the old text in history.

@@ -3,7 +3,7 @@ import { scoped, type Db } from "../src/db.js";
 import type { Principal } from "../src/core.js";
 import { ensureInbox, getContext, remember } from "../src/context.js";
 import { retrieve } from "../src/retrieval.js";
-import { afterRemember, costUsd, gatewayModel, librarianConfig, REFILE_SYSTEM, sweep, tidy, type LibrarianModel, type Usage } from "../src/librarian.js";
+import { afterRemember, costUsd, gatewayModel, librarianConfig, PROFILE_SYSTEM, REFILE_SYSTEM, REVIEW_SYSTEM, sweep, tidy, type LibrarianModel, type Usage } from "../src/librarian.js";
 import { freshDb, newPrincipal } from "./helpers.js";
 
 const dbs: Db[] = [];
@@ -17,16 +17,18 @@ const parseNotes = (user: string): Note[] =>
   [...user.matchAll(/^\[(n_[0-9a-f]{10})\] (\S+) · \w+ — (.*)$/gm)].map((m) => ({ id: m[1], date: m[2], text: m[3] }));
 
 /** Scripted model: `refile` and `summary` turn the notes it was shown into a reply; usage is fixed per call. */
-function fakeModel(o: { refile?: (n: Note[]) => any; summary?: (n: Note[], user: string) => any; usage?: Usage } = {}) {
+function fakeModel(o: { refile?: (n: Note[]) => any; summary?: (n: Note[], user: string) => any; review?: (user: string) => any; profile?: (user: string) => any; usage?: Usage } = {}) {
   const calls: { kind: string; user: string }[] = [];
   const usage = o.usage ?? { input: 2000, output: 300, cacheRead: 0, cacheWrite: 0 };
   const model: LibrarianModel = {
     name: "claude-haiku-5-5",
     async json(system, user) {
-      const kind = system === REFILE_SYSTEM ? "refile" : "summary";
+      const kind = system === REFILE_SYSTEM ? "refile" : system === REVIEW_SYSTEM ? "review" : system === PROFILE_SYSTEM ? "profile" : "summary";
       calls.push({ kind, user });
       const notes = parseNotes(user);
       const data = kind === "refile" ? (o.refile?.(notes) ?? { moves: [] })
+        : kind === "review" ? (o.review?.(user) ?? { merges: [], done: [] })
+        : kind === "profile" ? (o.profile?.(user) ?? { core: [], outdated: [] })
         : (o.summary?.(notes, user) ?? { summary: "", current: [], open_questions: [], outdated: [] });
       return { data, usage };
     },
@@ -253,7 +255,7 @@ describe("librarian", () => {
     expect(calls).toHaveLength(2); // the third call would start over the cap
     expect(r.costUsd).toBeCloseTo(0.2);
     const [run] = await as((tx) => tx.query("select status, calls, input_tokens, cost_usd::float cost, error from librarian_runs"));
-    expect(run).toMatchObject({ status: "ok", calls: 2, input_tokens: 2_000_000, error: null });
+    expect(run).toMatchObject({ status: "ok", calls: 2, input_tokens: 2_000_000, error: "monthly_budget" }); // stopping at a cap is not a failure
     expect(run.cost).toBeCloseTo(0.2);
     await save(db, p, "One more note.", "garden");
     expect(await tidy(db, p, "manual", model)).toMatchObject({ ran: false, reason: "monthly_budget" });
@@ -329,3 +331,69 @@ describe("notes about more than one topic", () => {
 });
 
 const as2 = <T>(db: Db, p: Principal, fn: (tx: Db) => Promise<T>) => scoped(db, p, fn);
+
+describe("topic review", () => {
+  it("merges a duplicate topic: notes move, related tags follow, old slug keeps working", async () => {
+    const { db, p, as } = await setup();
+    await save(db, p, "Flights to Tokyo booked for April 3.", "japan-trip");
+    await save(db, p, "Ryokan in Kyoto for April 6-8.", "kyoto-plans");
+    await save(db, p, "Kyoto day trip to Nara.", "kyoto-plans");
+    await save(db, p, "Took April 3-12 off work.", "job", undefined);
+    await as((tx) => remember(tx, p, { note: "Asked manager for leave during the Japan trip.", topic: "job", also_topics: ["kyoto-plans"], stance: "confirmed" }));
+    const { model, calls } = fakeModel({ review: () => ({ merges: [{ from: "kyoto-plans", into: "japan-trip" }], done: [] }) });
+    const r = await tidy(db, p, "manual", model);
+    expect(r).toMatchObject({ ran: true, merged: 1 });
+    expect(calls.map((c) => c.kind)).toContain("review");
+    const japan = await topicNotes(db, p, "japan-trip");
+    for (const s of ["Flights to Tokyo", "Ryokan in Kyoto", "Nara"]) expect(japan).toContain(s);
+    expect(await topicNotes(db, p, "kyoto-plans")).not.toContain("Ryokan");
+    expect(await topicNotes(db, p, "job")).toContain("(also: japan-trip)");
+    const [old] = await as((tx) => tx.query("select status, merged_into is not null merged from topics where slug='kyoto-plans'"));
+    expect(old).toEqual({ status: "archived", merged: true });
+    const saved: any = await save(db, p, "Bought a JR pass.", "kyoto-plans");
+    expect(saved.topic).toBe("japan-trip");
+    // A week has not passed: no second review (and no review call) on the next run.
+    await save(db, p, "Packed the rail pass.", "japan-trip");
+    const again = fakeModel();
+    await tidy(db, p, "manual", again.model);
+    expect(again.calls.map((c) => c.kind)).not.toContain("review");
+  });
+
+  it("ignores merges of unknown or identical topics, archives only empty topics, and marks done only quiet ones", async () => {
+    const { db, p, as } = await setup();
+    await save(db, p, "Kitchen tiles chosen.", "kitchen", "2026-01-01");
+    await save(db, p, "Car serviced.", "car");
+    await as((tx) => tx.query("insert into topics (account_id, space_id, slug, title, created_at) values ($1,$2,'empty-one','Empty one', now() - interval '30 days')", [p.accountId, p.spaceId]));
+    const { model } = fakeModel({ review: () => ({ merges: [{ from: "kitchen", into: "kitchen" }, { from: "nope", into: "car" }], done: ["kitchen", "car"] }) });
+    const r = await tidy(db, p, "manual", model);
+    expect(r).toMatchObject({ merged: 0, archived: 1, finished: 1 });
+    const rows = await as((tx) => tx.query("select slug, status from topics where kind='user' and slug<>'inbox' order by slug"));
+    expect(rows).toEqual([{ slug: "car", status: "active" }, { slug: "empty-one", status: "archived" }, { slug: "kitchen", status: "done" }]);
+  });
+});
+
+describe("core profile", () => {
+  it("rebuilds a short cited core that get_context loads instead of the whole profile, and marks replaced preferences", async () => {
+    const { db, p, as } = await setup();
+    const prefs = ["Prefers short answers with the key point first.", "Works in Hebrew and English.", "Aisle seat on flights.",
+      "Vegetarian.", "Uses TypeScript at work.", "Likes long-form essays on weekends.", "Allergic to nothing notable."];
+    for (const [i, n] of prefs.entries()) await as((tx) => remember(tx, p, { note: n, topic: "profile", kind: "preference", at: `2026-01-0${i + 1}`, stance: "confirmed" }));
+    await as((tx) => remember(tx, p, { note: "Window seat on flights now, not aisle.", topic: "profile", kind: "preference", at: "2026-02-01", stance: "confirmed" }));
+    const { model } = fakeModel({ profile: (user) => {
+      const id = (t: string) => user.match(new RegExp(`\\[(n_[0-9a-f]{10})\\][^\\n]*${t}`))![1];
+      return { core: [{ text: "Short answers, key point first.", sources: [id("short answers")] }, { text: "Hebrew and English.", sources: [id("Hebrew")] },
+        { text: "Invented line.", sources: ["n_ffffffffff"] }], outdated: [{ id: id("Aisle seat"), replaced_by: id("Window seat") }] };
+    } });
+    expect(await tidy(db, p, "manual", model)).toMatchObject({ profileRebuilt: true });
+    const ctx = await as((tx) => getContext(tx, p, "plan a weekend in Berlin"));
+    const profile = ctx.slice(ctx.indexOf("## Profile"), ctx.indexOf("## ", ctx.indexOf("## Profile") + 3));
+    expect(profile).toContain("Short answers, key point first.");
+    expect(profile).not.toContain("Invented line");
+    expect(profile).not.toContain("TypeScript");
+    const [d] = await as((tx) => tx.query("select body from documents where shape='profile'"));
+    expect(d.body).toMatch(/Aisle seat on flights\.[^\n]*\(superseded/);
+    // A profile line that matches the task still reaches get_context through retrieval.
+    const travel = await as((tx) => getContext(tx, p, "book flights and pick a seat"));
+    expect(travel).toContain("Window seat on flights");
+  });
+});

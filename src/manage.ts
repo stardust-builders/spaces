@@ -26,7 +26,7 @@ async function lockDoc(db: Db, p: Principal, id: string) {
   return d ?? null;
 }
 
-async function newRevision(db: Db, p: Principal, d: any, body: string, kind: string, stance: Stance = "confirmed", status = d.status) {
+export async function newRevision(db: Db, p: Principal, d: any, body: string, kind: string, stance: Stance = "confirmed", status = d.status) {
   const revision = d.revision + 1;
   await db.query("update documents set body=$1, status=$2, revision=$3, updated_at=now() where id=$4", [body, status, revision, d.id]);
   await db.query(

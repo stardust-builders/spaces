@@ -180,7 +180,8 @@ export async function recentChanges(tx: Db, who: WhoFn, opts: { limit?: number; 
     const kind = r.change_kind as string;
     if (r.agent_client_id === "librarian") {
       // Spaces tidying on its own: filing, summaries, marking outdated notes. Moves show once, where the note landed.
-      if (kind === "move_out") continue;
+      if (kind === "move_out" || kind === "merge_out" || kind === "retag") continue;
+      if (kind === "merge_in") { push("merged a duplicate topic into", place); if (out.length >= (opts.limit ?? 20)) break; continue; }
       if (kind === "move_in") push("filed a note in", place, added.map(entryText).find(Boolean));
       else if (kind === "summarize") push("updated the summary of", place);
       else if (kind === "append") push("marked an outdated note in", place, added.map(entryText).find(Boolean)?.replace(/\s*\(superseded[^)]*\)\s*$/, ""));

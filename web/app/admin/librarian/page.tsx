@@ -60,7 +60,7 @@ export default async function Librarian() {
               from librarian_runs r join accounts a on a.id=r.account_id
               where r.started_at >= date_trunc('month', now()) group by a.email, r.space_id order by usd_month desc limit 50`),
     d.query(`select r.started_at, a.email, r.trigger, r.model, r.status, r.error, r.calls, r.input_tokens + r.cache_read_tokens input_tokens, r.output_tokens,
-              r.cost_usd, r.cost_reported, r.refiled, r.summarized, r.superseded, r.topics_created,
+              r.cost_usd, r.cost_reported, r.refiled, r.summarized, r.superseded, r.topics_created, r.merged, r.finished, r.archived, r.profile_rebuilt,
               extract(epoch from (coalesce(r.finished_at, now()) - r.started_at))::int secs
               from librarian_runs r join accounts a on a.id=r.account_id order by r.started_at desc limit 25`),
     gatewayCredits(),
@@ -156,7 +156,7 @@ export default async function Librarian() {
         <div className="tblwrap"><table className="tbl"><thead><tr><th>When</th><th>Account</th><th>Trigger</th><th>Model</th><th>Result</th><th>Calls</th><th>Tokens in / out</th><th>Cost</th><th>Status</th></tr></thead>
           <tbody>{runs.length ? runs.map((r: any, i: number) => <tr key={i}>
             <td>{t(r.started_at)}</td><td>{r.email ?? "(no email)"}</td><td>{r.trigger}</td><td className="mono">{r.model}</td>
-            <td>{[r.refiled && `${r.refiled} filed`, r.summarized && `${r.summarized} summarized`, r.superseded && `${r.superseded} outdated`, r.topics_created && `${r.topics_created} new topics`].filter(Boolean).join(", ") || "–"}</td>
+            <td>{[r.refiled && `${r.refiled} filed`, r.summarized && `${r.summarized} summarized`, r.superseded && `${r.superseded} outdated`, r.topics_created && `${r.topics_created} new topics`, r.merged && `${r.merged} merged`, r.finished && `${r.finished} done`, r.archived && `${r.archived} archived`, r.profile_rebuilt && "profile rebuilt"].filter(Boolean).join(", ") || "–"}</td>
             <td>{n(r.calls)}</td><td>{n(r.input_tokens)} / {n(r.output_tokens)}</td><td>{usd(r.cost_usd, 4)}{r.calls > 0 && !r.cost_reported ? <span className="mut"> est.</span> : null}</td>
             <td>{r.status}{r.error ? <span className="mut"> · {r.error}</span> : null} <span className="mut">({r.secs}s)</span></td></tr>)
             : <tr><td colSpan={9} className="mut">No runs yet.</td></tr>}</tbody></table></div>

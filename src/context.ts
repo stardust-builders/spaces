@@ -1,7 +1,10 @@
 import { moveEntryBetweenDocs, moveArtifact } from "./manage.js";
 import type { Db } from "./db.js";
 import { checkQuota, write, type Principal } from "./core.js";
-import { CHANGE_WORDS, covers, ensureIndex, entryId, ENTRY_ID_RE, isDuplicate, newerVersion, updates, retrieve, sameSubject, terms, splitEntry, SUPERSEDED, type Hit } from "./retrieval.js";
+import { createHash } from "node:crypto";
+import { LOG_LINE } from "./manage.js";
+import { noteId } from "./entry-history.js";
+import { CHANGE_WORDS, covers, ensureIndex, entryId, ENTRY_ID_RE, isDuplicate, newerVersion, updates, retrieve, sameSubject, terms, splitEntry, entryWording, SUPERSEDED, type Hit } from "./retrieval.js";
 import { SLUG_RE } from "./config.js";
 
 /** Agent-reliability layer: compact, ranked context + one-call write-back. */
@@ -40,8 +43,42 @@ export function profileEssentials(body: string, cap = CAP.profile, elsewhere: Hi
 }
 
 async function profileDoc(db: Db, p: Principal) {
-  const [d] = await db.query("select id, body from documents where space_id=$1 and shape='profile' and status='active'", [p.spaceId]);
-  return d as { id: string; body: string } | undefined;
+  const [d] = await db.query("select id, body, metadata from documents where space_id=$1 and shape='profile' and status='active'", [p.spaceId]);
+  return d as { id: string; body: string; metadata: any } | undefined;
+}
+
+/** A profile line with a stable id: dated entries use the note id, other lines a hash of their text. */
+export function profileLines(docId: string, body: string): { id: string; date: string | null; text: string; section: string | null }[] {
+  const out: { id: string; date: string | null; text: string; section: string | null }[] = [];
+  let section: string | null = null;
+  for (const line of body.split("\n")) {
+    const h = line.match(/^#{2,6}\s+(.*)$/);
+    if (h) { section = h[1].trim(); continue; }
+    if (/^#\s/.test(line) || !line.trim()) continue;
+    const e = line.match(LOG_LINE);
+    if (e) {
+      const w = entryWording(e[4]);
+      if (!w.superseded) out.push({ id: noteId(docId, { index: 0, line, date: e[1], stance: e[2] as any, kind: e[3], text: e[4] }), date: e[1], text: w.text, section });
+      continue;
+    }
+    const text = line.replace(/^\s*[-*]\s+/, "").trim();
+    if (text && !/\(superseded(?: \d{4}-\d{2}-\d{2})?\)\s*$/.test(text)) out.push({ id: staticId(text), date: null, text, section });
+  }
+  return out;
+}
+export const staticId = (text: string) => "p_" + createHash("sha256").update(text).digest("hex").slice(0, 10);
+
+/**
+ * The librarian's core profile (a few cited lines), keeping only lines that still rest on a current profile line.
+ * Null when there is no core yet: callers fall back to profileEssentials. The rest of the profile reaches get_context
+ * only through retrieval, when it matches the task, so the always-loaded part stays small however much is saved.
+ */
+export function profileCore(prof: { id: string; body: string; metadata: any } | undefined): string | null {
+  const core = prof?.metadata?.librarian?.core;
+  if (!Array.isArray(core) || !core.length) return null;
+  const live = new Set(profileLines(prof!.id, prof!.body).map((l) => l.id));
+  const kept = core.filter((l: any) => Array.isArray(l?.sources) && l.sources.some((id: string) => live.has(id))).map((l: any) => `- ${l.text}`);
+  return kept.length ? kept.join("\n") : null;
 }
 
 type TopicRow = { id: string; slug: string; title: string; summary: string; status: string; n?: number; last?: string | null };
@@ -77,7 +114,7 @@ const topicLines = (ts: TopicRow[]) =>
 export async function userInstructions(db: Db, p: Principal): Promise<string> {
   await ensureIndex(db, p);
   const prof = await profileDoc(db, p);
-  const essentials = prof ? profileEssentials(prof.body, 1000) : "";
+  const essentials = prof ? profileCore(prof) ?? profileEssentials(prof.body, 1000) : "";
   const fresh = await isNewSpace(db, p);
   const topics = await topicList(db, p, fresh, 20);
   return [
@@ -169,7 +206,7 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
   const parts: string[] = [`# Spaces context${t ? ` for: ${t.slice(0, 120)}` : ""}`, HEADER];
   const prof = await profileDoc(db, p);
   const all = t ? await retrieve(db, p, t, { keywords, shapes: ["log", "inbox", "overview", "artifact", "profile"] }) : [];
-  const essentials = (prof && profileEssentials(prof.body, CAP.profile, all.filter((h) => h.entry_date))) || "";
+  const essentials = (prof && (profileCore(prof) ?? profileEssentials(prof.body, CAP.profile, all.filter((h) => h.entry_date)))) || "";
   parts.push("## Profile", essentials || "(empty)");
   const fresh = await isNewSpace(db, p);
   const topics = await topicList(db, p, fresh);
@@ -401,8 +438,14 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
   let target: { docId: string; where: string; topic?: TopicRef } | null = null;
   let createdTopic = false;
   let slug = input.topic ? input.topic.trim().toLowerCase().replace(/[\s_]+/g, "-") : null;
-  const [explicit] = slug ? await db.query<TopicRef & { kind: string; status: string }>(
-    "select id, slug, title, kind, status from topics where space_id=$1 and slug=$2", [p.spaceId, slug]) : [];
+  // A slug the librarian merged away resolves to the topic it was merged into (agents may still remember the old one).
+  let [explicit] = slug ? await db.query<TopicRef & { kind: string; status: string; merged_into: string | null }>(
+    "select id, slug, title, kind, status, merged_into from topics where space_id=$1 and slug=$2", [p.spaceId, slug]) : [];
+  if (explicit?.merged_into) {
+    const [into] = await db.query<TopicRef & { kind: string; status: string; merged_into: string | null }>(
+      "select id, slug, title, kind, status, merged_into from topics where id=$1 and space_id=$2 and status<>'archived'", [explicit.merged_into, p.spaceId]);
+    if (into) { notes.push(`topic '${slug}' was merged into '${into.slug}'`); explicit = into; slug = into.slug; }
+  }
   const useInbox = explicit?.kind === "system";
   // A preference about the user belongs in the profile even when the agent picked a topic: it updates a profile
   // entry (`replaces`), or the profile already holds that subject and the topic does not.
