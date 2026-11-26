@@ -8,6 +8,7 @@ describe("refile eval (Jev vs LLM filing)", () => {
   it("reads choice answers in either documented shape", () => {
     expect(readChoice({ answers: [{ type: "choice", name: "topic", choice: "car", probabilities: { car: 0.8, none: 0.2 } }] })).toEqual({ value: "car", confidence: 0.8 });
     expect(readChoice({ answers: { topic: { type: "choice", choice: "none", probabilities: { none: 0.6 } } } })).toEqual({ value: "none", confidence: 0.6 });
+    expect(readChoice({ answers: [{ name: "topic", choice: "car", probabilities: [{ value: "car", probability: 0.72 }, { value: "none", probability: 0.26 }] }] })).toEqual({ value: "car", confidence: 0.72 });
     expect(readChoice({})).toEqual({ value: null });
   });
 

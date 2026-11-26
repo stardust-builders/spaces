@@ -3,7 +3,7 @@
  * AI Gateway key without anyone handling it. Synthetic fixture data, in-memory PGlite; returns tables, never note text
  * beyond the fixture's own.
  *   ?suite=librarian&model=zai/glm-5.3-flash
- *   ?suite=refile&models=zai/glm-5.3-flash,typesafe-ai/jev-1.14.0
+ *   ?suite=refile&models=zai/glm-5.3-flash,typesafe-ai/jev-1.14.0[&all=1]   (all=1: every fixture note, not 6 per topic)
  *   ?suite=retrieval&embeddings=openai/text-embedding-3-small&floor=0.84   (embeddings=none for the baseline)
  */
 import { resetEmbedder } from "./embed.js";
@@ -44,7 +44,7 @@ export async function runEval(params: URLSearchParams): Promise<unknown> {
     const models = (params.get("models") ?? "").split(",").map((m) => m.trim()).filter(Boolean).slice(0, 4);
     if (!models.length || models.some((m) => !MODEL_RE.test(m))) return { error: "bad models" };
     const { refileSuite } = await import("../scripts/evals/suites/refile.js");
-    const r = await refileSuite({ models, limit: o.limit });
+    const r = await refileSuite({ models, limit: o.limit, all: params.get("all") === "1" });
     return { suite, seconds: Math.round((Date.now() - t0) / 1000), ...r };
   }
   return { error: "suite must be librarian, retrieval or refile" };

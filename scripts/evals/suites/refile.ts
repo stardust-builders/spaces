@@ -27,9 +27,9 @@ type Pick = { id: string; slug: string | null; confidence?: number };
 type Decided = { model: string; picks: Pick[]; usd: number; ms: number; calls: number; errors: string[]; sample?: unknown };
 
 /** The decision setup: the refile context and the label of every Unsorted note. Exported for tests. */
-export async function setup(limit?: number): Promise<{ ctx: RefileContext; label: Map<string, string> } | null> {
+export async function setup(limit?: number, all = false): Promise<{ ctx: RefileContext; label: Map<string, string> } | null> {
   const cfg = JSON.parse(readFileSync(new URL("../datasets/organization.json", import.meta.url), "utf8"));
-  const labeled = Object.keys(TOPICS).flatMap((t) => NOTES.filter((n) => n.topic === t).slice(0, cfg.perTopic)).slice(0, limit ? limit * 10 : undefined);
+  const labeled = Object.keys(TOPICS).flatMap((t) => NOTES.filter((n) => n.topic === t).slice(0, all ? undefined : cfg.perTopic)).slice(0, limit ? limit * 10 : undefined);
   const db = await freshDb();
   try {
     const p = await newSpace(db);
@@ -86,7 +86,9 @@ export function readChoice(out: any): { value: string | null; confidence?: numbe
   if (!a) return { value: null };
   const value = a.choice ?? a.value ?? a.answer ?? null;
   // Confidence here = the chosen option's probability (Vercel's `confidence` is a spread measure, so it isn't used).
-  const p = a.probabilities?.[value] ?? a.probability;
+  // `probabilities` comes as a map in the docs and as [{ value, probability }] from the live API.
+  const probs = a.probabilities;
+  const p = Array.isArray(probs) ? probs.find((x: any) => x?.value === value)?.probability : probs?.[value] ?? a.probability;
   return { value: value === null ? null : String(value), confidence: typeof p === "number" ? p : undefined };
 }
 
@@ -134,9 +136,9 @@ function score(picks: Pick[], label: Map<string, string>, floor = 0) {
 
 const MODEL_RE = /^([a-z0-9][a-z0-9-]*\/[a-zA-Z0-9][a-zA-Z0-9._:-]*|claude-[a-z0-9-]+)$/;
 
-export async function refileSuite(opts: { models: string[]; limit?: number; fetcher?: typeof fetch }) {
+export async function refileSuite(opts: { models: string[]; limit?: number; all?: boolean; fetcher?: typeof fetch }) {
   const models = opts.models.filter((m) => MODEL_RE.test(m));
-  const s = await setup(opts.limit);
+  const s = await setup(opts.limit, opts.all);
   if (!s) return { error: "no unsorted notes" };
   const runs = await Promise.all(models.map((m) => (isJev(m) ? decideJev(m, s.ctx, opts.fetcher) : decideLlm(m, s.ctx))));
   const rows = runs.flatMap((r) => (isJev(r.model) ? FLOORS : [0]).map((floor) => ({
