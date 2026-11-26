@@ -28,7 +28,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { getVercelOidcToken } from "@vercel/oidc";
 import type { Db } from "./db.js";
 import { scoped } from "./scope.js";
-import { replaceSection, write, type Principal } from "./core.js";
+import { lockTopic, replaceSection, write, type Principal } from "./core.js";
 import { ensureLog, markSuperseded, profileLines, summarySections, type TopicRef } from "./context.js";
 import { LOG_LINE, moveArtifact, moveEntryBetweenDocs, newRevision, parseLog } from "./manage.js";
 import { noteId } from "./entry-history.js";
@@ -401,6 +401,10 @@ async function refile(db: Db, p: Principal, call: Call): Promise<{ refiled: numb
 
   let refiled = 0, created = 0;
   await scoped(db, p, async (tx) => {
+    // This batch can create multiple topics. Lock them in slug order before moving any notes.
+    for (const slug of [...votes.keys()].sort()) {
+      if (votes.get(slug)! >= LIBRARIAN.newTopicMin && SLUG_RE.test(slug) && slug.length <= 60) await lockTopic(tx, p, slug);
+    }
     const made = new Map<string, TopicRef>();
     for (const mv of moves) {
       let topic: TopicRef | undefined = existing.get(mv.slug) ?? made.get(mv.slug);

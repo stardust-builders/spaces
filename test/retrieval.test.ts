@@ -65,7 +65,7 @@ describe("remember quality", () => {
   it("reuses a similar topic instead of creating a twin", async () => {
     const r = await rem(A, { note: "Contractor is Avi Mizrahi.", topic: "renovation", kind: "fact" });
     expect(r).toMatchObject({ status: "saved", topic: "home-renovation" });
-    expect(r.created_topic).toBeUndefined();
+    expect(r.created_topic).toBe(false);
   });
   it("replaces marks the old entry superseded in the Markdown and hides it", async () => {
     const r = await rem(A, { note: "Renovation budget raised to 185,000 ILS.", topic: "home-renovation", kind: "decision", replaces: "budget 160,000" });

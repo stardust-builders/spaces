@@ -212,7 +212,7 @@ export async function write(db: Db, p: Principal, input: WriteInput) {
   if ((input.fields?.summary?.length ?? 0) > 1000) return err("limit", "summary exceeds 1000 characters");
   const quota = await checkQuota(db, p, { newDoc: !input.id, newTopic: !!input.create_topic });
   if (quota) return quota;
-  return input.id ? update(db, p, input as WriteInput & { id: string }) : create(db, p, input);
+  return input.id ? update(db, p, input as WriteInput & { id: string }) : db.transaction((tx) => create(tx, p, input));
 }
 
 async function update(db: Db, p: Principal, input: WriteInput & { id: string }) {
@@ -261,6 +261,11 @@ async function update(db: Db, p: Principal, input: WriteInput & { id: string }) 
   return { id: d.id, path: d.path, revision, created: false };
 }
 
+/** Acquire before taking document row locks when creating a topic. */
+export async function lockTopic(db: Db, p: Principal, slug: string) {
+  await db.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`topic:${p.spaceId}:${slug}`]);
+}
+
 async function create(db: Db, p: Principal, input: WriteInput) {
   const shape = input.shape as Shape;
   if (!shape || !CREATABLE_SHAPES.includes(shape)) return err("unknown_shape", `shape must be one of ${CREATABLE_SHAPES.join(", ")}`);
@@ -278,8 +283,13 @@ async function create(db: Db, p: Principal, input: WriteInput) {
       if (ct.confirm !== true) return err("confirm_required", "creating a topic needs create_topic.confirm=true (explicit user signal)");
       if (!SLUG_RE.test(ct.slug ?? "")) return err("invalid_path", "create_topic.slug must be lowercase words joined by '-'");
       if (ct.visibility && !["private", "published"].includes(ct.visibility)) return err("invalid_input", "bad visibility");
-      const [existing] = await db.query("select t.id, d.id as overview_id, d.path, d.revision from topics t left join documents d on d.topic_id=t.id and d.shape='overview' where t.space_id=$1 and t.slug=$2", [p.spaceId, ct.slug]);
-      if (existing) return err("path_collision", "topic already exists", { topic_id: existing.id, id: existing.overview_id, path: existing.path, revision: existing.revision });
+      await lockTopic(db, p, ct.slug);
+      const existingTopic = async () => {
+        const [existing] = await db.query("select t.id, d.id as overview_id, d.path, d.revision from topics t left join documents d on d.topic_id=t.id and d.shape='overview' where t.space_id=$1 and t.slug=$2", [p.spaceId, ct.slug]);
+        return existing && err("path_collision", "topic already exists", { topic_id: existing.id, id: existing.overview_id, path: existing.path, revision: existing.revision });
+      };
+      const collision = await existingTopic();
+      if (collision) return collision;
       if (!input.confirm_create) {
         const cands = await db.query(
           `select d.id, t.title, d.path, d.revision from topics t join documents d on d.topic_id=t.id and d.shape='overview'
@@ -288,8 +298,10 @@ async function create(db: Db, p: Principal, input: WriteInput) {
         if (cands.length) return err("confirm_create", "similar topics exist; use one or retry with confirm_create=true", { candidates: cands });
       }
       const [t] = await db.query<{ id: string; slug: string }>(
-        "insert into topics (account_id, space_id, title, slug, summary, parent_id, visibility) values ($1,$2,$3,$4,$5,$6,$7) returning id, slug",
+        "insert into topics (account_id, space_id, title, slug, summary, parent_id, visibility) values ($1,$2,$3,$4,$5,$6,$7) on conflict (space_id, slug) do nothing returning id, slug",
         [p.accountId, p.spaceId, ct.title, ct.slug, ct.summary ?? "", ct.parent_id ?? null, ct.visibility ?? "private"]);
+      // Inbox routing can also create its reserved topic through an upsert.
+      if (!t) return (await existingTopic()) ?? err("path_collision", "topic already exists");
       topic = t;
       if (shape !== "overview") {
         await insertDoc(db, p, { shape: "overview", slug: "overview", title: ct.title, topic, body: `# ${ct.title}\n\n## Current state\n\n## Open questions\n`, summary: ct.summary ?? "", stance: input.stance as Stance });
@@ -331,8 +343,12 @@ async function insertDoc(db: Db, p: Principal, d: { shape: Shape; slug: string; 
   const metadata = d.metadata ?? {};
   const [row] = await db.query<{ id: string }>(
     `insert into documents (account_id, space_id, topic_id, shape, title, slug, path, body, summary, metadata)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) on conflict (space_id, path) do nothing returning id`,
     [p.accountId, p.spaceId, d.topic?.id ?? null, d.shape, d.title, d.slug, path, d.body, d.summary, JSON.stringify(metadata)]);
+  if (!row) {
+    const [existing] = await db.query("select id, path, revision from documents where space_id=$1 and path=$2", [p.spaceId, path]);
+    return err("path_collision", "document already exists at this path; update it instead", existing);
+  }
   await insertRevision(db, p, row.id, { revision: 1, title: d.title, body: d.body, summary: d.summary, status: "active", metadata, stance: d.stance, kind: "create" });
   return { id: row.id, path, revision: 1, created: true, ...(d.topic ? { topic_id: d.topic.id } : {}) };
 }

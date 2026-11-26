@@ -190,14 +190,8 @@ export async function saveTopic(f: FormData): Promise<Result> {
   }
   const slug = slugify(title).replace(/-+$/, "");
   if (!slug || slug === "inbox" || slug === "getting-started") return { ok: false, message: "Choose a different topic name." };
-  const res = await inSpace(c, async (tx) => {
-    await tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`topic:${c.p.spaceId}:${slug}`]);
-    return write(tx, c.p, { shape: "overview", stance: "confirmed", confirm_create: true,
-      create_topic: { slug, title, summary, confirm: true }, fields: { title, summary, body: summary } });
-  }).catch((error: { code?: string }) => {
-    if (error.code === "23505") return { error: "path_collision" };
-    throw error;
-  });
+  const res = await inSpace(c, (tx) => write(tx, c.p, { shape: "overview", stance: "confirmed", confirm_create: true,
+    create_topic: { slug, title, summary, confirm: true }, fields: { title, summary, body: summary } }));
   if ("error" in res && res.error === "path_collision") return { ok: false, message: "A topic with that name already exists." };
   const saved = result(res, "Topic created");
   return saved.ok ? { ...saved, href: topicHref(slug) } : saved;

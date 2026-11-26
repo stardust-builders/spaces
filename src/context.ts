@@ -1,6 +1,6 @@
 import { moveEntryBetweenDocs, moveArtifact } from "./manage.js";
 import type { Db } from "./db.js";
-import { checkQuota, write, type Principal } from "./core.js";
+import { checkQuota, lockTopic, write, type Principal } from "./core.js";
 import { createHash } from "node:crypto";
 import { LOG_LINE } from "./manage.js";
 import { noteId } from "./entry-history.js";
@@ -486,7 +486,11 @@ const SECRET = [
 export const looksSecret = (text: string) => hasCardNumber(text) || SECRET.some((re) => re.test(text));
 
 /** Server-side placement + dedupe + supersede + conflict-free append. Caller provides the transaction. */
-export async function remember(db: Db, p: Principal, input: RememberInput) {
+export function remember(db: Db, p: Principal, input: RememberInput) {
+  return db.transaction((tx) => rememberInTransaction(tx, p, input));
+}
+
+async function rememberInTransaction(db: Db, p: Principal, input: RememberInput) {
   const note = (input.note ?? "").replace(/\s+/g, " ").trim().replace(SUPERSEDED, "");
   if (!note) return { error: "invalid_input", message: "note is required" };
   if (note.length > 2000) return { error: "limit", message: "note too long (max 2000 chars); save long outputs with write as an artifact" };
@@ -496,6 +500,9 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
   const kw = (Array.isArray(input.keywords) ? input.keywords : (input.keywords ?? "").split(/[,;]/)).map((k) => String(k).replace(/[()\n]/g, " ").trim()).filter(Boolean).slice(0, 12);
   const quota = await checkQuota(db, p);
   if (quota) return quota;
+  let slug = input.topic ? input.topic.trim().toLowerCase().replace(/[\s_]+/g, "-") : null;
+  // Lock the requested slug before index refresh or any other document row locks.
+  if (slug && slug.length <= 60 && SLUG_RE.test(slug)) await lockTopic(db, p, slug);
   await ensureIndex(db, p);
   const notes: string[] = [];
   const replacesId = input.replaces_id?.trim() || null;
@@ -507,7 +514,6 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
 
   let target: { docId: string; where: string; topic?: TopicRef } | null = null;
   let createdTopic = false;
-  let slug = input.topic ? input.topic.trim().toLowerCase().replace(/[\s_]+/g, "-") : null;
   // A slug the librarian merged away resolves to the topic it was merged into (agents may still remember the old one).
   let [explicit] = slug ? await db.query<TopicRef & { kind: string; status: string; merged_into: string | null }>(
     "select id, slug, title, kind, status, merged_into from topics where space_id=$1 and slug=$2", [p.spaceId, slug]) : [];
@@ -537,12 +543,19 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
       t = (await similarTopic(db, p, slug)) ?? undefined;
       if (t) notes.push(`topic '${slug}' not found; used similar existing topic '${t.slug}'`);
       else {
-        const res: any = await write(db, p, { stance: "proposed", shape: "overview", confirm_create: true,
+        const res = await write(db, p, { stance: "proposed", shape: "overview", confirm_create: true,
           create_topic: { title, slug, summary: "", confirm: true },
           fields: { title, body: `# ${title}\n` } });
-        if (res.error) return res;
-        t = { id: res.topic_id, slug, title };
-        createdTopic = true;
+        if ("error" in res) {
+          // Automatic Inbox routing can create this slug through its own upsert.
+          if (slug !== INBOX.slug || res.error !== "path_collision") return res;
+          [t] = await db.query<TopicRef>(
+            "select id, slug, title from topics where space_id=$1 and slug=$2 and status<>'archived' and kind='user'", [p.spaceId, slug]);
+          if (!t) return res;
+        } else {
+          t = { id: res.topic_id!, slug, title };
+          createdTopic = true;
+        }
       }
     }
     if (t) target = { docId: await ensureLog(db, p, t), where: `/topics/${t.slug}/log`, topic: t };
@@ -625,7 +638,7 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
     .map((h) => ({ entry_id: entryId(h), date: h.entry_date, text: h.text.slice(0, 160) }));
   return {
     status: merged ? "updated" : "saved", where: target.where, ...(target.topic ? { topic: target.topic.slug } : {}), kind, stance, entry_id: id, id: d.id, revision,
-    ...(createdTopic ? { created_topic: true } : {}), ...(superseded ? { superseded } : {}),
+    created_topic: createdTopic, ...(superseded ? { superseded } : {}),
     ...(merged ? { message: "This updates your earlier note on the same subject, so that one is now marked superseded (no second copy)." } : {}),
     ...(related.length ? { related, hint: "If this note changes one of these, call remember again with the same note and replaces_id=<its entry_id> (no copy is added)." }
       : { hint: `If this changes later in the conversation (e.g. decided, accepted, new date), save the new state with replaces_id="${id}" instead of a second copy.` }),

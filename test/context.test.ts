@@ -90,7 +90,28 @@ describe("remember", () => {
     expect(t).toEqual({ title: "Spaces Mvp", visibility: "private" });
     expect(await db.query("select path from documents d join topics t on t.id=d.topic_id where t.slug='spaces-mvp' order by path")).toEqual([{ path: "/topics/spaces-mvp/log" }, { path: "/topics/spaces-mvp/overview" }]);
     const again: any = await remember(db, p, { note: "Second note for the MVP topic.", topic: "spaces-mvp" });
-    expect(again.created_topic).toBeUndefined();
+    expect(again.created_topic).toBe(false);
+  });
+  it("ten concurrent remembers share one new topic, overview, and log", async () => {
+    const topic = "observatory";
+    const notes = [
+      "Saturn appeared above the ridge.", "The spectrograph needs calibration.",
+      "Clouds cleared shortly after midnight.", "Visitors collected maps at reception.",
+      "Spare batteries are in drawer four.", "The west gate opens at dusk.",
+      "A raccoon crossed the gravel road.", "Humidity reached eighty percent.",
+      "The red flashlight uses a rechargeable cell.", "Tuesday's workshop starts indoors.",
+    ];
+    const results = await Promise.all(notes.map((note) =>
+      scoped(db, p, (tx) => remember(tx, p, { note, topic }))));
+    for (const result of results) expect(result).toMatchObject({ status: "saved", where: "/topics/observatory/log" });
+    expect(results.map((result) => result.created_topic).sort()).toEqual([...Array(9).fill(false), true]);
+
+    const topics = await db.query("select id from topics where space_id=$1 and slug=$2", [p.spaceId, topic]);
+    expect(topics).toHaveLength(1);
+    const docs = await db.query("select shape, body, revision from documents where topic_id=$1 order by shape", [topics[0].id]);
+    expect(docs.map((doc) => doc.shape)).toEqual(["log", "overview"]);
+    expect(docs[0].revision).toBe(11);
+    for (const note of notes) expect(docs[0].body).toContain(note);
   });
   it("a near-duplicate new slug reuses the similar topic; invalid slugs are rejected", async () => {
     const r: any = await remember(db, p, { note: "Tiles chosen.", topic: "kitchen-renovations" });
