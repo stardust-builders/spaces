@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { scoped, type Db } from "../src/db.js";
-import { getContext, looksSecret, remember, shouldOfferImport, userInstructions } from "../src/context.js";
+import { getContext, IMPORT_INTENT, looksSecret, remember, shouldOfferImport, userInstructions } from "../src/context.js";
 import { setupHaul } from "../src/onboarding.js";
 import { freshDb, newPrincipal } from "./helpers.js";
 
@@ -32,6 +32,20 @@ it("puts the offer in the server instructions, for apps that never call get_cont
   expect(text).toMatch(/## Bring what you already know\n[^\n]+offer once/);
   await scoped(db, p, (tx) => remember(tx, p, { note: "Lives in Haifa and works remotely.", topic: "profile", kind: "fact" }));
   expect(await scoped(db, p, (tx) => userInstructions(tx, p))).not.toContain("Bring what you already know");
+});
+
+it("gives the import steps whenever the user asks, even after the offer has lapsed", async () => {
+  const p = await newPrincipal(db, "oauth:asked");
+  await db.query("update accounts set created_at = now() - interval '90 days' where id=$1", [p.accountId]);
+  await scoped(db, p, (tx) => remember(tx, p, { note: "Lives in Haifa and works remotely.", topic: "profile", kind: "fact" }));
+  expect(await scoped(db, p, (tx) => getContext(tx, p, "plan my week"))).not.toContain("Bring what you already know");
+  for (const task of ["Bring what you already know about me into Spaces.", "import your memories of me into Spaces", "save what you know about me to Spaces"]) {
+    const ctx = await scoped(db, p, (tx) => getContext(tx, p, task));
+    expect(ctx, task).toMatch(/## Bring what you already know\n+The user asked[\s\S]+at most 20 items/);
+  }
+  for (const task of ["What do you know about me?", "tell me everything you know about me", "move everything to next week", "import the CSV into my budget sheet"]) {
+    expect(IMPORT_INTENT.test(task), task).toBe(false);
+  }
 });
 
 it("stops offering after an app's first few get_context calls", async () => {

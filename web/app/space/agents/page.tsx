@@ -12,7 +12,7 @@ import { setupProgress } from "../../../../src/setup-progress";
 import { NEVER_SAVE, RULES_SUMMARY } from "../../../../src/rules";
 
 export const metadata = { title: "Agents · Spaces" };
-const CONNECT = "/start?step=1&from=agents";
+const CONNECT = "/start?step=5&from=agents";
 
 // Mockup D6 (desktop) / M8 (phone).
 export default async function Agents() {

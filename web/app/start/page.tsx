@@ -3,7 +3,7 @@ import { getSession } from "@/lib/session";
 import { onboard } from "@/lib/spaces";
 import { Wizard } from "@/components/start/Wizard";
 import { ConnectChecklist } from "@/components/start/ConnectChecklist";
-import { isConnectApp } from "../../../src/connect-apps";
+import { DAILY_APPS, isConnectApp } from "../../../src/connect-apps";
 import { isSetupStep } from "../../../src/onboarding";
 import { getSetup } from "@/lib/setup";
 import { db } from "@/lib/db";
@@ -29,6 +29,9 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
   // 1. Pick the apps you use daily. 5. Paste the one setup prompt into each; rows tick as they connect.
   // The per-app screens (2–4) stay for "Manual setup".
   if (!isConnectApp(query.app) || ![2, 3, 4].includes(requestedStep)) {
+    // From inside the space (Agents, Settings, blind-spot links): one screen listing every supported app, no picker.
+    // Signup (no `from`) keeps the picker, then the checklist of the apps picked.
+    if (fromAgents && requestedStep !== 1) return <ConnectChecklist apps={DAILY_APPS} other={setup.daily?.other ?? []} connected={live} fromAgents />;
     if (requestedStep === 1 || !setup.daily) return <Wizard key="pick" progress={setup} live={live} step={1} />;
     return <ConnectChecklist apps={setup.daily.apps} other={setup.daily.other} connected={live} fromAgents={fromAgents} />;
   }

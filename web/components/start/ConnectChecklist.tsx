@@ -11,6 +11,7 @@ import { M } from "@/components/Marks";
 import { Icon } from "@/components/ui/Icon";
 import { CopyButton, useToast } from "@/components/ui/client";
 import { OnboardPill } from "@/components/space/HomeClient";
+import { IMPORT_ASK } from "../../../src/rules";
 
 const MARKS: Partial<Record<ConnectApp, string>> = { "claude-code": "claudecode", instinct: "plug", other: "plug" };
 const AGAIN_KEY = "spaces.reconnect";
@@ -103,6 +104,8 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
   const total = haul?.total ?? 0;
 
   async function finish() {
+    // Opened from inside the space: nothing to finish, setup was done at signup.
+    if (fromAgents) { router.push("/space/agents"); return; }
     if (!complete && !confirm) { setConfirm(true); return; }
     setPending(true);
     try {
@@ -116,7 +119,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
     }
   }
 
-  const title = complete ? total ? "Your space is ready" : "You're set!" : "Connect your agents";
+  const title = fromAgents ? "Connect an agent" : complete ? total ? "Your space is ready" : "You're set!" : "Connect your agents";
   return <div className="invite-shell wizard">
     <header className="invite-header">
       <Link className="invite-logo" href="/"><SpacesMark size={22} /><span>Spaces</span></Link>
@@ -124,21 +127,25 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
     </header>
     <main className="invite-card wizard-card checklist" id="main">
       <h1>{title}</h1>
-      <p className="invite-intro">{complete
+      <p className="invite-intro">{fromAgents
+        ? <>Paste this prompt into the app you want to add. For an app that&apos;s already connected, start a new chat and say “{IMPORT_ASK}”</>
+        : complete
         ? total ? `Your apps brought ${plural(total, "note")} about you. Every app you picked can now read and add to them.`
           : "Every app you picked can now save to and read from the same space."
         : "Paste this prompt into each app below. The agent adds Spaces and sets itself up, and the app checks off here."}</p>
 
-      {!complete && <section className="setup-prompt" aria-label="Setup prompt">
+      {(fromAgents || !complete) && <section className="setup-prompt" aria-label="Setup prompt">
         <pre tabIndex={0}>{SETUP_PROMPT}</pre>
         <div className="setup-prompt-copy"><OnboardPill size="lg" label="Copy prompt" copiedLabel="Copied" /></div>
       </section>}
 
-      <div className="wizard-count">
-        <b role="status">{on.length} of {apps.length} connected</b>
-        <Link className="btn btn-ghost" href={`/start?step=1${from}`}>Change apps</Link>
-      </div>
-      <div className="wizard-bar" aria-hidden="true"><i style={{ width: `${apps.length ? Math.round((on.length / apps.length) * 100) : 0}%` }} /></div>
+      {!fromAgents && <>
+        <div className="wizard-count">
+          <b role="status">{on.length} of {apps.length} connected</b>
+          <Link className="btn btn-ghost" href="/start?step=1">Change apps</Link>
+        </div>
+        <div className="wizard-bar" aria-hidden="true"><i style={{ width: `${apps.length ? Math.round((on.length / apps.length) * 100) : 0}%` }} /></div>
+      </>}
 
       <ul className="wizard-checklist checklist-apps">
         {apps.map((app) => {
@@ -153,7 +160,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
                 <span className="checklist-sep" aria-hidden="true">·</span>{plural(haul.byApp[app]!, "note")}</> : null}
                 <span className="checklist-sep" aria-hidden="true">·</span>
                 <button type="button" className="checklist-link" onClick={() => saveAgain({ ...again, [app]: Date.now() })}>Reconnect</button></small>
-                : <small><span className="checklist-spin" aria-hidden="true" />Waiting
+                : <small>{fromAgents ? "Not connected" : <><span className="checklist-spin" aria-hidden="true" />Waiting</>}
                   <span className="checklist-sep" aria-hidden="true">·</span>
                   <Link href={`/start?step=2&app=${app}${from}`}>Manual setup</Link></small>}
             </span>
@@ -176,8 +183,8 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
           <button className="btn btn-secondary" type="button" disabled={pending} onClick={() => setConfirm(false)}>Keep connecting</button>
         </div>
       </div> : <div className="wizard-actions wizard-continue">
-        <button className="btn btn-primary btn-lg" type="button" disabled={pending || !any} onClick={finish}>{fromAgents ? "Done" : "Open my space"}</button>
-        {!any && <small>Connect at least one app to continue.</small>}
+        <button className="btn btn-primary btn-lg" type="button" disabled={pending || (!any && !fromAgents)} onClick={finish}>{fromAgents ? "Done" : "Open my space"}</button>
+        {!any && !fromAgents && <small>Connect at least one app to continue.</small>}
       </div>}
     </main>
     <Link className="btn btn-ghost wizard-help" href="/docs">Need help?</Link>

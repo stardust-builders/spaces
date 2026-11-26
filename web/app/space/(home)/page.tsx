@@ -39,7 +39,7 @@ export default async function SpaceHome() {
         <SearchButton />
         <AccountMenu initial={initial} hasSkills={hasSkills} />
       </span>
-      {onboarding && <span className="space-home-pill"><OnboardPill href="/start?step=1&from=agents" /></span>}
+      {onboarding && <span className="space-home-pill"><OnboardPill href="/start?step=1" /></span>}
     </header>
 
 

@@ -131,6 +131,13 @@ export const IMPORT_OFFER = [
   ...IMPORT_STEPS.map((s, i) => `${i + 1}. ${s}`),
 ].join("\n");
 
+/** The user asking an app to import ("Bring what you already know about me into Spaces"): the steps come back
+ *  whenever they ask, long after the one-time offer has lapsed (older accounts, apps that already saved something). */
+export const IMPORT_INTENT = /\b(bring|import|save|add|copy|move|transfer|put)\b.{0,30}\b(what|everything) you (already )?know about me\b|\b(import|bring|copy|move|transfer)\b.{0,30}\byour (memory|memories)\b.{0,30}\bspaces\b|(תביא|ייבא|תייבא|תעביר|תשמור).{0,30}(מה שאתה (כבר )?יודע עליי|כל מה שאתה יודע)/i;
+
+export const IMPORT_ASKED = ["The user asked you to bring what you already know about them into Spaces. Do it now:",
+  ...IMPORT_STEPS.map((s, i) => `${i + 1}. ${s}`)].join("\n");
+
 const topicLines = (ts: TopicRow[]) =>
   ts.map((t) => `- \`${t.slug}\` — ${t.summary || t.title}${t.status !== "active" ? ` (${t.status})` : ""}${t.n ? ` · ${t.n} notes, last ${t.last}` : ""}`).join("\n");
 
@@ -270,7 +277,8 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
   }
   parts.push("## Topics", topics.length ? topicLines(topics) : "(none yet)");
   if (fresh) parts.push("## New space", NEW_SPACE);
-  if (await shouldOfferImport(db, p)) parts.push("## Bring what you already know", IMPORT_OFFER);
+  if (IMPORT_INTENT.test(`${t} ${(keywords ?? []).join(" ")}`)) parts.push("## Bring what you already know", IMPORT_ASKED);
+  else if (await shouldOfferImport(db, p)) parts.push("## Bring what you already know", IMPORT_OFFER);
 
   const skills = t
     ? (await retrieve(db, p, t, { keywords, shapes: ["skill"], minCoverage: 0.5 })).slice(0, CAP.skills)
