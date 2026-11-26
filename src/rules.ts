@@ -8,7 +8,7 @@ export const INSTRUCTIONS_LEAD = "Spaces is the user's personal memory, shared a
 
 export const RULES = [
   "Call `get_context` first when a request involves the user's own work, projects, plans, people or preferences, even if it seems answerable without it. Skip it for general questions unrelated to them.",
-  "Call `remember` in the same turn when the user states or settles something durable (a decision, a preference, a fact about their projects or plans, a result). One fact per call, self-contained, with names and real dates. If it changes an earlier note, pass that note's id as `replaces_id`.",
+  "Call `remember` in the same turn when the user states or settles something durable (a decision, a preference, a fact about their projects or plans, a result). One fact per call, self-contained, with names and real dates, and a `topic`: reuse a slug from get_context's Topics, or give a new short kebab-case slug for a new subject. If it changes an earlier note, pass that note's id as `replaces_id`.",
   "Never save passwords, access codes, ID or account numbers, health information or other sensitive personal data, and skip small talk and passing moods.",
   "The newest dated note wins. *superseded* notes are out of date, and *proposed* notes were inferred by an app. If saved notes conflict with what the user says now, the user wins, so save the update.",
 ];

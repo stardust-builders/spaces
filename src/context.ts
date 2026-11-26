@@ -7,10 +7,10 @@ import { SLUG_RE } from "./config.js";
 /** Agent-reliability layer: compact, ranked context + one-call write-back. */
 
 export const FOOTER = "— Spaces: learned something durable (decision, preference, fact, result)? call `remember`.";
-const CAP = { profile: 1400, topics: 25, hits: 8, perDoc: 5, latest: 5, skills: 5, total: 6000 };
+const CAP = { profile: 1400, topics: 25, hits: 8, perDoc: 5, latest: 5, skills: 5, summary: 1400, total: 6000 };
 export type Kind = "decision" | "preference" | "fact" | "result" | "note";
 export const KINDS: Kind[] = ["decision", "preference", "fact", "result", "note"];
-const INBOX = { slug: "inbox", title: "Inbox", summary: "Unsorted notes from agents; triage into topics." };
+const INBOX = { slug: "inbox", title: "Unsorted", summary: "Notes not filed under a topic yet." };
 const HEADER = "Saved by the user's AI agents. Newest dated entry wins; *(older)* or superseded = no longer current; `proposed` = agent-inferred. What the user says now overrides this.";
 
 /** Profile body without H1, empty sections, superseded lines; agent-remembered entries compact and newest first. */
@@ -50,7 +50,7 @@ async function topicList(db: Db, p: Principal, includeSystem: boolean, limit = C
     `select t.id, t.slug, t.title, t.summary, t.status,
             (select count(*)::int from chunks c where c.topic_id=t.id and c.entry_date is not null) n,
             (select to_char(max(c.entry_date),'YYYY-MM-DD') from chunks c where c.topic_id=t.id) last
-       from topics t where t.space_id=$1 and t.status<>'archived' and (t.kind='user' or $3) order by t.updated_at desc limit $2`, [p.spaceId, limit, includeSystem]);
+       from topics t where t.space_id=$1 and t.status<>'archived' and t.slug<>'inbox' and (t.kind='user' or $3) order by t.updated_at desc limit $2`, [p.spaceId, limit, includeSystem]);
 }
 
 /** Call after indexing. Count each active note and artifact once. */
@@ -87,6 +87,44 @@ export async function userInstructions(db: Db, p: Principal): Promise<string> {
     topics.length ? topicLines(topics) : "(no topics yet)",
     ...(fresh ? ["## New space", NEW_SPACE] : []),
   ].join("\n");
+}
+
+/** "Current state" and "Open questions" sections of an overview body (headings included): the librarian's summary. */
+export function summarySections(body: string): string {
+  const out: string[] = [];
+  let on = false;
+  for (const line of body.split("\n")) {
+    if (/^#{1,6}\s/.test(line)) on = /^##\s+(current state|open questions)\s*$/i.test(line);
+    if (on) out.push(line);
+  }
+  return out.join("\n").trim();
+}
+
+/**
+ * The librarian's summary of a topic for get_context: only lines that still cite at least one current note (a line
+ * whose every source has since been superseded or removed is dropped), labeled as generated and dated.
+ */
+async function topicSummary(db: Db, p: Principal, topic: TopicRow): Promise<{ text: string; overviewId: string } | null> {
+  const [o] = await db.query<{ id: string; body: string; lib_at: string | null }>(
+    `select id, body, metadata->'librarian'->>'at' lib_at from documents
+      where topic_id=$1 and space_id=$2 and shape='overview' and status='active' and metadata ? 'librarian'`, [topic.id, p.spaceId]);
+  if (!o) return null;
+  const live = new Set((await db.query<{ entry_id: string }>(
+    "select entry_id from chunks where space_id=$1 and topic_id=$2 and entry_id is not null and not superseded", [p.spaceId, topic.id])).map((r) => r.entry_id));
+  const lines: string[] = [];
+  for (const line of summarySections(o.body).split("\n")) {
+    if (/^##\s/.test(line)) { lines.push(line.replace(/^##\s+/, "**") + "**"); continue; }
+    const m = line.match(/^- (.*) \(((?:n_[0-9a-f]{10}(?:, )?)+)\)$/);
+    if (!m) continue;
+    const ids = m[2].split(", ").filter((id) => live.has(id));
+    if (ids.length) lines.push(`- ${m[1]} (${ids.join(", ")})`);
+  }
+  // Drop headings left with nothing under them.
+  const kept = lines.filter((l, i) => !l.startsWith("**") || (lines[i + 1] && !lines[i + 1].startsWith("**")));
+  if (!kept.some((l) => l.startsWith("- "))) return null;
+  const text = kept.join("\n");
+  const note = `_Written by Spaces from this topic's notes${o.lib_at ? ` on ${o.lib_at.slice(0, 10)}` : ""}; ids are the source notes. A newer note wins._`;
+  return { text: `${note}\n${text.length > CAP.summary ? text.slice(0, CAP.summary) + "…" : text}`, overviewId: o.id };
 }
 
 /** One result line. Entries carry their note id (for `replaces_id`); sections carry the document id (for `search` ids). */
@@ -147,7 +185,11 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
       const lead = top.find((id) => top.filter((x) => x === id).length >= 2);
       topic = topics.find((x) => x.id === lead && x.slug !== "inbox") ?? null;
     }
-    parts.push("## Relevant", hits.length ? hits.map((h) => hitLine(h)).join("\n")
+    // The topic's summary first (written by the librarian, every line citing its notes), then the notes themselves.
+    const summary = topic ? await topicSummary(db, p, topic) : null;
+    if (summary) parts.push(`## Summary: ${topic!.title}`, summary.text);
+    const listed = summary ? hits.filter((h) => h.document_id !== summary.overviewId) : hits;
+    parts.push("## Relevant", listed.length ? listed.map((h) => hitLine(h)).join("\n")
       : topic ? `(see ${topic.title} below)` : "(no saved notes match this task — if it is about the user, try `search` with other words; otherwise answer normally)");
     if (topic) {
       const recent = await latestEntries(db, p, topic.id, 40);
@@ -203,9 +245,9 @@ export interface RememberInput {
   at?: string;
 }
 
-type TopicRef = { id: string; slug: string; title: string };
+export type TopicRef = { id: string; slug: string; title: string };
 
-async function ensureLog(db: Db, p: Principal, topic: TopicRef) {
+export async function ensureLog(db: Db, p: Principal, topic: TopicRef) {
   const [log] = await db.query("select id from documents where topic_id=$1 and shape='log' and status='active'", [topic.id]);
   if (log) return log.id as string;
   const path = `/topics/${topic.slug}/log`;
@@ -220,7 +262,7 @@ async function ensureLog(db: Db, p: Principal, topic: TopicRef) {
   return row.id as string;
 }
 
-async function ensureInbox(db: Db, p: Principal) {
+export async function ensureInbox(db: Db, p: Principal) {
   await db.query(
     // An archived inbox is hidden from retrieval: reopen it, or notes routed here would be saved but never found.
     `insert into topics (account_id, space_id, title, slug, summary) values ($1,$2,$3,$4,$5)
@@ -296,7 +338,8 @@ async function topicMentioning(db: Db, p: Principal, topics: (TopicRef & { summa
   return { id: a.t.id, slug: a.t.slug, title: a.t.title };
 }
 
-/** Route a note without a topic: score topics by their name/summary and by the note's similarity to their entries. */
+/** Route a note without a topic: score topics by their name/summary and by the note's similarity to their entries.
+ *  Only a clear winner is used (eval: misfiles 27% → 13%); anything less waits in Unsorted for the librarian. */
 async function routeTopic(db: Db, p: Principal, note: string): Promise<TopicRef | null> {
   const topics = await db.query<TopicRef & { summary: string }>("select id, slug, title, summary from topics where space_id=$1 and status<>'archived' and slug<>'inbox' and kind='user'", [p.spaceId]);
   if (!topics.length) return null;
@@ -311,7 +354,7 @@ async function routeTopic(db: Db, p: Principal, note: string): Promise<TopicRef 
     return { t, s: content + meta * 0.6 };
   }).sort((a, b) => b.s - a.s);
   const [a, b] = ranked;
-  if (!a || a.s < 0.5 || (b && a.s < b.s * 1.2)) return null;
+  if (!a || a.s < 1.0 || (b && a.s < b.s * 1.5)) return null;
   return a.t;
 }
 
@@ -526,7 +569,7 @@ async function saveRevision(db: Db, p: Principal, d: any, body: string, revision
 }
 
 /** Mark one entry line superseded in its document's Markdown (new revision); the index follows lazily. */
-async function markSuperseded(db: Db, p: Principal, h: Hit) {
+export async function markSuperseded(db: Db, p: Principal, h: Pick<Hit, "document_id" | "entry_date" | "text">) {
   const [d] = await db.query("select id, body, revision, title, summary, status, metadata from documents where id=$1 for update", [h.document_id]);
   const today = new Date().toISOString().slice(0, 10);
   let done = false;

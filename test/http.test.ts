@@ -71,6 +71,29 @@ describe("MCP over Streamable HTTP", () => {
     await c.close();
   });
 
+  it("only runs the librarian sweep for Vercel cron's secret", async () => {
+    const prev = process.env.CRON_SECRET;
+    try {
+      delete process.env.CRON_SECRET;
+      expect((await fetch(`${base}/librarian/sweep`)).status).toBe(401);
+      process.env.CRON_SECRET = "s3cret";
+      expect((await fetch(`${base}/librarian/sweep`, { headers: { authorization: "Bearer nope" } })).status).toBe(401);
+      const ok = await fetch(`${base}/librarian/sweep`, { headers: { authorization: "Bearer s3cret" } });
+      expect(ok.status).toBe(200);
+      expect(await ok.json()).toMatchObject({ spaces: 0, ran: 0 }); // librarian is off in tests
+    } finally {
+      if (prev === undefined) delete process.env.CRON_SECRET; else process.env.CRON_SECRET = prev;
+    }
+  });
+
+  it("advertises remember's topic as required but still saves a note sent without one", async () => {
+    const c = await connect(tokenA);
+    const { tools } = await c.listTools();
+    expect(tools.find((t) => t.name === "remember")!.inputSchema.required).toEqual(expect.arrayContaining(["note", "topic"]));
+    const saved = parse(await c.callTool({ name: "remember", arguments: { note: "Prefers aisle seats on long flights.", kind: "preference" } }));
+    expect(saved.status).toBe("saved");
+  });
+
   it("write is opt-in behind SPACES_WRITE_TOOL", async () => {
     const off = await connect(tokenA);
     expect((await off.callTool({ name: "write", arguments: { stance: "confirmed" } })).isError).toBe(true);

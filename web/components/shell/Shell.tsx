@@ -39,10 +39,11 @@ export function Shell({ account, spaceName, user, topics, appCount, hasSkills, c
   const selected = activeTopic(path);
   const root = path === "/space";
   const agentsPage = path.startsWith("/space/agents");
-  // Inbox and About you first, then the person's own topics. The Getting Started starter is no longer listed:
-  // the Onboard pill replaced it, and its guide lives in Help.
-  const pinned = topics.filter((t) => (t.slug === "inbox" && t.status === "active") || t.slug === "@you")
-    .sort((a, b) => (a.slug === "inbox" ? -1 : b.slug === "inbox" ? 1 : 0));
+  // About you first, then the person's own topics; Unsorted (only listed while it holds notes) goes last, since
+  // Spaces files those notes itself. The Getting Started starter is no longer listed: the Onboard pill replaced it,
+  // and its guide lives in Help.
+  const pinned = topics.filter((t) => t.slug === "@you");
+  const unsorted = topics.filter((t) => t.slug === "inbox" && t.status === "active");
   const active = topics.filter((t) => !["@you", "inbox"].includes(t.slug) && t.kind === "user" && t.status === "active");
   const finished = topics.filter((t) => !["@you", "inbox"].includes(t.slug) && t.kind === "user" && ["done", "paused"].includes(t.status));
   const openSearch = () => search.current?.dispatchEvent(new Event("spaces-search"));
@@ -87,6 +88,7 @@ export function Shell({ account, spaceName, user, topics, appCount, hasSkills, c
         <h2>Topics</h2>
         {pinned.map(topicRow)}
         {active.map(topicRow)}
+        {unsorted.map(topicRow)}
         <TopicForm triggerClass="topic-link topic-create" />
         {finished.length > 0 && <details>
           <summary>Show finished topics</summary>

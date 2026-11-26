@@ -1,0 +1,223 @@
+import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { scoped, type Db } from "../src/db.js";
+import type { Principal } from "../src/core.js";
+import { ensureInbox, getContext, remember } from "../src/context.js";
+import { afterRemember, costUsd, REFILE_SYSTEM, sweep, tidy, type LibrarianModel, type Usage } from "../src/librarian.js";
+import { freshDb, newPrincipal } from "./helpers.js";
+
+const dbs: Db[] = [];
+afterAll(async () => { for (const d of dbs) await d.close(); });
+const ENV = { ...process.env };
+beforeEach(() => { process.env.LIBRARIAN_MONTHLY_USD = "5"; process.env.LIBRARIAN_SPACE_DAILY_USD = "1"; });
+afterEach(() => { process.env = { ...ENV }; });
+
+type Note = { id: string; date: string; text: string };
+const parseNotes = (user: string): Note[] =>
+  [...user.matchAll(/^\[(n_[0-9a-f]{10})\] (\S+) · \w+ — (.*)$/gm)].map((m) => ({ id: m[1], date: m[2], text: m[3] }));
+
+/** Scripted model: `refile` and `summary` turn the notes it was shown into a reply; usage is fixed per call. */
+function fakeModel(o: { refile?: (n: Note[]) => any; summary?: (n: Note[], user: string) => any; usage?: Usage } = {}) {
+  const calls: { kind: string; user: string }[] = [];
+  const usage = o.usage ?? { input: 2000, output: 300, cacheRead: 0, cacheWrite: 0 };
+  const model: LibrarianModel = {
+    name: "claude-haiku-5-5",
+    async json(system, user) {
+      const kind = system === REFILE_SYSTEM ? "refile" : "summary";
+      calls.push({ kind, user });
+      const notes = parseNotes(user);
+      const data = kind === "refile" ? (o.refile?.(notes) ?? { moves: [] })
+        : (o.summary?.(notes, user) ?? { summary: "", current: [], open_questions: [], outdated: [] });
+      return { data, usage };
+    },
+  };
+  return { model, calls };
+}
+
+async function setup() {
+  const db = await freshDb(); dbs.push(db);
+  const p = await newPrincipal(db, "claude");
+  const as = <T>(fn: (tx: Db) => Promise<T>) => scoped(db, p, fn);
+  return { db, p, as };
+}
+
+const save = (db: Db, p: Principal, note: string, topic?: string, at?: string) =>
+  scoped(db, p, (tx) => remember(tx, p, { note, topic, at, stance: "confirmed" }));
+
+async function unsorted(db: Db, p: Principal, notes: string[]) {
+  await scoped(db, p, (tx) => ensureInbox(tx, p));
+  for (const n of notes) expect(((await save(db, p, n, "inbox")) as any).where).toBe("/topics/inbox/log");
+}
+
+const topicNotes = async (db: Db, p: Principal, slug: string) => scoped(db, p, (tx) => tx.query(
+  "select l.body from topics t join documents l on l.topic_id=t.id and l.shape='log' where t.space_id=$1 and t.slug=$2", [p.spaceId, slug]))
+  .then((r) => (r[0]?.body as string | undefined) ?? "");
+
+describe("librarian", () => {
+  it("is off unless LIBRARIAN=on and an API key are set", async () => {
+    const { db, p } = await setup();
+    delete process.env.LIBRARIAN;
+    expect(await afterRemember(db, p)).toEqual({ ran: false, reason: "off" });
+    process.env.LIBRARIAN = "on"; delete process.env.ANTHROPIC_API_KEY;
+    expect(await afterRemember(db, p)).toEqual({ ran: false, reason: "off" });
+  });
+
+  it("waits for enough new notes before an activity run, and runs a sweep on any new note", async () => {
+    const { db, p } = await setup();
+    process.env.LIBRARIAN_MIN_NOTES = "3";
+    await save(db, p, "Chose quartz countertops from Caesarstone.", "kitchen-renovation");
+    const { model, calls } = fakeModel();
+    expect(await tidy(db, p, "activity", model)).toMatchObject({ ran: false, reason: "not_enough_new_notes" });
+    expect(calls).toHaveLength(0);
+    expect(await tidy(db, p, "sweep", model)).toMatchObject({ ran: true });
+    // Nothing new since that run: the next sweep does nothing and costs nothing.
+    expect(await tidy(db, p, "sweep", model)).toMatchObject({ ran: false, reason: "nothing_new" });
+  });
+
+  it("files unsorted notes into existing topics, and opens a new topic only when 3+ notes agree", async () => {
+    const { db, p } = await setup();
+    await save(db, p, "Chose quartz countertops from Caesarstone.", "kitchen-renovation");
+    await unsorted(db, p, [
+      "Cabinet installer booked for March 3.",
+      "Tomatoes go in the south bed this year.",
+      "Drip irrigation timer set to 6am.",
+      "Bought mulch for the vegetable beds.",
+      "Dentist appointment moved to April 2.",
+    ]);
+    const { model, calls } = fakeModel({
+      refile: (notes) => ({ moves: notes.map((n) => ({
+        id: n.id,
+        topic: /cabinet/i.test(n.text) ? "kitchen-renovation" : /tomato|irrigation|mulch/i.test(n.text) ? "garden" : /dentist/i.test(n.text) ? "health" : "",
+        new_topic_title: /tomato|irrigation|mulch/i.test(n.text) ? "Garden" : /dentist/i.test(n.text) ? "Health" : "",
+      })) }),
+    });
+    const r = await tidy(db, p, "manual", model);
+    expect(r).toMatchObject({ ran: true, refiled: 4, topicsCreated: 1 });
+    expect(calls[0].kind).toBe("refile");
+    expect(await topicNotes(db, p, "kitchen-renovation")).toContain("Cabinet installer booked");
+    const garden = await topicNotes(db, p, "garden");
+    for (const s of ["Tomatoes", "Drip irrigation", "mulch"]) expect(garden).toContain(s);
+    // One vote isn't enough for a new topic: the dentist note stays unsorted.
+    expect(await topicNotes(db, p, "health")).toBe("");
+    const inbox = await topicNotes(db, p, "inbox");
+    expect(inbox).toContain("Dentist appointment");
+    expect(inbox).not.toContain("Cabinet installer");
+  });
+
+  it("writes a cited summary, keeps only lines whose sources exist, and sets the topic's one-liner", async () => {
+    const { db, p, as } = await setup();
+    await save(db, p, "Chose quartz countertops from Caesarstone.", "kitchen-renovation", "2026-11-01");
+    await save(db, p, "Cabinet installer booked for March 3.", "kitchen-renovation", "2026-11-02");
+    const { model } = fakeModel({
+      summary: (notes) => ({
+        summary: "Kitchen renovation: quartz counters chosen, cabinets in March.",
+        current: [
+          { text: "Quartz countertops from Caesarstone.", sources: [notes.find((n) => /quartz/i.test(n.text))!.id] },
+          { text: "Cabinets go in on March 3.", sources: [notes.find((n) => /Cabinet/.test(n.text))!.id, "n_0000000000"] },
+          { text: "Invented fact with no real source.", sources: ["n_ffffffffff"] },
+        ],
+        open_questions: [],
+        outdated: [],
+      }),
+    });
+    expect(await tidy(db, p, "manual", model)).toMatchObject({ ran: true, summarized: 1 });
+    const [o] = await as((tx) => tx.query(
+      "select d.body, d.metadata, t.summary from documents d join topics t on t.id=d.topic_id where t.slug='kitchen-renovation' and d.shape='overview'"));
+    expect(o.body).toMatch(/## Current state\n\n- Quartz countertops from Caesarstone\. \(n_[0-9a-f]{10}\)\n- Cabinets go in on March 3\. \(n_[0-9a-f]{10}\)/);
+    expect(o.body).not.toContain("Invented fact");
+    expect(o.body).not.toContain("n_0000000000");
+    expect(o.summary).toBe("Kitchen renovation: quartz counters chosen, cabinets in March.");
+    expect(o.metadata.librarian.cited).toHaveLength(2);
+    const [rev] = await as((tx) => tx.query("select agent_client_id, change_kind, stance from revisions r join documents d on d.id=r.document_id where d.shape='overview' order by r.revision desc limit 1"));
+    expect(rev).toEqual({ agent_client_id: "librarian", change_kind: "summarize", stance: "proposed" });
+
+    // get_context shows the summary first, labeled, when the task is about the topic.
+    const ctx = await as((tx) => getContext(tx, p, "kitchen renovation plans"));
+    expect(ctx).toContain("## Summary: Kitchen Renovation");
+    expect(ctx.indexOf("Quartz countertops from Caesarstone.")).toBeLessThan(ctx.indexOf("## Relevant"));
+
+    // Unchanged topic: the next run sends nothing to the model.
+    const again = fakeModel();
+    await save(db, p, "Unrelated: prefers window seats.", "profile");
+    await tidy(db, p, "manual", again.model);
+    expect(again.calls.filter((c) => c.kind === "summary")).toHaveLength(0);
+  });
+
+  it("marks a note outdated only when a newer note in the same topic replaces it", async () => {
+    const { db, p } = await setup();
+    await save(db, p, "Countertop delivery on January 12.", "kitchen-renovation", "2026-11-01");
+    await save(db, p, "Backsplash tiles are white subway tiles.", "kitchen-renovation", "2026-11-02");
+    await save(db, p, "Countertop delivery pushed to January 19.", "kitchen-renovation", "2026-11-05");
+    const { model } = fakeModel({
+      summary: (notes) => {
+        const old = notes.find((n) => /January 12/.test(n.text))!, by = notes.find((n) => /January 19/.test(n.text))!;
+        const tiles = notes.find((n) => /tiles/.test(n.text))!;
+        return {
+          summary: "Kitchen renovation.",
+          current: [{ text: "Countertops arrive January 19.", sources: [by.id] }, { text: "Old date January 12.", sources: [old.id] }],
+          open_questions: [],
+          // The second pair is backwards (newer note "replaced" by an older one) and must be ignored.
+          outdated: [{ id: old.id, replaced_by: by.id }, { id: by.id, replaced_by: tiles.id }],
+        };
+      },
+    });
+    expect(await tidy(db, p, "manual", model)).toMatchObject({ superseded: 1 });
+    const log = await topicNotes(db, p, "kitchen-renovation");
+    expect(log).toMatch(/January 12\.[^\n]*\(superseded \d{4}-\d{2}-\d{2}\)/);
+    expect(log).not.toMatch(/January 19\.[^\n]*superseded/);
+    const [o] = await scoped(db, p, (tx) => tx.query("select body from documents where shape='overview'"));
+    expect(o.body).toContain("Countertops arrive January 19.");
+    expect(o.body).not.toContain("Old date January 12."); // its only source is now outdated
+  });
+
+  it("books every call's cost and stops at the monthly cap", async () => {
+    const { db, p, as } = await setup();
+    const usage = { input: 1_000_000, output: 0, cacheRead: 0, cacheWrite: 0 }; // $0.10 on Haiku 5.5
+    expect(costUsd("claude-haiku-5-5", usage)).toBeCloseTo(0.1);
+    process.env.LIBRARIAN_MONTHLY_USD = "0.15";
+    await save(db, p, "Chose quartz countertops.", "kitchen-renovation");
+    await save(db, p, "Cabinets on March 3.", "kitchen-renovation");
+    await save(db, p, "Tomatoes in the south bed.", "garden");
+    await save(db, p, "Drip timer at 6am.", "garden");
+    const { model, calls } = fakeModel({ usage, summary: (n) => ({ summary: "s", current: [{ text: "x", sources: [n[0].id] }], open_questions: [], outdated: [] }) });
+    const r = await tidy(db, p, "manual", model);
+    expect(calls).toHaveLength(2); // the third call would start over the cap
+    expect(r.costUsd).toBeCloseTo(0.2);
+    const [run] = await as((tx) => tx.query("select status, calls, input_tokens, cost_usd::float cost, error from librarian_runs"));
+    expect(run).toMatchObject({ status: "ok", calls: 2, input_tokens: 2_000_000, error: null });
+    expect(run.cost).toBeCloseTo(0.2);
+    await save(db, p, "One more note.", "garden");
+    expect(await tidy(db, p, "manual", model)).toMatchObject({ ran: false, reason: "monthly_budget" });
+  });
+
+  it("stops at the per-space daily cap", async () => {
+    const { db, p } = await setup();
+    process.env.LIBRARIAN_SPACE_DAILY_USD = "0.05";
+    await save(db, p, "Chose quartz countertops.", "kitchen-renovation");
+    await save(db, p, "Cabinets on March 3.", "kitchen-renovation");
+    const { model } = fakeModel({ usage: { input: 1_000_000, output: 0, cacheRead: 0, cacheWrite: 0 } });
+    expect(await tidy(db, p, "manual", model)).toMatchObject({ ran: true });
+    await save(db, p, "Tiles chosen.", "kitchen-renovation");
+    expect(await tidy(db, p, "manual", model)).toMatchObject({ ran: false, reason: "space_daily_budget" });
+  });
+
+  it("records errors by class only, never note text", async () => {
+    const { db, p, as } = await setup();
+    await save(db, p, "Secret-ish project codename Bluebird.", "work");
+    await save(db, p, "Bluebird launch on May 1.", "work");
+    const model: LibrarianModel = { name: "claude-haiku-5-5", json: async () => { throw new TypeError("Bluebird leaked into a message"); } };
+    expect(await tidy(db, p, "manual", model)).toMatchObject({ ran: true, reason: "TypeError" });
+    const [run] = await as((tx) => tx.query("select status, error from librarian_runs"));
+    expect(run).toEqual({ status: "error", error: "TypeError" });
+  });
+
+  it("sweeps every space with new notes", async () => {
+    const { db, p } = await setup();
+    const q = await newPrincipal(db, "chatgpt");
+    await save(db, p, "Chose quartz countertops.", "kitchen-renovation");
+    await save(db, q, "Tomatoes in the south bed.", "garden");
+    const { model } = fakeModel();
+    const r = await sweep(db, { model });
+    expect(r.spaces).toBe(2);
+    expect(r.results.every((x) => x.ran)).toBe(true);
+  });
+});

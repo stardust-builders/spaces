@@ -26,8 +26,9 @@ export default async function SpaceHome() {
   const { topics, recent, hasSkills } = data;
   const onboarding = !setup.completed_at && !setup.done_at;
   const list = [
-    ...topics.filter((t) => (t.slug === "inbox" && t.status === "active") || t.slug === "@you").sort((a, b) => (a.slug === "inbox" ? -1 : b.slug === "inbox" ? 1 : 0)),
+    ...topics.filter((t) => t.slug === "@you"),
     ...topics.filter((t) => !["@you", "inbox"].includes(t.slug) && t.kind === "user" && t.status === "active"),
+    ...topics.filter((t) => t.slug === "inbox" && t.status === "active"),
   ];
   const initial = (ctx.session.name?.trim() || ctx.session.email || "Y")[0]!.toUpperCase();
 

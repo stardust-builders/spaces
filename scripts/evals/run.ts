@@ -17,11 +17,12 @@ export interface SuiteResult {
   failures: { title: string; items: string[] }; cases: any[];
 }
 
-const OFFLINE = ["retrieval", "organization", "capture-replay"], AGENT = ["adoption", "capture", "cross-agent"];
+// LLM suites call the Claude API and cost money: only with --suite=librarian (add --fake to check the harness for free).
+const OFFLINE = ["retrieval", "organization", "capture-replay"], AGENT = ["adoption", "capture", "cross-agent"], LLM = ["librarian"];
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split("=")[1];
 const agents = process.argv.includes("--agents");
 const suites = arg("suite")?.split(",") ?? (agents ? [...OFFLINE, ...AGENT] : OFFLINE);
-const unknown = suites.filter((s) => ![...OFFLINE, ...AGENT].includes(s));
+const unknown = suites.filter((s) => ![...OFFLINE, ...AGENT, ...LLM].includes(s));
 if (unknown.length) throw new Error(`unknown suite(s): ${unknown.join(", ")}`);
 
 const label = arg("label") ?? "run";
@@ -46,6 +47,11 @@ const { retrieval, organization, captureReplay } = await import("./suites/offlin
 for (const s of suites.filter((s) => OFFLINE.includes(s))) {
   console.log(`▶ ${s}`);
   results.push(await ({ retrieval, organization, "capture-replay": captureReplay } as any)[s](o));
+}
+if (suites.includes("librarian")) {
+  console.log("▶ librarian");
+  const { librarian } = await import("./suites/librarian.js");
+  results.push(await librarian(o));
 }
 const agentSuites = suites.filter((s) => AGENT.includes(s));
 if (agentSuites.length) {

@@ -40,7 +40,7 @@ export function docFolder(doc: { shape: string; topic_slug: string | null }) {
 }
 
 const synthetic = (slug: "@you" | "inbox"): Topic => ({
-  id: null, slug, title: slug === "@you" ? "About you" : "Inbox", summary: "", status: "active", kind: "user", updatedAt: null, count: 0,
+  id: null, slug, title: slug === "@you" ? "About you" : "Unsorted", summary: "", status: "active", kind: "user", updatedAt: null, count: 0,
 });
 
 export async function topicDirectory(tx: Db, p: Principal) {
@@ -50,7 +50,7 @@ export async function topicDirectory(tx: Db, p: Principal) {
             (select count(*) from chunks c where c.topic_id=t.id and c.entry_id is not null and not c.superseded)::int
             + (select count(*) from documents d where d.topic_id=t.id and d.shape='artifact' and d.status='active')::int as count
        from topics t order by t.updated_at desc, t.title`);
-  const all: Topic[] = rows.map((t) => ({ ...t, updatedAt: iso(t.updated_at), title: t.slug === "inbox" ? "Inbox" : t.title }));
+  const all: Topic[] = rows.map((t) => ({ ...t, updatedAt: iso(t.updated_at), title: t.slug === "inbox" ? "Unsorted" : t.title }));
   const [profile] = await tx.query<{ body: string; updated_at: Instant }>("select body, updated_at from documents where shape='profile' and status='active'");
   const [inbox] = await tx.query<{ count: number; updated_at: Instant | null }>(
     `select count(c.entry_id)::int count, max(d.updated_at) updated_at from documents d
@@ -85,7 +85,7 @@ async function topicDocs(tx: Db, slug: string) {
 function rowForDoc(doc: NoteDoc, who: Who): NoteCard {
   const slug = docFolder(doc);
   return {
-    id: doc.id, slug, topic: slug === "@you" ? "About you" : slug === "inbox" ? "Inbox" : doc.topic_title ?? (slug === "skills" ? "Skills" : "Your space"),
+    id: doc.id, slug, topic: slug === "@you" ? "About you" : slug === "inbox" ? "Unsorted" : doc.topic_title ?? (slug === "skills" ? "Skills" : "Your space"),
     href: noteHref(slug, doc.id), title: doc.shape === "overview" ? "About this topic" : doc.shape === "profile" ? "About you" : displayTitle(doc.title, doc.body),
     snippet: firstLine(doc.body), at: iso(doc.updated_at),
     shape: doc.shape, proposed: doc.stance === "proposed", superseded: false, deleted: doc.status === "archived", who,
@@ -235,7 +235,7 @@ export async function matchingTopics(tx: Db, query: string) {
     `select slug, title from topics where status<>'archived' and (kind='user' or $2)
        and (strpos(lower(title || ' ' || summary), lower($1)) > 0 or title % $1)
      order by similarity(title,$1) desc limit 5`, [query, /\b(?:spaces|getting[ -]started)\b/i.test(query)]);
-  return rows.map(({ slug, title }) => ({ id: slug, href: topicHref(slug), title: slug === "inbox" ? "Inbox" : title }));
+  return rows.map(({ slug, title }) => ({ id: slug, href: topicHref(slug), title: slug === "inbox" ? "Unsorted" : title }));
 }
 
 export function noteBody(note: NoteDetail, revision?: number) {

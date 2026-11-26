@@ -7,6 +7,7 @@ import { exportSpace } from "./core.js";
 import { GENERIC_INSTRUCTIONS, activationMessage, buildHeldServer, buildMcpServer, logLite } from "./mcp.js";
 import { getContext, userInstructions } from "./context.js";
 import { resourceMetadata, type OAuthConfig } from "./oauth.js";
+import { sweep } from "./librarian.js";
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
@@ -55,6 +56,14 @@ export function createHandler(db: Db, auth: Authenticator, oauth: OAuthConfig | 
       // Fallback for clients that look for AS metadata on the resource origin: mirror AuthKit's.
       const r = await fetch(`${oauth.issuer}/.well-known/oauth-authorization-server`);
       return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
+    }
+    if (url.pathname === "/librarian/sweep") {
+      // Daily Vercel cron (vercel.json). Vercel sends `Authorization: Bearer $CRON_SECRET`.
+      const secret = process.env.CRON_SECRET;
+      if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return json({ error: "unauthorized" }, 401);
+      const r = await sweep(db);
+      return json({ spaces: r.spaces, ran: r.results.filter((x) => x.ran).length,
+        cost_usd: Number(r.results.reduce((a, x) => a + (x.costUsd ?? 0), 0).toFixed(4)), reasons: r.results.map((x) => x.reason ?? "ok") });
     }
     if (url.pathname !== "/mcp" && url.pathname !== "/export" && url.pathname !== "/context") return json({ error: "not_found" }, 404);
 

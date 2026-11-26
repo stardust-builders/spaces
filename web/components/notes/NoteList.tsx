@@ -60,7 +60,7 @@ export function NoteList({ topic, rows, removed, currentId, filter }: { topic: T
     <div className="note-list-items">
       {!!list.length && <ul>{list.map(row)}</ul>}
       {!list.some((note) => !["overview", "profile"].includes(note.shape)) && <p className="note-list-empty">
-        {filter === "all" ? topic.slug === "inbox" ? "Nothing here yet. Notes your agents couldn’t file under a topic land here."
+        {filter === "all" ? topic.slug === "inbox" ? "Nothing here. Notes not in a topic yet wait here until Spaces files them."
           : topic.slug === "@you" ? "Your apps can save preferences here." : `Nothing here yet. When an app saves something about ${topic.title}, it shows up here.`
           : filter === "suggested" ? "No suggested notes here." : "No saved documents here."}
       </p>}

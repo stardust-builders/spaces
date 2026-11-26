@@ -59,7 +59,7 @@ export function UnsortedCard({ t }: { t: TopicCard }) {
   return (
     <Link href={`/space/topics/${t.slug}`} className="card unsorted">
       <span className="unsorted-ic"><Icon name="inbox" /></span>
-      <span className="grow"><b>Inbox</b><span>{t.entries ? `${plural(t.entries, "note")} agents couldn't file under a topic` : "Notes agents couldn't file under a topic land here"}</span></span>
+      <span className="grow"><b>Unsorted</b><span>{t.entries ? `${plural(t.entries, "note")} not in a topic yet. Spaces files ${t.entries === 1 ? "it" : "them"} for you.` : "Notes not in a topic yet wait here. Spaces files them for you."}</span></span>
       <Icon name="chevronRight" size={16} />
     </Link>
   );

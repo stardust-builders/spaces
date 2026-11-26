@@ -29,7 +29,7 @@ const METHODS: Method[] = [
 ];
 
 /** Stale hit: some superseded evidence is visible and the current one is missing or shown below it. */
-function staleHit(out: string, gold: string[], stale: string[]): boolean {
+export function staleHit(out: string, gold: string[], stale: string[]): boolean {
   const s = stale.map((k) => pos(out, ev(k))).filter((i) => i >= 0);
   if (!s.length) return false;
   const g = gold.map((k) => pos(out, ev(k))).filter((i) => i >= 0);

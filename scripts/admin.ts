@@ -4,6 +4,7 @@ import { issueToken, revokeToken, rotateToken } from "../src/auth.js";
 import { createAccount, exportSpace } from "../src/core.js";
 import { migrate, openDb } from "../src/db.js";
 import { adminEmails, generateCodes, inviteLink, publicWebUrl } from "../src/invites.js";
+import { LIBRARIAN, tidy } from "../src/librarian.js";
 
 /** Usage:
  *  admin migrate
@@ -13,6 +14,8 @@ import { adminEmails, generateCodes, inviteLink, publicWebUrl } from "../src/inv
  *  admin rotate-token <token-id> <account-id> -> new key; old one expires in 24h
  *  admin revoke-token <token>
  *  admin export <account-id> <out-dir>
+ *  admin tidy <account-id>                    -> run the librarian on that space now (needs ANTHROPIC_API_KEY)
+ *  admin librarian-cost                       -> librarian spend this month, per day
  */
 const [cmd, a, b] = process.argv.slice(2);
 const db = await openDb();
@@ -45,7 +48,20 @@ try {
     const files = await exportSpace(db, { accountId: a, spaceId: sp.id, actorAccountId: a, agentClientId: "cli" });
     for (const [p, c] of Object.entries(files)) { const f = join(b ?? "export", p); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, c); }
     console.log(`exported ${Object.keys(files).length} files to ${b ?? "export"}`);
-  } else console.log("commands: migrate | create-account <email> | invite [note] [--days <days|never>] [--count <n>] | issue-token <account> <client> | rotate-token <token-id> <account> | revoke-token <token> | export <account> <dir>");
+  } else if (cmd === "tidy") {
+    const [sp] = await db.query("select id from spaces where account_id=$1 order by created_at limit 1", [a]);
+    if (!sp) throw new Error("No such account.");
+    if (!process.env.LIBRARIAN) process.env.LIBRARIAN = "on";
+    console.log(JSON.stringify(await tidy(db, { accountId: a, spaceId: sp.id, actorAccountId: a, agentClientId: "cli" }, "manual"), null, 1));
+  } else if (cmd === "librarian-cost") {
+    const rows = await db.query(
+      `select to_char(date_trunc('day', started_at), 'YYYY-MM-DD') day, count(*)::int runs, sum(calls)::int calls,
+              sum(input_tokens)::int input, sum(output_tokens)::int output, sum(cache_read_tokens)::int cache_read, round(sum(cost_usd), 4)::float usd
+         from librarian_runs where started_at >= date_trunc('month', now()) group by 1 order by 1`);
+    console.table(rows);
+    const month = rows.reduce((s: number, r: any) => s + r.usd, 0);
+    console.log(`month: $${month.toFixed(4)} of $${LIBRARIAN.monthlyUsd} cap · model ${LIBRARIAN.model} (effort ${LIBRARIAN.effort})`);
+  } else console.log("commands: migrate | create-account <email> | invite [note] [--days <days|never>] [--count <n>] | issue-token <account> <client> | rotate-token <token-id> <account> | revoke-token <token> | export <account> <dir> | tidy <account> | librarian-cost");
 } finally {
   await db.close();
 }

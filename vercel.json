@@ -1,4 +1,19 @@
 {
-  "functions": { "api/index.ts": { "includeFiles": "migrations/**" } },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "migrations/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/librarian/sweep",
+      "schedule": "23 4 * * *"
+    }
+  ]
 }

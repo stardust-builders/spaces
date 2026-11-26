@@ -37,6 +37,15 @@ describe("tenant isolation (row-level security)", () => {
     }
   });
 
+  it("librarian runs (cost log) stay inside their space", async () => {
+    await db.query("insert into librarian_runs (account_id, space_id, trigger, cost_usd) values ($1,$2,'manual',0.5)", [B.accountId, B.spaceId]);
+    expect(await as(A, (tx) => tx.query("select * from librarian_runs"))).toEqual([]);
+    expect(await as(A, (tx) => tx.query("update librarian_runs set cost_usd=0 where space_id=$1 returning id", [B.spaceId]))).toEqual([]);
+    await expect(as(A, (tx) => tx.query(
+      "insert into librarian_runs (account_id, space_id, trigger) values ($1,$2,'manual')", [B.accountId, B.spaceId]))).rejects.toThrow();
+    expect((await as(B, (tx) => tx.query("select cost_usd::float c from librarian_runs")))[0].c).toBe(0.5);
+  });
+
   it("A cannot read, update or delete B's document by id", async () => {
     expect(await as(A, (tx) => tx.query("select * from documents where id=$1", [bDoc]))).toEqual([]);
     expect(await as(A, (tx) => tx.query("update documents set body='pwned' where id=$1 returning id", [bDoc]))).toEqual([]);

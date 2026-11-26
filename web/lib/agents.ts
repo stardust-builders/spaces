@@ -5,7 +5,7 @@ export function agentKind(agentId: string | null | undefined, clientName?: strin
   const s = `${agentId ?? ""} ${clientName ?? ""}`;
   if (!agentId) return "generic";
   if (agentId === "web" || agentId.startsWith("web")) return "you";
-  if (agentId === "spaces" || agentId === "system" || agentId.startsWith("system:")) return "spaces";
+  if (agentId === "spaces" || agentId === "librarian" || agentId === "system" || agentId.startsWith("system:")) return "spaces";
   if (/claude.?code/i.test(s)) return "claude-code";
   if (/claude/i.test(s)) return "claude";
   if (/openai|chatgpt/i.test(s)) return "chatgpt";

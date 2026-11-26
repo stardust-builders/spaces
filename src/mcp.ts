@@ -8,6 +8,8 @@ import { publicWebUrl } from "./invites.js";
 import * as core from "./core.js";
 import { ROOT_GUIDE } from "./seed.js";
 import { FOOTER, KINDS, getContext, remember } from "./context.js";
+import { waitUntil } from "@vercel/functions";
+import { afterRemember } from "./librarian.js";
 
 export interface CallContext { principal: core.Principal; reportedClient?: string | null; clientInfo?: { name?: string; version?: string } | null; instructions?: string }
 
@@ -88,7 +90,7 @@ export const GENERIC_INSTRUCTIONS = [INSTRUCTIONS_LEAD, "", "Details:", ...RULES
 export const DESCRIPTIONS = {
   get_context: "Call FIRST for anything about the user's own work, projects, people or preferences. Loads their Spaces memory, shared across their AI apps: profile and preferences, the notes most relevant to the task (each with its id), and their topics. Skip it for general questions unrelated to the user. Read-only; returns compact Markdown.",
   search: "Call to find more in the user's Spaces memory when get_context lacks it, or to fetch full notes by id. Searches saved notes and documents by words (typo-tolerant; English and Hebrew); try two or three phrasings if nothing matches. Pass `ids` (note ids n_…, document ids or /topics/… paths from get_context or earlier results) to get each one's full text, revision and topic. An empty query lists documents. Read-only.",
-  remember: "Call in the same turn the user states a durable fact, decision or preference, to save it to their Spaces memory. One fact per call, self-contained, with names and real dates. Never save passwords, ID or account numbers, health details or other sensitive personal data. If it updates an older note, pass that note's id as `replaces_id` so the old one is marked superseded. Adds a note; never deletes or overwrites.",
+  remember: "Call in the same turn the user states a durable fact, decision or preference, to save it to their Spaces memory. One fact per call, self-contained, with names and real dates, plus its topic. Never save passwords, ID or account numbers, health details or other sensitive personal data. If it updates an older note, pass that note's id as `replaces_id` so the old one is marked superseded. Adds a note; never deletes or overwrites.",
   write: "Call only when the user explicitly asks to edit or archive their Spaces documents (advanced). Creates a topic or document, replaces one section or a whole document, or archives one. Earlier versions stay in the history and can be restored in the web app. For simple notes, use `remember` instead.",
 } as const;
 
@@ -98,6 +100,7 @@ const CREATE_SHAPES = ["profile", "skill", "inbox", "overview", "log", "artifact
 /** Tools that still answer calls but are left out of tools/list. `read` was folded into `search` (`ids`); kept for
  *  one release so clients that cached it keep working. Its calls are logged under tool "read" (the deprecation count). */
 const UNLISTED = new Set(["read"]);
+const ADVERTISED_REQUIRED: Record<string, string[]> = { remember: ["topic"] };
 
 /** `write` is opt-in (SPACES_WRITE_TOOL=on): by default agents see get_context, search and remember only. */
 export const writeToolEnabled = () => /^(1|on|true|yes)$/i.test(process.env.SPACES_WRITE_TOOL ?? "");
@@ -148,7 +151,7 @@ function registerTools(server: McpServer, tool: (name: string, handler: ToolHand
     description: DESCRIPTIONS.remember,
     inputSchema: {
       note: z.string().max(2000).describe("The fact/decision/preference/result, self-contained, 1-3 sentences"),
-      topic: z.string().max(80).optional().describe("Topic slug from get_context, or a new lowercase-kebab slug (e.g. 'kitchen-renovation')"),
+      topic: z.string().max(80).optional().describe("Where it belongs: a topic slug from get_context's Topics list, a new lowercase-kebab slug for a new subject (e.g. 'kitchen-renovation'), or 'profile' for a preference about the user"),
       kind: z.enum(KINDS as [string, ...string[]]).optional().describe("decision | preference | fact | result | note (default)"),
       stance: z.enum(["proposed", "confirmed"]).optional().describe("'confirmed' if the user stated/approved it; default 'proposed' (your inference)"),
       replaces_id: z.string().max(40).optional().describe("Id (n_…) of the older note this one updates or contradicts, from get_context or search"),
@@ -199,11 +202,17 @@ function registerTools(server: McpServer, tool: (name: string, handler: ToolHand
 
   // Leave UNLISTED tools out of tools/list; they still answer tools/call. The SDK has no public switch for
   // "callable but unlisted" (disable() also rejects calls), so wrap its list handler.
+  // ADVERTISED_REQUIRED: listed as required so models always fill them, but still optional when called, so a client
+  // with a cached schema (or an agent that forgets) saves its note instead of getting a validation error.
   const handlers: Map<string, (req: any, extra: any) => Promise<any>> = (server.server as any)._requestHandlers;
   const list = handlers.get("tools/list")!;
   handlers.set("tools/list", async (req, extra) => {
     const res = await list(req, extra);
-    return { ...res, tools: res.tools.filter((t: { name: string }) => !UNLISTED.has(t.name)) };
+    return { ...res, tools: res.tools.filter((t: { name: string }) => !UNLISTED.has(t.name)).map((t: any) => {
+      const extra = ADVERTISED_REQUIRED[t.name];
+      if (!extra || !t.inputSchema) return t;
+      return { ...t, inputSchema: { ...t.inputSchema, required: [...new Set([...(t.inputSchema.required ?? []), ...extra])] } };
+    }) };
   });
 }
 
@@ -241,8 +250,15 @@ export function buildHeldServer(db: Db, principal: HeldPrincipal, reportedClient
 
 export function buildMcpServer(db: Db, ctx: CallContext): McpServer {
   const server = mcpServer(ctx.instructions ?? GENERIC_INSTRUCTIONS);
-  registerTools(server, (name, fn, withFooter = true) =>
-    async (args) => asResult(await runTool(db, ctx, name, args, (tx) => fn(tx, ctx.principal, args)), withFooter));
+  registerTools(server, (name, fn, withFooter = true) => async (args) => {
+    const res: any = await runTool(db, ctx, name, args, (tx) => fn(tx, ctx.principal, args));
+    // After a save commits: let the librarian tidy in the background once enough notes have piled up.
+    if (name === "remember" && !res?.error) {
+      const job = afterRemember(db, ctx.principal).catch((e) => console.error("librarian", (e as Error)?.name));
+      waitUntil(job);
+    }
+    return asResult(res, withFooter);
+  });
 
   server.registerPrompt("start", {
     title: "Start with Spaces context",
