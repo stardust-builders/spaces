@@ -2,7 +2,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { issueToken, revokeToken, rotateToken } from "../src/auth.js";
 import { createAccount, exportSpace } from "../src/core.js";
-import { migrate, openDb } from "../src/db.js";
+import { migrate, openDb, scoped } from "../src/db.js";
+import { ensureIndex } from "../src/retrieval.js";
 import { adminEmails, generateCodes, inviteLink, publicWebUrl } from "../src/invites.js";
 import { librarianConfig, tidy } from "../src/librarian.js";
 
@@ -16,6 +17,7 @@ import { librarianConfig, tidy } from "../src/librarian.js";
  *  admin export <account-id> <out-dir>
  *  admin tidy <account-id>                    -> run the librarian on that space now (needs model credentials)
  *  admin librarian-cost                       -> librarian spend this month, per day
+ *  admin reindex [account-id]                 -> rebuild the search index (e.g. to add embeddings after EMBEDDINGS=gateway)
  */
 const [cmd, a, b] = process.argv.slice(2);
 const db = await openDb();
@@ -53,6 +55,14 @@ try {
     if (!sp) throw new Error("No such account.");
     if (!process.env.LIBRARIAN) process.env.LIBRARIAN = "on";
     console.log(JSON.stringify(await tidy(db, { accountId: a, spaceId: sp.id, actorAccountId: a, agentClientId: "cli" }, "manual"), null, 1));
+  } else if (cmd === "reindex") {
+    const spaces = await db.query<{ id: string; account_id: string }>("select id, account_id from spaces where ($1::uuid is null or account_id=$1)", [a ?? null]);
+    for (const s of spaces) {
+      const p = { accountId: s.account_id, spaceId: s.id, actorAccountId: s.account_id, agentClientId: "cli" };
+      await db.query("update documents set indexed_revision=null where space_id=$1", [s.id]);
+      const n = await scoped(db, p, (tx) => ensureIndex(tx, p));
+      console.log(`space ${s.id}: reindexed ${n} documents`);
+    }
   } else if (cmd === "librarian-cost") {
     const rows = await db.query(
       `select to_char(date_trunc('day', started_at), 'YYYY-MM-DD') day, count(*)::int runs, sum(calls)::int calls,
@@ -62,7 +72,7 @@ try {
     const month = rows.reduce((s: number, r: any) => s + r.usd, 0);
     const cfg = await librarianConfig(db);
     console.log(`month: $${month.toFixed(4)} of $${cfg.monthlyUsd} cap · per space $${cfg.spaceDailyUsd}/day, $${cfg.spaceMonthlyUsd}/month · model ${cfg.model} · ${cfg.enabled ? "on" : "off"}`);
-  } else console.log("commands: migrate | create-account <email> | invite [note] [--days <days|never>] [--count <n>] | issue-token <account> <client> | rotate-token <token-id> <account> | revoke-token <token> | export <account> <dir> | tidy <account> | librarian-cost");
+  } else console.log("commands: migrate | create-account <email> | invite [note] [--days <days|never>] [--count <n>] | issue-token <account> <client> | rotate-token <token-id> <account> | revoke-token <token> | export <account> <dir> | tidy <account> | librarian-cost | reindex [account]");
 } finally {
   await db.close();
 }

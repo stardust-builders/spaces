@@ -100,3 +100,29 @@ describe("dedupe identifiers", () => {
     expect(isDuplicate("Smoke mwn9aqqw: chose quartz countertops", "Smoke mwn9aqqw: chose quartz countertops.")).toBe(true);
   });
 });
+
+describe("gateway embeddings", () => {
+  it("asks AI Gateway for zero-data-retention embeddings and degrades to words on failure", async () => {
+    const { embedder, resetEmbedder } = await import("../src/embed.js");
+    const env = { ...process.env };
+    const realFetch = globalThis.fetch;
+    const sent: any[] = [];
+    try {
+      Object.assign(process.env, { EMBEDDINGS: "gateway", AI_GATEWAY_API_KEY: "gw-key" });
+      delete process.env.EMBEDDINGS_URL; delete process.env.EMBEDDINGS_API_KEY; delete process.env.EMBEDDINGS_MODEL;
+      resetEmbedder();
+      globalThis.fetch = (async (url: any, init: any) => {
+        sent.push({ url: String(url), auth: init.headers.authorization, body: JSON.parse(init.body) });
+        return new Response(JSON.stringify({ data: [{ embedding: [0.1, 0.2] }] }), { status: 200 });
+      }) as any;
+      const e = (await embedder())!;
+      expect(await e.embed(["hello"], "query")).toEqual([[0.1, 0.2]]);
+      expect(sent[0]).toMatchObject({ url: "https://ai-gateway.vercel.sh/v1/embeddings", auth: "Bearer gw-key",
+        body: { model: "openai/text-embedding-3-small", input: ["hello"], providerOptions: { gateway: { zeroDataRetention: true } } } });
+      globalThis.fetch = (async () => new Response("no ZDR provider", { status: 400 })) as any;
+      await expect(e.embed(["hello"], "query")).rejects.toThrow("embeddings 400");
+    } finally {
+      globalThis.fetch = realFetch; process.env = env; resetEmbedder();
+    }
+  });
+});

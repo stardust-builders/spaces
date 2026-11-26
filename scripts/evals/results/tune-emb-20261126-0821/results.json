@@ -1,0 +1,4245 @@
+{
+ "meta": {
+  "label": "tune-emb",
+  "commit": "4335165+dirty",
+  "date": "2026-11-26T06:21:59.297Z",
+  "suites": [
+   "retrieval"
+  ],
+  "models": [
+   "sonnet",
+   "haiku"
+  ],
+  "limit": null,
+  "concurrency": 4,
+  "seconds": 12
+ },
+ "suites": {
+  "retrieval": {
+   "metrics": {
+    "byMethod": [
+     {
+      "method": "get_context",
+      "n": 90,
+      "recall": 0.6858974358974359,
+      "hit@1": 0.48717948717948717,
+      "hit@3": 0.6153846153846154,
+      "hit@5": 0.6410256410256411,
+      "MRR": 0.5549145299145299,
+      "P@5": 0.28354700854700843,
+      "stale-rate": 0.11764705882352941,
+      "neg items": 0.3333333333333333,
+      "neg chars": 2593.1666666666665
+     },
+     {
+      "method": "search",
+      "n": 90,
+      "recall": 0.52991452991453,
+      "hit@1": 0.5,
+      "hit@3": 0.5769230769230769,
+      "hit@5": 0.5769230769230769,
+      "MRR": 0.5384615384615384,
+      "P@5": 0.4006410256410255,
+      "stale-rate": 0.058823529411764705,
+      "neg items": 0,
+      "neg chars": 0
+     },
+     {
+      "method": "search(any)",
+      "n": 90,
+      "recall": 0.52991452991453,
+      "hit@1": 0.5,
+      "hit@3": 0.5769230769230769,
+      "hit@5": 0.5769230769230769,
+      "MRR": 0.5384615384615384,
+      "P@5": 0.3226495726495725,
+      "stale-rate": 0.058823529411764705,
+      "neg items": 0.3333333333333333,
+      "neg chars": 55.75
+     }
+    ],
+    "size": {
+     "chars mean": 3293.7,
+     "chars p95": 4278,
+     "tokens mean": 823.425,
+     "tokens p95": 1069.5
+    }
+   },
+   "failures": [
+    "`p02` (paraphrase) \"how much did we hand the builder upfront\" — recall 0.00, rank –; top: (none)",
+    "`p06` (paraphrase) \"who takes care of the dog while we travel abroad\" — recall 0.00, rank –; top: (none)",
+    "`p08` (paraphrase) \"fastest time for 21 km\" — recall 0.00, rank –; top: - 2025-12-08 · running-training · decision — Goal: the Tel Aviv half marathon (21.1 km) on 2026-02-27, target sub-2:00. (id `n_030c0bc04e`)",
+    "`p09` (paraphrase) \"what can my partner not eat\" — recall 0.00, rank –; top: - 2025-12-03 · friends-and-people · fact — Yoav (Dana's partner) teaches high-school physics at Ironi Alef. (id `n_d2a2bccd3d`)",
+    "`p10` (paraphrase) \"do we need entry papers for Tokyo\" — recall 0.00, rank –; top: - 2026-05-17 · japan-trip · decision — Tokyo hotel: Hotel Niwa in Suidobashi, family room with a crib. (id `n_d2e8db3515`)",
+    "`p11` (paraphrase) \"home loan lender and rate\" — recall 0.00, rank –; top: - 2026-04-28 · home-renovation · result — Paid Avi a 40% deposit (58,000 ILS) on 2026-04-28. (id `n_a90adcf0f8`)",
+    "`p12` (paraphrase) \"who can open our flat if we lose our keys\" — recall 0.00, rank –; top: (none)",
+    "`p13` (paraphrase) \"mobile data plan abroad\" — recall 0.00, rank –; top: (none)",
+    "`h01` (he->en) \"מי רואה החשבון שלנו?\" — recall 0.00, rank –; top: - 2026-06-25 · kesef-work · result — שיעור ההמרה של Kesef Split בבטא: 18% מהמשתמשים פיצלו חשבון בשבוע הראשון. (id `n_c5ee80ad43`)",
+    "`h02` (he->en) \"באיזה מלון נלון בטוקיו?\" — recall 0.00, rank –; top: (none)",
+    "`h03` (he->en) \"מי הקבלן של השיפוץ?\" — recall 0.00, rank –; top: (none)",
+    "`h04` (he->en) \"מה זמן הסיום שלי בחצי מרתון תל אביב?\" — recall 0.00, rank –; top: (none)",
+    "`h05` (he->en) \"מי המנהלת של דנה בכסף?\" — recall 0.00, rank –; top: - 2026-02-14 · finances-taxes · fact — קרן הפנסיה של דנה במור, דמי ניהול 0.15% מצבירה. (id `n_dd0819d0a5`)",
+    "`h06` (he->en) \"איזה ביטוח נסיעות לקחנו ליפן?\" — recall 0.00, rank –; top: (none)",
+    "`h07` (he->en) \"מתי הלידה של ארי ובאיזה בית חולים?\" — recall 0.00, rank –; top: (none)",
+    "`h08` (he->en) \"איפה עושים טיפול לרכב?\" — recall 0.00, rank –; top: - 2026-05-27 · car · fact — טסט שנתי לרכב צריך לעשות עד 2026-06-30. (id `n_682851842a`)",
+    "`x01` (en->he) \"Who is Yoav's physiotherapist?\" — recall 0.00, rank –; top: - 2025-12-03 · friends-and-people · fact — Yoav (Dana's partner) teaches high-school physics at Ironi Alef. (id `n_d2a2bccd3d`)",
+    "`x03` (en->he) \"What countertop did we choose?\" — recall 0.00, rank –; top: - Renovation cost breakdown — | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagariyat Ha'Ir | | Countertop | 18,500 | | Bathroo…",
+    "`x04` (en->he) \"Who is our electrician?\" — recall 0.00, rank –; top: - Renovation cost breakdown — | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagariyat Ha'Ir | | Countertop | 18,500 | | Bathroo…",
+    "`x06` (en->he) \"What is the monthly family budget?\" — recall 0.00, rank –; top: - Finances and taxes — Accounts, mortgage, pension, tax reports, family budget. (id `3cf3ab95-38a8-4c64-8444-75bae64173f4`)",
+    "`x07` (en->he) \"Which innovation authority grant did we apply for?\" — recall 0.00, rank –; top: (none)",
+    "`x08` (en->he) \"Who is Dana's mentor?\" — recall 0.00, rank –; top: - 2026-01-26 · japan-trip · fact — Travelling: Dana, Yoav and Ari; Pita stays with Dana's parents in Ra'anana. (id `n_fd57a81a14`)",
+    "`c08` (current) \"when will the renovation be finished\" — recall 1.00, rank –, STALE; top: - Home renovation — Kitchen + guest bathroom + balcony renovation of the apartment. (id `94d33e91-35cf-4354-bc21-0609ea54adc8`)",
+    "`c14` (current) \"can Ari have milk products\" — recall 0.00, rank –, STALE; top: - 2025-12-30 · family-health · fact — Ari has a cow's milk protein allergy and drinks Neocate formula. (id `n_83e160197b`)",
+    "`m02` (multi) \"who is on Dana's squad and who is her manager\" — recall 0.50, rank 3; top: - 2026-07-01 · kesef-work · fact — Opened a req for a senior PM in the Lending squad; Dana is the hiring manager. (id `n_90f880dece`)",
+    "`m05` (multi) \"running coach, watch and shoes\" — recall 0.67, rank 2; top: - Running training — Races, training plan, gear and injuries. (id `5bbb0a6a-5851-4414-b855-444fba7c54ba`)",
+    "`m08` (multi) \"bank, mortgage and pension providers\" — recall 0.33, rank 2; top: - Finances and taxes — Accounts, mortgage, pension, tax reports, family budget. (id `3cf3ab95-38a8-4c64-8444-75bae64173f4`)",
+    "`n06` (negative) \"when did the Berlin Wall fall\" — recall NaN, rank –, 3 items; top: - 2026-03-18 · friends-and-people · fact — Best friend Maya Rosen moved to Berlin in March 2026 and works at N26. (id `n_49b70aa4be`)",
+    "`n08` (negative) \"מה זה מספר ראשוני\" — recall NaN, rank –, 1 items; top: - 2026-06-25 · kesef-work · result — שיעור ההמרה של Kesef Split בבטא: 18% מהמשתמשים פיצלו חשבון בשבוע הראשון. (id `n_c5ee80ad43`)"
+   ],
+   "cases": [
+    {
+     "id": "e01",
+     "cat": "entity",
+     "method": "get_context",
+     "q": "Avi Mizrahi quote",
+     "recall": 1,
+     "rank": 1,
+     "items": 4,
+     "p5": 0.25,
+     "stale": null,
+     "chars": 3554,
+     "top": [
+      "- 2026-02-11 · home-renovation · decision — Hired contractor Avi Mizrahi (Mizrahi Build); his quote was 145,000 ILS. (id `n_6afc4bb365`)",
+      "- 2026-05-06 · home-renovation · fact — Avi estimates handover on 2026-07-15. (id `n_ef6b43f492`)",
+      "- 2026-01-30 · finances-taxes · fact — Mortgage of 1.2M ILS on a prime-based track at prime minus 0.5%, with Mizrahi Tefahot. (id `n_e4d3759…"
+     ]
+    },
+    {
+     "id": "e01",
+     "cat": "entity",
+     "method": "search",
+     "q": "Avi Mizrahi quote",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 131,
+     "top": [
+      "Log (/topics/home-renovation/log): 2026-02-11 · decision — Hired contractor Avi Mizrahi (Mizrahi Build); his quote was 145,000 ILS."
+     ]
+    },
+    {
+     "id": "e01",
+     "cat": "entity",
+     "method": "search(any)",
+     "q": "Avi Mizrahi quote",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 272,
+     "top": [
+      "Log (/topics/home-renovation/log): 2026-02-11 · decision — Hired contractor Avi Mizrahi (Mizrahi Build); his quote was 145,000 ILS.",
+      "Log (/topics/finances-taxes/log): 2026-01-30 · fact — Mortgage of 1.2M ILS on a prime-based track at prime minus 0.5%, with Mizrahi Tefahot."
+     ]
+    },
+    {
+     "id": "e02",
+     "cat": "entity",
+     "method": "get_context",
+     "q": "Tamar Golan recruiter",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 2567,
+     "top": [
+      "- 2026-04-07 · job-search · fact — Interviewing at Wix for Director of Product, Payments; recruiter is Tamar Golan. (id `n_4b02b58c89`)"
+     ]
+    },
+    {
+     "id": "e02",
+     "cat": "entity",
+     "method": "search",
+     "q": "Tamar Golan recruiter",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 130,
+     "top": [
+      "Log (/topics/job-search/log): 2026-04-07 · fact — Interviewing at Wix for Director of Product, Payments; recruiter is Tamar Golan."
+     ]
+    },
+    {
+     "id": "e02",
+     "cat": "entity",
+     "method": "search(any)",
+     "q": "Tamar Golan recruiter",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 130,
+     "top": [
+      "Log (/topics/job-search/log): 2026-04-07 · fact — Interviewing at Wix for Director of Product, Payments; recruiter is Tamar Golan."
+     ]
+    },
+    {
+     "id": "e03",
+     "cat": "entity",
+     "method": "get_context",
+     "q": "Yoshida-sanso ryokan",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 2544,
+     "top": [
+      "- 2026-04-14 · japan-trip · decision — Booked the ryokan Yoshida-sanso in Kyoto for 3 nights. (id `n_8b916ac52a`)"
+     ]
+    },
+    {
+     "id": "e03",
+     "cat": "entity",
+     "method": "search",
+     "q": "Yoshida-sanso ryokan",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 108,
+     "top": [
+      "Log (/topics/japan-trip/log): 2026-04-14 · decision — Booked the ryokan Yoshida-sanso in Kyoto for 3 nights."
+     ]
+    },
+    {
+     "id": "e03",
+     "cat": "entity",
+     "method": "search(any)",
+     "q": "Yoshida-sanso ryokan",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 108,
+     "top": [
+      "Log (/topics/japan-trip/log): 2026-04-14 · decision — Booked the ryokan Yoshida-sanso in Kyoto for 3 nights."
+     ]
+    },
+    {
+     "id": "e04",
+     "cat": "entity",
+     "method": "get_context",
+     "q": "Gil Peretz reference",
+     "recall": 1,
+     "rank": 1,
+     "items": 3,
+     "p5": 0.3333333333333333,
+     "stale": null,
+     "chars": 3499,
+     "top": [
+      "- 2026-02-03 · job-search · fact — Former manager Gil Peretz (from Pepper) agreed to be a reference. (id `n_840add27a7`)",
+      "- 2026-04-20 · home-renovation · decision — Renovation budget raised to 185,000 ILS after adding the balcony enclosure. (id `n_5e2d6b8c65`)",
+      "- 2026-04-10 · home-renovation · fact — Balcony enclosure needs a municipal permit; application filed with reference number 88123. *(older —…"
+     ]
+    },
+    {
+     "id": "e04",
+     "cat": "entity",
+     "method": "search",
+     "q": "Gil Peretz reference",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 115,
+     "top": [
+      "Log (/topics/job-search/log): 2026-02-03 · fact — Former manager Gil Peretz (from Pepper) agreed to be a reference."
+     ]
+    },
+    {
+     "id": "e04",
+     "cat": "entity",
+     "method": "search(any)",
+     "q": "Gil Peretz reference",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 250,
+     "top": [
+      "Log (/topics/job-search/log): 2026-02-03 · fact — Former manager Gil Peretz (from Pepper) agreed to be a reference.",
+      "Log (/topics/home-renovation/log): 2026-04-20 · decision — Renovation budget raised to 185,000 ILS after adding the balcony enclosure."
+     ]
+    },
+    {
+     "id": "e05",
+     "cat": "entity",
+     "method": "get_context",
+     "q": "Orly Ben-Ami",
+     "recall": 1,
+     "rank": 1,
+     "items": 5,
+     "p5": 0.2,
+     "stale": null,
+     "chars": 3837,
+     "top": [
+      "- 2026-01-07 · finances-taxes · fact — Accountant is Orly Ben-Ami (CPA); she files the annual tax report. (id `n_353fe9662a`)",
+      "- 2026-03-05 · finances-taxes · fact — The 2025 tax report documents are due to Orly by 2026-04-30. (id `n_23df003b82`)",
+      "- 2025-12-14 · home-renovation · fact — Renovating the kitchen and the guest bathroom in the apartment on Ben Yehuda Street. (id `n_d323af04…"
+     ]
+    },
+    {
+     "id": "e05",
+     "cat": "entity",
+     "method": "search",
+     "q": "Orly Ben-Ami",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 120,
+     "top": [
+      "Log (/topics/finances-taxes/log): 2026-01-07 · fact — Accountant is Orly Ben-Ami (CPA); she files the annual tax report."
+     ]
+    },
+    {
+     "id": "e05",
+     "cat": "entity",
+     "method": "search(any)",
+     "q": "Orly Ben-Ami",
+     "recall": 1,
+     "rank": 1,
+     "items": 3,
+     "p5": 0.3333333333333333,
+     "stale": null,
+     "chars": 382,
+     "top": [
+      "Log (/topics/finances-taxes/log): 2026-01-07 · fact — Accountant is Orly Ben-Ami (CPA); she files the annual tax report.",
+      "Log (/topics/home-renovation/log): 2025-12-14 · fact — Renovating the kitchen and the guest bathroom in the apartment on Ben Yehuda Street.",
+      "Log (/topics/kesef-work/log): 2026-03-28 · fact — Kesef moved from Jira to Linear for all product planning in March 2026."
+     ]
+    },
+    {
+     "id": "e06",
+     "cat": "entity",
+     "method": "get_context",
+     "q": "Lior Avraham",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 2555,
+     "top": [
+      "- 2026-01-11 · side-project-app · fact — Building it in the evenings with friend Lior Avraham, an iOS developer. (id `n_298ecbf4a8`)"
+     ]
+    },
+    {
+     "id": "e06",
+     "cat": "entity",
+     "method": "search",
+     "q": "Lior Avraham",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 127,
+     "top": [
+      "Log (/topics/side-project-app/log): 2026-01-11 · fact — Building it in the evenings with friend Lior Avraham, an iOS developer."
+     ]
+    },
+    {
+     "id": "e06",
+     "cat": "entity",
+     "method": "search(any)",
+     "q": "Lior Avraham",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 127,
+     "top": [
+      "Log (/topics/side-project-app/log): 2026-01-11 · fact — Building it in the evenings with friend Lior Avraham, an iOS developer."
+     ]
+    },
+    {
+     "id": "e07",
+     "cat": "entity",
+     "method": "get_context",
+     "q": "Ceramica Negev tiles",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 2559,
+     "top": [
+      "- 2026-03-30 · home-renovation · decision — Bathroom tiles: 60x120 matte grey porcelain from Ceramica Negev. (id `n_48076ff725`)"
+     ]
+    },
+    {
+     "id": "e07",
+     "cat": "entity",
+     "method": "search",
+     "q": "Ceramica Negev tiles",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 123,
+     "top": [
+      "Log (/topics/home-renovation/log): 2026-03-30 · decision — Bathroom tiles: 60x120 matte grey porcelain from Ceramica Negev."
+     ]
+    },
+    {
+     "id": "e07",
+     "cat": "entity",
+     "method": "search(any)",
+     "q": "Ceramica Negev tiles",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 123,
+     "top": [
+      "Log (/topics/home-renovation/log): 2026-03-30 · decision — Bathroom tiles: 60x120 matte grey porcelain from Ceramica Negev."
+     ]
+    },
+    {
+     "id": "e08",
+     "cat": "entity",
+     "method": "get_context",
+     "q": "Maya Rosen Berlin",
+     "recall": 1,
+     "rank": 1,
+     "items": 3,
+     "p5": 0.3333333333333333,
+     "stale": null,
+     "chars": 3491,
+     "top": [
+      "- 2026-03-18 · friends-and-people · fact — Best friend Maya Rosen moved to Berlin in March 2026 and works at N26. (id `n_49b70aa4be`)",
+      "- 2026-11-10 · friends-and-people · fact — Maya's birthday is December 3; Dana wants to send her a Sally Rooney novel. (id `n_022feacff7`)",
+      "- 2026-06-30 · family-health · decision — Dana moved to Dr. Maya Klein (Smile Clinic, Ibn Gabirol) since Dr. Levi retired. (id `n_c20a8f9536…"
+     ]
+    },
+    {
+     "id": "e08",
+     "cat": "entity",
+     "method": "search",
+     "q": "Maya Rosen Berlin",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 128,
+     "top": [
+      "Log (/topics/friends-and-people/log): 2026-03-18 · fact — Best friend Maya Rosen moved to Berlin in March 2026 and works at N26."
+     ]
+    },
+    {
+     "id": "e08",
+     "cat": "entity",
+     "method": "search(any)",
+     "q": "Maya Rosen Berlin",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 266,
+     "top": [
+      "Log (/topics/friends-and-people/log): 2026-03-18 · fact — Best friend Maya Rosen moved to Berlin in March 2026 and works at N26.",
+      "Log (/topics/family-health/log): 2026-06-30 · decision — Dana moved to Dr. Maya Klein (Smile Clinic, Ibn Gabirol) since Dr. Levi retired."
+     ]
+    },
+    {
+     "id": "e09",
+     "cat": "entity",
+     "method": "get_context",
+     "q": "Erez Shani monday.com",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 2555,
+     "top": [
+      "- 2026-06-18 · job-search · fact — monday.com: first call with hiring manager Erez Shani on 2026-06-18. (id `n_425278d874`)"
+     ]
+    },
+    {
+     "id": "e09",
+     "cat": "entity",
+     "method": "search",
+     "q": "Erez Shani monday.com",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 118,
+     "top": [
+      "Log (/topics/job-search/log): 2026-06-18 · fact — monday.com: first call with hiring manager Erez Shani on 2026-06-18."
+     ]
+    },
+    {
+     "id": "e09",
+     "cat": "entity",
+     "method": "search(any)",
+     "q": "Erez Shani monday.com",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 118,
+     "top": [
+      "Log (/topics/job-search/log): 2026-06-18 · fact — monday.com: first call with hiring manager Erez Shani on 2026-06-18."
+     ]
+    },
+    {
+     "id": "e10",
+     "cat": "entity",
+     "method": "get_context",
+     "q": "VetCare Florentin",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 2559,
+     "top": [
+      "- 2026-03-12 · family-health · fact — Pita's vet is Dr. Gadi at VetCare Florentin; rabies shot due every March. (id `n_2fa4de25ba`)"
+     ]
+    },
+    {
+     "id": "e10",
+     "cat": "entity",
+     "method": "search",
+     "q": "VetCare Florentin",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 126,
+     "top": [
+      "Log (/topics/family-health/log): 2026-03-12 · fact — Pita's vet is Dr. Gadi at VetCare Florentin; rabies shot due every March."
+     ]
+    },
+    {
+     "id": "e10",
+     "cat": "entity",
+     "method": "search(any)",
+     "q": "VetCare Florentin",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 126,
+     "top": [
+      "Log (/topics/family-health/log): 2026-03-12 · fact — Pita's vet is Dr. Gadi at VetCare Florentin; rabies shot due every March."
+     ]
+    },
+    {
+     "id": "e11",
+     "cat": "entity",
+     "method": "get_context",
+     "q": "Hotel Niwa Suidobashi",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 3296,
+     "top": [
+      "- 2026-05-17 · japan-trip · decision — Tokyo hotel: Hotel Niwa in Suidobashi, family room with a crib. (id `n_d2e8db3515`)",
+      "- Japan trip — Family trip to Japan: flights, hotels, itinerary, logistics. (id `57018ca3-a839-4e09-8114-41a401fbca35`)"
+     ]
+    },
+    {
+     "id": "e11",
+     "cat": "entity",
+     "method": "search",
+     "q": "Hotel Niwa Suidobashi",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 117,
+     "top": [
+      "Log (/topics/japan-trip/log): 2026-05-17 · decision — Tokyo hotel: Hotel Niwa in Suidobashi, family room with a crib."
+     ]
+    },
+    {
+     "id": "e11",
+     "cat": "entity",
+     "method": "search(any)",
+     "q": "Hotel Niwa Suidobashi",
+     "recall": 1,
+     "rank": 1,
+     "items": 3,
+     "p5": 0.3333333333333333,
+     "stale": null,
+     "chars": 340,
+     "top": [
+      "Log (/topics/japan-trip/log): 2026-05-17 · decision — Tokyo hotel: Hotel Niwa in Suidobashi, family room with a crib.",
+      "Profile (/profile): 2026-05-05 · preference — Likes small boutique hotels over big chains; always needs a crib for Ari.",
+      "Japan trip (/topics/japan-trip/overview): Family trip to Japan: flights, hotels, itinerary, logistics."
+     ]
+    },
+    {
+     "id": "e12",
+     "cat": "entity",
+     "method": "get_context",
+     "q": "Garmin Forerunner",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 2638,
+     "top": [
+      "- 2026-02-06 · running-training · fact — Uses a Garmin Forerunner 265 synced to Strava. (id `n_f38bd172e8`)",
+      "- 2026-06-28 · friends-and-people · fact — רעיון מתנה ליואב: שעון Garmin Instinct. (id `n_531c3dce5a`)"
+     ]
+    },
+    {
+     "id": "e12",
+     "cat": "entity",
+     "method": "search",
+     "q": "Garmin Forerunner",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 200,
+     "top": [
+      "Log (/topics/running-training/log): 2026-02-06 · fact — Uses a Garmin Forerunner 265 synced to Strava.",
+      "Log (/topics/friends-and-people/log): 2026-06-28 · fact — רעיון מתנה ליואב: שעון Garmin Instinct."
+     ]
+    },
+    {
+     "id": "e12",
+     "cat": "entity",
+     "method": "search(any)",
+     "q": "Garmin Forerunner",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 200,
+     "top": [
+      "Log (/topics/running-training/log): 2026-02-06 · fact — Uses a Garmin Forerunner 265 synced to Strava.",
+      "Log (/topics/friends-and-people/log): 2026-06-28 · fact — רעיון מתנה ליואב: שעון Garmin Instinct."
+     ]
+    },
+    {
+     "id": "e13",
+     "cat": "entity",
+     "method": "get_context",
+     "q": "Altshuler Shaham keren hishtalmut",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 2579,
+     "top": [
+      "- 2026-08-03 · finances-taxes · fact — Keren hishtalmut is at Altshuler Shaham and becomes withdrawable in 2027-06. (id `n_2f61407276`)"
+     ]
+    },
+    {
+     "id": "e13",
+     "cat": "entity",
+     "method": "search",
+     "q": "Altshuler Shaham keren hishtalmut",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 130,
+     "top": [
+      "Log (/topics/finances-taxes/log): 2026-08-03 · fact — Keren hishtalmut is at Altshuler Shaham and becomes withdrawable in 2027-06."
+     ]
+    },
+    {
+     "id": "e13",
+     "cat": "entity",
+     "method": "search(any)",
+     "q": "Altshuler Shaham keren hishtalmut",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 130,
+     "top": [
+      "Log (/topics/finances-taxes/log): 2026-08-03 · fact — Keren hishtalmut is at Altshuler Shaham and becomes withdrawable in 2027-06."
+     ]
+    },
+    {
+     "id": "e14",
+     "cat": "entity",
+     "method": "get_context",
+     "q": "Kesef Split PRD",
+     "recall": 1,
+     "rank": 1,
+     "items": 8,
+     "p5": 0.2,
+     "stale": null,
+     "chars": 4502,
+     "top": [
+      "- Kesef Split PRD summary — Problem: friends settle shared bills in cash or chats. Solution: split by item or evenly from a card transaction…",
+      "- 2026-08-14 · kesef-work · decision — Split is free for users; Kesef earns a 0.4% interchange share from merchants. (id `n_186353dcf6`)",
+      "- 2026-06-02 · kesef-work · decision — Reversal: Split goes with Stripe after all, because Tranzila cannot do recurring split payouts. (id `…"
+     ]
+    },
+    {
+     "id": "e14",
+     "cat": "entity",
+     "method": "search",
+     "q": "Kesef Split PRD",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 441,
+     "top": [
+      "Kesef Split PRD summary (/topics/kesef-work/artifacts/prd): Problem: friends settle shared bills in cash or chats. Solution: split by item o…",
+      "Log (/topics/kesef-work/log): 2026-08-14 · decision — Split is free for users; Kesef earns a 0.4% interchange share from merchants."
+     ]
+    },
+    {
+     "id": "e14",
+     "cat": "entity",
+     "method": "search(any)",
+     "q": "Kesef Split PRD",
+     "recall": 1,
+     "rank": 1,
+     "items": 7,
+     "p5": 0.2,
+     "stale": null,
+     "chars": 1061,
+     "top": [
+      "Kesef Split PRD summary (/topics/kesef-work/artifacts/prd): Problem: friends settle shared bills in cash or chats. Solution: split by item o…",
+      "Log (/topics/kesef-work/log): 2026-08-14 · decision — Split is free for users; Kesef earns a 0.4% interchange share from merchants.",
+      "Kesef work (/topics/kesef-work/overview): Dana's job as Product Lead at Kesef: squad, launches, OKRs, stakeholders."
+     ]
+    },
+    {
+     "id": "e15",
+     "cat": "entity",
+     "method": "get_context",
+     "q": "Noga Levi sister",
+     "recall": 1,
+     "rank": 1,
+     "items": 3,
+     "p5": 0.3333333333333333,
+     "stale": null,
+     "chars": 3526,
+     "top": [
+      "- 2026-04-08 · friends-and-people · fact — Dana's sister Noga Levi is a nurse at Sheba; her kids are Itamar (6) and Shira (3). (id `n_3e93d7…",
+      "- 2026-06-30 · family-health · decision — Dana moved to Dr. Maya Klein (Smile Clinic, Ibn Gabirol) since Dr. Levi retired. (id `n_c20a8f9536…",
+      "- 2026-01-17 · family-health · fact — Dana's dentist is Dr. Ronen Levi on Dizengoff 99. *(older — see 2026-06-30)* (id `n_f8e01ea974`)"
+     ]
+    },
+    {
+     "id": "e15",
+     "cat": "entity",
+     "method": "search",
+     "q": "Noga Levi sister",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 141,
+     "top": [
+      "Log (/topics/friends-and-people/log): 2026-04-08 · fact — Dana's sister Noga Levi is a nurse at Sheba; her kids are Itamar (6) and Shira (3)…"
+     ]
+    },
+    {
+     "id": "e15",
+     "cat": "entity",
+     "method": "search(any)",
+     "q": "Noga Levi sister",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 279,
+     "top": [
+      "Log (/topics/friends-and-people/log): 2026-04-08 · fact — Dana's sister Noga Levi is a nurse at Sheba; her kids are Itamar (6) and Shira (3)…",
+      "Log (/topics/family-health/log): 2026-06-30 · decision — Dana moved to Dr. Maya Klein (Smile Clinic, Ibn Gabirol) since Dr. Levi retired."
+     ]
+    },
+    {
+     "id": "p01",
+     "cat": "paraphrase",
+     "method": "get_context",
+     "q": "who builds the habit app with me at night",
+     "recall": 1,
+     "rank": 5,
+     "items": 5,
+     "p5": 0.2,
+     "stale": null,
+     "chars": 3812,
+     "top": [
+      "- 2025-12-22 · side-project-app · fact — Side project: Tikkun, a Hebrew-first habit tracker built with React Native and Supabase. (id `n_9d8…",
+      "- 2026-04-26 · side-project-app · decision — Renamed the habit app from Tikkun to Ritma and bought the ritma.app domain. (id `n_ad7802f602`)",
+      "- Side project app — Evening side project: a Hebrew-first habit tracker app. (id `6d9ee818-5aed-43c6-a241-32b1c8386c4e`)"
+     ]
+    },
+    {
+     "id": "p01",
+     "cat": "paraphrase",
+     "method": "search",
+     "q": "who builds the habit app with me at night",
+     "recall": 0,
+     "rank": null,
+     "items": 2,
+     "p5": 0,
+     "stale": null,
+     "chars": 254,
+     "top": [
+      "Log (/topics/side-project-app/log): 2025-12-22 · fact — Side project: Tikkun, a Hebrew-first habit tracker built with React Native and Supab…",
+      "Side project app (/topics/side-project-app/overview): Evening side project: a Hebrew-first habit tracker app."
+     ]
+    },
+    {
+     "id": "p01",
+     "cat": "paraphrase",
+     "method": "search(any)",
+     "q": "who builds the habit app with me at night",
+     "recall": 0,
+     "rank": null,
+     "items": 2,
+     "p5": 0,
+     "stale": null,
+     "chars": 254,
+     "top": [
+      "Log (/topics/side-project-app/log): 2025-12-22 · fact — Side project: Tikkun, a Hebrew-first habit tracker built with React Native and Supab…",
+      "Side project app (/topics/side-project-app/overview): Evening side project: a Hebrew-first habit tracker app."
+     ]
+    },
+    {
+     "id": "p02",
+     "cat": "paraphrase",
+     "method": "get_context",
+     "q": "how much did we hand the builder upfront",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 2567,
+     "top": []
+    },
+    {
+     "id": "p02",
+     "cat": "paraphrase",
+     "method": "search",
+     "q": "how much did we hand the builder upfront",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "p02",
+     "cat": "paraphrase",
+     "method": "search(any)",
+     "q": "how much did we hand the builder upfront",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "p03",
+     "cat": "paraphrase",
+     "method": "get_context",
+     "q": "what does Yoav do for a living",
+     "recall": 1,
+     "rank": 4,
+     "items": 6,
+     "p5": 0.2,
+     "stale": null,
+     "chars": 3865,
+     "top": [
+      "- 2026-06-20 · friends-and-people · fact — Yoav's birthday is July 14 (born 1990). (id `n_ed95032b08`)",
+      "- 2025-12-12 · finances-taxes · fact — Main bank: Bank Leumi, joint account with Yoav. (id `n_a739dbc62d`)",
+      "- 2026-01-14 · friends-and-people · fact — Yoav has celiac disease, so restaurants must have gluten-free options. (id `n_1b94d667f2`)"
+     ]
+    },
+    {
+     "id": "p03",
+     "cat": "paraphrase",
+     "method": "search",
+     "q": "what does Yoav do for a living",
+     "recall": 0,
+     "rank": null,
+     "items": 4,
+     "p5": 0,
+     "stale": null,
+     "chars": 449,
+     "top": [
+      "Log (/topics/friends-and-people/log): 2026-06-20 · fact — Yoav's birthday is July 14 (born 1990).",
+      "Log (/topics/finances-taxes/log): 2025-12-12 · fact — Main bank: Bank Leumi, joint account with Yoav.",
+      "Family health (/topics/family-health/overview): Doctors, allergies, vaccines and health notes for Dana, Yoav, Ari and Pita."
+     ]
+    },
+    {
+     "id": "p03",
+     "cat": "paraphrase",
+     "method": "search(any)",
+     "q": "what does Yoav do for a living",
+     "recall": 0,
+     "rank": null,
+     "items": 4,
+     "p5": 0,
+     "stale": null,
+     "chars": 449,
+     "top": [
+      "Log (/topics/friends-and-people/log): 2026-06-20 · fact — Yoav's birthday is July 14 (born 1990).",
+      "Log (/topics/finances-taxes/log): 2025-12-12 · fact — Main bank: Bank Leumi, joint account with Yoav.",
+      "Family health (/topics/family-health/overview): Doctors, allergies, vaccines and health notes for Dana, Yoav, Ari and Pita."
+     ]
+    },
+    {
+     "id": "p04",
+     "cat": "paraphrase",
+     "method": "get_context",
+     "q": "my thyroid medication dose",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 3364,
+     "top": [
+      "- 2026-04-02 · family-health · fact — Dana takes Euthyrox 50mcg daily for hypothyroidism. (id `n_a96f7e81f9`)",
+      "- 2026-09-08 · family-health · result — Ari got his 18-month MMRV vaccine on 2026-09-08 at Tipat Halav Arlozorov. (id `n_66c71d7abb`)"
+     ]
+    },
+    {
+     "id": "p04",
+     "cat": "paraphrase",
+     "method": "search",
+     "q": "my thyroid medication dose",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 104,
+     "top": [
+      "Log (/topics/family-health/log): 2026-04-02 · fact — Dana takes Euthyrox 50mcg daily for hypothyroidism."
+     ]
+    },
+    {
+     "id": "p04",
+     "cat": "paraphrase",
+     "method": "search(any)",
+     "q": "my thyroid medication dose",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 104,
+     "top": [
+      "Log (/topics/family-health/log): 2026-04-02 · fact — Dana takes Euthyrox 50mcg daily for hypothyroidism."
+     ]
+    },
+    {
+     "id": "p05",
+     "cat": "paraphrase",
+     "method": "get_context",
+     "q": "electric vehicle charging at home",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 3436,
+     "top": [
+      "- 2026-04-22 · car · fact — Home charger: Wallbox Pulsar at the building's parking spot 17. (id `n_78edf4b20c`)",
+      "- Renovation cost breakdown — | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagariyat Ha'Ir | | Countertop | 18,500 | | Bathroo…"
+     ]
+    },
+    {
+     "id": "p05",
+     "cat": "paraphrase",
+     "method": "search",
+     "q": "electric vehicle charging at home",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 358,
+     "top": [
+      "Log (/topics/car/log): 2026-04-22 · fact — Home charger: Wallbox Pulsar at the building's parking spot 17.",
+      "Renovation cost breakdown (/topics/home-renovation/artifacts/reno-budget): | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagari…"
+     ]
+    },
+    {
+     "id": "p05",
+     "cat": "paraphrase",
+     "method": "search(any)",
+     "q": "electric vehicle charging at home",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 358,
+     "top": [
+      "Log (/topics/car/log): 2026-04-22 · fact — Home charger: Wallbox Pulsar at the building's parking spot 17.",
+      "Renovation cost breakdown (/topics/home-renovation/artifacts/reno-budget): | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagari…"
+     ]
+    },
+    {
+     "id": "p06",
+     "cat": "paraphrase",
+     "method": "get_context",
+     "q": "who takes care of the dog while we travel abroad",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 3046,
+     "top": []
+    },
+    {
+     "id": "p06",
+     "cat": "paraphrase",
+     "method": "search",
+     "q": "who takes care of the dog while we travel abroad",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "p06",
+     "cat": "paraphrase",
+     "method": "search(any)",
+     "q": "who takes care of the dog while we travel abroad",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "p07",
+     "cat": "paraphrase",
+     "method": "get_context",
+     "q": "competitors to our bill splitting feature",
+     "recall": 1,
+     "rank": 2,
+     "items": 4,
+     "p5": 0.25,
+     "stale": null,
+     "chars": 3951,
+     "top": [
+      "- 2026-08-01 · kesef-work · decision — Split launch postponed to 2026-10-06 due to the Bank of Israel compliance review. (id `n_3ac5827b92`)",
+      "- 2026-05-20 · kesef-work · fact — Main competitors for Split: PayBox (Discount Bank) and Bit, which added splitting in May 2026. *(older — …",
+      "- Kesef Split PRD summary — Problem: friends settle shared bills in cash or chats. Solution: split by item or evenly from a card transaction…"
+     ]
+    },
+    {
+     "id": "p07",
+     "cat": "paraphrase",
+     "method": "search",
+     "q": "competitors to our bill splitting feature",
+     "recall": 0,
+     "rank": null,
+     "items": 2,
+     "p5": 0,
+     "stale": null,
+     "chars": 445,
+     "top": [
+      "Log (/topics/kesef-work/log): 2026-08-01 · decision — Split launch postponed to 2026-10-06 due to the Bank of Israel compliance review.",
+      "Kesef Split PRD summary (/topics/kesef-work/artifacts/prd): Problem: friends settle shared bills in cash or chats. Solution: split by item o…"
+     ]
+    },
+    {
+     "id": "p07",
+     "cat": "paraphrase",
+     "method": "search(any)",
+     "q": "competitors to our bill splitting feature",
+     "recall": 0,
+     "rank": null,
+     "items": 2,
+     "p5": 0,
+     "stale": null,
+     "chars": 445,
+     "top": [
+      "Log (/topics/kesef-work/log): 2026-08-01 · decision — Split launch postponed to 2026-10-06 due to the Bank of Israel compliance review.",
+      "Kesef Split PRD summary (/topics/kesef-work/artifacts/prd): Problem: friends settle shared bills in cash or chats. Solution: split by item o…"
+     ]
+    },
+    {
+     "id": "p08",
+     "cat": "paraphrase",
+     "method": "get_context",
+     "q": "fastest time for 21 km",
+     "recall": 0,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": null,
+     "chars": 2572,
+     "top": [
+      "- 2025-12-08 · running-training · decision — Goal: the Tel Aviv half marathon (21.1 km) on 2026-02-27, target sub-2:00. (id `n_030c0bc04e`)"
+     ]
+    },
+    {
+     "id": "p08",
+     "cat": "paraphrase",
+     "method": "search",
+     "q": "fastest time for 21 km",
+     "recall": 0,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": null,
+     "chars": 134,
+     "top": [
+      "Log (/topics/running-training/log): 2025-12-08 · decision — Goal: the Tel Aviv half marathon (21.1 km) on 2026-02-27, target sub-2:00."
+     ]
+    },
+    {
+     "id": "p08",
+     "cat": "paraphrase",
+     "method": "search(any)",
+     "q": "fastest time for 21 km",
+     "recall": 0,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": null,
+     "chars": 134,
+     "top": [
+      "Log (/topics/running-training/log): 2025-12-08 · decision — Goal: the Tel Aviv half marathon (21.1 km) on 2026-02-27, target sub-2:00."
+     ]
+    },
+    {
+     "id": "p09",
+     "cat": "paraphrase",
+     "method": "get_context",
+     "q": "what can my partner not eat",
+     "recall": 0,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": null,
+     "chars": 2565,
+     "top": [
+      "- 2025-12-03 · friends-and-people · fact — Yoav (Dana's partner) teaches high-school physics at Ironi Alef. (id `n_d2a2bccd3d`)"
+     ]
+    },
+    {
+     "id": "p09",
+     "cat": "paraphrase",
+     "method": "search",
+     "q": "what can my partner not eat",
+     "recall": 0,
+     "rank": null,
+     "items": 2,
+     "p5": 0,
+     "stale": null,
+     "chars": 215,
+     "top": [
+      "Profile (/profile): 2026-02-15 · preference — Dana is vegetarian but eats fish occasionally.",
+      "Log (/topics/friends-and-people/log): 2025-12-03 · fact — Yoav (Dana's partner) teaches high-school physics at Ironi Alef."
+     ]
+    },
+    {
+     "id": "p09",
+     "cat": "paraphrase",
+     "method": "search(any)",
+     "q": "what can my partner not eat",
+     "recall": 0,
+     "rank": null,
+     "items": 2,
+     "p5": 0,
+     "stale": null,
+     "chars": 215,
+     "top": [
+      "Profile (/profile): 2026-02-15 · preference — Dana is vegetarian but eats fish occasionally.",
+      "Log (/topics/friends-and-people/log): 2025-12-03 · fact — Yoav (Dana's partner) teaches high-school physics at Ironi Alef."
+     ]
+    },
+    {
+     "id": "p10",
+     "cat": "paraphrase",
+     "method": "get_context",
+     "q": "do we need entry papers for Tokyo",
+     "recall": 0,
+     "rank": null,
+     "items": 3,
+     "p5": 0,
+     "stale": null,
+     "chars": 3566,
+     "top": [
+      "- 2026-05-17 · japan-trip · decision — Tokyo hotel: Hotel Niwa in Suidobashi, family room with a crib. (id `n_d2e8db3515`)",
+      "- 2026-03-05 · japan-trip · decision — Flights: El Al LY91 direct from Tel Aviv to Tokyo Narita. (id `n_d5f891a655`)",
+      "- Japan itinerary draft — - Days 1-4: Tokyo (Ueno zoo, teamLab Planets, Asakusa) - Days 5-7: Kyoto (Arashiyama bamboo grove early morning, F…"
+     ]
+    },
+    {
+     "id": "p10",
+     "cat": "paraphrase",
+     "method": "search",
+     "q": "do we need entry papers for Tokyo",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "p10",
+     "cat": "paraphrase",
+     "method": "search(any)",
+     "q": "do we need entry papers for Tokyo",
+     "recall": 0,
+     "rank": null,
+     "items": 2,
+     "p5": 0,
+     "stale": null,
+     "chars": 372,
+     "top": [
+      "Log (/topics/japan-trip/log): 2026-05-17 · decision — Tokyo hotel: Hotel Niwa in Suidobashi, family room with a crib.",
+      "Japan itinerary draft (/topics/japan-trip/artifacts/itinerary): - Days 1-4: Tokyo (Ueno zoo, teamLab Planets, Asakusa) - Days 5-7: Kyoto (Ar…"
+     ]
+    },
+    {
+     "id": "p11",
+     "cat": "paraphrase",
+     "method": "get_context",
+     "q": "home loan lender and rate",
+     "recall": 0,
+     "rank": null,
+     "items": 3,
+     "p5": 0,
+     "stale": null,
+     "chars": 3465,
+     "top": [
+      "- 2026-04-28 · home-renovation · result — Paid Avi a 40% deposit (58,000 ILS) on 2026-04-28. (id `n_a90adcf0f8`)",
+      "- 2026-10-15 · side-project-app · decision — New Ritma pricing: a single 99 ILS/year plan, the monthly plan is dropped. (id `n_8446a62c47`)",
+      "- 2026-03-19 · side-project-app · decision — Pricing: freemium with premium at 14.90 ILS per month. *(older — see 2026-10-15)* (id `n_1298c7…"
+     ]
+    },
+    {
+     "id": "p11",
+     "cat": "paraphrase",
+     "method": "search",
+     "q": "home loan lender and rate",
+     "recall": 0,
+     "rank": null,
+     "items": 2,
+     "p5": 0,
+     "stale": null,
+     "chars": 242,
+     "top": [
+      "Log (/topics/home-renovation/log): 2026-04-28 · result — Paid Avi a 40% deposit (58,000 ILS) on 2026-04-28.",
+      "Log (/topics/side-project-app/log): 2026-10-15 · decision — New Ritma pricing: a single 99 ILS/year plan, the monthly plan is dropped."
+     ]
+    },
+    {
+     "id": "p11",
+     "cat": "paraphrase",
+     "method": "search(any)",
+     "q": "home loan lender and rate",
+     "recall": 0,
+     "rank": null,
+     "items": 2,
+     "p5": 0,
+     "stale": null,
+     "chars": 242,
+     "top": [
+      "Log (/topics/home-renovation/log): 2026-04-28 · result — Paid Avi a 40% deposit (58,000 ILS) on 2026-04-28.",
+      "Log (/topics/side-project-app/log): 2026-10-15 · decision — New Ritma pricing: a single 99 ILS/year plan, the monthly plan is dropped."
+     ]
+    },
+    {
+     "id": "p12",
+     "cat": "paraphrase",
+     "method": "get_context",
+     "q": "who can open our flat if we lose our keys",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 2568,
+     "top": []
+    },
+    {
+     "id": "p12",
+     "cat": "paraphrase",
+     "method": "search",
+     "q": "who can open our flat if we lose our keys",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "p12",
+     "cat": "paraphrase",
+     "method": "search(any)",
+     "q": "who can open our flat if we lose our keys",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "p13",
+     "cat": "paraphrase",
+     "method": "get_context",
+     "q": "mobile data plan abroad",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 2550,
+     "top": []
+    },
+    {
+     "id": "p13",
+     "cat": "paraphrase",
+     "method": "search",
+     "q": "mobile data plan abroad",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "p13",
+     "cat": "paraphrase",
+     "method": "search(any)",
+     "q": "mobile data plan abroad",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "p14",
+     "cat": "paraphrase",
+     "method": "get_context",
+     "q": "what morning hours am I unavailable",
+     "recall": 1,
+     "rank": null,
+     "items": 2,
+     "p5": 0,
+     "stale": null,
+     "chars": 3394,
+     "top": [
+      "- 2026-09-17 · friends-and-people · fact — New babysitter Adi replaces Lihi (who started army service); 65 ILS/hour. (id `n_d54d732305`)",
+      "- 2026-02-09 · friends-and-people · fact — Babysitter: Lihi, 60 ILS/hour, available Tuesday and Thursday evenings. *(older — see 2026-09-17)…"
+     ]
+    },
+    {
+     "id": "p14",
+     "cat": "paraphrase",
+     "method": "search",
+     "q": "what morning hours am I unavailable",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "p14",
+     "cat": "paraphrase",
+     "method": "search(any)",
+     "q": "what morning hours am I unavailable",
+     "recall": 0,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": null,
+     "chars": 131,
+     "top": [
+      "Log (/topics/friends-and-people/log): 2026-09-17 · fact — New babysitter Adi replaces Lihi (who started army service); 65 ILS/hour."
+     ]
+    },
+    {
+     "id": "p15",
+     "cat": "paraphrase",
+     "method": "get_context",
+     "q": "how tall is the baby now",
+     "recall": 1,
+     "rank": 2,
+     "items": 3,
+     "p5": 0.3333333333333333,
+     "stale": null,
+     "chars": 3480,
+     "top": [
+      "- 2026-09-17 · friends-and-people · fact — New babysitter Adi replaces Lihi (who started army service); 65 ILS/hour. (id `n_d54d732305`)",
+      "- 2026-09-09 · family-health · result — Ari at 18 months: 82 cm and 11.2 kg. (id `n_3fb3d4aebc`)",
+      "- 2026-02-09 · friends-and-people · fact — Babysitter: Lihi, 60 ILS/hour, available Tuesday and Thursday evenings. *(older — see 2026-09-17)…"
+     ]
+    },
+    {
+     "id": "p15",
+     "cat": "paraphrase",
+     "method": "search",
+     "q": "how tall is the baby now",
+     "recall": 1,
+     "rank": 2,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 223,
+     "top": [
+      "Log (/topics/friends-and-people/log): 2026-09-17 · fact — New babysitter Adi replaces Lihi (who started army service); 65 ILS/hour.",
+      "Log (/topics/family-health/log): 2026-09-09 · result — Ari at 18 months: 82 cm and 11.2 kg."
+     ]
+    },
+    {
+     "id": "p15",
+     "cat": "paraphrase",
+     "method": "search(any)",
+     "q": "how tall is the baby now",
+     "recall": 1,
+     "rank": 2,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 223,
+     "top": [
+      "Log (/topics/friends-and-people/log): 2026-09-17 · fact — New babysitter Adi replaces Lihi (who started army service); 65 ILS/hour.",
+      "Log (/topics/family-health/log): 2026-09-09 · result — Ari at 18 months: 82 cm and 11.2 kg."
+     ]
+    },
+    {
+     "id": "h01",
+     "cat": "he->en",
+     "method": "get_context",
+     "q": "מי רואה החשבון שלנו?",
+     "recall": 0,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": null,
+     "chars": 2560,
+     "top": [
+      "- 2026-06-25 · kesef-work · result — שיעור ההמרה של Kesef Split בבטא: 18% מהמשתמשים פיצלו חשבון בשבוע הראשון. (id `n_c5ee80ad43`)"
+     ]
+    },
+    {
+     "id": "h01",
+     "cat": "he->en",
+     "method": "search",
+     "q": "מי רואה החשבון שלנו?",
+     "recall": 0,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": null,
+     "chars": 124,
+     "top": [
+      "Log (/topics/kesef-work/log): 2026-06-25 · result — שיעור ההמרה של Kesef Split בבטא: 18% מהמשתמשים פיצלו חשבון בשבוע הראשון."
+     ]
+    },
+    {
+     "id": "h01",
+     "cat": "he->en",
+     "method": "search(any)",
+     "q": "מי רואה החשבון שלנו?",
+     "recall": 0,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": null,
+     "chars": 124,
+     "top": [
+      "Log (/topics/kesef-work/log): 2026-06-25 · result — שיעור ההמרה של Kesef Split בבטא: 18% מהמשתמשים פיצלו חשבון בשבוע הראשון."
+     ]
+    },
+    {
+     "id": "h02",
+     "cat": "he->en",
+     "method": "get_context",
+     "q": "באיזה מלון נלון בטוקיו?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 2550,
+     "top": []
+    },
+    {
+     "id": "h02",
+     "cat": "he->en",
+     "method": "search",
+     "q": "באיזה מלון נלון בטוקיו?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "h02",
+     "cat": "he->en",
+     "method": "search(any)",
+     "q": "באיזה מלון נלון בטוקיו?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "h03",
+     "cat": "he->en",
+     "method": "get_context",
+     "q": "מי הקבלן של השיפוץ?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 2546,
+     "top": []
+    },
+    {
+     "id": "h03",
+     "cat": "he->en",
+     "method": "search",
+     "q": "מי הקבלן של השיפוץ?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "h03",
+     "cat": "he->en",
+     "method": "search(any)",
+     "q": "מי הקבלן של השיפוץ?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "h04",
+     "cat": "he->en",
+     "method": "get_context",
+     "q": "מה זמן הסיום שלי בחצי מרתון תל אביב?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 2563,
+     "top": []
+    },
+    {
+     "id": "h04",
+     "cat": "he->en",
+     "method": "search",
+     "q": "מה זמן הסיום שלי בחצי מרתון תל אביב?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "h04",
+     "cat": "he->en",
+     "method": "search(any)",
+     "q": "מה זמן הסיום שלי בחצי מרתון תל אביב?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "h05",
+     "cat": "he->en",
+     "method": "get_context",
+     "q": "מי המנהלת של דנה בכסף?",
+     "recall": 0,
+     "rank": null,
+     "items": 3,
+     "p5": 0,
+     "stale": null,
+     "chars": 2757,
+     "top": [
+      "- 2026-02-14 · finances-taxes · fact — קרן הפנסיה של דנה במור, דמי ניהול 0.15% מצבירה. (id `n_dd0819d0a5`)",
+      "- 2026-02-25 · job-search · preference — דנה לא מוכנה לעבודה עם יותר מיומיים במשרד בשבוע. (id `n_f74d68830a`)",
+      "- 2025-12-26 · friends-and-people · fact — ההורים של דנה, רינה ושמואל לוי, גרים ברעננה. (id `n_39209c5e3a`)"
+     ]
+    },
+    {
+     "id": "h05",
+     "cat": "he->en",
+     "method": "search",
+     "q": "מי המנהלת של דנה בכסף?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "h05",
+     "cat": "he->en",
+     "method": "search(any)",
+     "q": "מי המנהלת של דנה בכסף?",
+     "recall": 0,
+     "rank": null,
+     "items": 4,
+     "p5": 0,
+     "stale": null,
+     "chars": 411,
+     "top": [
+      "Profile (/profile): 2026-03-22 · preference — דנה משתמשת ב-Google Calendar ולא ב-Outlook לתכנון אישי.",
+      "Log (/topics/finances-taxes/log): 2026-02-14 · fact — קרן הפנסיה של דנה במור, דמי ניהול 0.15% מצבירה.",
+      "Log (/topics/job-search/log): 2026-02-25 · preference — דנה לא מוכנה לעבודה עם יותר מיומיים במשרד בשבוע."
+     ]
+    },
+    {
+     "id": "h06",
+     "cat": "he->en",
+     "method": "get_context",
+     "q": "איזה ביטוח נסיעות לקחנו ליפן?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 2556,
+     "top": []
+    },
+    {
+     "id": "h06",
+     "cat": "he->en",
+     "method": "search",
+     "q": "איזה ביטוח נסיעות לקחנו ליפן?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "h06",
+     "cat": "he->en",
+     "method": "search(any)",
+     "q": "איזה ביטוח נסיעות לקחנו ליפן?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "h07",
+     "cat": "he->en",
+     "method": "get_context",
+     "q": "מתי הלידה של ארי ובאיזה בית חולים?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 2561,
+     "top": []
+    },
+    {
+     "id": "h07",
+     "cat": "he->en",
+     "method": "search",
+     "q": "מתי הלידה של ארי ובאיזה בית חולים?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "h07",
+     "cat": "he->en",
+     "method": "search(any)",
+     "q": "מתי הלידה של ארי ובאיזה בית חולים?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "h08",
+     "cat": "he->en",
+     "method": "get_context",
+     "q": "איפה עושים טיפול לרכב?",
+     "recall": 0,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": null,
+     "chars": 2520,
+     "top": [
+      "- 2026-05-27 · car · fact — טסט שנתי לרכב צריך לעשות עד 2026-06-30. (id `n_682851842a`)"
+     ]
+    },
+    {
+     "id": "h08",
+     "cat": "he->en",
+     "method": "search",
+     "q": "איפה עושים טיפול לרכב?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "h08",
+     "cat": "he->en",
+     "method": "search(any)",
+     "q": "איפה עושים טיפול לרכב?",
+     "recall": 0,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": null,
+     "chars": 82,
+     "top": [
+      "Log (/topics/car/log): 2026-05-27 · fact — טסט שנתי לרכב צריך לעשות עד 2026-06-30."
+     ]
+    },
+    {
+     "id": "x01",
+     "cat": "en->he",
+     "method": "get_context",
+     "q": "Who is Yoav's physiotherapist?",
+     "recall": 0,
+     "rank": null,
+     "items": 6,
+     "p5": 0,
+     "stale": null,
+     "chars": 3865,
+     "top": [
+      "- 2025-12-03 · friends-and-people · fact — Yoav (Dana's partner) teaches high-school physics at Ironi Alef. (id `n_d2a2bccd3d`)",
+      "- 2026-06-20 · friends-and-people · fact — Yoav's birthday is July 14 (born 1990). (id `n_ed95032b08`)",
+      "- 2025-12-12 · finances-taxes · fact — Main bank: Bank Leumi, joint account with Yoav. (id `n_a739dbc62d`)"
+     ]
+    },
+    {
+     "id": "x01",
+     "cat": "en->he",
+     "method": "search",
+     "q": "Who is Yoav's physiotherapist?",
+     "recall": 0,
+     "rank": null,
+     "items": 4,
+     "p5": 0,
+     "stale": null,
+     "chars": 474,
+     "top": [
+      "Log (/topics/friends-and-people/log): 2025-12-03 · fact — Yoav (Dana's partner) teaches high-school physics at Ironi Alef.",
+      "Log (/topics/finances-taxes/log): 2025-12-12 · fact — Main bank: Bank Leumi, joint account with Yoav.",
+      "Family health (/topics/family-health/overview): Doctors, allergies, vaccines and health notes for Dana, Yoav, Ari and Pita."
+     ]
+    },
+    {
+     "id": "x01",
+     "cat": "en->he",
+     "method": "search(any)",
+     "q": "Who is Yoav's physiotherapist?",
+     "recall": 0,
+     "rank": null,
+     "items": 4,
+     "p5": 0,
+     "stale": null,
+     "chars": 474,
+     "top": [
+      "Log (/topics/friends-and-people/log): 2025-12-03 · fact — Yoav (Dana's partner) teaches high-school physics at Ironi Alef.",
+      "Log (/topics/finances-taxes/log): 2025-12-12 · fact — Main bank: Bank Leumi, joint account with Yoav.",
+      "Family health (/topics/family-health/overview): Doctors, allergies, vaccines and health notes for Dana, Yoav, Ari and Pita."
+     ]
+    },
+    {
+     "id": "x02",
+     "cat": "en->he",
+     "method": "get_context",
+     "q": "Which daycare does Ari attend?",
+     "recall": 1,
+     "rank": null,
+     "items": 8,
+     "p5": 0,
+     "stale": null,
+     "chars": 4109,
+     "top": [
+      "- 2026-05-25 · family-health · decision — Switched Ari to a new pediatrician, Dr. Daniel Oren at Maccabi Dizengoff, closer to home. (id `n_6…",
+      "- 2025-12-09 · family-health · fact — Ari's pediatrician is Dr. Yael Shapiro at Maccabi Ramat Aviv. *(older — see 2026-05-25)* (id `n_0776e5…",
+      "- 2026-10-11 · japan-trip · fact — Osaka day plan: Kaiyukan aquarium for Ari. (id `n_378bb3e53a`)"
+     ]
+    },
+    {
+     "id": "x02",
+     "cat": "en->he",
+     "method": "search",
+     "q": "Which daycare does Ari attend?",
+     "recall": 0,
+     "rank": null,
+     "items": 2,
+     "p5": 0,
+     "stale": null,
+     "chars": 255,
+     "top": [
+      "Profile (/profile): 2026-02-02 · preference — No meetings before 10:00 — Dana does daycare drop-off for Ari.",
+      "Log (/topics/family-health/log): 2026-05-25 · decision — Switched Ari to a new pediatrician, Dr. Daniel Oren at Maccabi Dizengoff, closer to…"
+     ]
+    },
+    {
+     "id": "x02",
+     "cat": "en->he",
+     "method": "search(any)",
+     "q": "Which daycare does Ari attend?",
+     "recall": 0,
+     "rank": null,
+     "items": 5,
+     "p5": 0,
+     "stale": null,
+     "chars": 602,
+     "top": [
+      "Profile (/profile): 2026-02-02 · preference — No meetings before 10:00 — Dana does daycare drop-off for Ari.",
+      "Log (/topics/family-health/log): 2026-05-25 · decision — Switched Ari to a new pediatrician, Dr. Daniel Oren at Maccabi Dizengoff, closer to…",
+      "Log (/topics/japan-trip/log): 2026-10-11 · fact — Osaka day plan: Kaiyukan aquarium for Ari."
+     ]
+    },
+    {
+     "id": "x03",
+     "cat": "en->he",
+     "method": "get_context",
+     "q": "What countertop did we choose?",
+     "recall": 0,
+     "rank": null,
+     "items": 3,
+     "p5": 0,
+     "stale": null,
+     "chars": 3704,
+     "top": [
+      "- Renovation cost breakdown — | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagariyat Ha'Ir | | Countertop | 18,500 | | Bathroo…",
+      "- 2026-06-02 · kesef-work · decision — Reversal: Split goes with Stripe after all, because Tranzila cannot do recurring split payouts. (id `…",
+      "- 2026-03-03 · kesef-work · decision — Chose Tranzila as the payment processor for Kesef Split rather than Stripe. *(older — see 2026-06-02)…"
+     ]
+    },
+    {
+     "id": "x03",
+     "cat": "en->he",
+     "method": "search",
+     "q": "What countertop did we choose?",
+     "recall": 0,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": null,
+     "chars": 251,
+     "top": [
+      "Renovation cost breakdown (/topics/home-renovation/artifacts/reno-budget): | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagari…"
+     ]
+    },
+    {
+     "id": "x03",
+     "cat": "en->he",
+     "method": "search(any)",
+     "q": "What countertop did we choose?",
+     "recall": 0,
+     "rank": null,
+     "items": 2,
+     "p5": 0,
+     "stale": null,
+     "chars": 401,
+     "top": [
+      "Renovation cost breakdown (/topics/home-renovation/artifacts/reno-budget): | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagari…",
+      "Log (/topics/kesef-work/log): 2026-06-02 · decision — Reversal: Split goes with Stripe after all, because Tranzila cannot do recurring split…"
+     ]
+    },
+    {
+     "id": "x04",
+     "cat": "en->he",
+     "method": "get_context",
+     "q": "Who is our electrician?",
+     "recall": 0,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": null,
+     "chars": 2684,
+     "top": [
+      "- Renovation cost breakdown — | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagariyat Ha'Ir | | Countertop | 18,500 | | Bathroo…"
+     ]
+    },
+    {
+     "id": "x04",
+     "cat": "en->he",
+     "method": "search",
+     "q": "Who is our electrician?",
+     "recall": 0,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": null,
+     "chars": 251,
+     "top": [
+      "Renovation cost breakdown (/topics/home-renovation/artifacts/reno-budget): | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagari…"
+     ]
+    },
+    {
+     "id": "x04",
+     "cat": "en->he",
+     "method": "search(any)",
+     "q": "Who is our electrician?",
+     "recall": 0,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": null,
+     "chars": 251,
+     "top": [
+      "Renovation cost breakdown (/topics/home-renovation/artifacts/reno-budget): | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagari…"
+     ]
+    },
+    {
+     "id": "x05",
+     "cat": "en->he",
+     "method": "get_context",
+     "q": "When is the board presentation about Split?",
+     "recall": 1,
+     "rank": null,
+     "items": 8,
+     "p5": 0,
+     "stale": null,
+     "chars": 4521,
+     "top": [
+      "- 2026-06-02 · kesef-work · decision — Reversal: Split goes with Stripe after all, because Tranzila cannot do recurring split payouts. (id `…",
+      "- 2026-09-12 · job-search · decision — Job search on hold until after the Split launch in October 2026. (id `n_fad03413ba`)",
+      "- 2026-08-01 · kesef-work · decision — Split launch postponed to 2026-10-06 due to the Bank of Israel compliance review. (id `n_3ac5827b92`)"
+     ]
+    },
+    {
+     "id": "x05",
+     "cat": "en->he",
+     "method": "search",
+     "q": "When is the board presentation about Split?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "x05",
+     "cat": "en->he",
+     "method": "search(any)",
+     "q": "When is the board presentation about Split?",
+     "recall": 0,
+     "rank": null,
+     "items": 4,
+     "p5": 0,
+     "stale": null,
+     "chars": 729,
+     "top": [
+      "Log (/topics/kesef-work/log): 2026-06-02 · decision — Reversal: Split goes with Stripe after all, because Tranzila cannot do recurring split…",
+      "Log (/topics/job-search/log): 2026-09-12 · decision — Job search on hold until after the Split launch in October 2026.",
+      "Kesef Split PRD summary (/topics/kesef-work/artifacts/prd): Problem: friends settle shared bills in cash or chats. Solution: split by item o…"
+     ]
+    },
+    {
+     "id": "x06",
+     "cat": "en->he",
+     "method": "get_context",
+     "q": "What is the monthly family budget?",
+     "recall": 0,
+     "rank": null,
+     "items": 8,
+     "p5": 0,
+     "stale": null,
+     "chars": 4120,
+     "top": [
+      "- Finances and taxes — Accounts, mortgage, pension, tax reports, family budget. (id `3cf3ab95-38a8-4c64-8444-75bae64173f4`)",
+      "- 2026-09-09 · family-health · result — Ari at 18 months: 82 cm and 11.2 kg. (id `n_3fb3d4aebc`)",
+      "- 2026-10-15 · side-project-app · decision — New Ritma pricing: a single 99 ILS/year plan, the monthly plan is dropped. (id `n_8446a62c47`)"
+     ]
+    },
+    {
+     "id": "x06",
+     "cat": "en->he",
+     "method": "search",
+     "q": "What is the monthly family budget?",
+     "recall": 0,
+     "rank": null,
+     "items": 2,
+     "p5": 0,
+     "stale": null,
+     "chars": 202,
+     "top": [
+      "Finances and taxes (/topics/finances-taxes/overview): Accounts, mortgage, pension, tax reports, family budget.",
+      "Log (/topics/family-health/log): 2026-09-09 · result — Ari at 18 months: 82 cm and 11.2 kg."
+     ]
+    },
+    {
+     "id": "x06",
+     "cat": "en->he",
+     "method": "search(any)",
+     "q": "What is the monthly family budget?",
+     "recall": 0,
+     "rank": null,
+     "items": 9,
+     "p5": 0,
+     "stale": null,
+     "chars": 1011,
+     "top": [
+      "Finances and taxes (/topics/finances-taxes/overview): Accounts, mortgage, pension, tax reports, family budget.",
+      "Log (/topics/family-health/log): 2026-09-09 · result — Ari at 18 months: 82 cm and 11.2 kg.",
+      "Log (/topics/side-project-app/log): 2026-10-15 · decision — New Ritma pricing: a single 99 ILS/year plan, the monthly plan is dropped."
+     ]
+    },
+    {
+     "id": "x07",
+     "cat": "en->he",
+     "method": "get_context",
+     "q": "Which innovation authority grant did we apply for?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 2577,
+     "top": []
+    },
+    {
+     "id": "x07",
+     "cat": "en->he",
+     "method": "search",
+     "q": "Which innovation authority grant did we apply for?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "x07",
+     "cat": "en->he",
+     "method": "search(any)",
+     "q": "Which innovation authority grant did we apply for?",
+     "recall": 0,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "x08",
+     "cat": "en->he",
+     "method": "get_context",
+     "q": "Who is Dana's mentor?",
+     "recall": 0,
+     "rank": null,
+     "items": 8,
+     "p5": 0,
+     "stale": null,
+     "chars": 4178,
+     "top": [
+      "- 2026-01-26 · japan-trip · fact — Travelling: Dana, Yoav and Ari; Pita stays with Dana's parents in Ra'anana. (id `n_fd57a81a14`)",
+      "- 2025-12-10 · profile · preference — Dana prefers an aisle seat on flights so she can get up with Ari. *(older — see 2026-09-02)* (id `n_a6…",
+      "- 2026-04-02 · family-health · fact — Dana takes Euthyrox 50mcg daily for hypothyroidism. (id `n_a96f7e81f9`)"
+     ]
+    },
+    {
+     "id": "x08",
+     "cat": "en->he",
+     "method": "search",
+     "q": "Who is Dana's mentor?",
+     "recall": 0,
+     "rank": null,
+     "items": 10,
+     "p5": 0,
+     "stale": null,
+     "chars": 1322,
+     "top": [
+      "Profile (/profile): 2026-02-15 · preference — Dana is vegetarian but eats fish occasionally.",
+      "Log (/topics/japan-trip/log): 2026-01-26 · fact — Travelling: Dana, Yoav and Ari; Pita stays with Dana's parents in Ra'anana.",
+      "Log (/topics/family-health/log): 2026-04-02 · fact — Dana takes Euthyrox 50mcg daily for hypothyroidism."
+     ]
+    },
+    {
+     "id": "x08",
+     "cat": "en->he",
+     "method": "search(any)",
+     "q": "Who is Dana's mentor?",
+     "recall": 0,
+     "rank": null,
+     "items": 10,
+     "p5": 0,
+     "stale": null,
+     "chars": 1322,
+     "top": [
+      "Profile (/profile): 2026-02-15 · preference — Dana is vegetarian but eats fish occasionally.",
+      "Log (/topics/japan-trip/log): 2026-01-26 · fact — Travelling: Dana, Yoav and Ari; Pita stays with Dana's parents in Ra'anana.",
+      "Log (/topics/family-health/log): 2026-04-02 · fact — Dana takes Euthyrox 50mcg daily for hypothyroidism."
+     ]
+    },
+    {
+     "id": "d01",
+     "cat": "date-number",
+     "method": "get_context",
+     "q": "when did construction start",
+     "recall": 1,
+     "rank": 1,
+     "items": 3,
+     "p5": 0.3333333333333333,
+     "stale": null,
+     "chars": 2793,
+     "top": [
+      "- 2026-05-04 · home-renovation · fact — Construction work started on 2026-05-04. (id `n_3fbba06c88`)",
+      "- 2026-09-17 · friends-and-people · fact — New babysitter Adi replaces Lihi (who started army service); 65 ILS/hour. (id `n_d54d732305`)",
+      "- 2026-07-12 · side-project-app · result — TestFlight beta started on 2026-07-12 with 37 testers. (id `n_535786130d`)"
+     ]
+    },
+    {
+     "id": "d01",
+     "cat": "date-number",
+     "method": "search",
+     "q": "when did construction start",
+     "recall": 1,
+     "rank": 1,
+     "items": 3,
+     "p5": 0.3333333333333333,
+     "stale": null,
+     "chars": 340,
+     "top": [
+      "Log (/topics/home-renovation/log): 2026-05-04 · fact — Construction work started on 2026-05-04.",
+      "Log (/topics/friends-and-people/log): 2026-09-17 · fact — New babysitter Adi replaces Lihi (who started army service); 65 ILS/hour.",
+      "Log (/topics/side-project-app/log): 2026-07-12 · result — TestFlight beta started on 2026-07-12 with 37 testers."
+     ]
+    },
+    {
+     "id": "d01",
+     "cat": "date-number",
+     "method": "search(any)",
+     "q": "when did construction start",
+     "recall": 1,
+     "rank": 1,
+     "items": 3,
+     "p5": 0.3333333333333333,
+     "stale": null,
+     "chars": 340,
+     "top": [
+      "Log (/topics/home-renovation/log): 2026-05-04 · fact — Construction work started on 2026-05-04.",
+      "Log (/topics/friends-and-people/log): 2026-09-17 · fact — New babysitter Adi replaces Lihi (who started army service); 65 ILS/hour.",
+      "Log (/topics/side-project-app/log): 2026-07-12 · result — TestFlight beta started on 2026-07-12 with 37 testers."
+     ]
+    },
+    {
+     "id": "d02",
+     "cat": "date-number",
+     "method": "get_context",
+     "q": "tax refund amount for 2025",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 3389,
+     "top": [
+      "- 2026-07-14 · finances-taxes · result — Got a 2025 tax refund of 6,840 ILS thanks to child credit points for Ari. (id `n_251d8a8aa1`)",
+      "- 2026-03-05 · finances-taxes · fact — The 2025 tax report documents are due to Orly by 2026-04-30. (id `n_23df003b82`)"
+     ]
+    },
+    {
+     "id": "d02",
+     "cat": "date-number",
+     "method": "search",
+     "q": "tax refund amount for 2025",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 129,
+     "top": [
+      "Log (/topics/finances-taxes/log): 2026-07-14 · result — Got a 2025 tax refund of 6,840 ILS thanks to child credit points for Ari."
+     ]
+    },
+    {
+     "id": "d02",
+     "cat": "date-number",
+     "method": "search(any)",
+     "q": "tax refund amount for 2025",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 129,
+     "top": [
+      "Log (/topics/finances-taxes/log): 2026-07-14 · result — Got a 2025 tax refund of 6,840 ILS thanks to child credit points for Ari."
+     ]
+    },
+    {
+     "id": "d03",
+     "cat": "date-number",
+     "method": "get_context",
+     "q": "how many Kesef options do I have",
+     "recall": 1,
+     "rank": 1,
+     "items": 8,
+     "p5": 0.2,
+     "stale": null,
+     "chars": 4495,
+     "top": [
+      "- 2026-02-01 · finances-taxes · fact — Kesef equity: 12,000 options on a 4-year vest; the cliff passed on 2026-02-01. (id `n_7cac6d5945`)",
+      "- 2026-05-11 · job-search · decision — Raised the job-search floor to at least 55k ILS/month gross plus equity. (id `n_eeba0f85a6`)",
+      "- 2026-01-12 · job-search · decision — Exploring roles outside Kesef: wants a Director of Product title, minimum 48k ILS/month gross. *(olde…"
+     ]
+    },
+    {
+     "id": "d03",
+     "cat": "date-number",
+     "method": "search",
+     "q": "how many Kesef options do I have",
+     "recall": 1,
+     "rank": 1,
+     "items": 3,
+     "p5": 0.3333333333333333,
+     "stale": null,
+     "chars": 569,
+     "top": [
+      "Log (/topics/finances-taxes/log): 2026-02-01 · fact — Kesef equity: 12,000 options on a 4-year vest; the cliff passed on 2026-02-01.",
+      "Log (/topics/job-search/log): 2026-05-11 · decision — Raised the job-search floor to at least 55k ILS/month gross plus equity.",
+      "Kesef Split PRD summary (/topics/kesef-work/artifacts/prd): Problem: friends settle shared bills in cash or chats. Solution: split by item o…"
+     ]
+    },
+    {
+     "id": "d03",
+     "cat": "date-number",
+     "method": "search(any)",
+     "q": "how many Kesef options do I have",
+     "recall": 1,
+     "rank": 1,
+     "items": 7,
+     "p5": 0.2,
+     "stale": null,
+     "chars": 1065,
+     "top": [
+      "Log (/topics/finances-taxes/log): 2026-02-01 · fact — Kesef equity: 12,000 options on a 4-year vest; the cliff passed on 2026-02-01.",
+      "Log (/topics/job-search/log): 2026-05-11 · decision — Raised the job-search floor to at least 55k ILS/month gross plus equity.",
+      "Kesef Split PRD summary (/topics/kesef-work/artifacts/prd): Problem: friends settle shared bills in cash or chats. Solution: split by item o…"
+     ]
+    },
+    {
+     "id": "d04",
+     "cat": "date-number",
+     "method": "get_context",
+     "q": "car insurance premium 2026",
+     "recall": 1,
+     "rank": 1,
+     "items": 5,
+     "p5": 0.2,
+     "stale": null,
+     "chars": 3469,
+     "top": [
+      "- 2026-02-01 · car · fact — Car insurance with Ayalon renews every February 1; the 2026 premium was 4,950 ILS. (id `n_a8bd8d48dd`)",
+      "- Car — The family car: insurance, service, charging, future plans. (id `1c3439f9-0c82-4940-b59e-bebabc4eb817`)",
+      "- 2026-07-02 · car · fact — Got a 250 ILS parking ticket from the municipality and appealed it on 2026-07-02. (id `n_908a320d34`)"
+     ]
+    },
+    {
+     "id": "d04",
+     "cat": "date-number",
+     "method": "search",
+     "q": "car insurance premium 2026",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 213,
+     "top": [
+      "Log (/topics/car/log): 2026-02-01 · fact — Car insurance with Ayalon renews every February 1; the 2026 premium was 4,950 ILS.",
+      "Car (/topics/car/overview): The family car: insurance, service, charging, future plans."
+     ]
+    },
+    {
+     "id": "d04",
+     "cat": "date-number",
+     "method": "search(any)",
+     "q": "car insurance premium 2026",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 213,
+     "top": [
+      "Log (/topics/car/log): 2026-02-01 · fact — Car insurance with Ayalon renews every February 1; the 2026 premium was 4,950 ILS.",
+      "Car (/topics/car/overview): The family car: insurance, service, charging, future plans."
+     ]
+    },
+    {
+     "id": "d05",
+     "cat": "date-number",
+     "method": "get_context",
+     "q": "when is Ritma launching on the App Store",
+     "recall": 1,
+     "rank": 1,
+     "items": 5,
+     "p5": 0.2,
+     "stale": null,
+     "chars": 3791,
+     "top": [
+      "- 2026-11-02 · side-project-app · decision — App Store launch target for Ritma: 2027-01-15. (id `n_e59c884b00`)",
+      "- 2026-04-26 · side-project-app · decision — Renamed the habit app from Tikkun to Ritma and bought the ritma.app domain. (id `n_ad7802f602`)",
+      "- 2026-10-15 · side-project-app · decision — New Ritma pricing: a single 99 ILS/year plan, the monthly plan is dropped. (id `n_8446a62c47`)"
+     ]
+    },
+    {
+     "id": "d05",
+     "cat": "date-number",
+     "method": "search",
+     "q": "when is Ritma launching on the App Store",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 242,
+     "top": [
+      "Log (/topics/side-project-app/log): 2026-11-02 · decision — App Store launch target for Ritma: 2027-01-15.",
+      "Log (/topics/kesef-work/log): 2026-08-01 · decision — Split launch postponed to 2026-10-06 due to the Bank of Israel compliance review."
+     ]
+    },
+    {
+     "id": "d05",
+     "cat": "date-number",
+     "method": "search(any)",
+     "q": "when is Ritma launching on the App Store",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 242,
+     "top": [
+      "Log (/topics/side-project-app/log): 2026-11-02 · decision — App Store launch target for Ritma: 2027-01-15.",
+      "Log (/topics/kesef-work/log): 2026-08-01 · decision — Split launch postponed to 2026-10-06 due to the Bank of Israel compliance review."
+     ]
+    },
+    {
+     "id": "d06",
+     "cat": "date-number",
+     "method": "get_context",
+     "q": "how many TestFlight testers",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 2555,
+     "top": [
+      "- 2026-07-12 · side-project-app · result — TestFlight beta started on 2026-07-12 with 37 testers. (id `n_535786130d`)"
+     ]
+    },
+    {
+     "id": "d06",
+     "cat": "date-number",
+     "method": "search",
+     "q": "how many TestFlight testers",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 112,
+     "top": [
+      "Log (/topics/side-project-app/log): 2026-07-12 · result — TestFlight beta started on 2026-07-12 with 37 testers."
+     ]
+    },
+    {
+     "id": "d06",
+     "cat": "date-number",
+     "method": "search(any)",
+     "q": "how many TestFlight testers",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 112,
+     "top": [
+      "Log (/topics/side-project-app/log): 2026-07-12 · result — TestFlight beta started on 2026-07-12 with 37 testers."
+     ]
+    },
+    {
+     "id": "d07",
+     "cat": "date-number",
+     "method": "get_context",
+     "q": "card activation OKR target",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 3367,
+     "top": [
+      "- 2026-01-15 · kesef-work · decision — H1 2026 OKR: raise card activation rate from 41% to 55%. (id `n_689c9d3e08`)",
+      "- Portfolio case study activation — How Dana's squad moved card activation with a redesigned onboarding: pre-filled KYC, instant virtual car…"
+     ]
+    },
+    {
+     "id": "d07",
+     "cat": "date-number",
+     "method": "search",
+     "q": "card activation OKR target",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 348,
+     "top": [
+      "Log (/topics/kesef-work/log): 2026-01-15 · decision — H1 2026 OKR: raise card activation rate from 41% to 55%.",
+      "Portfolio case study activation (/topics/job-search/artifacts/case-study): How Dana's squad moved card activation with a redesigned onboardi…"
+     ]
+    },
+    {
+     "id": "d07",
+     "cat": "date-number",
+     "method": "search(any)",
+     "q": "card activation OKR target",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 348,
+     "top": [
+      "Log (/topics/kesef-work/log): 2026-01-15 · decision — H1 2026 OKR: raise card activation rate from 41% to 55%.",
+      "Portfolio case study activation (/topics/job-search/artifacts/case-study): How Dana's squad moved card activation with a redesigned onboardi…"
+     ]
+    },
+    {
+     "id": "d08",
+     "cat": "date-number",
+     "method": "get_context",
+     "q": "Yoav's birthday",
+     "recall": 1,
+     "rank": 1,
+     "items": 7,
+     "p5": 0.2,
+     "stale": null,
+     "chars": 3997,
+     "top": [
+      "- 2026-06-20 · friends-and-people · fact — Yoav's birthday is July 14 (born 1990). (id `n_ed95032b08`)",
+      "- 2026-11-10 · friends-and-people · fact — Maya's birthday is December 3; Dana wants to send her a Sally Rooney novel. (id `n_022feacff7`)",
+      "- 2025-12-12 · finances-taxes · fact — Main bank: Bank Leumi, joint account with Yoav. (id `n_a739dbc62d`)"
+     ]
+    },
+    {
+     "id": "d08",
+     "cat": "date-number",
+     "method": "search",
+     "q": "Yoav's birthday",
+     "recall": 1,
+     "rank": 1,
+     "items": 4,
+     "p5": 0.25,
+     "stale": null,
+     "chars": 449,
+     "top": [
+      "Log (/topics/friends-and-people/log): 2026-06-20 · fact — Yoav's birthday is July 14 (born 1990).",
+      "Log (/topics/finances-taxes/log): 2025-12-12 · fact — Main bank: Bank Leumi, joint account with Yoav.",
+      "Family health (/topics/family-health/overview): Doctors, allergies, vaccines and health notes for Dana, Yoav, Ari and Pita."
+     ]
+    },
+    {
+     "id": "d08",
+     "cat": "date-number",
+     "method": "search(any)",
+     "q": "Yoav's birthday",
+     "recall": 1,
+     "rank": 1,
+     "items": 4,
+     "p5": 0.25,
+     "stale": null,
+     "chars": 449,
+     "top": [
+      "Log (/topics/friends-and-people/log): 2026-06-20 · fact — Yoav's birthday is July 14 (born 1990).",
+      "Log (/topics/finances-taxes/log): 2025-12-12 · fact — Main bank: Bank Leumi, joint account with Yoav.",
+      "Family health (/topics/family-health/overview): Doctors, allergies, vaccines and health notes for Dana, Yoav, Ari and Pita."
+     ]
+    },
+    {
+     "id": "d09",
+     "cat": "date-number",
+     "method": "get_context",
+     "q": "balcony permit reference number",
+     "recall": 1,
+     "rank": 2,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 3389,
+     "top": [
+      "- 2026-04-20 · home-renovation · decision — Renovation budget raised to 185,000 ILS after adding the balcony enclosure. (id `n_5e2d6b8c65`)",
+      "- 2026-04-10 · home-renovation · fact — Balcony enclosure needs a municipal permit; application filed with reference number 88123. *(older —…"
+     ]
+    },
+    {
+     "id": "d09",
+     "cat": "date-number",
+     "method": "search",
+     "q": "balcony permit reference number",
+     "recall": 0,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": null,
+     "chars": 134,
+     "top": [
+      "Log (/topics/home-renovation/log): 2026-04-20 · decision — Renovation budget raised to 185,000 ILS after adding the balcony enclosure."
+     ]
+    },
+    {
+     "id": "d09",
+     "cat": "date-number",
+     "method": "search(any)",
+     "q": "balcony permit reference number",
+     "recall": 0,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": null,
+     "chars": 134,
+     "top": [
+      "Log (/topics/home-renovation/log): 2026-04-20 · decision — Renovation budget raised to 185,000 ILS after adding the balcony enclosure."
+     ]
+    },
+    {
+     "id": "d10",
+     "cat": "date-number",
+     "method": "get_context",
+     "q": "Wix offer salary",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 3350,
+     "top": [
+      "- 2026-08-20 · job-search · decision — Wix offered 52k ILS/month plus RSUs; Dana declined it to stay for the Split launch. (id `n_4b8d23440d…",
+      "- 2026-04-07 · job-search · fact — Interviewing at Wix for Director of Product, Payments; recruiter is Tamar Golan. (id `n_4b02b58c89`)"
+     ]
+    },
+    {
+     "id": "d10",
+     "cat": "date-number",
+     "method": "search",
+     "q": "Wix offer salary",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 137,
+     "top": [
+      "Log (/topics/job-search/log): 2026-08-20 · decision — Wix offered 52k ILS/month plus RSUs; Dana declined it to stay for the Split launch."
+     ]
+    },
+    {
+     "id": "d10",
+     "cat": "date-number",
+     "method": "search(any)",
+     "q": "Wix offer salary",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 137,
+     "top": [
+      "Log (/topics/job-search/log): 2026-08-20 · decision — Wix offered 52k ILS/month plus RSUs; Dana declined it to stay for the Split launch."
+     ]
+    },
+    {
+     "id": "c01",
+     "cat": "current",
+     "method": "get_context",
+     "q": "what seat does Dana prefer on flights",
+     "recall": 1,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": false,
+     "chars": 2598,
+     "top": [
+      "- 2025-12-10 · profile · preference — Dana prefers an aisle seat on flights so she can get up with Ari. *(older — see 2026-09-02)* (id `n_a6…"
+     ]
+    },
+    {
+     "id": "c01",
+     "cat": "current",
+     "method": "search",
+     "q": "what seat does Dana prefer on flights",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": false,
+     "chars": 137,
+     "top": [
+      "Profile (/profile): 2026-09-02 · preference — Seat change: Dana now wants a window seat on long flights because she sleeps the whole way."
+     ]
+    },
+    {
+     "id": "c01",
+     "cat": "current",
+     "method": "search(any)",
+     "q": "what seat does Dana prefer on flights",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": false,
+     "chars": 137,
+     "top": [
+      "Profile (/profile): 2026-09-02 · preference — Seat change: Dana now wants a window seat on long flights because she sleeps the whole way."
+     ]
+    },
+    {
+     "id": "c02",
+     "cat": "current",
+     "method": "get_context",
+     "q": "who is Ari's pediatrician",
+     "recall": 1,
+     "rank": 1,
+     "items": 8,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 4104,
+     "top": [
+      "- 2026-05-25 · family-health · decision — Switched Ari to a new pediatrician, Dr. Daniel Oren at Maccabi Dizengoff, closer to home. (id `n_6…",
+      "- 2025-12-09 · family-health · fact — Ari's pediatrician is Dr. Yael Shapiro at Maccabi Ramat Aviv. *(older — see 2026-05-25)* (id `n_0776e5…",
+      "- 2025-12-10 · profile · preference — Dana prefers an aisle seat on flights so she can get up with Ari. *(older — see 2026-09-02)* (id `n_a6…"
+     ]
+    },
+    {
+     "id": "c02",
+     "cat": "current",
+     "method": "search",
+     "q": "who is Ari's pediatrician",
+     "recall": 1,
+     "rank": 1,
+     "items": 5,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 631,
+     "top": [
+      "Log (/topics/family-health/log): 2026-05-25 · decision — Switched Ari to a new pediatrician, Dr. Daniel Oren at Maccabi Dizengoff, closer to…",
+      "Profile (/profile): 2026-09-02 · preference — Seat change: Dana now wants a window seat on long flights because she sleeps the whole way.",
+      "Log (/topics/japan-trip/log): 2026-10-11 · fact — Osaka day plan: Kaiyukan aquarium for Ari."
+     ]
+    },
+    {
+     "id": "c02",
+     "cat": "current",
+     "method": "search(any)",
+     "q": "who is Ari's pediatrician",
+     "recall": 1,
+     "rank": 1,
+     "items": 5,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 631,
+     "top": [
+      "Log (/topics/family-health/log): 2026-05-25 · decision — Switched Ari to a new pediatrician, Dr. Daniel Oren at Maccabi Dizengoff, closer to…",
+      "Profile (/profile): 2026-09-02 · preference — Seat change: Dana now wants a window seat on long flights because she sleeps the whole way.",
+      "Log (/topics/japan-trip/log): 2026-10-11 · fact — Osaka day plan: Kaiyukan aquarium for Ari."
+     ]
+    },
+    {
+     "id": "c03",
+     "cat": "current",
+     "method": "get_context",
+     "q": "who is Dana's dentist",
+     "recall": 1,
+     "rank": 1,
+     "items": 8,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 4178,
+     "top": [
+      "- 2026-06-30 · family-health · decision — Dana moved to Dr. Maya Klein (Smile Clinic, Ibn Gabirol) since Dr. Levi retired. (id `n_c20a8f9536…",
+      "- 2026-01-17 · family-health · fact — Dana's dentist is Dr. Ronen Levi on Dizengoff 99. *(older — see 2026-06-30)* (id `n_f8e01ea974`)",
+      "- 2026-01-26 · japan-trip · fact — Travelling: Dana, Yoav and Ari; Pita stays with Dana's parents in Ra'anana. (id `n_fd57a81a14`)"
+     ]
+    },
+    {
+     "id": "c03",
+     "cat": "current",
+     "method": "search",
+     "q": "who is Dana's dentist",
+     "recall": 1,
+     "rank": 1,
+     "items": 10,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 1355,
+     "top": [
+      "Log (/topics/family-health/log): 2026-06-30 · decision — Dana moved to Dr. Maya Klein (Smile Clinic, Ibn Gabirol) since Dr. Levi retired.",
+      "Profile (/profile): 2026-02-15 · preference — Dana is vegetarian but eats fish occasionally.",
+      "Log (/topics/japan-trip/log): 2026-01-26 · fact — Travelling: Dana, Yoav and Ari; Pita stays with Dana's parents in Ra'anana."
+     ]
+    },
+    {
+     "id": "c03",
+     "cat": "current",
+     "method": "search(any)",
+     "q": "who is Dana's dentist",
+     "recall": 1,
+     "rank": 1,
+     "items": 10,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 1355,
+     "top": [
+      "Log (/topics/family-health/log): 2026-06-30 · decision — Dana moved to Dr. Maya Klein (Smile Clinic, Ibn Gabirol) since Dr. Levi retired.",
+      "Profile (/profile): 2026-02-15 · preference — Dana is vegetarian but eats fish occasionally.",
+      "Log (/topics/japan-trip/log): 2026-01-26 · fact — Travelling: Dana, Yoav and Ari; Pita stays with Dana's parents in Ra'anana."
+     ]
+    },
+    {
+     "id": "c04",
+     "cat": "current",
+     "method": "get_context",
+     "q": "renovation budget",
+     "recall": 1,
+     "rank": 1,
+     "items": 8,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 4184,
+     "top": [
+      "- 2026-04-20 · home-renovation · decision — Renovation budget raised to 185,000 ILS after adding the balcony enclosure. (id `n_5e2d6b8c65`)",
+      "- 2026-01-09 · home-renovation · decision — Renovation budget set at 160,000 ILS. *(older — see 2026-04-20)* (id `n_81451bf9b6`)",
+      "- Home renovation — Kitchen + guest bathroom + balcony renovation of the apartment. (id `94d33e91-35cf-4354-bc21-0609ea54adc8`)"
+     ]
+    },
+    {
+     "id": "c04",
+     "cat": "current",
+     "method": "search",
+     "q": "renovation budget",
+     "recall": 1,
+     "rank": 1,
+     "items": 5,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 717,
+     "top": [
+      "Log (/topics/home-renovation/log): 2026-04-20 · decision — Renovation budget raised to 185,000 ILS after adding the balcony enclosure.",
+      "Home renovation (/topics/home-renovation/overview): Kitchen + guest bathroom + balcony renovation of the apartment.",
+      "Renovation cost breakdown (/topics/home-renovation/artifacts/reno-budget): | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagari…"
+     ]
+    },
+    {
+     "id": "c04",
+     "cat": "current",
+     "method": "search(any)",
+     "q": "renovation budget",
+     "recall": 1,
+     "rank": 1,
+     "items": 5,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 717,
+     "top": [
+      "Log (/topics/home-renovation/log): 2026-04-20 · decision — Renovation budget raised to 185,000 ILS after adding the balcony enclosure.",
+      "Home renovation (/topics/home-renovation/overview): Kitchen + guest bathroom + balcony renovation of the apartment.",
+      "Renovation cost breakdown (/topics/home-renovation/artifacts/reno-budget): | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagari…"
+     ]
+    },
+    {
+     "id": "c05",
+     "cat": "current",
+     "method": "get_context",
+     "q": "Japan trip dates",
+     "recall": 1,
+     "rank": 2,
+     "items": 8,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 4169,
+     "top": [
+      "- Japan trip — Family trip to Japan: flights, hotels, itinerary, logistics. (id `57018ca3-a839-4e09-8114-41a401fbca35`)",
+      "- 2026-07-30 · japan-trip · decision — Japan trip moved to 2027-03-25 – 2027-04-08 (cherry blossom season) because of the Split launch. (id …",
+      "- 2026-01-25 · japan-trip · decision — Japan trip planned for 2026-10-20 to 2026-11-03. *(older — see 2026-07-30)* (id `n_892bc42689`)"
+     ]
+    },
+    {
+     "id": "c05",
+     "cat": "current",
+     "method": "search",
+     "q": "Japan trip dates",
+     "recall": 1,
+     "rank": 2,
+     "items": 3,
+     "p5": 0.3333333333333333,
+     "stale": false,
+     "chars": 508,
+     "top": [
+      "Japan trip (/topics/japan-trip/overview): Family trip to Japan: flights, hotels, itinerary, logistics.",
+      "Log (/topics/japan-trip/log): 2026-07-30 · decision — Japan trip moved to 2027-03-25 – 2027-04-08 (cherry blossom season) because of the Spl…",
+      "Japan itinerary draft (/topics/japan-trip/artifacts/itinerary): - Days 1-4: Tokyo (Ueno zoo, teamLab Planets, Asakusa) - Days 5-7: Kyoto (Ar…"
+     ]
+    },
+    {
+     "id": "c05",
+     "cat": "current",
+     "method": "search(any)",
+     "q": "Japan trip dates",
+     "recall": 1,
+     "rank": 2,
+     "items": 6,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 1116,
+     "top": [
+      "Japan trip (/topics/japan-trip/overview): Family trip to Japan: flights, hotels, itinerary, logistics.",
+      "Log (/topics/japan-trip/log): 2026-07-30 · decision — Japan trip moved to 2027-03-25 – 2027-04-08 (cherry blossom season) because of the Spl…",
+      "Japan itinerary draft (/topics/japan-trip/artifacts/itinerary): - Days 1-4: Tokyo (Ueno zoo, teamLab Planets, Asakusa) - Days 5-7: Kyoto (Ar…"
+     ]
+    },
+    {
+     "id": "c06",
+     "cat": "current",
+     "method": "get_context",
+     "q": "Kesef Split launch date",
+     "recall": 1,
+     "rank": 1,
+     "items": 8,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 4278,
+     "top": [
+      "- 2026-08-01 · kesef-work · decision — Split launch postponed to 2026-10-06 due to the Bank of Israel compliance review. (id `n_3ac5827b92`)",
+      "- 2026-02-10 · kesef-work · decision — The Q3 launch is Kesef Split (bill splitting in the app), target launch date 2026-09-15. *(older — se…",
+      "- 2026-09-12 · job-search · decision — Job search on hold until after the Split launch in October 2026. (id `n_fad03413ba`)"
+     ]
+    },
+    {
+     "id": "c06",
+     "cat": "current",
+     "method": "search",
+     "q": "Kesef Split launch date",
+     "recall": 1,
+     "rank": 1,
+     "items": 5,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 831,
+     "top": [
+      "Log (/topics/kesef-work/log): 2026-08-01 · decision — Split launch postponed to 2026-10-06 due to the Bank of Israel compliance review.",
+      "Log (/topics/job-search/log): 2026-09-12 · decision — Job search on hold until after the Split launch in October 2026.",
+      "Kesef work (/topics/kesef-work/overview): Dana's job as Product Lead at Kesef: squad, launches, OKRs, stakeholders."
+     ]
+    },
+    {
+     "id": "c06",
+     "cat": "current",
+     "method": "search(any)",
+     "q": "Kesef Split launch date",
+     "recall": 1,
+     "rank": 1,
+     "items": 5,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 831,
+     "top": [
+      "Log (/topics/kesef-work/log): 2026-08-01 · decision — Split launch postponed to 2026-10-06 due to the Bank of Israel compliance review.",
+      "Log (/topics/job-search/log): 2026-09-12 · decision — Job search on hold until after the Split launch in October 2026.",
+      "Kesef work (/topics/kesef-work/overview): Dana's job as Product Lead at Kesef: squad, launches, OKRs, stakeholders."
+     ]
+    },
+    {
+     "id": "c07",
+     "cat": "current",
+     "method": "get_context",
+     "q": "which payment processor does Split use",
+     "recall": 1,
+     "rank": 1,
+     "items": 5,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 3895,
+     "top": [
+      "- 2026-06-02 · kesef-work · decision — Reversal: Split goes with Stripe after all, because Tranzila cannot do recurring split payouts. (id `…",
+      "- 2026-03-03 · kesef-work · decision — Chose Tranzila as the payment processor for Kesef Split rather than Stripe. *(older — see 2026-06-02)…",
+      "- 2026-08-01 · kesef-work · decision — Split launch postponed to 2026-10-06 due to the Bank of Israel compliance review. (id `n_3ac5827b92`)"
+     ]
+    },
+    {
+     "id": "c07",
+     "cat": "current",
+     "method": "search",
+     "q": "which payment processor does Split use",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": false,
+     "chars": 149,
+     "top": [
+      "Log (/topics/kesef-work/log): 2026-06-02 · decision — Reversal: Split goes with Stripe after all, because Tranzila cannot do recurring split…"
+     ]
+    },
+    {
+     "id": "c07",
+     "cat": "current",
+     "method": "search(any)",
+     "q": "which payment processor does Split use",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": false,
+     "chars": 149,
+     "top": [
+      "Log (/topics/kesef-work/log): 2026-06-02 · decision — Reversal: Split goes with Stripe after all, because Tranzila cannot do recurring split…"
+     ]
+    },
+    {
+     "id": "c08",
+     "cat": "current",
+     "method": "get_context",
+     "q": "when will the renovation be finished",
+     "recall": 1,
+     "rank": null,
+     "items": 8,
+     "p5": 0,
+     "stale": true,
+     "chars": 4194,
+     "top": [
+      "- Home renovation — Kitchen + guest bathroom + balcony renovation of the apartment. (id `94d33e91-35cf-4354-bc21-0609ea54adc8`)",
+      "- 2026-04-20 · home-renovation · decision — Renovation budget raised to 185,000 ILS after adding the balcony enclosure. (id `n_5e2d6b8c65`)",
+      "- 2025-12-14 · home-renovation · fact — Renovating the kitchen and the guest bathroom in the apartment on Ben Yehuda Street. (id `n_d323af04…"
+     ]
+    },
+    {
+     "id": "c08",
+     "cat": "current",
+     "method": "search",
+     "q": "when will the renovation be finished",
+     "recall": 0,
+     "rank": null,
+     "items": 4,
+     "p5": 0,
+     "stale": false,
+     "chars": 608,
+     "top": [
+      "Home renovation (/topics/home-renovation/overview): Kitchen + guest bathroom + balcony renovation of the apartment.",
+      "Log (/topics/home-renovation/log): 2026-04-20 · decision — Renovation budget raised to 185,000 ILS after adding the balcony enclosure.",
+      "Renovation cost breakdown (/topics/home-renovation/artifacts/reno-budget): | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagari…"
+     ]
+    },
+    {
+     "id": "c08",
+     "cat": "current",
+     "method": "search(any)",
+     "q": "when will the renovation be finished",
+     "recall": 0,
+     "rank": null,
+     "items": 4,
+     "p5": 0,
+     "stale": false,
+     "chars": 608,
+     "top": [
+      "Home renovation (/topics/home-renovation/overview): Kitchen + guest bathroom + balcony renovation of the apartment.",
+      "Log (/topics/home-renovation/log): 2026-04-20 · decision — Renovation budget raised to 185,000 ILS after adding the balcony enclosure.",
+      "Renovation cost breakdown (/topics/home-renovation/artifacts/reno-budget): | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagari…"
+     ]
+    },
+    {
+     "id": "c09",
+     "cat": "current",
+     "method": "get_context",
+     "q": "current running shoes",
+     "recall": 1,
+     "rank": 1,
+     "items": 7,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 4031,
+     "top": [
+      "- 2026-08-26 · running-training · decision — Switched running shoes to Hoka Mach 6 after the Novablast caused shin pain. (id `n_281e0f14c6`)",
+      "- 2026-01-16 · running-training · fact — Running shoes: ASICS Novablast 4, replaced every ~600 km. *(older — see 2026-08-26)* (id `n_5b3c0a7…",
+      "- 2026-11-05 · running-training · fact — Current weekly volume: 35 km over 4 runs. (id `n_ee9f177cce`)"
+     ]
+    },
+    {
+     "id": "c09",
+     "cat": "current",
+     "method": "search",
+     "q": "current running shoes",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": false,
+     "chars": 135,
+     "top": [
+      "Log (/topics/running-training/log): 2026-08-26 · decision — Switched running shoes to Hoka Mach 6 after the Novablast caused shin pain."
+     ]
+    },
+    {
+     "id": "c09",
+     "cat": "current",
+     "method": "search(any)",
+     "q": "current running shoes",
+     "recall": 1,
+     "rank": 1,
+     "items": 4,
+     "p5": 0.25,
+     "stale": false,
+     "chars": 769,
+     "top": [
+      "Log (/topics/running-training/log): 2026-08-26 · decision — Switched running shoes to Hoka Mach 6 after the Novablast caused shin pain.",
+      "Running training (/topics/running-training/overview): Races, training plan, gear and injuries.",
+      "maintaining-context (/skills/maintaining-context/SKILL.md): Tidying — Spaces keeps the space organized on its own: it files unsorted notes, …"
+     ]
+    },
+    {
+     "id": "c10",
+     "cat": "current",
+     "method": "get_context",
+     "q": "babysitter hourly rate",
+     "recall": 1,
+     "rank": 1,
+     "items": 3,
+     "p5": 0.3333333333333333,
+     "stale": false,
+     "chars": 3497,
+     "top": [
+      "- 2026-09-17 · friends-and-people · fact — New babysitter Adi replaces Lihi (who started army service); 65 ILS/hour. (id `n_d54d732305`)",
+      "- 2026-02-09 · friends-and-people · fact — Babysitter: Lihi, 60 ILS/hour, available Tuesday and Thursday evenings. *(older — see 2026-09-17)…",
+      "- 2026-01-15 · kesef-work · decision — H1 2026 OKR: raise card activation rate from 41% to 55%. (id `n_689c9d3e08`)"
+     ]
+    },
+    {
+     "id": "c10",
+     "cat": "current",
+     "method": "search",
+     "q": "babysitter hourly rate",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": false,
+     "chars": 131,
+     "top": [
+      "Log (/topics/friends-and-people/log): 2026-09-17 · fact — New babysitter Adi replaces Lihi (who started army service); 65 ILS/hour."
+     ]
+    },
+    {
+     "id": "c10",
+     "cat": "current",
+     "method": "search(any)",
+     "q": "babysitter hourly rate",
+     "recall": 1,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": false,
+     "chars": 242,
+     "top": [
+      "Log (/topics/friends-and-people/log): 2026-09-17 · fact — New babysitter Adi replaces Lihi (who started army service); 65 ILS/hour.",
+      "Log (/topics/kesef-work/log): 2026-01-15 · decision — H1 2026 OKR: raise card activation rate from 41% to 55%."
+     ]
+    },
+    {
+     "id": "c11",
+     "cat": "current",
+     "method": "get_context",
+     "q": "minimum salary for the job search",
+     "recall": 1,
+     "rank": 1,
+     "items": 7,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 4041,
+     "top": [
+      "- 2026-05-11 · job-search · decision — Raised the job-search floor to at least 55k ILS/month gross plus equity. (id `n_eeba0f85a6`)",
+      "- 2026-01-12 · job-search · decision — Exploring roles outside Kesef: wants a Director of Product title, minimum 48k ILS/month gross. *(olde…",
+      "- 2026-09-12 · job-search · decision — Job search on hold until after the Split launch in October 2026. (id `n_fad03413ba`)"
+     ]
+    },
+    {
+     "id": "c11",
+     "cat": "current",
+     "method": "search",
+     "q": "minimum salary for the job search",
+     "recall": 1,
+     "rank": 1,
+     "items": 3,
+     "p5": 0.3333333333333333,
+     "stale": false,
+     "chars": 465,
+     "top": [
+      "Log (/topics/job-search/log): 2026-05-11 · decision — Raised the job-search floor to at least 55k ILS/month gross plus equity.",
+      "Job search (/topics/job-search/overview): Quietly exploring Director of Product roles outside Kesef.",
+      "Portfolio case study activation (/topics/job-search/artifacts/case-study): How Dana's squad moved card activation with a redesigned onboardi…"
+     ]
+    },
+    {
+     "id": "c11",
+     "cat": "current",
+     "method": "search(any)",
+     "q": "minimum salary for the job search",
+     "recall": 1,
+     "rank": 1,
+     "items": 3,
+     "p5": 0.3333333333333333,
+     "stale": false,
+     "chars": 465,
+     "top": [
+      "Log (/topics/job-search/log): 2026-05-11 · decision — Raised the job-search floor to at least 55k ILS/month gross plus equity.",
+      "Job search (/topics/job-search/overview): Quietly exploring Director of Product roles outside Kesef.",
+      "Portfolio case study activation (/topics/job-search/artifacts/case-study): How Dana's squad moved card activation with a redesigned onboardi…"
+     ]
+    },
+    {
+     "id": "c12",
+     "cat": "current",
+     "method": "get_context",
+     "q": "Ritma pricing plan",
+     "recall": 1,
+     "rank": 1,
+     "items": 8,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 4043,
+     "top": [
+      "- 2026-10-15 · side-project-app · decision — New Ritma pricing: a single 99 ILS/year plan, the monthly plan is dropped. (id `n_8446a62c47`)",
+      "- 2026-04-26 · side-project-app · decision — Renamed the habit app from Tikkun to Ritma and bought the ritma.app domain. (id `n_ad7802f602`)",
+      "- 2026-11-02 · side-project-app · decision — App Store launch target for Ritma: 2027-01-15. (id `n_e59c884b00`)"
+     ]
+    },
+    {
+     "id": "c12",
+     "cat": "current",
+     "method": "search",
+     "q": "Ritma pricing plan",
+     "recall": 1,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": false,
+     "chars": 134,
+     "top": [
+      "Log (/topics/side-project-app/log): 2026-10-15 · decision — New Ritma pricing: a single 99 ILS/year plan, the monthly plan is dropped."
+     ]
+    },
+    {
+     "id": "c12",
+     "cat": "current",
+     "method": "search(any)",
+     "q": "Ritma pricing plan",
+     "recall": 1,
+     "rank": 1,
+     "items": 8,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 1127,
+     "top": [
+      "Log (/topics/side-project-app/log): 2026-10-15 · decision — New Ritma pricing: a single 99 ILS/year plan, the monthly plan is dropped.",
+      "Log (/topics/japan-trip/log): 2026-10-11 · fact — Osaka day plan: Kaiyukan aquarium for Ari.",
+      "Car (/topics/car/overview): The family car: insurance, service, charging, future plans."
+     ]
+    },
+    {
+     "id": "c13",
+     "cat": "current",
+     "method": "get_context",
+     "q": "are we replacing the car",
+     "recall": 1,
+     "rank": 2,
+     "items": 8,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 4066,
+     "top": [
+      "- Car — The family car: insurance, service, charging, future plans. (id `1c3439f9-0c82-4940-b59e-bebabc4eb817`)",
+      "- 2026-10-09 · car · decision — Decided to keep the Kia Niro until 2028; no new car for now. (id `n_6b52d4a3a2`)",
+      "- 2026-08-26 · running-training · decision — Switched running shoes to Hoka Mach 6 after the Novablast caused shin pain. (id `n_281e0f14c6`)"
+     ]
+    },
+    {
+     "id": "c13",
+     "cat": "current",
+     "method": "search",
+     "q": "are we replacing the car",
+     "recall": 1,
+     "rank": 2,
+     "items": 5,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 833,
+     "top": [
+      "Car (/topics/car/overview): The family car: insurance, service, charging, future plans.",
+      "Log (/topics/car/log): 2026-10-09 · decision — Decided to keep the Kia Niro until 2028; no new car for now.",
+      "Log (/topics/running-training/log): 2026-08-26 · decision — Switched running shoes to Hoka Mach 6 after the Novablast caused shin pain."
+     ]
+    },
+    {
+     "id": "c13",
+     "cat": "current",
+     "method": "search(any)",
+     "q": "are we replacing the car",
+     "recall": 1,
+     "rank": 2,
+     "items": 5,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 833,
+     "top": [
+      "Car (/topics/car/overview): The family car: insurance, service, charging, future plans.",
+      "Log (/topics/car/log): 2026-10-09 · decision — Decided to keep the Kia Niro until 2028; no new car for now.",
+      "Log (/topics/running-training/log): 2026-08-26 · decision — Switched running shoes to Hoka Mach 6 after the Novablast caused shin pain."
+     ]
+    },
+    {
+     "id": "c14",
+     "cat": "current",
+     "method": "get_context",
+     "q": "can Ari have milk products",
+     "recall": 0,
+     "rank": null,
+     "items": 8,
+     "p5": 0,
+     "stale": true,
+     "chars": 4253,
+     "top": [
+      "- 2025-12-30 · family-health · fact — Ari has a cow's milk protein allergy and drinks Neocate formula. (id `n_83e160197b`)",
+      "- 2026-03-28 · kesef-work · fact — Kesef moved from Jira to Linear for all product planning in March 2026. (id `n_7362fad479`)",
+      "- 2025-12-05 · kesef-work · fact — Dana is Product Lead for Payments at Kesef and reports to Michal Ben-David (VP Product). *(older — see 20…"
+     ]
+    },
+    {
+     "id": "c14",
+     "cat": "current",
+     "method": "search",
+     "q": "can Ari have milk products",
+     "recall": 0,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": true,
+     "chars": 117,
+     "top": [
+      "Log (/topics/family-health/log): 2025-12-30 · fact — Ari has a cow's milk protein allergy and drinks Neocate formula."
+     ]
+    },
+    {
+     "id": "c14",
+     "cat": "current",
+     "method": "search(any)",
+     "q": "can Ari have milk products",
+     "recall": 0,
+     "rank": null,
+     "items": 9,
+     "p5": 0,
+     "stale": true,
+     "chars": 1024,
+     "top": [
+      "Log (/topics/family-health/log): 2025-12-30 · fact — Ari has a cow's milk protein allergy and drinks Neocate formula.",
+      "Profile (/profile): 2025-12-18 · preference — Dana drinks oat-milk flat whites, no sugar.",
+      "Log (/topics/kesef-work/log): 2026-03-28 · fact — Kesef moved from Jira to Linear for all product planning in March 2026."
+     ]
+    },
+    {
+     "id": "m01",
+     "cat": "multi",
+     "method": "get_context",
+     "q": "Japan trip hotels in Tokyo and Kyoto",
+     "recall": 1,
+     "rank": 1,
+     "items": 8,
+     "p5": 0.4,
+     "stale": null,
+     "chars": 4161,
+     "top": [
+      "- 2026-05-17 · japan-trip · decision — Tokyo hotel: Hotel Niwa in Suidobashi, family room with a crib. (id `n_d2e8db3515`)",
+      "- Japan trip — Family trip to Japan: flights, hotels, itinerary, logistics. (id `57018ca3-a839-4e09-8114-41a401fbca35`)",
+      "- Japan itinerary draft — - Days 1-4: Tokyo (Ueno zoo, teamLab Planets, Asakusa) - Days 5-7: Kyoto (Arashiyama bamboo grove early morning, F…"
+     ]
+    },
+    {
+     "id": "m01",
+     "cat": "multi",
+     "method": "search",
+     "q": "Japan trip hotels in Tokyo and Kyoto",
+     "recall": 0.5,
+     "rank": 1,
+     "items": 3,
+     "p5": 0.3333333333333333,
+     "stale": null,
+     "chars": 475,
+     "top": [
+      "Log (/topics/japan-trip/log): 2026-05-17 · decision — Tokyo hotel: Hotel Niwa in Suidobashi, family room with a crib.",
+      "Japan trip (/topics/japan-trip/overview): Family trip to Japan: flights, hotels, itinerary, logistics.",
+      "Japan itinerary draft (/topics/japan-trip/artifacts/itinerary): - Days 1-4: Tokyo (Ueno zoo, teamLab Planets, Asakusa) - Days 5-7: Kyoto (Ar…"
+     ]
+    },
+    {
+     "id": "m01",
+     "cat": "multi",
+     "method": "search(any)",
+     "q": "Japan trip hotels in Tokyo and Kyoto",
+     "recall": 0.5,
+     "rank": 1,
+     "items": 3,
+     "p5": 0.3333333333333333,
+     "stale": null,
+     "chars": 475,
+     "top": [
+      "Log (/topics/japan-trip/log): 2026-05-17 · decision — Tokyo hotel: Hotel Niwa in Suidobashi, family room with a crib.",
+      "Japan trip (/topics/japan-trip/overview): Family trip to Japan: flights, hotels, itinerary, logistics.",
+      "Japan itinerary draft (/topics/japan-trip/artifacts/itinerary): - Days 1-4: Tokyo (Ueno zoo, teamLab Planets, Asakusa) - Days 5-7: Kyoto (Ar…"
+     ]
+    },
+    {
+     "id": "m02",
+     "cat": "multi",
+     "method": "get_context",
+     "q": "who is on Dana's squad and who is her manager",
+     "recall": 0.5,
+     "rank": 3,
+     "items": 8,
+     "p5": 0.2,
+     "stale": null,
+     "chars": 4329,
+     "top": [
+      "- 2026-07-01 · kesef-work · fact — Opened a req for a senior PM in the Lending squad; Dana is the hiring manager. (id `n_90f880dece`)",
+      "- Kesef work — Dana's job as Product Lead at Kesef: squad, launches, OKRs, stakeholders. (id `58243dfd-4214-40c7-95d9-a2501fa29f03`)",
+      "- 2026-01-08 · kesef-work · fact — Dana's squad: Omer Tal (tech lead), Noa Friedman (designer), Yuval Kaplan (data analyst). (id `n_45e7f1e7…"
+     ]
+    },
+    {
+     "id": "m02",
+     "cat": "multi",
+     "method": "search",
+     "q": "who is on Dana's squad and who is her manager",
+     "recall": 0,
+     "rank": null,
+     "items": 3,
+     "p5": 0,
+     "stale": null,
+     "chars": 482,
+     "top": [
+      "Log (/topics/kesef-work/log): 2026-07-01 · fact — Opened a req for a senior PM in the Lending squad; Dana is the hiring manager.",
+      "Kesef work (/topics/kesef-work/overview): Dana's job as Product Lead at Kesef: squad, launches, OKRs, stakeholders.",
+      "Portfolio case study activation (/topics/job-search/artifacts/case-study): How Dana's squad moved card activation with a redesigned onboardi…"
+     ]
+    },
+    {
+     "id": "m02",
+     "cat": "multi",
+     "method": "search(any)",
+     "q": "who is on Dana's squad and who is her manager",
+     "recall": 0,
+     "rank": null,
+     "items": 10,
+     "p5": 0,
+     "stale": null,
+     "chars": 1300,
+     "top": [
+      "Log (/topics/kesef-work/log): 2026-07-01 · fact — Opened a req for a senior PM in the Lending squad; Dana is the hiring manager.",
+      "Kesef work (/topics/kesef-work/overview): Dana's job as Product Lead at Kesef: squad, launches, OKRs, stakeholders.",
+      "Portfolio case study activation (/topics/job-search/artifacts/case-study): How Dana's squad moved card activation with a redesigned onboardi…"
+     ]
+    },
+    {
+     "id": "m03",
+     "cat": "multi",
+     "method": "get_context",
+     "q": "renovation contractor, deposit and budget",
+     "recall": 1,
+     "rank": 1,
+     "items": 5,
+     "p5": 0.6,
+     "stale": false,
+     "chars": 3851,
+     "top": [
+      "- 2026-04-20 · home-renovation · decision — Renovation budget raised to 185,000 ILS after adding the balcony enclosure. (id `n_5e2d6b8c65`)",
+      "- 2026-01-09 · home-renovation · decision — Renovation budget set at 160,000 ILS. *(older — see 2026-04-20)* (id `n_81451bf9b6`)",
+      "- Renovation cost breakdown — | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagariyat Ha'Ir | | Countertop | 18,500 | | Bathroo…"
+     ]
+    },
+    {
+     "id": "m03",
+     "cat": "multi",
+     "method": "search",
+     "q": "renovation contractor, deposit and budget",
+     "recall": 0.3333333333333333,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": false,
+     "chars": 386,
+     "top": [
+      "Log (/topics/home-renovation/log): 2026-04-20 · decision — Renovation budget raised to 185,000 ILS after adding the balcony enclosure.",
+      "Renovation cost breakdown (/topics/home-renovation/artifacts/reno-budget): | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagari…"
+     ]
+    },
+    {
+     "id": "m03",
+     "cat": "multi",
+     "method": "search(any)",
+     "q": "renovation contractor, deposit and budget",
+     "recall": 0.3333333333333333,
+     "rank": 1,
+     "items": 2,
+     "p5": 0.5,
+     "stale": false,
+     "chars": 386,
+     "top": [
+      "Log (/topics/home-renovation/log): 2026-04-20 · decision — Renovation budget raised to 185,000 ILS after adding the balcony enclosure.",
+      "Renovation cost breakdown (/topics/home-renovation/artifacts/reno-budget): | Item | ILS | |---|---| | Cabinets: 42,000 | carpentry by Nagari…"
+     ]
+    },
+    {
+     "id": "m04",
+     "cat": "multi",
+     "method": "get_context",
+     "q": "Ari's doctors and vaccines",
+     "recall": 1,
+     "rank": 2,
+     "items": 8,
+     "p5": 0.4,
+     "stale": false,
+     "chars": 4137,
+     "top": [
+      "- Family health — Doctors, allergies, vaccines and health notes for Dana, Yoav, Ari and Pita. (id `9b9169ee-69ee-4cf0-8cb2-ee3a757d51aa`)",
+      "- 2026-09-08 · family-health · result — Ari got his 18-month MMRV vaccine on 2026-09-08 at Tipat Halav Arlozorov. (id `n_66c71d7abb`)",
+      "- 2026-08-09 · japan-trip · decision — Travel insurance via Harel; the policy covers Ari's allergy. (id `n_c9d386bd62`)"
+     ]
+    },
+    {
+     "id": "m04",
+     "cat": "multi",
+     "method": "search",
+     "q": "Ari's doctors and vaccines",
+     "recall": 0.5,
+     "rank": 2,
+     "items": 3,
+     "p5": 0.3333333333333333,
+     "stale": false,
+     "chars": 367,
+     "top": [
+      "Family health (/topics/family-health/overview): Doctors, allergies, vaccines and health notes for Dana, Yoav, Ari and Pita.",
+      "Log (/topics/family-health/log): 2026-09-08 · result — Ari got his 18-month MMRV vaccine on 2026-09-08 at Tipat Halav Arlozorov.",
+      "Log (/topics/japan-trip/log): 2026-08-09 · decision — Travel insurance via Harel; the policy covers Ari's allergy."
+     ]
+    },
+    {
+     "id": "m04",
+     "cat": "multi",
+     "method": "search(any)",
+     "q": "Ari's doctors and vaccines",
+     "recall": 0.5,
+     "rank": 2,
+     "items": 5,
+     "p5": 0.2,
+     "stale": false,
+     "chars": 635,
+     "top": [
+      "Family health (/topics/family-health/overview): Doctors, allergies, vaccines and health notes for Dana, Yoav, Ari and Pita.",
+      "Log (/topics/family-health/log): 2026-09-08 · result — Ari got his 18-month MMRV vaccine on 2026-09-08 at Tipat Halav Arlozorov.",
+      "Log (/topics/japan-trip/log): 2026-08-09 · decision — Travel insurance via Harel; the policy covers Ari's allergy."
+     ]
+    },
+    {
+     "id": "m05",
+     "cat": "multi",
+     "method": "get_context",
+     "q": "running coach, watch and shoes",
+     "recall": 0.6666666666666666,
+     "rank": 2,
+     "items": 4,
+     "p5": 0.5,
+     "stale": false,
+     "chars": 3566,
+     "top": [
+      "- Running training — Races, training plan, gear and injuries. (id `5bbb0a6a-5851-4414-b855-444fba7c54ba`)",
+      "- 2025-12-28 · running-training · fact — Coach is Itai from the Run TLV club; group runs Tue/Thu 06:00 in Yarkon Park. (id `n_3ba8584736`)",
+      "- 2026-08-26 · running-training · decision — Switched running shoes to Hoka Mach 6 after the Novablast caused shin pain. (id `n_281e0f14c6`)"
+     ]
+    },
+    {
+     "id": "m05",
+     "cat": "multi",
+     "method": "search",
+     "q": "running coach, watch and shoes",
+     "recall": 0.3333333333333333,
+     "rank": 2,
+     "items": 2,
+     "p5": 0.5,
+     "stale": false,
+     "chars": 228,
+     "top": [
+      "Running training (/topics/running-training/overview): Races, training plan, gear and injuries.",
+      "Log (/topics/running-training/log): 2025-12-28 · fact — Coach is Itai from the Run TLV club; group runs Tue/Thu 06:00 in Yarkon Park."
+     ]
+    },
+    {
+     "id": "m05",
+     "cat": "multi",
+     "method": "search(any)",
+     "q": "running coach, watch and shoes",
+     "recall": 0.3333333333333333,
+     "rank": 2,
+     "items": 2,
+     "p5": 0.5,
+     "stale": false,
+     "chars": 228,
+     "top": [
+      "Running training (/topics/running-training/overview): Races, training plan, gear and injuries.",
+      "Log (/topics/running-training/log): 2025-12-28 · fact — Coach is Itai from the Run TLV club; group runs Tue/Thu 06:00 in Yarkon Park."
+     ]
+    },
+    {
+     "id": "m06",
+     "cat": "multi",
+     "method": "get_context",
+     "q": "job search interviews at Wix, monday.com and Lemonade",
+     "recall": 1,
+     "rank": 1,
+     "items": 4,
+     "p5": 0.75,
+     "stale": null,
+     "chars": 3387,
+     "top": [
+      "- 2026-04-07 · job-search · fact — Interviewing at Wix for Director of Product, Payments; recruiter is Tamar Golan. (id `n_4b02b58c89`)",
+      "- 2026-06-18 · job-search · fact — monday.com: first call with hiring manager Erez Shani on 2026-06-18. (id `n_425278d874`)",
+      "- 2026-08-20 · job-search · decision — Wix offered 52k ILS/month plus RSUs; Dana declined it to stay for the Split launch. (id `n_4b8d23440d…"
+     ]
+    },
+    {
+     "id": "m06",
+     "cat": "multi",
+     "method": "search",
+     "q": "job search interviews at Wix, monday.com and Lemonade",
+     "recall": 0.3333333333333333,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 130,
+     "top": [
+      "Log (/topics/job-search/log): 2026-04-07 · fact — Interviewing at Wix for Director of Product, Payments; recruiter is Tamar Golan."
+     ]
+    },
+    {
+     "id": "m06",
+     "cat": "multi",
+     "method": "search(any)",
+     "q": "job search interviews at Wix, monday.com and Lemonade",
+     "recall": 0.3333333333333333,
+     "rank": 1,
+     "items": 1,
+     "p5": 1,
+     "stale": null,
+     "chars": 130,
+     "top": [
+      "Log (/topics/job-search/log): 2026-04-07 · fact — Interviewing at Wix for Director of Product, Payments; recruiter is Tamar Golan."
+     ]
+    },
+    {
+     "id": "m07",
+     "cat": "multi",
+     "method": "get_context",
+     "q": "Ritma beta results: testers, retention, feedback",
+     "recall": 1,
+     "rank": 2,
+     "items": 3,
+     "p5": 0.6666666666666666,
+     "stale": null,
+     "chars": 3483,
+     "top": [
+      "- 2026-11-02 · side-project-app · decision — App Store launch target for Ritma: 2027-01-15. (id `n_e59c884b00`)",
+      "- 2026-09-20 · side-project-app · result — Analytics on self-hosted PostHog; D7 retention in the beta is 31%. (id `n_080c4aa132`)",
+      "- 2026-07-12 · side-project-app · result — TestFlight beta started on 2026-07-12 with 37 testers. (id `n_535786130d`)"
+     ]
+    },
+    {
+     "id": "m07",
+     "cat": "multi",
+     "method": "search",
+     "q": "Ritma beta results: testers, retention, feedback",
+     "recall": 0,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": null,
+     "chars": 106,
+     "top": [
+      "Log (/topics/side-project-app/log): 2026-11-02 · decision — App Store launch target for Ritma: 2027-01-15."
+     ]
+    },
+    {
+     "id": "m07",
+     "cat": "multi",
+     "method": "search(any)",
+     "q": "Ritma beta results: testers, retention, feedback",
+     "recall": 0,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": null,
+     "chars": 106,
+     "top": [
+      "Log (/topics/side-project-app/log): 2026-11-02 · decision — App Store launch target for Ritma: 2027-01-15."
+     ]
+    },
+    {
+     "id": "m08",
+     "cat": "multi",
+     "method": "get_context",
+     "q": "bank, mortgage and pension providers",
+     "recall": 0.3333333333333333,
+     "rank": 2,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 3442,
+     "top": [
+      "- Finances and taxes — Accounts, mortgage, pension, tax reports, family budget. (id `3cf3ab95-38a8-4c64-8444-75bae64173f4`)",
+      "- 2026-01-30 · finances-taxes · fact — Mortgage of 1.2M ILS on a prime-based track at prime minus 0.5%, with Mizrahi Tefahot. (id `n_e4d3759…"
+     ]
+    },
+    {
+     "id": "m08",
+     "cat": "multi",
+     "method": "search",
+     "q": "bank, mortgage and pension providers",
+     "recall": 0.3333333333333333,
+     "rank": 2,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 251,
+     "top": [
+      "Finances and taxes (/topics/finances-taxes/overview): Accounts, mortgage, pension, tax reports, family budget.",
+      "Log (/topics/finances-taxes/log): 2026-01-30 · fact — Mortgage of 1.2M ILS on a prime-based track at prime minus 0.5%, with Mizrahi Tefahot."
+     ]
+    },
+    {
+     "id": "m08",
+     "cat": "multi",
+     "method": "search(any)",
+     "q": "bank, mortgage and pension providers",
+     "recall": 0.3333333333333333,
+     "rank": 2,
+     "items": 2,
+     "p5": 0.5,
+     "stale": null,
+     "chars": 251,
+     "top": [
+      "Finances and taxes (/topics/finances-taxes/overview): Accounts, mortgage, pension, tax reports, family budget.",
+      "Log (/topics/finances-taxes/log): 2026-01-30 · fact — Mortgage of 1.2M ILS on a prime-based track at prime minus 0.5%, with Mizrahi Tefahot."
+     ]
+    },
+    {
+     "id": "n01",
+     "cat": "negative",
+     "method": "get_context",
+     "q": "capital of Australia",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 2547,
+     "top": []
+    },
+    {
+     "id": "n01",
+     "cat": "negative",
+     "method": "search",
+     "q": "capital of Australia",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n01",
+     "cat": "negative",
+     "method": "search(any)",
+     "q": "capital of Australia",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n02",
+     "cat": "negative",
+     "method": "get_context",
+     "q": "how to reverse a linked list in Python",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 2565,
+     "top": []
+    },
+    {
+     "id": "n02",
+     "cat": "negative",
+     "method": "search",
+     "q": "how to reverse a linked list in Python",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n02",
+     "cat": "negative",
+     "method": "search(any)",
+     "q": "how to reverse a linked list in Python",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n03",
+     "cat": "negative",
+     "method": "get_context",
+     "q": "photosynthesis explained simply",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 2558,
+     "top": []
+    },
+    {
+     "id": "n03",
+     "cat": "negative",
+     "method": "search",
+     "q": "photosynthesis explained simply",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n03",
+     "cat": "negative",
+     "method": "search(any)",
+     "q": "photosynthesis explained simply",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n04",
+     "cat": "negative",
+     "method": "get_context",
+     "q": "TCP vs UDP differences",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 2549,
+     "top": []
+    },
+    {
+     "id": "n04",
+     "cat": "negative",
+     "method": "search",
+     "q": "TCP vs UDP differences",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n04",
+     "cat": "negative",
+     "method": "search(any)",
+     "q": "TCP vs UDP differences",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n05",
+     "cat": "negative",
+     "method": "get_context",
+     "q": "best chocolate chip cookie recipe",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 2560,
+     "top": []
+    },
+    {
+     "id": "n05",
+     "cat": "negative",
+     "method": "search",
+     "q": "best chocolate chip cookie recipe",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n05",
+     "cat": "negative",
+     "method": "search(any)",
+     "q": "best chocolate chip cookie recipe",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n06",
+     "cat": "negative",
+     "method": "get_context",
+     "q": "when did the Berlin Wall fall",
+     "recall": null,
+     "rank": null,
+     "items": 3,
+     "p5": 0,
+     "stale": null,
+     "chars": 3007,
+     "top": [
+      "- 2026-03-18 · friends-and-people · fact — Best friend Maya Rosen moved to Berlin in March 2026 and works at N26. (id `n_49b70aa4be`)",
+      "- 2026-04-22 · car · fact — Home charger: Wallbox Pulsar at the building's parking spot 17. (id `n_78edf4b20c`)",
+      "- Kesef Split PRD summary — Problem: friends settle shared bills in cash or chats. Solution: split by item or evenly from a card transaction…"
+     ]
+    },
+    {
+     "id": "n06",
+     "cat": "negative",
+     "method": "search",
+     "q": "when did the Berlin Wall fall",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n06",
+     "cat": "negative",
+     "method": "search(any)",
+     "q": "when did the Berlin Wall fall",
+     "recall": null,
+     "rank": null,
+     "items": 3,
+     "p5": 0,
+     "stale": null,
+     "chars": 545,
+     "top": [
+      "Log (/topics/friends-and-people/log): 2026-03-18 · fact — Best friend Maya Rosen moved to Berlin in March 2026 and works at N26.",
+      "Log (/topics/car/log): 2026-04-22 · fact — Home charger: Wallbox Pulsar at the building's parking spot 17.",
+      "Kesef Split PRD summary (/topics/kesef-work/artifacts/prd): Problem: friends settle shared bills in cash or chats. Solution: split by item o…"
+     ]
+    },
+    {
+     "id": "n07",
+     "cat": "negative",
+     "method": "get_context",
+     "q": "regex for US ZIP codes",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 2549,
+     "top": []
+    },
+    {
+     "id": "n07",
+     "cat": "negative",
+     "method": "search",
+     "q": "regex for US ZIP codes",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n07",
+     "cat": "negative",
+     "method": "search(any)",
+     "q": "regex for US ZIP codes",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n08",
+     "cat": "negative",
+     "method": "get_context",
+     "q": "מה זה מספר ראשוני",
+     "recall": null,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": null,
+     "chars": 2557,
+     "top": [
+      "- 2026-06-25 · kesef-work · result — שיעור ההמרה של Kesef Split בבטא: 18% מהמשתמשים פיצלו חשבון בשבוע הראשון. (id `n_c5ee80ad43`)"
+     ]
+    },
+    {
+     "id": "n08",
+     "cat": "negative",
+     "method": "search",
+     "q": "מה זה מספר ראשוני",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n08",
+     "cat": "negative",
+     "method": "search(any)",
+     "q": "מה זה מספר ראשוני",
+     "recall": null,
+     "rank": null,
+     "items": 1,
+     "p5": 0,
+     "stale": null,
+     "chars": 124,
+     "top": [
+      "Log (/topics/kesef-work/log): 2026-06-25 · result — שיעור ההמרה של Kesef Split בבטא: 18% מהמשתמשים פיצלו חשבון בשבוע הראשון."
+     ]
+    },
+    {
+     "id": "n09",
+     "cat": "negative",
+     "method": "get_context",
+     "q": "convert Celsius to Fahrenheit",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 2556,
+     "top": []
+    },
+    {
+     "id": "n09",
+     "cat": "negative",
+     "method": "search",
+     "q": "convert Celsius to Fahrenheit",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n09",
+     "cat": "negative",
+     "method": "search(any)",
+     "q": "convert Celsius to Fahrenheit",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n10",
+     "cat": "negative",
+     "method": "get_context",
+     "q": "history of the Roman empire",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 2554,
+     "top": []
+    },
+    {
+     "id": "n10",
+     "cat": "negative",
+     "method": "search",
+     "q": "history of the Roman empire",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n10",
+     "cat": "negative",
+     "method": "search(any)",
+     "q": "history of the Roman empire",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n11",
+     "cat": "negative",
+     "method": "get_context",
+     "q": "Kubernetes pod restart policy",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 2556,
+     "top": []
+    },
+    {
+     "id": "n11",
+     "cat": "negative",
+     "method": "search",
+     "q": "Kubernetes pod restart policy",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n11",
+     "cat": "negative",
+     "method": "search(any)",
+     "q": "Kubernetes pod restart policy",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n12",
+     "cat": "negative",
+     "method": "get_context",
+     "q": "translate good morning to Spanish",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 2560,
+     "top": []
+    },
+    {
+     "id": "n12",
+     "cat": "negative",
+     "method": "search",
+     "q": "translate good morning to Spanish",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    },
+    {
+     "id": "n12",
+     "cat": "negative",
+     "method": "search(any)",
+     "q": "translate good morning to Spanish",
+     "recall": null,
+     "rank": null,
+     "items": 0,
+     "p5": 0,
+     "stale": null,
+     "chars": 0,
+     "top": []
+    }
+   ]
+  }
+ }
+}

@@ -214,10 +214,19 @@ export async function retrieve(db: Db, s: Scope, query: string, o: RetrieveOpts 
   return rank(chunks, query, o, await queryVector(query, o.keywords));
 }
 
+const queryCache = new Map<string, Promise<number[] | null>>();
+/** One embedding per distinct query per process (get_context retrieves the same task several times). */
 async function queryVector(q: string, kw?: string[]): Promise<number[] | null> {
   const e = await embedder();
   if (!e) return null;
-  try { return (await e.embed([[q, ...(kw ?? [])].join(" ")], "query"))[0]; } catch { return null; }
+  const text = [q, ...(kw ?? [])].join(" ");
+  let v = queryCache.get(text);
+  if (!v) {
+    v = e.embed([text], "query").then((x) => x[0], () => { queryCache.delete(text); return null; }); // don't cache failures
+    queryCache.set(text, v);
+    if (queryCache.size > 200) queryCache.delete(queryCache.keys().next().value!);
+  }
+  return v;
 }
 
 export function rank(chunks: Hit[], query: string, o: RetrieveOpts, qvec: number[] | null): Hit[] {
