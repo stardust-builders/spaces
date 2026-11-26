@@ -23,3 +23,20 @@ export const RULES_SUMMARY = [
   "Skip secrets, small talk and passing moods.",
   "The newest note wins. If I say something different now, save the update.",
 ];
+
+/**
+ * Bringing what an app already knows about the user into Spaces, so a new space starts full instead of empty.
+ * IMPORT_KEEP and IMPORT_SKIP define what is relevant (durable facts another AI app would use, nothing more); they
+ * are shared by the get_context offer, the `import` MCP prompt and step 4 of the web setup prompt.
+ */
+export const IMPORT_KEEP = "name, role, city and languages; current projects and goals, and where each stands; the people in their work and life (name and role only); the tools they use; how they like to work and be answered; decisions they've made";
+export const IMPORT_SKIP = "one-off questions and lookups, anything finished or out of date, guesses, other people's details beyond name and role, and anything sensitive (health, money, passwords, ID or account numbers, intimate or legal matters)";
+/** The steps, addressed to the agent. */
+export const IMPORT_STEPS = [
+  "Gather what you already know about the user: your memory and custom instructions, past chats you can search and, if you can read files, their CLAUDE.md files, your memory files and their recent projects.",
+  `Keep only durable facts another AI app would use to help them: ${IMPORT_KEEP}. Skip ${IMPORT_SKIP}, and skip what get_context already shows.`,
+  "Show at most 20 items, numbered and grouped by topic, each saying where you found it. Save the ones the user approves with remember: one fact per call, each with a topic, stance confirmed. \"All\" approves everything.",
+  "Finish with one line: how many notes you saved, in which topics. Then suggest opening another connected AI app and asking \"what am I working on?\" to see it already know.",
+];
+/** What a person types into a connected app to start the import. */
+export const IMPORT_ASK = "Bring what you already know about me into Spaces.";

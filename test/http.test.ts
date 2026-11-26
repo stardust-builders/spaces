@@ -48,7 +48,7 @@ describe("MCP over Streamable HTTP", () => {
     expect(r.headers.get("www-authenticate")).toMatch(/^Bearer/);
   });
 
-  it("lists three tools by default, start/save_session prompts, guide/profile/topic resources, per-user instructions", async () => {
+  it("lists three tools by default, start/save_session/import prompts, guide/profile/topic resources, per-user instructions", async () => {
     const c = await connect(tokenA);
     const { tools } = await c.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(["get_context", "remember", "search"]);
@@ -62,7 +62,7 @@ describe("MCP over Streamable HTTP", () => {
         openWorldHint: false,
       });
     }
-    expect((await c.listPrompts()).prompts.map((p) => p.name).sort()).toEqual(["save_session", "start"]);
+    expect((await c.listPrompts()).prompts.map((p) => p.name).sort()).toEqual(["import", "save_session", "start"]);
     expect((await c.listResources()).resources.map((r) => r.uri)).toEqual(expect.arrayContaining(["spaces://guide", "spaces://profile"]));
     expect((await c.listResourceTemplates()).resourceTemplates.map((r) => r.uriTemplate)).toEqual(["spaces://topic/{slug}"]);
     expect(c.getInstructions()).toMatch(/get_context[\s\S]*## This user[\s\S]*## Topics/);

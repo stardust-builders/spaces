@@ -124,3 +124,48 @@ export async function newestSetupNote(db: Db, since: string, app?: ConnectApp) {
   }
   return null;
 }
+
+export interface HaulNote { id: string; text: string; slug: string; topic: string; app: ConnectApp; at: string }
+export interface SetupHaul { total: number; topics: number; byApp: Partial<Record<ConnectApp, number>>; recent: HaulNote[] }
+
+/**
+ * What the connected apps have added since `since` (signup): current notes only, counted once each, by app, plus
+ * the newest few. Drives the connect checklist's "your space so far", so a person sees their space fill up as each
+ * app brings over what it already knows.
+ */
+export async function setupHaul(db: Db, since: string, recentLimit = 5): Promise<SetupHaul> {
+  const revisions = await db.query<{
+    id: string; shape: string; slug: string | null; topic: string | null; body: string; previous: string | null;
+    current: string; agent_client_id: string; client_name: string | null; created_at: string | Date;
+  }>(
+    `select d.id, d.shape, t.slug, t.title topic, r.body, prev.body previous, d.body current, r.agent_client_id, a.client_name, r.created_at
+       from revisions r join documents d on d.id=r.document_id left join topics t on t.id=d.topic_id
+       left join agents a on a.account_id=r.account_id and a.agent_id=r.agent_client_id
+       left join revisions prev on prev.document_id=r.document_id and prev.revision=r.revision-1
+      where r.created_at >= $1 and r.agent_client_id !~ '^(web|system|spaces$)' and d.status='active'
+        and d.shape in ('log','profile','inbox')
+        and t.kind is distinct from 'system' and t.status is distinct from 'archived'
+        and (prev.body is null or prev.body <> r.body)
+      order by r.created_at desc, r.revision desc limit 500`, [since]);
+  const seen = new Set<string>();
+  const notes: HaulNote[] = [];
+  const currentIds = new Map<string, Set<string>>();
+  for (const r of revisions) {
+    const slug = r.slug ?? (r.shape === "profile" ? "@you" : r.shape === "inbox" ? "inbox" : null);
+    if (!slug) continue;
+    if (!currentIds.has(r.id)) currentIds.set(r.id, new Set(parseLog(r.current).filter((l) => !entryWording(l.text).superseded).map((l) => noteId(r.id, l))));
+    const current = currentIds.get(r.id)!;
+    const old = new Set((r.previous ?? "").split("\n"));
+    for (const line of parseLog(r.body).reverse()) {
+      if (old.has(line.line)) continue;
+      const id = noteId(r.id, line);
+      if (seen.has(id) || !current.has(id)) continue;
+      seen.add(id);
+      notes.push({ id, text: entryWording(line.text).text, slug, topic: r.topic ?? (slug === "@you" ? "About you" : "Unsorted"),
+        app: connectedApp(r.agent_client_id, r.client_name), at: new Date(r.created_at).toISOString() });
+    }
+  }
+  const byApp: Partial<Record<ConnectApp, number>> = {};
+  for (const n of notes) byApp[n.app] = (byApp[n.app] ?? 0) + 1;
+  return { total: notes.length, topics: new Set(notes.map((n) => n.slug)).size, byApp, recent: notes.slice(0, recentLimit) };
+}

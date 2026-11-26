@@ -6,6 +6,7 @@ import { LOG_LINE } from "./manage.js";
 import { noteId } from "./entry-history.js";
 import { CHANGE_WORDS, covers, ensureIndex, entryId, ENTRY_ID_RE, isDuplicate, newerVersion, updates, retrieve, sameSubject, terms, splitEntry, entryWording, SUPERSEDED, type Hit } from "./retrieval.js";
 import { SLUG_RE } from "./config.js";
+import { IMPORT_ASK, IMPORT_STEPS } from "./rules.js";
 
 /** Agent-reliability layer: compact, ranked context + one-call write-back. */
 
@@ -107,6 +108,29 @@ export async function isNewSpace(db: Db, p: Principal): Promise<boolean> {
 
 const NEW_SPACE = "This space is new. Save durable facts with `remember` (one per call). Getting Started notes explain the rules: `search` with ids [\"/topics/getting-started/artifacts/for-ai-apps\"].";
 
+/**
+ * Should this app offer to bring what it already knows about the user into Spaces? Yes while the account is young
+ * (30 days), this app has saved nothing to the space yet, and it has called get_context fewer than 3 times before:
+ * an offer once or twice per app, never a nag. Each app gets its own offer, so every connected app can add what it knows.
+ */
+export async function shouldOfferImport(db: Db, p: Principal): Promise<boolean> {
+  if (!p.agentClientId || /^(web|system|spaces$)/.test(p.agentClientId)) return false;
+  const [row] = await db.query<{ offer: boolean }>(
+    `select exists (select 1 from accounts where id=$1 and created_at > now() - interval '30 days')
+        and not exists (select 1 from revisions where space_id=$2 and agent_client_id=$3 and change_kind in ('append','create','update'))
+        and (select count(*) from calls where account_id=$1 and agent_id=$3 and tool='get_context' and ok) < 3 as offer`,
+    [p.accountId, p.spaceId, p.agentClientId]);
+  return !!row?.offer;
+}
+
+/** The one-paragraph version in the server instructions; get_context carries the full steps. */
+export const IMPORT_INTRO = `This app hasn't added anything to Spaces yet. Early in this conversation, offer once: "Want me to bring what I already know about you into Spaces, so your other AI apps know it too?" If the user agrees, or says "${IMPORT_ASK}", call get_context and follow its "Bring what you already know" steps: list at most 20 durable, non-sensitive facts you already know about them, and save only the ones they approve.`;
+
+export const IMPORT_OFFER = [
+  `This app hasn't added anything to Spaces yet. If the user's message asks you to set up Spaces or to bring over what you know ("${IMPORT_ASK}"), do it now. Otherwise answer first, then offer once, in one line: "Want me to bring what I already know about you into Spaces, so your other AI apps know it too?" If they agree:`,
+  ...IMPORT_STEPS.map((s, i) => `${i + 1}. ${s}`),
+].join("\n");
+
 const topicLines = (ts: TopicRow[]) =>
   ts.map((t) => `- \`${t.slug}\` — ${t.summary || t.title}${t.status !== "active" ? ` (${t.status})` : ""}${t.n ? ` · ${t.n} notes, last ${t.last}` : ""}`).join("\n");
 
@@ -123,6 +147,8 @@ export async function userInstructions(db: Db, p: Principal): Promise<string> {
     "## Topics",
     topics.length ? topicLines(topics) : "(no topics yet)",
     ...(fresh ? ["## New space", NEW_SPACE] : []),
+    // Sent on connect, before any tool call: apps that never call get_context still see the offer.
+    ...(await shouldOfferImport(db, p) ? ["## Bring what you already know", IMPORT_INTRO] : []),
   ].join("\n");
 }
 
@@ -244,6 +270,7 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
   }
   parts.push("## Topics", topics.length ? topicLines(topics) : "(none yet)");
   if (fresh) parts.push("## New space", NEW_SPACE);
+  if (await shouldOfferImport(db, p)) parts.push("## Bring what you already know", IMPORT_OFFER);
 
   const skills = t
     ? (await retrieve(db, p, t, { keywords, shapes: ["skill"], minCoverage: 0.5 })).slice(0, CAP.skills)
@@ -416,11 +443,41 @@ async function alsoTopics(db: Db, p: Principal, wanted: string[] | undefined, ow
   return out;
 }
 
+/** A card number: 13–19 digits (spaces or dashes allowed) that pass the Luhn check. */
+function hasCardNumber(text: string): boolean {
+  for (const m of text.matchAll(/\b\d(?:[ -]?\d){12,18}\b/g)) {
+    const digits = m[0].replace(/\D/g, "");
+    let sum = 0;
+    for (let i = 0; i < digits.length; i++) {
+      let d = Number(digits[digits.length - 1 - i]);
+      if (i % 2) { d *= 2; if (d > 9) d -= 9; }
+      sum += d;
+    }
+    if (sum % 10 === 0) return true;
+  }
+  return false;
+}
+
+const SECRET = [
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  /\b(?:sk-[A-Za-z0-9_-]{20,}|sk_(?:live|test)_\w{16,}|gh[pousr]_\w{30,}|github_pat_\w{20,}|xox[abpr]-[\w-]{10,}|AKIA[0-9A-Z]{16}|AIza[\w-]{35}|spc_\w{16,})/,
+  /\beyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}/,
+  /\b(?:password|passcode|passwd|pin(?: code)?)\s*(?:is|:|=)\s*\S+/i,
+  /(?:סיסמה|סיסמא)\s*(?:היא|:|=)\s*\S+/,
+  /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,7}\b/,
+  /\b\d{3}-\d{2}-\d{4}\b/,
+];
+
+/** A safety net under the agent rules: notes holding a password, key, card, IBAN or social security number are refused.
+ *  It matters most for imports, where an app saves many notes at once from what it already knows. */
+export const looksSecret = (text: string) => hasCardNumber(text) || SECRET.some((re) => re.test(text));
+
 /** Server-side placement + dedupe + supersede + conflict-free append. Caller provides the transaction. */
 export async function remember(db: Db, p: Principal, input: RememberInput) {
   const note = (input.note ?? "").replace(/\s+/g, " ").trim().replace(SUPERSEDED, "");
   if (!note) return { error: "invalid_input", message: "note is required" };
   if (note.length > 2000) return { error: "limit", message: "note too long (max 2000 chars); save long outputs with write as an artifact" };
+  if (looksSecret(note)) return { error: "sensitive", message: "Not saved: this looks like a password, key, card or account number, and Spaces never stores those. Save the fact without the secret, or skip it." };
   const kind: Kind = KINDS.includes(input.kind as Kind) ? (input.kind as Kind) : "note";
   const stance = input.stance === "confirmed" ? "confirmed" : "proposed";
   const kw = (Array.isArray(input.keywords) ? input.keywords : (input.keywords ?? "").split(/[,;]/)).map((k) => String(k).replace(/[()\n]/g, " ").trim()).filter(Boolean).slice(0, 12);

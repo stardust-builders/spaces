@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { INSTRUCTIONS_LEAD, RULES } from "./rules.js";
+import { IMPORT_STEPS, INSTRUCTIONS_LEAD, RULES } from "./rules.js";
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { scoped, type Db } from "./db.js";
@@ -264,6 +264,11 @@ export function buildMcpServer(db: Db, ctx: CallContext): McpServer {
     title: "Save this session to Spaces",
     description: "Summarize the conversation's durable facts and decisions and save each with remember.",
   }, () => ({ messages: [{ role: "user", content: { type: "text", text: "Review this conversation and list the durable items worth keeping across agents: decisions made, preferences I expressed, facts about my work/people/projects, and results produced. Skip chit-chat, temporary reasoning and anything secret. Then call the Spaces `remember` tool once per item (short, self-contained, with the right kind and topic slug if known). Finally tell me what you saved and where." } }] }));
+
+  server.registerPrompt("import", {
+    title: "Bring what you know into Spaces",
+    description: "Save what this app already knows about the user to Spaces, so their other AI apps know it too.",
+  }, () => ({ messages: [{ role: "user", content: { type: "text", text: ["Bring what you already know about me into Spaces. Call get_context first to see what it already has, then:", ...IMPORT_STEPS.map((s, i) => `${i + 1}. ${s}`)].join("\n") } }] }));
 
   server.registerResource("guide", "spaces://guide", {
     title: "Spaces operating guide", mimeType: "text/markdown",

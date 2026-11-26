@@ -14,6 +14,8 @@ import { OnboardPill } from "@/components/space/HomeClient";
 
 const MARKS: Partial<Record<ConnectApp, string>> = { "claude-code": "claudecode", instinct: "plug", other: "plug" };
 const AGAIN_KEY = "spaces.reconnect";
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+type Haul = { total: number; byApp: Partial<Record<ConnectApp, number>> };
 const andList = (names: string[]) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
 function AppMark({ app }: { app: ConnectApp }) {
@@ -40,6 +42,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
     try { localStorage.setItem(AGAIN_KEY, JSON.stringify(next)); } catch { /* private mode */ }
   };
   const live = connected.filter((a) => !again[a]);
+  const [haul, setHaul] = useState<Haul | null>(null);
   const [pending, setPending] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const on = apps.filter((a) => live.includes(a));
@@ -79,6 +82,26 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
     return () => { abort.abort(); clearTimeout(timer); };
   }, [complete]);
 
+  // What the connected apps have brought so far. Keeps polling after every app connects: imports land a little later.
+  useEffect(() => {
+    const abort = new AbortController();
+    const stop = Date.now() + 20 * 60_000;
+    let timer: ReturnType<typeof setTimeout>;
+    async function check() {
+      try {
+        const r = await fetch("/api/onboard/haul", { signal: abort.signal, cache: "no-store" });
+        if (r.ok && !abort.signal.aborted) {
+          const next = await r.json() as Haul;
+          setHaul((was) => was && JSON.stringify(was) === JSON.stringify(next) ? was : next);
+        }
+      } catch { /* try again on the next tick */ }
+      if (!abort.signal.aborted && Date.now() < stop) timer = setTimeout(check, document.hidden ? 8000 : 2500);
+    }
+    check();
+    return () => { abort.abort(); clearTimeout(timer); };
+  }, []);
+  const total = haul?.total ?? 0;
+
   async function finish() {
     if (!complete && !confirm) { setConfirm(true); return; }
     setPending(true);
@@ -93,7 +116,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
     }
   }
 
-  const title = complete ? "You're set!" : fromAgents ? "Connect your agents" : "Connect your agents";
+  const title = complete ? total ? "Your space is ready" : "You're set!" : "Connect your agents";
   return <div className="invite-shell wizard">
     <header className="invite-header">
       <Link className="invite-logo" href="/"><SpacesMark size={22} /><span>Spaces</span></Link>
@@ -102,13 +125,14 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
     <main className="invite-card wizard-card checklist" id="main">
       <h1>{title}</h1>
       <p className="invite-intro">{complete
-        ? "Every app you picked can now save to and read from the same space."
+        ? total ? `Your apps brought ${plural(total, "note")} about you. Every app you picked can now read and add to them.`
+          : "Every app you picked can now save to and read from the same space."
         : "Paste this prompt into each app below. The agent adds Spaces and sets itself up, and the app checks off here."}</p>
 
-      <section className="setup-prompt" aria-label="Setup prompt">
+      {!complete && <section className="setup-prompt" aria-label="Setup prompt">
         <pre tabIndex={0}>{SETUP_PROMPT}</pre>
         <div className="setup-prompt-copy"><OnboardPill size="lg" label="Copy prompt" copiedLabel="Copied" /></div>
-      </section>
+      </section>}
 
       <div className="wizard-count">
         <b role="status">{on.length} of {apps.length} connected</b>
@@ -125,7 +149,8 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
             <span className="checklist-tile"><AppMark app={app} /></span>
             <span className="grow">
               <b>{APP_NAMES[app]}</b>
-              {done ? <small className="is-on">Connected
+              {done ? <small className="is-on">Connected{haul?.byApp[app] ? <>
+                <span className="checklist-sep" aria-hidden="true">·</span>{plural(haul.byApp[app]!, "note")}</> : null}
                 <span className="checklist-sep" aria-hidden="true">·</span>
                 <button type="button" className="checklist-link" onClick={() => saveAgain({ ...again, [app]: Date.now() })}>Reconnect</button></small>
                 : <small><span className="checklist-spin" aria-hidden="true" />Waiting
