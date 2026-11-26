@@ -14,7 +14,7 @@
 .wizard-app-cursor { color: #4a5578; }
 .wizard-other { grid-column: 1 / -1; }
 .wizard-connect { margin-top: 16px; }
-.wizard-connect .connect-steps .btn { width: 100%; }
+.wizard-connect .connect-steps > .btn { width: 100%; }
 .wizard-wait { display: flex; align-items: center; gap: 8px; margin-block: 16px 8px; color: var(--mut); font-size: var(--fs-sm); }
 .wizard-wait > span { width: 8px; height: 8px; border-radius: 50%; background: var(--acc); flex: none; }
 .wizard-try { margin-top: 16px; border-top: 1px solid var(--line); }

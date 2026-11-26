@@ -130,7 +130,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents }
                 <button type="button" className="checklist-link" onClick={() => saveAgain({ ...again, [app]: Date.now() })}>Reconnect</button></small>
                 : <small><span className="checklist-spin" aria-hidden="true" />Waiting
                   <span className="checklist-sep" aria-hidden="true">·</span>
-                  <Link href={`/start?step=2&app=${app}${from}`}>Set up by hand</Link></small>}
+                  <Link href={`/start?step=2&app=${app}${from}`}>Manual setup</Link></small>}
             </span>
             {done && <span className="checklist-check" role="img" aria-label="Connected"><Icon name="check" size={16} /></span>}
             {!done && chat && <a className="btn btn-secondary btn-sm" href={chat} target="_blank" rel="noopener noreferrer"

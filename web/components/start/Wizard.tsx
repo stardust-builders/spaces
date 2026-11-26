@@ -207,7 +207,8 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
         </div>
       </>}
       {step === 2 && app && <>
-        <h1 tabIndex={-1} ref={title}>Connect {name}</h1>
+        <h1 tabIndex={-1} ref={title}>Manual setup</h1>
+        <p className="invite-intro">Add Spaces to {name} yourself.</p>
         <div className="wizard-connect"><ConnectSteps app={app} /></div>
         <p className="wizard-wait" role="status"><span aria-hidden="true" />Waiting for {name} to connect…</p>
         <button className="btn btn-ghost invite-full" type="button" disabled={pending}

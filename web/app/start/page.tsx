@@ -27,7 +27,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
   const requestedStep = Number(query.step);
   const fromAgents = query.from === "agents";
   // 1. Pick the apps you use daily. 5. Paste the one setup prompt into each; rows tick as they connect.
-  // The per-app screens (2–4) stay for "Set up by hand".
+  // The per-app screens (2–4) stay for "Manual setup".
   if (!isConnectApp(query.app) || ![2, 3, 4].includes(requestedStep)) {
     if (requestedStep === 1 || !setup.daily) return <Wizard key="pick" progress={setup} live={live} step={1} />;
     return <ConnectChecklist apps={setup.daily.apps} other={setup.daily.other} connected={live} fromAgents={fromAgents} />;
