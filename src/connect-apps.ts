@@ -32,7 +32,15 @@ export function matchApp(name: string): Exclude<ConnectApp, "other"> | null {
   return app === "other" ? null : app;
 }
 
+/** Grok's connectors (Grok Bot and the Grok app's custom connectors) run on Cursor's connector service: they sign in
+ *  through cursor.com/agents and report clientInfo exactly "Cursor" (User-Agent "Cursor/1.0.0"). The Cursor editor reports
+ *  its own client name, so that exact name means Grok (seen in production, 2026-11-26). */
+export function isGrokConnector(clientName: string | null | undefined): boolean {
+  return clientName?.trim() === "Cursor";
+}
+
 export function connectedApp(agentId: string, clientName: string | null): ConnectApp {
+  if (isGrokConnector(clientName)) return "grok";
   for (const label of [clientName, agentId]) {
     if (!label) continue;
     const match = APP_MATCHES.find(([, pattern]) => pattern.test(label));

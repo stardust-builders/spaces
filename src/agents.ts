@@ -1,3 +1,5 @@
+import { isGrokConnector } from "./connect-apps.js";
+
 /** Friendly agent names. Agent ids are credential labels (`claude-code`) or `oauth:<client_id>`;
  *  client names come from MCP clientInfo on initialize. Users can override with a display name. */
 const KNOWN: [RegExp, string][] = [
@@ -19,6 +21,7 @@ export function agentLabel(agentId: string | null | undefined, clientName?: stri
   if (agentId === "web" || agentId.startsWith("web:you")) return "You (web)";
   if (agentId === "web:onboarding") return "Onboarding";
   if (agentId === "spaces" || agentId === "librarian" || agentId === "system" || agentId.startsWith("system:")) return "Spaces";
+  if (isGrokConnector(clientName)) return "Grok";
   for (const s of [clientName, agentId]) {
     if (!s) continue;
     for (const [re, name] of KNOWN) if (re.test(s)) return name;

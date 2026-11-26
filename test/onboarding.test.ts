@@ -152,7 +152,7 @@ it("persists the selection, counts apps connected outside the wizard, and emits 
     await updateSetup(db, p.accountId, { action: "visit", step: 1 });
     await updateSetup(db, p.accountId, { action: "select", apps: ["claude", "cursor", "grok"], other_text: "Perplexity" });
     // An OAuth agent row for Cursor: connected without the wizard noticing.
-    await db.query("insert into agents (account_id, agent_id, client_name) values ($1, 'oauth:abc', 'Cursor')", [p.accountId]);
+    await db.query("insert into agents (account_id, agent_id, client_name) values ($1, 'oauth:abc', 'cursor-vscode')", [p.accountId]);
     expect(await connectedApps(db, p.accountId)).toEqual(["cursor"]);
     await updateSetup(db, p.accountId, { action: "visit", step: 2, app: "claude" });
     await updateSetup(db, p.accountId, { action: "connected", app: "claude" });

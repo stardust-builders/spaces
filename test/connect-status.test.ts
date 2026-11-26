@@ -16,6 +16,8 @@ describe("app connection detection", () => {
     expect(connectedApp("oauth:some-id", "claude-ai")).toBe("claude");
     expect(connectedApp("oauth:some-id", "openai-mcp")).toBe("chatgpt");
     expect(connectedApp("cursor-laptop", null)).toBe("cursor");
+    expect(connectedApp("oauth:client_01M8BTC9", "Cursor")).toBe("grok"); // Grok's connectors report exactly "Cursor"
+    expect(connectedApp("oauth:client_X", "cursor-vscode")).toBe("cursor");
     expect(connectedApp("oauth:some-id", "Instinct")).toBe("instinct");
     expect(connectedApp("oauth:some-id", "Another client")).toBe("other");
     expect(isConnectApp("constructor")).toBe(false);
