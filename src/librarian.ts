@@ -406,6 +406,7 @@ async function refile(db: Db, p: Principal, call: Call): Promise<{ refiled: numb
       if (votes.get(slug)! >= LIBRARIAN.newTopicMin && SLUG_RE.test(slug) && slug.length <= 60) await lockTopic(tx, p, slug);
     }
     const made = new Map<string, TopicRef>();
+    const planned: { targetId: string; line: string }[] = [];
     for (const mv of moves) {
       let topic: TopicRef | undefined = existing.get(mv.slug) ?? made.get(mv.slug);
       if (!topic) {
@@ -418,8 +419,14 @@ async function refile(db: Db, p: Principal, call: Call): Promise<{ refiled: numb
         made.set(mv.slug, topic); created++;
       }
       const target = await ensureLog(tx, p, topic);
-      const res: any = await moveEntryBetweenDocs(tx, p, { id: ctx.inboxId, targetId: target, line: byId.get(mv.id)!.line });
-      if (!res?.error) refiled++;
+      planned.push({ targetId: target, line: byId.get(mv.id)!.line });
+    }
+    if (!planned.length) return;
+    await tx.query("select id from documents where id=any($1::uuid[]) order by id for no key update",
+      [[ctx.inboxId, ...planned.map((move) => move.targetId)]]);
+    for (const move of planned) {
+      const res = await moveEntryBetweenDocs(tx, p, { id: ctx.inboxId, ...move }, { indexMove: false });
+      if (!("error" in res)) refiled++;
     }
   });
   return { refiled, created };

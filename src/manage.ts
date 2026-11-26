@@ -170,9 +170,9 @@ export async function restoreDeletedEntry(db: Db, p: Principal, input: { id: str
   return editRevision(db, p, d, body, "restore_entry");
 }
 
-export async function moveEntryBetweenDocs(db: Db, p: Principal, input: { id: string; targetId: string; line: string }) {
+export async function moveEntryBetweenDocs(db: Db, p: Principal, input: { id: string; targetId: string; line: string }, { indexMove = true } = {}) {
   if (input.id === input.targetId) return err("invalid_input", "The note is already there.");
-  const docs = await db.query("select * from documents where id=any($1::uuid[]) and space_id=$2 order by id for update",
+  const docs = await db.query("select * from documents where id=any($1::uuid[]) and space_id=$2 order by id for no key update",
     [[input.id, input.targetId], p.spaceId]);
   const source = docs.find((d) => d.id === input.id);
   const target = docs.find((d) => d.id === input.targetId);
@@ -184,8 +184,10 @@ export async function moveEntryBetweenDocs(db: Db, p: Principal, input: { id: st
   const body = appendLogLine(target.body, target.shape, input.line);
   if (Buffer.byteLength(body) > LIMITS.bodyBytes) return err("limit", "This topic is full.");
   lines.splice(index, 1);
-  await editRevision(db, p, source, lines.join("\n"), "move_out");
-  return editRevision(db, p, target, body, "move_in");
+  await newRevision(db, p, source, lines.join("\n"), "move_out");
+  const moved = await newRevision(db, p, target, body, "move_in");
+  if (indexMove) await indexAfterWrite(db, p, [source.id, target.id]);
+  return moved;
 }
 
 function appendLogLine(body: string, shape: string, line: string) {

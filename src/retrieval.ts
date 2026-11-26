@@ -149,7 +149,7 @@ export async function indexAfterWrite(db: Db, s: Scope, documentIds: string[]): 
   await db.transaction(async (tx) => {
     await tx.query("savepoint inline_index");
     try {
-      await ensureIndex(tx, s, documentIds);
+      await rebuildIndex(tx, s, documentIds);
     } catch {
       await tx.query("rollback to savepoint inline_index");
     }
@@ -157,50 +157,102 @@ export async function indexAfterWrite(db: Db, s: Scope, documentIds: string[]): 
   });
 }
 
-/** Refresh stale documents, optionally restricted to the documents changed by a write. */
-export async function ensureIndex(db: Db, s: Scope, documentIds?: string[]): Promise<number> {
-  const key = scopeKey(s);
-  let embeddingAvailable = canEmbed(key);
-  const stale = await db.query<{ id: string; topic_id: string | null; shape: string; title: string; summary: string | null; body: string; status: string; revision: number }>(
-    `select id, topic_id, shape, title, summary, body, status, revision from documents
-     where space_id=$1 and account_id=$2
-       and ($3::uuid[] is null or id=any($3::uuid[]))
-       and (indexed_revision is distinct from revision or ($4 and not entry_indexed))
-     order by id for no key update`, [s.spaceId, s.accountId, documentIds ?? null, !embeddingsEnabled() || embeddingAvailable]);
-  // Slugs named in "(also: …)" resolve to topic ids, so a note can be found from every topic it is about.
-  const slugIds = stale.length ? new Map((await db.query<{ slug: string; id: string }>(
-    "select slug, id from topics where space_id=$1 and status<>'archived'", [s.spaceId])).map((t) => [t.slug, t.id])) : new Map<string, string>();
+interface IndexDocument {
+  id: string; topic_id: string | null; shape: string; title: string; summary: string | null;
+  body: string; status: string; revision: number;
+}
+
+// Old indexes can predate entry IDs. A pending vector alone does not make a lexical index stale.
+const staleIndex = `(d.indexed_revision is distinct from d.revision or (
+  not d.entry_indexed and exists (select 1 from chunks legacy where legacy.space_id=d.space_id and legacy.document_id=d.id
+    and legacy.entry_id is null and legacy.kind is not null and legacy.stance is not null
+    and legacy.shape in ('log','inbox','profile'))))`;
+
+function documentChunks(d: IndexDocument): Chunk[] {
+  if (d.status !== "active" || d.shape === "guide") return [];
+  const chunks = chunkDocument(d.shape, d.title, d.body);
+  if (!chunks.length && d.shape !== "log")
+    chunks.push({ ordinal: 0, heading: d.title, kind: null, stance: null, entry_date: null, superseded: false, text: d.summary || d.title });
+  return chunks;
+}
+
+async function topicSlugs(db: Db, s: Scope) {
+  return new Map((await db.query<{ slug: string; id: string }>(
+    "select slug, id from topics where space_id=$1 and status<>'archived'", [s.spaceId])).map((t) => [t.slug, t.id]));
+}
+
+async function rebuildIndex(db: Db, s: Scope, documentIds?: string[]): Promise<number> {
+  const stale = await db.query<IndexDocument>(
+    `select d.id, d.topic_id, d.shape, d.title, d.summary, d.body, d.status, d.revision from documents d
+     where d.space_id=$1 and d.account_id=$2 and ($3::uuid[] is null or d.id=any($3::uuid[]))
+       and ${staleIndex}
+     order by d.id for no key update skip locked`, [s.spaceId, s.accountId, documentIds ?? null]);
+  const slugIds = stale.length ? await topicSlugs(db, s) : new Map<string, string>();
   for (const d of stale) {
     await db.query("delete from chunks where document_id=$1", [d.id]);
-    const cs = d.status === "active" && d.shape !== "guide" ? chunkDocument(d.shape, d.title, d.body) : [];
-    // A document with no body content is still findable by its title/summary.
-    if (!cs.length && d.status === "active" && d.shape !== "guide" && d.shape !== "log")
-      cs.push({ ordinal: 0, heading: d.title, kind: null, stance: null, entry_date: null, superseded: false, text: d.summary || d.title });
-    const vecs = cs.length && embeddingAvailable ? await embedTexts(key, cs.map((c) =>
-      `${c.heading ?? d.title}: ${c.text}${c.keywords ? ` (${c.keywords})` : ""}`), "passage") : null;
-    if (cs.length && !vecs) embeddingAvailable = false;
+    const cs = documentChunks(d);
     // Batched multi-row insert (one round trip per 400 chunks).
     for (let k = 0; k < cs.length; k += 400) {
       const rows = cs.slice(k, k + 400);
       const params: unknown[] = [];
-      const values = rows.map((c, j) => {
+      const values = rows.map((c) => {
         const id = c.isEntry ? entryId({ document_id: d.id, entry_date: c.entry_date, text: c.text }) : null;
         const row = [s.accountId, s.spaceId, d.id, d.topic_id, d.shape, c.ordinal, c.heading, c.kind, c.stance, c.entry_date,
-          c.superseded, c.text, c.keywords ?? null, vecs?.[k + j] ?? null, id,
+          c.superseded, c.text, c.keywords ?? null, id,
           c.also?.length ? c.also.map((slug) => slugIds.get(slug)).filter((x): x is string => !!x && x !== d.topic_id) : null];
         const offset = params.length;
         params.push(...row);
         return `(${row.map((_, i) => `$${offset + i + 1}`).join(",")})`;
       });
       await db.query(
-        `insert into chunks (account_id, space_id, document_id, topic_id, shape, ordinal, heading, kind, stance, entry_date, superseded, text, keywords, embedding, entry_id, also_topic_ids)
+        `insert into chunks (account_id, space_id, document_id, topic_id, shape, ordinal, heading, kind, stance, entry_date, superseded, text, keywords, entry_id, also_topic_ids)
          values ${values.join(",")}`, params);
     }
     // Track which revision the lexical chunks represent so reads can use them during an outage.
-    const complete = !embeddingsEnabled() || !cs.length || vecs !== null;
+    const complete = !embeddingsEnabled() || !cs.length;
     await db.query("update documents set indexed_revision=$1, entry_indexed=$2 where id=$3", [d.revision, complete, d.id]);
   }
   return stale.length;
+}
+
+async function prepareIndex(db: Db, s: Scope, documentIds?: string[]) {
+  const key = scopeKey(s);
+  const pending = canEmbed(key) ? await db.query<{ id: string; document_id: string; input: string }>(
+    `select c.id::text, c.document_id,
+            coalesce(c.heading, d.title) || ': ' || c.text || coalesce(' (' || nullif(c.keywords, '') || ')', '') input
+       from documents d join chunks c on c.document_id=d.id
+      where d.space_id=$1 and d.account_id=$2 and ($3::uuid[] is null or d.id=any($3::uuid[]))
+        and d.indexed_revision=d.revision and not d.entry_indexed and c.embedding is null and not ${staleIndex}
+      order by d.id, c.id limit 256`, [s.spaceId, s.accountId, documentIds ?? null]) : [];
+  const vectors = pending.length ? await embedTexts(key, pending.map((c) => c.input), "passage") : null;
+  return () => db.transaction(async (tx) => {
+    const refreshed = await rebuildIndex(tx, s, documentIds);
+    if (!vectors) return refreshed;
+    // Chunk IDs change on rebuild, so a concurrent edit cannot receive vectors from an older snapshot.
+    const docs = await tx.query<{ id: string }>(
+      `select id from documents where id=any($1::uuid[]) and indexed_revision=revision and not entry_indexed
+       order by id for no key update skip locked`, [[...new Set(pending.map((c) => c.document_id))]]);
+    const ids = docs.map((d) => d.id);
+    await tx.query(
+      `with available as (
+         select id from chunks where id=any($1::bigint[]) and document_id=any($2::uuid[])
+           and embedding is null order by id for update skip locked
+       )
+       update chunks c set embedding=array(select jsonb_array_elements_text(v.embedding)::real)
+       from available a join jsonb_to_recordset($3::jsonb) v(id bigint, embedding jsonb) on v.id=a.id
+       where c.id=a.id and c.embedding is null`,
+      [pending.map((c) => c.id), ids, JSON.stringify(pending.map((c, i) => ({ id: c.id, embedding: vectors[i] })))]);
+    await tx.query(
+      `update documents d set entry_indexed=true where d.id=any($1::uuid[])
+        and not exists (select 1 from chunks c where c.space_id=d.space_id and c.document_id=d.id and c.embedding is null)`, [ids]);
+    return refreshed;
+  });
+}
+
+/** Embed a snapshot of pending chunks before taking any index-maintenance locks. */
+export async function ensureIndex(db: Db, s: Scope, documentIds?: string[]): Promise<number> {
+  const apply = await prepareIndex(db, s, documentIds);
+  return apply();
 }
 
 async function embedTexts(key: string, texts: string[], role: "query" | "passage"): Promise<number[][] | null> {
@@ -229,43 +281,69 @@ export interface Hit {
   score: number; coverage: number; older?: string; embedding?: number[] | null;
 }
 
-export interface RetrieveOpts { keywords?: string[]; limit?: number; shapes?: string[]; topicId?: string; includeArchived?: boolean; minCoverage?: number; includeSystem?: boolean }
+export interface RetrieveOpts { keywords?: string[]; limit?: number; shapes?: string[]; topicId?: string; includeArchived?: boolean; minCoverage?: number; includeSystem?: boolean; lexicalOnly?: boolean; indexAlreadyRefreshed?: boolean; entryIds?: string[] }
 
 const HALF_LIFE_DAYS = 365;
 // Read per call so an eval can sweep them without a restart.
 const semBand = () => Number(process.env.EMBEDDINGS_BAND ?? 0.06), semFloor = () => Number(process.env.EMBEDDINGS_FLOOR ?? 0.84);
 const KIND_W: Record<string, number> = { decision: 1.1, preference: 1.1, fact: 1.05, result: 1, note: 0.95, profile: 1.1 };
 
-async function loadChunks(db: Db, s: Scope, o: RetrieveOpts): Promise<Hit[]> {
-  await ensureIndex(db, s);
-  const where = ["c.space_id=$1", "d.status='active'"];
+export async function loadChunks(db: Db, s: Scope, o: RetrieveOpts): Promise<Hit[]> {
+  const where = ["d.space_id=$1", "d.status='active'"];
   const params: unknown[] = [s.spaceId];
-  if (o.shapes?.length) { params.push(o.shapes); where.push(`c.shape = any($${params.length})`); }
-  if (o.topicId) { params.push(o.topicId); where.push(`(c.topic_id=$${params.length} or $${params.length}::uuid = any(c.also_topic_ids))`); }
+  if (o.shapes?.length) { params.push(o.shapes); where.push(`d.shape = any($${params.length})`); }
   if (!o.includeSystem && !o.topicId) where.push("t.kind is distinct from 'system'");
   if (!o.topicId && !o.includeArchived) where.push("t.status is distinct from 'archived'");
-  return db.query<Hit>(
+  const docWhere = where.join(" and ");
+  const docParams = [...params];
+  if (o.topicId) { params.push(o.topicId); where.push(`(c.topic_id=$${params.length} or $${params.length}::uuid = any(c.also_topic_ids))`); }
+  if (o.entryIds) { params.push(o.entryIds); where.push(`c.entry_id = any($${params.length}::text[])`); }
+  const chunks = await db.query<Hit>(
     `select c.id::text, c.document_id, d.title doc_title, d.path, c.shape, d.revision doc_revision, d.updated_at, c.topic_id, t.slug topic_slug, t.title topic_title,
             c.ordinal, c.entry_id, c.heading, c.kind, c.stance, to_char(c.entry_date,'YYYY-MM-DD') entry_date, c.superseded, c.text, c.keywords, c.embedding, 0 score, 0 coverage
        from chunks c join documents d on d.id=c.document_id left join topics t on t.id=c.topic_id
-      where ${where.join(" and ")} order by c.document_id, c.ordinal limit 20000`, params);
+      where ${where.join(" and ")} and not ${staleIndex} order by c.document_id, c.ordinal limit 20000`, params);
+
+  // Writers can consult current document text without locking unrelated documents or calling the provider.
+  // Reads also use this fallback when a concurrent writer holds a stale document's lock.
+  const stale = await db.query<IndexDocument & { path: string; updated_at: string; topic_slug: string | null; topic_title: string | null }>(
+    `select d.id, d.topic_id, d.shape, d.title, d.summary, d.body, d.status, d.revision, d.path, d.updated_at,
+            t.slug topic_slug, t.title topic_title
+       from documents d left join topics t on t.id=d.topic_id where ${docWhere} and ${staleIndex} order by d.id`,
+    docParams);
+  if (!stale.length) return chunks;
+  const slugs = o.topicId ? await topicSlugs(db, s) : null;
+  const live = stale.flatMap((d) => documentChunks(d)
+    .filter((c) => !o.topicId || d.topic_id === o.topicId || c.also?.some((slug) => slugs?.get(slug) === o.topicId))
+    .map((c): Hit => ({
+      ...c, id: `${d.id}:${c.ordinal}`, document_id: d.id, doc_title: d.title, path: d.path, shape: d.shape,
+      doc_revision: d.revision, updated_at: d.updated_at, topic_id: d.topic_id, topic_slug: d.topic_slug, topic_title: d.topic_title,
+      entry_id: c.isEntry ? entryId({ document_id: d.id, entry_date: c.entry_date, text: c.text }) : null,
+      score: 0, coverage: 0,
+    })).filter((h) => !o.entryIds || (h.entry_id && o.entryIds.includes(h.entry_id))));
+  return chunks.concat(live).sort((a, b) => a.document_id.localeCompare(b.document_id) || a.ordinal! - b.ordinal!).slice(0, 20000);
 }
 
 /** BM25 (+ optional embedding RRF) over chunks; returns hits sorted by score with version chaining applied. */
 export async function retrieve(db: Db, s: Scope, query: string, o: RetrieveOpts = {}): Promise<Hit[]> {
   const includeSystem = o.includeSystem ?? /\b(?:spaces|getting[ -]started)\b/i.test([query, ...(o.keywords ?? [])].join(" "));
+  const apply = o.lexicalOnly || o.indexAlreadyRefreshed ? null : await prepareIndex(db, s);
+  // A failed passage embedding sets the cooldown before query embedding is attempted.
+  // Follow-up lookups in the same context can use cached query vectors while index locks are held.
+  const vector = o.lexicalOnly ? null : await queryVector(scopeKey(s), query, o.keywords, !o.indexAlreadyRefreshed);
+  await apply?.();
   const chunks = await loadChunks(db, s, { ...o, includeSystem });
-  return rank(chunks, query, o, await queryVector(scopeKey(s), query, o.keywords));
+  return rank(chunks, query, o, vector);
 }
 
 const queryCache = new Map<string, Promise<number[] | null>>();
 /** One embedding per distinct query in a space (get_context retrieves the same task several times). */
-async function queryVector(key: string, q: string, kw?: string[]): Promise<number[] | null> {
+async function queryVector(key: string, q: string, kw: string[] | undefined, allowRequest: boolean): Promise<number[] | null> {
   if (!canEmbed(key)) return null;
   const text = [q, ...(kw ?? [])].join(" ");
   const cacheKey = JSON.stringify([key, text]);
   let v = queryCache.get(cacheKey);
-  if (!v) {
+  if (!v && allowRequest) {
     v = embedTexts(key, [text], "query").then((vectors) => {
       if (!vectors) queryCache.delete(cacheKey);
       return vectors?.[0] ?? null;
@@ -273,7 +351,7 @@ async function queryVector(key: string, q: string, kw?: string[]): Promise<numbe
     queryCache.set(cacheKey, v);
     if (queryCache.size > 200) queryCache.delete(queryCache.keys().next().value!);
   }
-  return v;
+  return v ?? null;
 }
 
 export function rank(chunks: Hit[], query: string, o: RetrieveOpts, qvec: number[] | null): Hit[] {

@@ -46,6 +46,15 @@ describe("get_context", () => {
     const relevant = context.split("\n## Relevant\n")[1].split("\n## ")[0];
     expect(relevant.match(new RegExp(doc.id, "g"))).toHaveLength(1);
   });
+  it("shows only one bullet for an artifact with dated sections", async () => {
+    const principal = await newPrincipal(db, "context-dated-artifact");
+    const doc = await core.write(db, principal, { stance: "confirmed", shape: "artifact", slug: "equipment",
+      create_topic: { title: "Workshop", slug: "workshop", confirm: true },
+      fields: { title: "Equipment", body: "# Equipment\n\n### 2026-01-01 · confirmed\nCalipers are in the drawer.\n\n### 2026-01-02 · confirmed\nCalipers need monthly calibration." } });
+    const context = await getContext(db, principal, "calipers");
+    const relevant = context.split("\n## Relevant\n")[1].split("\n## ")[0];
+    expect(relevant.match(new RegExp(doc.id!, "g"))).toHaveLength(1);
+  });
   it("profileEssentials drops empty headings", () => {
     expect(profileEssentials("# P\n\n## A\n\n## B\n- x\n")).toBe("**B**\n- x");
   });
@@ -155,40 +164,51 @@ describe("write-through indexing", () => {
     expect(insertFailed).toBe(true);
     expect(saved).toMatchObject({ status: "saved", id: original.id });
     expect(await db.query("select revision - indexed_revision as lag from documents where id=$1", [saved.id]))
-      .toEqual([{ lag: 1 }]);
+      .toEqual([{ lag: 2 }]);
     const entry = await scoped(db, principal, (tx) => core.read(tx, principal, { id: saved.entry_id! }));
     expect(entry).toMatchObject({ text: note });
     expect(await db.query("select entry_date from chunks where document_id=$1 and text=$2",
       [saved.id, "Spare shelves are in the annex."])).toEqual([{ entry_date: null }]);
   });
 
-  it("commits the entry vector and reindexes a superseded entry in a separate document", async () => {
+  it("publishes lexical entries and backfills their vectors in place on read", async () => {
     const principal = await newPrincipal(db, "index-writes");
     const save = (input: Parameters<typeof remember>[2]) => scoped(db, principal, (tx) => remember(tx, principal, input));
     const vector = [1, 0, 0];
     vi.stubEnv("EMBEDDINGS", "gateway");
     vi.stubEnv("EMBEDDINGS_URL", "http://localhost/embeddings");
     vi.stubEnv("EMBEDDINGS_API_KEY", "test");
-    vi.stubGlobal("fetch", vi.fn(async (_url, request) =>
-      Response.json({ data: JSON.parse(request.body).input.map(() => ({ embedding: vector })) })));
+    const fetchMock = vi.fn<typeof fetch>(async (_url, request) =>
+      Response.json({ data: JSON.parse(String(request?.body)).input.map(() => ({ embedding: vector })) }));
+    vi.stubGlobal("fetch", fetchMock);
     resetEmbedder();
     try {
       const old: any = await save({ note: "Atlas inspection scheduled for Monday.", topic: "warehouse", at: "2026-01-01" });
       const current: any = await save({ note: "Atlas inspection moved to Friday.", topic: "inspection-calendar", replaces_id: old.entry_id });
       expect(current.id).not.toBe(old.id);
       const chunks = await db.query(
-        `select c.entry_id, c.embedding, c.superseded, d.entry_indexed, d.indexed_revision, d.revision
+        `select c.id, c.entry_id, c.embedding, c.superseded, d.entry_indexed, d.indexed_revision, d.revision
          from chunks c join documents d on d.id=c.document_id where c.entry_id=any($1::text[])`,
         [[old.entry_id, current.entry_id]]);
       expect(chunks).toHaveLength(2);
       for (const chunk of chunks) {
-        expect(chunk).toMatchObject({ embedding: vector, entry_indexed: true, superseded: chunk.entry_id === old.entry_id });
+        expect(chunk).toMatchObject({ embedding: null, entry_indexed: false, superseded: chunk.entry_id === old.entry_id });
         expect(chunk.indexed_revision).toBe(chunk.revision);
       }
       // Existing log appends publish their chunks immediately too.
       const appended: any = await save({ note: "Rental van booked for next week.", topic: "inspection-calendar" });
       expect(appended.id).toBe(current.id);
-      expect(await db.query("select embedding from chunks where entry_id=$1", [appended.entry_id])).toEqual([{ embedding: vector }]);
+      const [existing] = await db.query("update chunks set embedding=array[0,1,0]::real[] where entry_id=$1 returning id", [current.entry_id]);
+      const [before] = await db.query("select id, embedding from chunks where entry_id=$1", [appended.entry_id]);
+      expect(before).toMatchObject({ embedding: null });
+      expect(fetchMock).not.toHaveBeenCalled();
+      const result = await scoped(db, principal, (tx) => core.search(tx, principal, { query: "rental van" }));
+      expect(result.results).toContainEqual(expect.objectContaining({ id: appended.id, snippet: expect.stringContaining("Rental van booked") }));
+      expect(await db.query("select id, embedding from chunks where entry_id=$1", [appended.entry_id]))
+        .toEqual([{ id: before.id, embedding: vector }]);
+      expect(await db.query("select id, embedding from chunks where entry_id=$1", [current.entry_id]))
+        .toEqual([{ id: existing.id, embedding: [0, 1, 0] }]);
+      expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).input.join(" ")).not.toContain("moved to Friday");
     } finally {
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();
@@ -215,6 +235,7 @@ describe("write-through indexing", () => {
       const state = () => db.query(
         `select d.entry_indexed, c.id, c.embedding from documents d join chunks c on c.document_id=d.id where c.entry_id=$1`,
         [saved.entry_id]);
+      expect(fetchMock).not.toHaveBeenCalled();
       const [before] = await state();
       expect(before).toMatchObject({ entry_indexed: false, embedding: null });
       const context = await scoped(db, principal, (tx) => getContext(tx, principal, "magnetic calipers"));
@@ -225,6 +246,7 @@ describe("write-through indexing", () => {
         "select c.embedding, d.entry_indexed from documents d join chunks c on c.document_id=d.id where d.id=$1",
         [pending.id])).toEqual([{ embedding: null, entry_indexed: false }]);
 
+      await scoped(db, other, (tx) => remember(tx, other, { note: "The brass compass is in storage." }));
       await scoped(db, other, (tx) => ensureIndex(tx, other));
       expect(fetchMock).toHaveBeenCalledTimes(2);
 
@@ -232,7 +254,7 @@ describe("write-through indexing", () => {
       fetchMock.mockImplementation(async (_url, request) =>
         Response.json({ data: JSON.parse(String(request?.body)).input.map(() => ({ embedding: [1, 0, 0] })) }));
       await scoped(db, principal, (tx) => ensureIndex(tx, principal, [saved.id]));
-      expect(await state()).toEqual([expect.objectContaining({ entry_indexed: true, embedding: [1, 0, 0] })]);
+      expect(await state()).toEqual([{ id: before.id, entry_indexed: true, embedding: [1, 0, 0] }]);
     } finally {
       now.mockRestore();
       vi.unstubAllGlobals();

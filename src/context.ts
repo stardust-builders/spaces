@@ -4,7 +4,7 @@ import { checkQuota, lockTopic, write, type Principal } from "./core.js";
 import { createHash } from "node:crypto";
 import { LOG_LINE } from "./manage.js";
 import { noteId } from "./entry-history.js";
-import { CHANGE_WORDS, covers, ensureIndex, entryId, ENTRY_ID_RE, indexAfterWrite, isDuplicate, newerVersion, updates, retrieve, sameSubject, terms, splitEntry, entryWording, SUPERSEDED, type Hit } from "./retrieval.js";
+import { CHANGE_WORDS, covers, ensureIndex, entryId, ENTRY_ID_RE, indexAfterWrite, isDuplicate, loadChunks, newerVersion, updates, retrieve, sameSubject, terms, splitEntry, entryWording, SUPERSEDED, type Hit } from "./retrieval.js";
 import { SLUG_RE } from "./config.js";
 import { IMPORT_ASK, IMPORT_STEPS } from "./rules.js";
 
@@ -200,7 +200,7 @@ async function topicSummary(db: Db, p: Principal, topic: TopicRow): Promise<{ te
 /** One result line. Entries carry their note id (for `replaces_id`); sections carry the document id (for `search` ids). */
 export function hitLine(h: Hit, maxLen = 320): string {
   const text = h.text.length > maxLen ? h.text.slice(0, maxLen) + "…" : h.text;
-  if (h.entry_date) {
+  if (h.entry_date && (h.entry_id || h.shape === "log" || h.shape === "inbox")) {
     const where = h.shape === "profile" ? "profile" : h.topic_slug ?? h.shape;
     const tag = h.older ? ` *(older — see ${h.older})*` : h.superseded ? " *(superseded)*" : "";
     return `- ${h.entry_date} · ${where} · ${h.kind ?? "note"}${h.stance === "proposed" ? " · proposed" : ""} — ${text}${tag} (id \`${entryId(h)}\`)`;
@@ -213,8 +213,8 @@ function diversify(hits: Hit[], n: number, perDoc = CAP.perDoc): Hit[] {
   const per = new Map<string, number>(); const out: Hit[] = [];
   for (const h of hits) {
     const k = per.get(h.document_id) ?? 0;
-    const cap = h.entry_date ? perDoc : 1;
-    if (k >= cap && !(h.entry_date && h.older)) continue;
+    const cap = h.entry_id ? perDoc : 1;
+    if (k >= cap && !(h.entry_id && h.older)) continue;
     per.set(h.document_id, k + 1); out.push(h); if (out.length >= n) break;
   }
   return out;
@@ -237,7 +237,7 @@ function matchTopic(task: string, topics: TopicRow[]): TopicRow | null {
 
 export async function getContext(db: Db, p: Principal, task?: string, keywords?: string[]): Promise<string> {
   const t = (task ?? "").trim();
-  await ensureIndex(db, p);
+  if (!t) await ensureIndex(db, p);
   const parts: string[] = [`# Spaces context${t ? ` for: ${t.slice(0, 120)}` : ""}`, HEADER];
   const prof = await profileDoc(db, p);
   const all = t ? await retrieve(db, p, t, { keywords, shapes: ["log", "inbox", "overview", "artifact", "profile"] }) : [];
@@ -265,11 +265,11 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
       : topic ? `(see ${topic.title} below)` : "(no saved notes match this task — if it is about the user, try `search` with other words; otherwise answer normally)");
     if (topic) {
       const recent = await latestEntries(db, p, topic.id, 40);
-      const entries = (await retrieve(db, p, `${topic.title} ${topic.slug.replace(/-/g, " ")}`, { topicId: topic.id, minCoverage: 0 }))
+      const entries = (await retrieve(db, p, `${topic.title} ${topic.slug.replace(/-/g, " ")}`, { topicId: topic.id, minCoverage: 0, indexAlreadyRefreshed: true }))
         .concat(recent.slice(0, 12));
       // "Latest" means current: skip entries a later entry in the topic updates (e.g. "on hold" → "accepted the offer").
       const latest = [...new Map(entries.map((h) => [h.id, h])).values()]
-        .filter((h) => h.entry_date && !h.superseded && !h.older && !shown.has(h.id) && !newerVersion(h, recent))
+        .filter((h) => (h.entry_id || h.shape === "log" || h.shape === "inbox") && h.entry_date && !h.superseded && !h.older && !shown.has(h.id) && !newerVersion(h, recent))
         .sort((a, b) => b.entry_date!.localeCompare(a.entry_date!)).slice(0, CAP.latest);
       if (latest.length) parts.push(`## Latest in ${topic.title} (\`${topic.slug}\`)`, latest.map((h) => hitLine(h, 240)).join("\n"));
     }
@@ -283,7 +283,7 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
   else if (await shouldOfferImport(db, p)) parts.push("## Bring what you already know", IMPORT_OFFER);
 
   const skills = t
-    ? (await retrieve(db, p, t, { keywords, shapes: ["skill"], minCoverage: 0.5 })).slice(0, CAP.skills)
+    ? (await retrieve(db, p, t, { keywords, shapes: ["skill"], minCoverage: 0.5, indexAlreadyRefreshed: true })).slice(0, CAP.skills)
     : [];
   const skillRows = t
     ? [...new Map(skills.map((s) => [s.document_id, s.doc_title])).values()]
@@ -332,8 +332,12 @@ export async function ensureLog(db: Db, p: Principal, topic: TopicRef) {
   const [row] = await db.query(
     `insert into documents (account_id, space_id, topic_id, shape, title, slug, path, body, indexed_revision, entry_indexed)
      values ($1,$2,$3,'log','Log','log',$4,$5,case when $6 then 1 end,$6)
-     on conflict (space_id, path) do update set updated_at=documents.updated_at returning id`,
+     on conflict (space_id, path) do nothing returning id`,
     [p.accountId, p.spaceId, topic.id, path, `# ${topic.title} — log\n`, headingOnly]);
+  if (!row) {
+    const [existing] = await db.query<{ id: string }>("select id from documents where space_id=$1 and path=$2", [p.spaceId, path]);
+    return existing.id;
+  }
   await db.query(
     `insert into revisions (document_id, account_id, space_id, revision, title, body, status, actor_account_id, agent_client_id, stance, change_kind)
      select $1,$2,$3,1,'Log',body,'active',$2,$4,'proposed','create' from documents where id=$1 and not exists (select 1 from revisions where document_id=$1)`,
@@ -343,18 +347,18 @@ export async function ensureLog(db: Db, p: Principal, topic: TopicRef) {
 
 export async function ensureInbox(db: Db, p: Principal) {
   await db.query(
-    // An archived inbox is hidden from retrieval: reopen it, or notes routed here would be saved but never found.
     `insert into topics (account_id, space_id, title, slug, summary) values ($1,$2,$3,$4,$5)
-     on conflict (space_id, slug) do update set status='active', updated_at=now() where topics.status='archived'`,
+     on conflict (space_id, slug) do nothing`,
     [p.accountId, p.spaceId, INBOX.title, INBOX.slug, INBOX.summary]);
+  // An archived inbox is hidden from retrieval. Avoid locking an active topic before the document locks.
+  await db.query("update topics set status='active', updated_at=now() where space_id=$1 and slug=$2 and status='archived'",
+    [p.spaceId, INBOX.slug]);
   const [t] = await db.query("select id, slug, title from topics where space_id=$1 and slug=$2", [p.spaceId, INBOX.slug]);
   return t as TopicRef;
 }
 
 /** Move an existing note to a user topic, the Inbox or About you. */
 export async function moveNote(db: Db, p: Principal, input: { id: string; line?: string; target: string }) {
-  // Index maintenance and moves take document locks in the same order.
-  await ensureIndex(db, p);
   const [source] = await db.query("select shape, topic_id, body from documents where id=$1 and space_id=$2 and status='active'", [input.id, p.spaceId]);
   if (!source || (input.line && !source.body.split("\n").includes(input.line))) return { error: "not_found" };
   if (!input.line && source.shape !== "artifact") return { error: "not_found" };
@@ -399,14 +403,13 @@ async function similarTopic(db: Db, p: Principal, slug: string): Promise<TopicRe
 async function topicMentioning(db: Db, p: Principal, topics: (TopicRef & { summary: string })[], want: Set<string>): Promise<TopicRef | null> {
   const words = [...want].filter((w) => w.length >= 3 && !/\d/.test(w));
   if (!words.length || words.length < want.size / 2) return null;
-  const rows = await db.query<{ topic_id: string; text: string; keywords: string | null }>(
-    "select topic_id, text, keywords from chunks where space_id=$1 and topic_id is not null and not superseded and shape in ('log','overview','artifact')", [p.spaceId]);
+  const rows = await loadChunks(db, p, { shapes: ["log", "overview", "artifact"] });
   const count = new Map<string, Map<string, number>>();
   const add = (topicId: string, text: string, by: number) => {
     const ts = new Set(terms(text));
     for (const w of words) if (ts.has(w)) { const m = count.get(topicId) ?? new Map(); m.set(w, (m.get(w) ?? 0) + by); count.set(topicId, m); }
   };
-  for (const r of rows) add(r.topic_id, `${r.text} ${r.keywords ?? ""}`, 1);
+  for (const r of rows) if (r.topic_id && !r.superseded) add(r.topic_id, `${r.text} ${r.keywords ?? ""}`, 1);
   for (const t of topics) add(t.id, `${t.title} ${t.summary ?? ""}`, 2);
   const ranked = topics.filter((t) => count.has(t.id)).map((t) => {
     const m = count.get(t.id)!;
@@ -422,7 +425,7 @@ async function topicMentioning(db: Db, p: Principal, topics: (TopicRef & { summa
 async function routeTopic(db: Db, p: Principal, note: string): Promise<TopicRef | null> {
   const topics = await db.query<TopicRef & { summary: string }>("select id, slug, title, summary from topics where space_id=$1 and status<>'archived' and slug<>'inbox' and kind='user'", [p.spaceId]);
   if (!topics.length) return null;
-  const hits = await retrieve(db, p, note, { shapes: ["log", "overview", "artifact"], minCoverage: 0.15 });
+  const hits = await retrieve(db, p, note, { shapes: ["log", "overview", "artifact"], minCoverage: 0.15, lexicalOnly: true });
   const score = new Map<string, number[]>();
   for (const h of hits) if (h.topic_id) { const a = score.get(h.topic_id) ?? []; if (a.length < 3) a.push(h.score * h.coverage); score.set(h.topic_id, a); }
   const nt = new Set(terms(note));
@@ -501,9 +504,8 @@ async function rememberInTransaction(db: Db, p: Principal, input: RememberInput)
   const quota = await checkQuota(db, p);
   if (quota) return quota;
   let slug = input.topic ? input.topic.trim().toLowerCase().replace(/[\s_]+/g, "-") : null;
-  // Lock the requested slug before index refresh or any other document row locks.
+  // Lock the requested slug before taking document row locks.
   if (slug && slug.length <= 60 && SLUG_RE.test(slug)) await lockTopic(db, p, slug);
-  await ensureIndex(db, p);
   const notes: string[] = [];
   const replacesId = input.replaces_id?.trim() || null;
   const replacesText = input.replaces?.trim() || null;
@@ -578,7 +580,7 @@ async function rememberInTransaction(db: Db, p: Principal, input: RememberInput)
 
   // Dedupe against the closest existing entries anywhere in the space: a restatement, or a note that adds nothing
   // to an existing one, is not saved again.
-  const nearAll = await retrieve(db, p, note, { shapes: ["log", "inbox", "profile"], minCoverage: 0.4 });
+  const nearAll = await retrieve(db, p, note, { shapes: ["log", "inbox", "profile"], minCoverage: 0.4, lexicalOnly: true });
   const near = nearAll.slice(0, 8);
   const dup = near.find((h) => !h.superseded && (isDuplicate(note, h.text) || covers(h.text, note)));
   if (dup) {
@@ -607,6 +609,8 @@ async function rememberInTransaction(db: Db, p: Principal, input: RememberInput)
   let merged = false;
   const changed = new Set([target.docId]);
   if (pick) {
+    await db.query("select id from documents where id=any($1::uuid[]) order by id for no key update",
+      [[target.docId, pick.document_id]]);
     if (await markSuperseded(db, p, pick)) changed.add(pick.document_id);
     superseded = { date: pick.entry_date, text: pick.text, entry_id: entryId(pick) };
   } else {
@@ -614,7 +618,7 @@ async function rememberInTransaction(db: Db, p: Principal, input: RememberInput)
     const contained = near.find((h) => h.entry_date && !h.superseded && h.document_id === target!.docId && covers(note, h.text));
     // A reversal shares few words with what it reverses, so look further down this topic's entries for it.
     const pool = REVERSAL.test(note) && topicId
-      ? [...near, ...(await retrieve(db, p, note, { shapes: ["log", "inbox"], topicId, minCoverage: 0.15 })).filter((h) => !near.some((x) => x.id === h.id)).slice(0, 8)]
+      ? [...near, ...(await retrieve(db, p, note, { shapes: ["log", "inbox"], topicId, minCoverage: 0.15, lexicalOnly: true })).filter((h) => !near.some((x) => x.id === h.id)).slice(0, 8)]
       : near;
     const subs = contained ? [contained] : await earlierVersionsBySameAgent(db, p, note, pool.filter((h) => h.document_id === target!.docId), today);
     for (const sub of subs) await markSuperseded(db, p, sub);
@@ -625,7 +629,7 @@ async function rememberInTransaction(db: Db, p: Principal, input: RememberInput)
   const also = await alsoTopics(db, p, input.also_topics, target.topic?.slug, notes);
   const line = `- ${day} · ${stance} · ${kind} — ${note}${also.length ? ` (also: ${also.join(", ")})` : ""}${kw.length ? ` (keywords: ${kw.join(", ")})` : ""}`;
   // Row lock makes the append conflict-free: concurrent remembers serialize instead of failing.
-  const [d] = await db.query("select id, body, revision, title, summary, status, metadata from documents where id=$1 for update", [target.docId]);
+  const [d] = await db.query("select id, body, revision, title, summary, status, metadata from documents where id=$1 for no key update", [target.docId]);
   const body = target.where === "/profile" ? appendToSection(d.body, "Remembered", line) : `${d.body.replace(/\s+$/, "")}\n${line}\n`;
   const revision = d.revision + 1;
   await saveRevision(db, p, d, body, revision, stance);
@@ -686,14 +690,11 @@ const REVERT = /\b(back to|after all|again|reverted?|undo)\b|חזרנו|בכל �
 async function findReplaced(db: Db, p: Principal, note: string, replaces: string): Promise<Hit[]> {
   const ids = replaces.match(new RegExp(ENTRY_ID_RE.source, "g"));
   if (ids) {
-    const rows = await db.query<Hit>(
-      `select c.id::text, c.document_id, d.path, c.shape, c.topic_id, c.ordinal, c.kind, to_char(c.entry_date,'YYYY-MM-DD') entry_date, c.superseded, c.text, 0 score, 0 coverage
-         from chunks c join documents d on d.id=c.document_id
-        where c.space_id=$1 and d.status='active' and c.entry_date is not null and not c.superseded and c.shape in ('log','inbox','profile')`, [p.spaceId]);
-    const hit = rows.filter((h) => ids.includes(entryId(h)));
+    const rows = await loadChunks(db, p, { shapes: ["log", "inbox", "profile"], includeArchived: true, includeSystem: true, entryIds: ids });
+    const hit = rows.filter((h) => !h.superseded && h.entry_date);
     if (hit.length) return hit;
   }
-  const cands = (await retrieve(db, p, replaces, { shapes: ["log", "inbox", "profile"], minCoverage: 0.5 })).filter((h) => !h.superseded && h.entry_date);
+  const cands = (await retrieve(db, p, replaces, { shapes: ["log", "inbox", "profile"], minCoverage: 0.5, lexicalOnly: true })).filter((h) => !h.superseded && h.entry_date);
   // Prefer the candidate about the same subject as the new note; a vague `replaces` like "flights" must not hit
   // an unrelated entry that merely mentions the word.
   const a = new Set(terms(note));
@@ -705,11 +706,11 @@ async function findReplaced(db: Db, p: Principal, note: string, replaces: string
 /** Should a kind=preference note the agent filed under `slug` go to the profile? */
 async function preferenceBelongsInProfile(db: Db, p: Principal, note: string, slug: string, replaced: Hit[]): Promise<boolean> {
   if (replaced.length) return replaced[0].shape === "profile";
-  const prof = await retrieve(db, p, note, { shapes: ["profile"], minCoverage: 0.2 });
+  const prof = await retrieve(db, p, note, { shapes: ["profile"], minCoverage: 0.2, lexicalOnly: true });
   if (!prof.some((h) => !h.superseded && sameSubject(note, h.text))) return false;
   const [t] = await db.query("select id from topics where space_id=$1 and slug=$2 and status<>'archived'", [p.spaceId, slug]);
   if (!t) return true;
-  const inTopic = await retrieve(db, p, note, { shapes: ["log", "overview"], topicId: t.id, minCoverage: 0.2 });
+  const inTopic = await retrieve(db, p, note, { shapes: ["log", "overview"], topicId: t.id, minCoverage: 0.2, lexicalOnly: true });
   return !inTopic.some((h) => !h.superseded && sameSubject(note, h.text));
 }
 
@@ -723,7 +724,7 @@ async function saveRevision(db: Db, p: Principal, d: any, body: string, revision
 
 /** Mark one entry line superseded in its document's Markdown (new revision). */
 export async function markSuperseded(db: Db, p: Principal, h: Pick<Hit, "document_id" | "entry_date" | "text">) {
-  const [d] = await db.query("select id, body, revision, title, summary, status, metadata from documents where id=$1 for update", [h.document_id]);
+  const [d] = await db.query("select id, body, revision, title, summary, status, metadata from documents where id=$1 for no key update", [h.document_id]);
   const today = new Date().toISOString().slice(0, 10);
   let done = false;
   const body = d.body.split("\n").map((l: string) => {
