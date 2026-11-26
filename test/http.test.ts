@@ -97,6 +97,10 @@ describe("MCP over Streamable HTTP", () => {
       const r = await (await fetch(`${base}/librarian/eval?suite=retrieval&embeddings=none&limit=5`, auth)).json();
       expect(r).toMatchObject({ suite: "retrieval", embeddings: "none" });
       expect(r.tables[0].rows.length).toBeGreaterThan(0);
+      process.env.EVAL_SECRET = "evalonly";
+      expect((await fetch(`${base}/librarian/eval?suite=nope`, { headers: { authorization: "Bearer evalonly" } })).status).toBe(200);
+      expect((await fetch(`${base}/librarian/eval?suite=nope`, { headers: { authorization: "Bearer wrong" } })).status).toBe(401);
+      delete process.env.EVAL_SECRET;
     } finally {
       if (prev === undefined) delete process.env.CRON_SECRET; else process.env.CRON_SECRET = prev;
     }

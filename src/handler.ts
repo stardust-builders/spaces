@@ -67,9 +67,11 @@ export function createHandler(db: Db, auth: Authenticator, oauth: OAuthConfig | 
     }
     if (url.pathname === "/librarian/eval") {
       // Operator-only: runs an eval suite on synthetic fixture data in an in-memory database, here where the AI Gateway
-      // key lives (it is a sensitive Vercel variable, unreadable elsewhere). Returns scores only. Same secret as the cron.
-      const secret = process.env.CRON_SECRET;
-      if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return json({ error: "unauthorized" }, 401);
+      // key lives (it is a sensitive Vercel variable, unreadable elsewhere). Returns scores only. Accepts the cron's secret
+      // or EVAL_SECRET, an eval-only secret an operator (or their agent) can hold without holding the cron's.
+      const given = req.headers.get("authorization");
+      const ok = [process.env.CRON_SECRET, process.env.EVAL_SECRET].some((s) => s && given === `Bearer ${s}`);
+      if (!ok) return json({ error: "unauthorized" }, 401);
       const { runEval } = await import("./eval-endpoint.js");
       return json(await runEval(url.searchParams));
     }
