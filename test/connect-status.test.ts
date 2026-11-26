@@ -15,9 +15,9 @@ describe("app connection detection", () => {
     expect(connectedApp("oauth:some-id", "Claude Code")).toBe("claude-code");
     expect(connectedApp("oauth:some-id", "claude-ai")).toBe("claude");
     expect(connectedApp("oauth:some-id", "openai-mcp")).toBe("chatgpt");
-    expect(connectedApp("cursor-laptop", null)).toBe("cursor");
+    expect(connectedApp("cursor-laptop", null)).toBe("other");
     expect(connectedApp("oauth:client_01M8BTC9", "Cursor")).toBe("grok"); // Grok's connectors report exactly "Cursor"
-    expect(connectedApp("oauth:client_X", "cursor-vscode")).toBe("cursor");
+    expect(connectedApp("oauth:client_X", "cursor-vscode")).toBe("other"); // Cursor is no longer a supported app
     expect(connectedApp("oauth:some-id", "Instinct")).toBe("instinct");
     expect(connectedApp("oauth:some-id", "Another client")).toBe("other");
     expect(isConnectApp("constructor")).toBe(false);
@@ -42,15 +42,15 @@ describe("app connection detection", () => {
   });
 
   it("counts only current, successful activity from a real app", async () => {
-    const principal = await newPrincipal(db, "cursor-test");
+    const principal = await newPrincipal(db, "grok-test");
     const since = new Date(Date.now() - 1000).toISOString();
     await db.query(
       "insert into calls (account_id, agent_id, tool, ok, ts) values ($1, $2, 'initialize', true, now() - interval '1 day')",
       [principal.accountId, principal.agentClientId]);
     await logLite(db, { principal }, "get_context", false, "test_error", 0);
-    await logLite(db, { principal: { ...principal, agentClientId: "web:cursor" } }, "remember", true, null, 0);
-    expect(await hasConnectedApp(db, principal.accountId, "cursor", since)).toBe(false);
+    await logLite(db, { principal: { ...principal, agentClientId: "web:grok" } }, "remember", true, null, 0);
+    expect(await hasConnectedApp(db, principal.accountId, "grok", since)).toBe(false);
     await logLite(db, { principal }, "get_context", true, null, 0);
-    expect(await hasConnectedApp(db, principal.accountId, "cursor", since)).toBe(true);
+    expect(await hasConnectedApp(db, principal.accountId, "grok", since)).toBe(true);
   });
 });

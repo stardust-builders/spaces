@@ -5,7 +5,7 @@ import { onboard } from "@/lib/spaces";
 export const dynamic = "force-dynamic";
 
 const clean = (s: unknown, max: number) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, max) : "");
-const AGENTS = ["ChatGPT", "Claude", "Claude Code", "Grok", "Cursor", "Codex", "Other"];
+const AGENTS = ["ChatGPT", "Claude", "Claude Code", "Grok", "Codex", "Other"];
 
 export async function POST(req: NextRequest) {
   const s = await getSession();

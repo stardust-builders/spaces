@@ -1,7 +1,6 @@
 export const APP_NAMES = {
   claude: "Claude",
   chatgpt: "ChatGPT",
-  cursor: "Cursor",
   grok: "Grok",
   "claude-code": "Claude Code",
   instinct: "Instinct",
@@ -18,7 +17,6 @@ const APP_MATCHES: [Exclude<ConnectApp, "other">, RegExp][] = [
   ["claude-code", /claude[\s_-]*code/i],
   ["claude", /claude/i],
   ["chatgpt", /chatgpt|openai/i],
-  ["cursor", /cursor/i],
   ["grok", /grok|\bxai\b/i],
   ["instinct", /instinct/i],
 ];

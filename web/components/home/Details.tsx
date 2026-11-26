@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 
 const BENEFITS = [
-  { icon: "agents", title: "Works across apps.", text: "Claude, ChatGPT, Cursor and others read and write the same notes. Switch apps without starting over." },
+  { icon: "agents", title: "Works across apps.", text: "Claude, ChatGPT, Grok and others read and write the same notes. Switch apps without starting over." },
   { icon: "file", title: "You can see it.", text: "Every note is in plain words, with which app saved it and when. No guessing what your AI ‘knows’." },
   { icon: "edit", title: "You're in charge.", text: "Fix a note, delete it, or undo a change. The next app sees your edit right away." },
   { icon: "download", title: "Yours to keep.", text: "Download everything as simple text files whenever you like. Leaving is as easy as joining." },
@@ -17,7 +17,7 @@ const COMPARISON = [
 
 const STEPS = [
   { title: "Join with your invite code.", text: "Sign in with Google or an email and password. Your code works once and is just for you." },
-  { title: "Connect your AI apps.", text: "Add Spaces to Claude, ChatGPT, Cursor and more. We walk you through it, one app at a time." },
+  { title: "Connect your AI apps.", text: "Add Spaces to Claude, ChatGPT, Grok and more. We walk you through it, one app at a time." },
   { title: "Talk as usual.", text: "Your apps save what matters and check Spaces when it helps. Open Spaces anytime to read and tidy your notes." },
 ];
 

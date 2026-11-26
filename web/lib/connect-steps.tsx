@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { APP_NAMES, type ConnectApp } from "../../src/connect-apps";
 import { MCP_URL } from "@/lib/config";
-import { CHATGPT_LINK, CLAUDE_LINK, CURSOR_LINK, GROK_LINK, INSTINCT_LINK, LISTING } from "@/lib/connect";
+import { CHATGPT_LINK, CLAUDE_LINK, GROK_LINK, INSTINCT_LINK, LISTING } from "@/lib/connect";
 import { CopyField } from "@/components/ui/client";
 import { Icon } from "@/components/ui/Icon";
 
@@ -56,12 +56,6 @@ export function ConnectSteps({ app }: { app: ConnectApp }) {
         <OpenApp href={CLAUDE_LINK} label="Add to Claude" />
         <p>Follow Claude’s prompts to add Spaces. If asked, choose <b>Sign in now</b>.</p>
         <small>On your phone, open Claude in your browser to set up.</small>
-      </div>;
-    case "cursor":
-      return <div className="connect-steps">
-        <OpenApp href={CURSOR_LINK} label="Add to Cursor" />
-        <p>In Cursor, confirm the install, then sign in to Spaces when asked.</p>
-        <small>Open this on the computer where you use Cursor.</small>
       </div>;
     case "chatgpt":
       return <div className="connect-steps">

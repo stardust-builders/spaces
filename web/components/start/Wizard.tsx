@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { APP_NAMES, DAILY_APPS, isConnectApp, type ConnectApp } from "../../../src/connect-apps";
 import { isDailyApp, parseOtherApps, setupProgress, type SetupProgress, type SetupStep } from "../../../src/setup-progress";
 import { ConnectSteps } from "@/lib/connect-steps";
-import { CHAT_LINKS, CLAUDE_LINK, CHATGPT_LINK, CURSOR_LINK, GROK_LINK } from "@/lib/connect";
+import { CHAT_LINKS, CLAUDE_LINK, CHATGPT_LINK, GROK_LINK } from "@/lib/connect";
 import { MCP_URL } from "@/lib/config";
 import { CopyButton } from "@/components/ui/client";
 import { M } from "@/components/Marks";
@@ -16,7 +16,7 @@ import { ago } from "@/lib/format";
 import type { Activity } from "@/lib/activity";
 
 const APP_MARKS: Record<ConnectApp, string> = {
-  claude: "claude", chatgpt: "openai", cursor: "cube", grok: "grok", "claude-code": "claudecode", instinct: "plug", other: "plug",
+  claude: "claude", chatgpt: "openai", grok: "grok", "claude-code": "claudecode", instinct: "plug", other: "plug",
 };
 
 const WHY = "Your agents only know what they've seen. Any agent that isn't connected becomes a blind spot: what it learns never reaches the others, and they start giving inconsistent answers. Connect everything you use daily so your context stays whole.";
@@ -35,9 +35,8 @@ async function saveProgress(update: ProgressUpdate): Promise<SetupProgress> {
 // Runs inside the tap on an app: opens that app's add-Spaces page (and copies the link it will ask for) so the friend needs no second tap.
 function launch(app: ConnectApp) {
   const web: Partial<Record<ConnectApp, string>> = { claude: CLAUDE_LINK, chatgpt: CHATGPT_LINK, grok: GROK_LINK };
-  if (app !== "claude" && app !== "cursor" && app !== "claude-code" && app !== "other") void navigator.clipboard?.writeText(MCP_URL).catch(() => {});
-  if (app === "cursor") location.href = CURSOR_LINK;
-  else if (web[app]) window.open(web[app], "_blank", "noopener,noreferrer");
+  if (app !== "claude" && app !== "claude-code" && app !== "other") void navigator.clipboard?.writeText(MCP_URL).catch(() => {});
+  if (web[app]) window.open(web[app], "_blank", "noopener,noreferrer");
 }
 
 function AppMark({ app }: { app: ConnectApp }) {
@@ -281,7 +280,7 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
           <button className="btn btn-secondary btn-lg" type="button" disabled={pending} onClick={() => visit(3, app)}>Try it</button>
         </div>
         <div className="wizard-connected">
-          {[...new Set([...connected, "claude", "chatgpt", "cursor", "grok"] as ConnectApp[])].map((id) => <div key={id}>
+          {[...new Set([...connected, "claude", "chatgpt", "grok"] as ConnectApp[])].map((id) => <div key={id}>
             <AppMark app={id} /><b>{APP_NAMES[id]}</b>
             {connected.includes(id) ? <small><Icon name="check" size={15} />Connected</small>
               : <button className="btn btn-secondary" type="button" disabled={pending} aria-label={`Connect ${APP_NAMES[id]}`}

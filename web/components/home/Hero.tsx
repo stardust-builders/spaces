@@ -3,7 +3,7 @@ import { BrandLogo, SpacesMark, type BrandApp } from "@/components/Brand";
 import { DemoFit } from "./DemoFit";
 
 // Mockup D0/M0.
-const APPS: [string, BrandApp][] = [["ChatGPT", "chatgpt"], ["Claude", "claude"], ["Gemini", "gemini"], ["Grok", "grok-bot"], ["Cursor", "cursor"]];
+const APPS: [string, BrandApp][] = [["ChatGPT", "chatgpt"], ["Claude", "claude"], ["Gemini", "gemini"], ["Grok", "grok-bot"]];
 
 /** Two chats, one memory: ChatGPT hears it, Spaces saves it, Grok remembers it. Loops with CSS only (still for reduced motion). */
 function MemoryDemo() {

@@ -9,9 +9,9 @@ const FILES = { claude: "claude", chatgpt: "chatgpt", cursor: "cursor", grok: "g
 export type BrandApp = keyof typeof FILES;
 export const isBrandApp = (app: string): app is BrandApp => app in FILES;
 
-/** An app's logo. `white` uses the light variant (ChatGPT and Cursor) for dark backgrounds. */
+/** An app's logo. `white` uses the light variant (ChatGPT, Cursor, Grok) for dark backgrounds. */
 export function BrandLogo({ app, size = 14, white = false }: { app: BrandApp; size?: number; white?: boolean }) {
-  const file = FILES[app] + (white && (app === "chatgpt" || app === "cursor") ? "-white" : "");
+  const file = FILES[app] + (white && (app === "chatgpt" || app === "cursor" || app === "grok") ? "-white" : "");
   // eslint-disable-next-line @next/next/no-img-element
   return <img className="brand-logo" src={`/logos/${file}.svg`} width={size} height={size} alt="" />;
 }
@@ -21,12 +21,12 @@ export function CopyGlyph({ size = 16 }: { size?: 15 | 16 }) {
   return <span className={`copy-glyph copy-glyph-${size}`} aria-hidden="true"><i /><i /></span>;
 }
 
-/** Claude, Cursor and ChatGPT stacked, as on the dark pill. */
+/** Claude, Grok and ChatGPT stacked, as on the dark pill. */
 export function PillStack({ size = 28 }: { size?: 26 | 28 | 30 }) {
   const logo = size === 30 ? [16, 14, 15] : size === 28 ? [15, 13, 14] : [14, 12, 13];
   return <span className={`pill-stack pill-stack-${size}`} aria-hidden="true">
     <span className="p1"><BrandLogo app="claude" size={logo[0]} /></span>
-    <span className="p2"><BrandLogo app="cursor" size={logo[1]} white /></span>
+    <span className="p2"><BrandLogo app="grok" size={logo[1]} white /></span>
     <span className="p3"><BrandLogo app="chatgpt" size={logo[2]} white /></span>
   </span>;
 }

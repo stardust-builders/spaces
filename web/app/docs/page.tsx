@@ -11,7 +11,7 @@ export const metadata = {
   description: "Connect your AI apps to Spaces, see what they save, and manage your notes.",
 };
 
-const APPS = ["claude", "chatgpt", "cursor", "grok", "instinct", "claude-code", "other"] satisfies ConnectApp[];
+const APPS = ["claude", "chatgpt", "grok", "instinct", "claude-code", "other"] satisfies ConnectApp[];
 
 export default function Docs() {
   return (
