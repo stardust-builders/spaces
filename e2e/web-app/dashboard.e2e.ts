@@ -167,7 +167,7 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
       await page.getByRole("link", { name: "Continue with email" }).click();
       await page.waitForURL(/\/start/, { timeout: 60_000 });
       await run(page);
-      expect(w.errors).toEqual([]);
+      expect(w.errors.filter((e) => !/DeprecationWarning: Calling client\.query\(\)/.test(e))).toEqual([]);
     } finally { await ctx.close(); }
   }
 
@@ -218,7 +218,7 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
 
   for (const button of ["Continue", "Skip"] as const) {
     check(`existing user with an email handle in the profile can choose ${button} once`, async () => {
-      const email = e2eEmail("legacy-name");
+      const email = e2eEmail(`legacy-name-${button.toLowerCase()}`);
       const handle = email.split("@")[0];
       await joinVia(email, { firstName: null }, async (page) => {
         const acc = await account(email);
