@@ -12,6 +12,10 @@
     "bundle": "esbuild api/index.ts --bundle --platform=node --format=esm --target=node20 --minify --external:@electric-sql/pglite --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" --outfile=.deploy/api/index.mjs",
     "smoke:remote": "tsx scripts/remote-smoke.ts",
     "eval": "tsx scripts/evals/run.ts",
+    "ops:check": "node scripts/ops/check.mjs",
+    "ops:inspect": "node scripts/ops/inspect.mjs",
+    "ops:listings": "node scripts/ops/listings.mjs",
+    "ops:health": "node scripts/ops/health.mjs",
     "eval:agents": "tsx scripts/evals/run.ts --agents"
   },
   "keywords": [],

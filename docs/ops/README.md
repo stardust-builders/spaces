@@ -1,0 +1,46 @@
+# Spaces operations
+
+Claude Code and Grok use this runbook and the skills in `.claude/skills/` from the same git checkout.
+
+## Projects
+
+Vercel scope `michaelimas1`, Hobby team `team_DTWQH9jTcdOZnxn3QBBwPhiS`.
+
+| Project | ID | Production hosts |
+| --- | --- | --- |
+| spaces | `prj_807mzItUaPwoEEK0hCvfdtuKOnkO` | mcp.spacesmem.com, spaces.stardust.builders, mcp.stardust.builders, spaces-phi-nine.vercel.app |
+| spaces-web | `prj_AP107knEEczRbkQtscgojMFGeVwv` | spacesmem.com, with www.spacesmem.com, stardust.builders, and www.stardust.builders redirecting to it |
+
+Both projects share one Neon database. Changes in `src/` ship in both services. Deploy both.
+
+## Domains
+
+Use https://spacesmem.com for web and https://mcp.spacesmem.com/mcp for MCP. Keep the listing endpoint https://spaces.stardust.builders/mcp active. Preserve all stardust.builders hosts, OAuth audiences, and WorkOS callbacks.
+
+## Env parity
+
+Match `INVITE_ONLY`, `INVITE_BYPASS_EMAILS`, `ADMIN_EMAILS`, `AUTHKIT_DOMAIN`, `DATABASE_URL`, and `AI_GATEWAY_API_KEY` across both projects for Production, Preview, and Development as applicable. Use `vercel env pull` into a gitignored file if needed. Keep values out of logs and chat. Get Michael's approval for new keys, top-ups, or cap changes.
+
+## Safe inspect queries
+
+- `npm run ops:inspect -- funnel` shows the 100 newest accounts, setup progress, connected apps, and activity counts.
+- `npm run ops:inspect -- user <email-or-id>` shows one account, agent and token metadata, and 14-day counts by tool.
+- `npm run ops:inspect -- usage` shows 14-day signup and call counts and month-to-date librarian spend in USD.
+
+The database owner bypasses RLS. Use the allowlisted SELECT reports and never select document or revision bodies. Set `OPS_ENV_FILE` to a gitignored file or use .env.prod.readonly or .secrets/prod.env. The script also accepts `E2E_ENV_FILE` as a fallback before the default files.
+
+## Safety rules
+
+Get Michael's approval before production writes or charges. Keep secrets out of logs and chat. Apply only additive migrations and get approval before applying them in production. Apply migrations before code per `docs/migrations.md`. Roll back code with `request_rollback` or `vercel promote`. Use only throwaway e2e accounts. Keep listings and public contact details fixed during review unless Michael approves a change.
+
+## Release checklist
+
+1. Run `npm test`, `npm run typecheck`, `cd web && npx tsc --noEmit`, `cd web && npx next build`, and `npm run ops:check -- --local` (skip live probes so an already-down site does not block a recovery deploy).
+2. If there are migrations, get Michael's approval and apply them before deploying code.
+3. Deploy both projects with the `/deploy` skill and run `npm run ops:health`.
+4. When the suite is present, run `npm run e2e:prod` and `npm run e2e:cleanup` per `e2e/README.md`.
+5. Roll back if live checks fail. Report the SHA and what you checked.
+
+## Weekly routine
+
+From a current checkout of master, run `npm run ops:check`. That is the weekly command: it checks paths, scripts, project IDs, and live hosts. It uses public MCP health endpoints because the MCP routes require authentication. `npm run ops:check -- --local` skips the live HTTP probes.

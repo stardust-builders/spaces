@@ -8,3 +8,5 @@ dist
 .deploy-web
 scripts/evals/results/*/raw/
 .dev/
+.env.*
+!.env.example
