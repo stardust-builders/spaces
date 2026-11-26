@@ -104,6 +104,12 @@ describe("supersede, related topics, keywords", () => {
     const [t2] = await db.query("select id from topics where space_id=$1 and slug=$2", [acct.spaceId, topic2]);
     const s = await B.tool("search", { query: `${m} herb planter`, topic_id: t2.id });
     expect(s.results.map((x: any) => x.snippet).join(" ")).toContain("herb planter");
+    // The topic filter really filters: a topic-1-only note isn't returned under topic 2, but is under topic 1.
+    const other = await B.tool("search", { query: `${m} quartz countertops delivery`, topic_id: t2.id });
+    expect(other.results.map((x: any) => x.snippet).join(" ")).not.toContain("countertops");
+    const [t1] = await db.query("select id from topics where space_id=$1 and slug=$2", [acct.spaceId, topic]);
+    const own = await B.tool("search", { query: `${m} herb planter`, topic_id: t1.id });
+    expect(own.results.map((x: any) => x.snippet).join(" ")).toContain("herb planter");
     const [none] = await db.query("select count(*)::int n from topics where space_id=$1 and slug='no-such-topic-qqq'", [acct.spaceId]);
     expect(none.n).toBe(0);
   });
@@ -153,14 +159,15 @@ describe("Hebrew and fuzzy recall", () => {
   });
 
   check("typo tolerance (soft)", async () => {
-    const probes = [`quartx countretops ${m}`, "electrcian wirring", "balcany basill"];
+    const probes: [string, string][] = [[`quartx countretops ${m}`, "quartz countertops"], ["electrcian wirring", "kitchen wiring"], ["balcany basill", "basil and parsley"]];
     let hits = 0; const detail: string[] = [];
-    for (const q of probes) {
+    for (const [q, want] of probes) {
       const s = await B.tool("search", { query: q });
-      const ok = s.results.some((x: any) => x.snippet.includes(m));
+      const ok = s.results.some((x: any) => x.snippet.includes(m) && x.snippet.includes(want));
       hits += ok ? 1 : 0; detail.push(`${ok ? "hit " : "MISS"} "${q}"`);
     }
     soft("typo tolerance", hits >= 2, `${hits}/${probes.length}: ${detail.join("; ")}`, { hits, of: probes.length });
+    metric("typo tolerance", { hits, of: probes.length, probes: detail });
   });
 });
 
@@ -245,7 +252,8 @@ describe.skipIf(!IS_PROD)("concurrency", () => {
 
   check("10 parallel remembers into the SAME brand-new topic: one topic, all 10 notes persist (creation race)", async () => {
     const slug = `studio-${marker("t")}`;
-    const res = await Promise.all(notes("studio").map((note, i) => agents[i % 2].tool("remember", { note, topic: slug, kind: "fact" }).catch((e: Error) => ({ error: e.message }))));
+    const studio = notes("studio");
+    const res = await Promise.all(studio.map((note, i) => agents[i % 2].tool("remember", { note, topic: slug, kind: "fact" }).catch((e: Error) => ({ error: e.message }))));
     const errors = res.filter((r: any) => r.error || r.status !== "saved");
     const [t] = await db.query("select count(*)::int n from topics where space_id=$1 and slug=$2", [conc.spaceId, slug]);
     const [d] = await db.query("select body from documents where space_id=$1 and path=$2", [conc.spaceId, `/topics/${slug}/log`]);
@@ -253,5 +261,6 @@ describe.skipIf(!IS_PROD)("concurrency", () => {
     expect(t.n).toBe(1);
     expect(errors.length, `${errors.length}/10 failed: ${JSON.stringify(errors.slice(0, 2))}; ${persisted} lines persisted`).toBe(0);
     expect(persisted).toBe(10);
+    for (const n of studio) expect(d.body.split(n).length - 1, n).toBe(1);
   });
 });

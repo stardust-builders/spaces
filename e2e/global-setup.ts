@@ -17,7 +17,8 @@ export default async function setup() {
   const db = testDb();
   try {
     await db.query("select 1");
-    const stale = await cleanupAll(db);
+    // Only accounts older than 2h: a parallel run's live accounts are never touched.
+    const stale = await cleanupAll(db, "stale");
     if (stale) console.log(`[e2e] removed ${stale} stale e2e account(s) from earlier runs`);
   } catch (e) {
     await stopHarness();
@@ -28,8 +29,8 @@ export default async function setup() {
   return async () => {
     let left: Record<string, number> = {};
     try {
-      const n = process.env.E2E_KEEP === "1" ? 0 : await cleanupAll(db);
-      left = await leftovers(db);
+      const n = process.env.E2E_KEEP === "1" ? 0 : await cleanupAll(db, "stale");
+      left = await leftovers(db, "run");
       console.log(`[e2e] cleanup: deleted ${n} e2e account(s); leftovers ${JSON.stringify(left)}`);
     } catch (e) {
       console.error("[e2e] CLEANUP FAILED — run `npm run e2e:cleanup`:", redact((e as Error).message));

@@ -93,7 +93,10 @@ describe("user B cannot see user A", () => {
     const all = JSON.stringify(ex);
     expect(all).not.toContain(secret);
     expect(Object.keys(ex.files).some((p) => p.includes(note.topic) && all.includes("B's own"))).toBe(true);
-    const ctx = await (await fetch(`${MCP_BASE}/context?task=${secret}`, { headers: { authorization: `Bearer ${b.tokens["e2e-b"]}` } })).text();
+    const res = await fetch(`${MCP_BASE}/context?task=${secret}`, { headers: { authorization: `Bearer ${b.tokens["e2e-b"]}` } });
+    expect(res.status).toBe(200);
+    const ctx = await res.text();
+    expect(ctx).toMatch(/^# Spaces context for:/);
     expect(ctx.split("\n").slice(1).join("\n")).not.toContain(secret);
   });
 

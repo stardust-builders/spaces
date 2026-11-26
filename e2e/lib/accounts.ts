@@ -34,16 +34,20 @@ export async function createTestAccount(db: Db, tag: string, clients: string[] =
   return { email, accountId, spaceId, tokens };
 }
 
-/** Delete every row a test account owns. Refuses any account whose email is not an e2e address. */
+/**
+ * Delete every row a test account owns. The e2e-email check runs INSIDE the deleting transaction on rows locked
+ * `for update`, so an account can't change email between the check and the delete; ids that aren't e2e accounts
+ * are refused (the whole transaction rolls back). Real accounts never match the pattern.
+ */
 export async function deleteAccounts(db: Db, ids: string[]): Promise<number> {
   if (!ids.length) return 0;
-  const rows = await db.query<{ id: string; email: string | null }>("select id, email from accounts where id = any($1::uuid[])", [ids]);
-  const bad = rows.filter((r) => !r.email || !E2E_EMAIL_RE.test(r.email));
-  if (bad.length) throw new Error(`refusing to delete non-e2e accounts: ${bad.map((b) => b.id).join(", ")}`);
-  const mine = rows.map((r) => r.id);
-  if (!mine.length) return 0;
-  await db.transaction(async (tx) => {
-    const q = (sql: string) => tx.query(sql, [mine]);
+  const mine = await db.transaction(async (tx) => {
+    const rows = await tx.query<{ id: string; email: string | null }>("select id, email from accounts where id = any($1::uuid[]) order by id for update", [ids]);
+    const bad = rows.filter((r) => !r.email || !E2E_EMAIL_RE.test(r.email));
+    if (bad.length) throw new Error(`refusing to delete non-e2e accounts: ${bad.map((b) => b.id).join(", ")}`);
+    const locked = rows.map((r) => r.id);
+    if (!locked.length) return locked;
+    const q = (sql: string) => tx.query(sql, [locked]);
     await q("delete from chunks where account_id = any($1::uuid[])");
     await q("delete from librarian_runs where account_id = any($1::uuid[])");
     await q("delete from revisions where account_id = any($1::uuid[])");
@@ -55,9 +59,14 @@ export async function deleteAccounts(db: Db, ids: string[]): Promise<number> {
     await q("delete from tool_calls where account_id = any($1::uuid[])");
     await q("delete from calls where account_id = any($1::uuid[])");
     await q("delete from account_identities where account_id = any($1::uuid[])");
-    await tx.query("delete from rate_limits where key like any($1::text[])", [mine.map((id) => `acct:${id}:%`)]);
+    // Invite codes an e2e account created (local harness only; prod tests never create invites) go with it, so the
+    // FK's `on delete set null` never leaves orphaned codes behind.
+    await q("delete from invite_codes where created_by = any($1::uuid[]) and redeemed_by is null");
+    await tx.query("delete from rate_limits where key like any($1::text[])", [locked.map((id) => `acct:${id}:%`)]);
     await q("delete from spaces where account_id = any($1::uuid[])");
-    await q("delete from accounts where id = any($1::uuid[])");
+    // Final guard in the statement itself.
+    await tx.query("delete from accounts where id = any($1::uuid[]) and email ~ $2", [locked, E2E_EMAIL_SQL_RE]);
+    return locked;
   });
   for (const id of mine) created.delete(id);
   return mine.length;
@@ -69,24 +78,32 @@ export async function cleanupCreated(db: Db): Promise<number> {
   return deleteAccounts(db, [...created]);
 }
 
-/** Every e2e account, optionally only this run's. Matched strictly by the e2e email pattern. */
-export async function e2eAccountIds(db: Db, onlyThisRun = false): Promise<string[]> {
-  const rows = await db.query<{ id: string; email: string }>("select id, email from accounts where email ~ $1", [E2E_EMAIL_SQL_RE]);
-  return rows.filter((r) => E2E_EMAIL_RE.test(r.email) && (!onlyThisRun || r.email.startsWith(`e2e+${RUN_ID}-`))).map((r) => r.id);
+/**
+ * e2e accounts, matched strictly by the e2e email pattern.
+ *  scope "run":   this run's accounts only
+ *  scope "stale": this run's + any e2e account older than `staleMinutes` (default 120): never another live run's
+ *  scope "all":   every e2e account (npm run e2e:cleanup)
+ */
+export type Scope = "run" | "stale" | "all";
+export async function e2eAccountIds(db: Db, scope: Scope = "all", staleMinutes = 120): Promise<string[]> {
+  const rows = await db.query<{ id: string; email: string; stale: boolean }>(
+    "select id, email, created_at < now() - make_interval(mins => $2) stale from accounts where email ~ $1", [E2E_EMAIL_SQL_RE, staleMinutes]);
+  return rows.filter((r) => E2E_EMAIL_RE.test(r.email) && (scope === "all" || r.email.startsWith(`e2e+${RUN_ID}-`) || (scope === "stale" && r.stale))).map((r) => r.id);
 }
 
-export async function cleanupAll(db: Db, onlyThisRun = false): Promise<number> {
-  const ids = await e2eAccountIds(db, onlyThisRun);
+export async function cleanupAll(db: Db, scope: Scope = "all"): Promise<number> {
+  const ids = await e2eAccountIds(db, scope);
   // Waitlist rows are keyed by sub/email (no account): remove e2e emails only.
-  await db.query("delete from waitlist where email ~ $1", [E2E_EMAIL_SQL_RE]).catch(() => {});
+  if (scope === "all") await db.query("delete from waitlist where email ~ $1", [E2E_EMAIL_SQL_RE]).catch(() => {});
+  else await db.query("delete from waitlist where email like $1", [`e2e+${RUN_ID}-%`]).catch(() => {});
   let n = 0;
   for (let i = 0; i < ids.length; i += 50) n += await deleteAccounts(db, ids.slice(i, i + 50));
   return n;
 }
 
 /** Rows still owned by e2e accounts, per table (for the final zero-leftovers report). */
-export async function leftovers(db: Db): Promise<Record<string, number>> {
-  const ids = await e2eAccountIds(db);
+export async function leftovers(db: Db, scope: Scope = "all"): Promise<Record<string, number>> {
+  const ids = await e2eAccountIds(db, scope);
   const out: Record<string, number> = { accounts: ids.length };
   if (!ids.length) return out;
   for (const t of ["spaces", "documents", "revisions", "chunks", "topics", "tool_calls", "calls", "agents", "api_tokens", "librarian_runs", "account_identities"]) {

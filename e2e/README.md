@@ -42,10 +42,12 @@ networks. The connection uses the owner role (bypasses RLS), so every suite quer
   Getting Started seed, exactly as a signup provisions one, plus `issueToken` (1-day `spc_` tokens, one per client label,
   to simulate separate apps). Emails are always `e2e+<run>-<tag>@spacesmem.test`. Cleanup matches only
   `^e2e\+[a-z0-9-]+@spacesmem\.test$` and refuses to delete anything else, so real accounts can't match.
-- **Cleanup runs three times:** each file's `afterAll`, the global teardown (every e2e account, then a zero-leftovers check
-  across accounts, spaces, documents, revisions, chunks, topics, tool_calls, calls, agents, api_tokens, librarian_runs,
-  identities and `acct:<id>` rate-limit rows), and the global setup (removes leftovers from a crashed earlier run).
-  `npm run e2e:cleanup` does the same on demand.
+- **Cleanup runs three times:** each file's `afterAll`; the global teardown, which removes this run's accounts plus any
+  e2e account older than 2h, then checks this run left zero rows in accounts, spaces, documents, revisions, chunks,
+  topics, tool_calls, calls, agents, api_tokens, librarian_runs, identities and `acct:<id>` rate-limit rows; and the
+  global setup, which removes stale accounts older than 2h from a crashed run. A parallel run's live accounts are never
+  touched. `npm run e2e:cleanup` removes every e2e account. The e2e-email check runs inside the deleting transaction,
+  on rows locked `FOR UPDATE`, and the final `delete from accounts` repeats the pattern.
 - **No spend.** The prod librarian (an LLM pass billed through AI Gateway) starts after 10 new notes in a space. Each
   test space gets a $0 `librarian_runs` row with status `running`, dated in the future. The librarian's "already
   running" gate then skips that space before any model call. The row doesn't count toward the spend caps, and it's
@@ -54,7 +56,8 @@ networks. The connection uses the owner role (bypasses RLS), so every suite quer
 - **No real invites, no DCR, no deploys.** Invite creation and join flows run only locally. The OAuth test never calls
   the DCR `registration_endpoint`, because each call creates a permanent client in WorkOS.
 - **Secrets are redacted.** `redact()` strips `spc_` tokens, JWTs, connection strings and every secret value from the
-  env file from all recorded evidence. Tokens are never logged.
+  env file from recorded evidence and metric data, and from the message, stack and diff of every failing assertion
+  before vitest prints it. Tokens are never logged.
 
 ## What it covers
 
@@ -75,7 +78,8 @@ networks. The connection uses the owner role (bypasses RLS), so every suite quer
 
 - **pass / fail**: normal assertions. Any `fail` makes the command exit non-zero.
 - **known bug** (`knownBug()` = vitest `test.fails`): the test asserts the *desired* behaviour and is expected to fail
-  today. It shows as `✓ [KNOWN BUG id]`. When the bug is fixed the test turns red as an unexpected pass, recorded as
+  today. It shows as `✓ [KNOWN BUG id]`. Only an assertion failure counts as the bug: a crash, timeout or network error
+  inside a known-bug test makes it fail for real. When the bug is fixed the test turns red as an unexpected pass, recorded as
   `bug-fixed?`. Then change `knownBug(` to `check(`.
 - **soft**: quality metrics that are reported but never fail the run (semantic recall, typos, tap targets, budgets).
 - **metric**: numbers such as the latency table.

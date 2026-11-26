@@ -48,7 +48,7 @@ and every write leaves its own note unindexed. Step 3 only explains why the new-
 `ensureIndex` first, including the web app (`web/lib/notes.ts:47`, `:166`). The costs land elsewhere:
 - **Read latency and locking.** The first `get_context`/`search`/`initialize` after a write re-chunks and re-embeds the
   changed documents inside a read transaction, holding `FOR NO KEY UPDATE` row locks (`retrieval.ts:141`). Server-side
-  get_context p50 is 40ms but p95 is 751ms, and search 21 → 448ms. During the 10-way concurrency test, a
+  get_context p50 is 56ms but p95 is 582ms, and search 24 → 297ms (final run; earlier runs up to 751/448ms). During the 10-way concurrency test, a
   `pg_stat_activity` monitor caught 7 sessions queued in a tuple-lock chain on that `select … for no key update`.
   Read-only tools (annotated `readOnlyHint`) do the writes.
 - **Silent embedding loss (code review, not observed).** If the 4s embedding call fails during that lazy reindex,
@@ -73,17 +73,17 @@ Promote the three `[F1-INDEX-LAG]` tests to `check()` once fixed.
 
 ## F2 — intermittent MCP request stalls (no HTTP response, server had committed)
 
-**Evidence.** In about 1,600 prod MCP calls over the day's runs, 6 never got an HTTP response from this box. Neither
+**Evidence.** In about 1,900 prod MCP calls over the day's runs, 7 never got an HTTP response from this box. Neither
 headers nor a status came back, until the client timeout (60s SDK default, later 30s). The cases were:
 - `remember` (sequential)
-- `initialize`
+- `initialize` (twice, including the final run)
 - `remember` in perf seeding, where the SDK's follow-up `notifications/cancelled` POST also got no response
 - three times inside 10-way parallel `remember` races
 
 In the race that was inspected while it happened (run `rmwxiaju9`), all 10 calls were in `calls` with `ok=true` and
 server latency ≤ 6.6s, and all 10 notes were committed. The client still waited 60s for at least one response. A
 `pg_stat_activity` poll every 5s showed no lock waits or open transactions during the stall. A raw-`fetch` repro
-(30 parallel calls) and an SDK repro (30 calls) didn't stall. The last full run had 0 MCP stalls. During one run
+(30 parallel calls) and an SDK repro (30 calls) didn't stall. One run had 0 MCP stalls; the final run had 1 (`initialize`, recovered by retry). During one run
 that overlapped heavy local CPU load, two `spacesmem.com` page loads also timed out, but load may explain those.
 
 **Assessment.** The app did its work and committed. The response was lost or held between the function and this

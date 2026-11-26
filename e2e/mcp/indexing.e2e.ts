@@ -95,7 +95,9 @@ describe("fresh remember -> index", () => {
       const r = await A.tool("remember", { note: `The ${w3} chimney sweep comes on May 9.`, topic: r1.topic, kind: "fact" });
       expect(r.status).toBe("saved");
       const md: string = await B.tool("get_context", { task: `${w3} chimney sweep` });
-      expect(md).toContain(w3);
+      const body = md.split("\n").slice(1).join("\n"); // line 1 echoes the task
+      expect(body).toContain(`The ${w3} chimney sweep comes on May 9.`);
+      expect(body).toContain(r.entry_id);
     } finally { await B.close(); }
   });
 });

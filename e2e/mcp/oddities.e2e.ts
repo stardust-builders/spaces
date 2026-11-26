@@ -34,7 +34,10 @@ describe("(a) duplicate bullets per document in get_context", () => {
   });
 
   knownBug("ODD-A-DUP-IDS", "each Relevant bullet points to a distinct id (same-document sections grouped or anchored)", () => {
-    const ids = bullets(md, "Relevant").map((b) => b.id).filter(Boolean) as string[];
+    const bs = bullets(md, "Relevant");
+    expect(bs.length, "Relevant section has bullets").toBeGreaterThan(2);
+    expect(bs.filter((b) => !b.id).map((b) => b.text), "every bullet ends with (id `…`)").toEqual([]);
+    const ids = bs.map((b) => b.id) as string[];
     const dup = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
     const titles = dup.map((id) => `${bullets(md, "Relevant").find((b) => b.id === id)!.text.slice(2, 30)}… x${ids.filter((x) => x === id).length}`);
     expect(dup, `repeated ids: ${titles.join("; ")}`).toEqual([]);

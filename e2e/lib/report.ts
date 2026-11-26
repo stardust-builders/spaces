@@ -26,11 +26,24 @@ function suiteName(): string {
 export function record(e: Omit<Entry, "target" | "suite"> & { suite?: string }) {
   mkdirSync(RUN_DIR, { recursive: true });
   const suite = e.suite ?? suiteName();
-  const line: Entry = { ...e, suite, target: TARGET, evidence: e.evidence ? redact(e.evidence).slice(0, 1500) : undefined };
+  const line: Entry = { ...e, suite, target: TARGET, evidence: e.evidence ? redact(e.evidence).slice(0, 1500) : undefined,
+    data: e.data === undefined ? undefined : JSON.parse(redact(JSON.stringify(e.data))) };
   appendFileSync(join(RUN_DIR, `${suite}.jsonl`), JSON.stringify(line) + "\n");
 }
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e)).split("\n").slice(0, 6).join(" ").slice(0, 1200);
+
+/** Re-throw with secrets stripped from the message, stack and assertion diff (vitest prints all three). */
+function redacted(e: unknown): Error {
+  if (!(e instanceof Error)) return new Error(redact(String(e)));
+  const out = new Error(redact(e.message));
+  out.name = e.name;
+  out.stack = redact(e.stack ?? "");
+  for (const k of ["actual", "expected", "showDiff", "operator"] as const)
+    if (k in e) (out as any)[k] = typeof (e as any)[k] === "string" ? redact((e as any)[k]) : (e as any)[k];
+  return out;
+}
+const isAssertion = (e: unknown) => e instanceof Error && (e.name === "AssertionError" || /^expected /.test(e.message));
 
 export function check(name: string, fn: () => Promise<unknown> | unknown, timeout?: number) {
   test(name, async () => {
@@ -40,7 +53,7 @@ export function check(name: string, fn: () => Promise<unknown> | unknown, timeou
       record({ name, status: "pass", ms: Date.now() - t0, evidence: typeof ev === "string" ? ev : undefined });
     } catch (e) {
       record({ name, status: "fail", ms: Date.now() - t0, evidence: msg(e) });
-      throw e;
+      throw redacted(e);
     }
   }, timeout);
 }
@@ -51,8 +64,11 @@ export function knownBug(id: string, name: string, fn: () => Promise<unknown> | 
     try {
       await fn();
     } catch (e) {
+      // Only an assertion failure is the known bug. A crash, timeout or network error is a real failure: it's recorded
+      // as `fail` and NOT rethrown, so test.fails turns the test red instead of counting it as the bug.
+      if (!isAssertion(e)) { record({ id, name, status: "fail", ms: Date.now() - t0, evidence: `not an assertion failure: ${msg(e)}` }); return; }
       record({ id, name, status: "known-bug", ms: Date.now() - t0, evidence: msg(e) });
-      throw e;
+      throw redacted(e);
     }
     record({ id, name, status: "bug-fixed?", ms: Date.now() - t0, evidence: "desired behaviour now holds: promote this to check()" });
   }, timeout);
