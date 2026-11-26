@@ -171,8 +171,10 @@ export async function setupHaul(db: Db, since: string, recentLimit = 5): Promise
 }
 
 /** Derive signup defaults from the authenticated user's name. */
-export function onboardingIdentity(sessionName?: string | null) {
-  const name = (sessionName ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
+export function onboardingIdentity(sessionName?: string | null, email?: string | null) {
+  const normalized = (sessionName ?? "").trim().replace(/\s+/g, " ");
+  const limited = Array.from(normalized).slice(0, 80).join("").trimEnd();
+  const name = isEmailHandle(normalized, email) || isEmailHandle(limited, email) ? "" : limited;
   const first = name.split(" ")[0].slice(0, 72);
   return {
     name,
@@ -180,3 +182,17 @@ export function onboardingIdentity(sessionName?: string | null) {
     spaceName: first ? `${first}'s space` : "My space",
   };
 }
+
+export function isEmailHandle(name: string, email?: string | null): boolean {
+  const value = name.trim().toLowerCase();
+  const address = email?.trim().toLowerCase();
+  return !!value && !!address && (value === address || value === address.split("@")[0]);
+}
+
+/** Older session cookies only carry the full name. */
+export function suggestedName(session: { name: string | null; firstName?: string | null; email: string | null }) {
+  const first = session.firstName === undefined ? session.name?.trim().split(/\s+/)[0] : session.firstName;
+  return onboardingIdentity(first, session.email).name;
+}
+
+export const isDefaultSpaceName = (name: string) => ["", "Personal", "My space", "Your space"].includes(name);

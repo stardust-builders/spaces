@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { requireCtx, inSpace } from "@/lib/space";
-import { agentDirectory, recentChanges } from "@/lib/data";
+import { agentDirectory, isOnboarded, recentChanges } from "@/lib/data";
 import { topicDirectory } from "@/lib/notes";
 import { topicHref } from "@/lib/note-links";
 import { getSetup } from "@/lib/setup";
 import { agoShort } from "@/lib/format";
 import { AgentIcon } from "@/components/ui";
 import { AccountMenu, OnboardPill, SearchButton } from "@/components/space/HomeClient";
+import { NamePrompt } from "@/components/start/NamePrompt";
+import { namePromptState } from "../../../../src/name-prompt";
+import { suggestedName } from "../../../../src/onboarding";
 
 export const metadata = { title: "Your space · Spaces" };
 
@@ -15,11 +18,13 @@ export default async function SpaceHome() {
   const [data, setup] = await Promise.all([
     inSpace(ctx, async (tx) => {
       const who = await agentDirectory(tx);
-      const [topics, recent, skills] = await Promise.all([
+      const [topics, recent, skills, onboarded] = await Promise.all([
         topicDirectory(tx, ctx.p), recentChanges(tx, who, { limit: 5, agentsOnly: true, days: 60 }),
         tx.query<{ skills: boolean }>("select exists(select 1 from documents where shape='skill' and status='active') skills").then((r) => r[0]?.skills ?? false),
+        isOnboarded(tx),
       ]);
-      return { topics, recent, hasSkills: skills };
+      const askName = onboarded && (await namePromptState(tx, ctx.p)).eligible;
+      return { topics, recent, hasSkills: skills, askName };
     }),
     getSetup(ctx.session.accountId),
   ]);
@@ -42,6 +47,7 @@ export default async function SpaceHome() {
       {onboarding && <span className="space-home-pill"><OnboardPill href="/start?step=1" /></span>}
     </header>
 
+    {data.askName && <NamePrompt suggested={suggestedName(ctx.session)} />}
 
     <section className="space-home-topics" aria-labelledby="home-topics">
       <h2 id="home-topics" className="home-label">Topics</h2>

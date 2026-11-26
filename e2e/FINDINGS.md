@@ -9,10 +9,10 @@ dedupe, supersede, Hebrew search and concurrent writes all held up under the sui
 
 | # | Finding | Severity | Test |
 | --- | --- | --- | --- |
-| F1 | A remembered note isn't indexed until the next read; reads do the indexing (writes, locks, embedding calls) | Medium (nice-to-have; not a blocker) · fixed in branch, pending deploy | `mcp/indexing` `[F1-INDEX-LAG]` ×3 |
+| F1 | A remembered note isn't indexed until the next read; reads do the indexing (writes, locks, embedding calls) | Medium (nice-to-have; not a blocker) · **fixed in production** (deployed 26 Nov 2026) | `mcp/indexing` `[F1-INDEX-LAG]` ×3 |
 | F2 | Intermittent MCP request stalls: no HTTP response although the server committed | Medium, investigate | `reliability` soft-misses |
-| F3 | Profile "Name" (and space name) set to the email handle when WorkOS has no first name | Medium (nice-to-have) · fixed in branch, pending deploy | `web-app/dashboard` `[ODD-B-NAME]` |
-| F4 | get_context lists one document several times with the same id ("Welcome to Spaces" ×3) | Low · fixed in branch, pending deploy | `mcp/oddities` `[ODD-A-DUP-IDS]` |
+| F3 | Profile "Name" (and space name) set to the email handle when WorkOS has no first name | Medium (nice-to-have) · **fixed in production** (deployed 26 Nov 2026) | `web-app/dashboard` `[ODD-B-NAME]` |
+| F4 | get_context lists one document several times with the same id ("Welcome to Spaces" ×3) | Low · **fixed in production** (deployed 26 Nov 2026) | `mcp/oddities` `[ODD-A-DUP-IDS]` |
 | F5 | Cross-language recall without agent keywords: 2/4 | Low (quality) | `memory` soft |
 | F6 | No server-side guard against obvious secrets | Low (product decision) | `memory` soft |
 | F7 | An empty profile is offered as a "Relevant" hit | Low | `oddities` soft |
@@ -69,7 +69,7 @@ documents. Do the same after `markSuperseded` and the web edit actions in `src/m
   example keep `entry_indexed=false`), so the next read retries the embedding.
 - Read paths could use `for no key update skip locked`, so concurrent reads don't queue behind a reindex.
 
-Promote the three `[F1-INDEX-LAG]` tests to `check()` once fixed.
+The fix was deployed to production on 26 Nov 2026.
 
 ## F2 — intermittent MCP request stalls (no HTTP response, server had committed)
 
@@ -109,11 +109,9 @@ the profile (`web/lib/spaces.ts:67`).
 **Impact.** Every connected agent reads the profile, so it addresses the person by their email handle. Email sign-in
 on AuthKit often has no name.
 
-**Fix.** Don't persist the email fallback: `const name = session.name?.trim().replace(/\s+/g, " ").slice(0, 80) || ""`,
-with `spaceName: first ? … : "My space"`, so no `Name:` line is written when it's unknown. Ask for the name in the
-`/start` wizard, or let agents save it (`remember … topic: profile`). The display fallback in
-`web/app/space/layout.tsx:25` is fine because it isn't persisted. Existing profiles that already contain
-`- Name: <handle>` need a one-off data fix, which is prod data, so ask Michael first.
+**Production fix (26 Nov 2026).** Signup no longer falls back to the email handle when WorkOS has no first name.
+Signup and the dashboard now ask once, “What should your AI call you?” Answering updates display_name and the profile Name line; skipping is remembered. It updates
+the profile only when the user supplies a name. There is no silent backfill.
 
 ## F4 — get_context repeats one document with the same id
 
@@ -126,7 +124,7 @@ non-entry chunks the document id.
 
 **Fix.** Allow one bullet per document for section chunks: in `diversify`, use
 `const cap = h.entry_date ? perDoc : 1`. Log entries keep their distinct `n_…` ids. Alternatively, merge a document's
-matching sections into one bullet. Promote `[ODD-A-DUP-IDS]` afterwards.
+matching sections into one bullet. The fix was deployed to production on 26 Nov 2026.
 
 ## F5 — cross-language recall needs agent keywords
 

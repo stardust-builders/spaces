@@ -38,7 +38,7 @@ createServer(async (req, res) => {
     const [first] = email.split("@");
     const firstName = next.firstName === undefined ? first[0].toUpperCase() + first.slice(1) : next.firstName;
     res.writeHead(200, { "content-type": "application/json" })
-      .end(JSON.stringify({ access_token: jwt({ sid: "session_" + idFor(email), sub: idFor(email) }), user: { id: idFor(email), email, email_verified: true, first_name: firstName, last_name: null } }));
+      .end(JSON.stringify({ access_token: jwt({ sid: "session_" + idFor(email), sub: idFor(email) }), user: { id: idFor(email), email, email_verified: true, first_name: firstName, last_name: next.lastName ?? null } }));
     return;
   }
   if (req.method === "POST" && url.pathname === "/next") {

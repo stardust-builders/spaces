@@ -49,6 +49,7 @@ export async function GET(req: NextRequest) {
     sub: user.id,
     email: user.email?.toLowerCase() ?? null,
     emailVerified: user.email_verified !== false,
+    firstName: user.first_name ?? null,
     name: [user.first_name, user.last_name].filter(Boolean).join(" ") || null,
   };
   const allowed = !invite || await mayTryActivation(identity.sub, clientIp(req));

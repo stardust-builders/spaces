@@ -1,10 +1,15 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
+import { inSpace, requireCtx } from "@/lib/space";
+import { NamePrompt } from "@/components/start/NamePrompt";
+import { SpacesMark } from "@/components/Brand";
+import { namePromptState } from "../../../src/name-prompt";
 import { onboard } from "@/lib/spaces";
 import { Wizard } from "@/components/start/Wizard";
 import { ConnectChecklist } from "@/components/start/ConnectChecklist";
 import { DAILY_APPS, isConnectApp } from "../../../src/connect-apps";
-import { isSetupStep, onboardingIdentity } from "../../../src/onboarding";
+import { isSetupStep, suggestedName } from "../../../src/onboarding";
 import { getSetup } from "@/lib/setup";
 import { db } from "@/lib/db";
 import { connectedApps } from "../../../src/connect-status";
@@ -16,15 +21,28 @@ export const metadata = { title: "Connect your agents · Spaces" };
 export default async function Start({ searchParams }: { searchParams: Promise<{ step?: string; app?: string; from?: string }> }) {
   const session = await getSession();
   if (!session) redirect("/join");
-  const { name, spaceName } = onboardingIdentity(session.name);
+  const ctx = await requireCtx("/start");
+  const query = await searchParams;
+  const fromAgents = query.from === "agents";
+  // Eligible people still in signup (or mid-setup) see the name question here; people already in the space
+  // who open Manual setup from Agents are asked on the dashboard instead.
+  const ask = !fromAgents && await inSpace(ctx, async (tx) => (await namePromptState(tx, ctx.p)).eligible);
+  if (ask) return <div className="invite-shell wizard">
+    <header className="invite-header">
+      <Link className="invite-logo" href="/"><SpacesMark size={22} /><span>Spaces</span></Link>
+    </header>
+    <main className="invite-card wizard-card" id="main">
+      <NamePrompt signup suggested={suggestedName(session)} />
+    </main>
+  </div>;
+
   await onboard(session.accountId, {
-    name, spaceName,
+    spaceName: "My space",
     use: "both", topics: [], agents: [], about: "",
   }, { onlyIfNew: true });
 
-  const [query, setup, live] = await Promise.all([searchParams, getSetup(session.accountId), connectedApps(db(), session.accountId)]);
+  const [setup, live] = await Promise.all([getSetup(session.accountId), connectedApps(db(), session.accountId)]);
   const requestedStep = Number(query.step);
-  const fromAgents = query.from === "agents";
   // 1. Pick the apps you use daily. 5. Paste the one setup prompt into each; rows tick as they connect.
   // The per-app screens (2–4) stay for "Manual setup".
   if (!isConnectApp(query.app) || ![2, 3, 4].includes(requestedStep)) {

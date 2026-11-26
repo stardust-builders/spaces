@@ -12,6 +12,8 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect } from "vitest";
 import type { Browser, BrowserContext, Page } from "playwright-core";
+import { write } from "../../src/core.js";
+import { scoped } from "../../src/scope.js";
 import { issueToken } from "../../src/auth.js";
 import { cleanupCreated } from "../lib/accounts.js";
 import { goto, launch, lint, newContext, watch } from "../lib/browser.js";
@@ -137,7 +139,24 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
     await db.query("insert into invite_codes (code, created_by, note, expires_at) values ($1,$2,'e2e',now()+interval '1 day')", [code, demo.accountId]);
     return code.slice(0, 4) + "-" + code.slice(4);
   }
-  async function joinVia(email: string, extra: Record<string, unknown>) {
+  const question = "What should your AI call you?";
+  const account = async (email: string) => (await db.query(
+    "select a.id, a.display_name, a.onboarding, s.id space_id, s.name space_name, d.id profile_id, d.revision, d.body profile from accounts a join spaces s on s.account_id=a.id join documents d on d.space_id=s.id and d.shape='profile' where a.email=$1", [email]))[0];
+  async function captureNameScreen(page: Page, name: "signup" | "prompt") {
+    const out = process.env.E2E_NAME_SHOTS;
+    if (!out) return;
+    mkdirSync(out, { recursive: true });
+    await page.screenshot({ path: join(out, `${name}-mobile.png`), fullPage: true });
+    const desktop = await newContext(browser, "desktop", { storageState: await page.context().storageState() });
+    try {
+      const screenshotPage = await desktop.newPage();
+      await goto(screenshotPage, page.url(), { waitUntil: "networkidle" });
+      await screenshotPage.getByLabel(question).waitFor();
+      await screenshotPage.screenshot({ path: join(out, `${name}-desktop.png`), fullPage: true });
+    } finally { await desktop.close(); }
+  }
+
+  async function joinVia(email: string, extra: Record<string, unknown>, run: (page: Page) => Promise<void>) {
     const code = await newCode();
     await nextAs(email, extra);
     const ctx = await newContext(browser, "mobile", { baseURL: WEB_BASE, extraHTTPHeaders: { "x-forwarded-for": `10.9.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` } });
@@ -147,30 +166,98 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
       await goto(page, `/join?code=${code}`, { waitUntil: "networkidle" });
       await page.getByRole("link", { name: "Continue with email" }).click();
       await page.waitForURL(/\/start/, { timeout: 60_000 });
-      await page.waitForLoadState("networkidle");
-      await shot(page, `start-${email.split("@")[0].replace(/\W+/g, "-")}`);
-      const [acc] = await db.query("select a.id, s.name space_name, d.body profile from accounts a join spaces s on s.account_id=a.id join documents d on d.space_id=s.id and d.shape='profile' where a.email=$1", [email]);
-      return { acc, errors: w.errors };
+      await run(page);
+      expect(w.errors).toEqual([]);
     } finally { await ctx.close(); }
   }
 
-  check("with a first name from WorkOS: profile 'Name: <First>' and '<First>'s space'", async () => {
+  async function continueToPicker(page: Page, button: "Continue" | "Skip") {
+    await page.getByRole("button", { name: button, exact: true }).click();
+    await page.getByRole("heading", { name: "Which agents do you use daily?" }).waitFor();
+  }
+
+  check("with a first name from WorkOS: prefilled Ada becomes the profile name on Continue", async () => {
     const email = e2eEmail("named");
-    const { acc, errors } = await joinVia(email, { firstName: "Ada" });
-    expect(acc, "account provisioned").toBeTruthy();
-    expect(acc.profile).toMatch(/^- Name: Ada$/m);
-    expect(acc.space_name).toBe("Ada's space");
-    expect(errors).toEqual([]);
+    await joinVia(email, { firstName: "Ada" }, async (page) => {
+      expect(await page.getByLabel(question).inputValue()).toBe("Ada");
+      expect((await account(email)).display_name).toBeNull();
+      await captureNameScreen(page, "signup");
+      await continueToPicker(page, "Continue");
+      const acc = await account(email);
+      expect(acc.profile).toMatch(/^- Name: Ada$/m);
+      expect(acc.display_name).toBe("Ada");
+      expect(acc.space_name).toBe("Ada's space");
+    });
   });
 
-  check("[ODD-B-NAME] without a first name, the profile does not claim the email handle is the person's name", async () => {
+  check("[ODD-B-NAME] without a first name, skipping leaves the profile and space unnamed", async () => {
     const email = e2eEmail("noname");
-    const { acc } = await joinVia(email, { firstName: null });
-    expect(acc, "account provisioned").toBeTruthy();
-    const name = acc.profile.match(/^- Name: (.*)$/m)?.[1] ?? null;
-    expect(name).toBeNull();
-    expect(acc.space_name).toBe("My space");
+    await joinVia(email, { firstName: null, lastName: "Surname" }, async (page) => {
+      expect(await page.getByLabel(question).inputValue()).toBe("");
+      await continueToPicker(page, "Skip");
+      const acc = await account(email);
+      expect(acc.profile).not.toMatch(/^- Name:/m);
+      expect(acc.display_name).toBeNull();
+      expect(acc.space_name).toBe("My space");
+      expect(acc.onboarding.name_prompt.skipped_at).toEqual(expect.any(String));
+    });
   });
+
+  check("without a first name, a typed name is saved on Continue", async () => {
+    const email = e2eEmail("typed-name");
+    await joinVia(email, { firstName: null }, async (page) => {
+      expect(await page.getByLabel(question).inputValue()).toBe("");
+      await page.getByLabel(question).fill("Sam");
+      await continueToPicker(page, "Continue");
+      const acc = await account(email);
+      expect(acc.profile).toMatch(/^- Name: Sam$/m);
+      expect(acc.display_name).toBe("Sam");
+      expect(acc.space_name).toBe("Sam's space");
+    });
+  });
+
+  for (const button of ["Continue", "Skip"] as const) {
+    check(`existing user with an email handle in the profile can choose ${button} once`, async () => {
+      const email = e2eEmail("legacy-name");
+      const handle = email.split("@")[0];
+      await joinVia(email, { firstName: null }, async (page) => {
+        const acc = await account(email);
+        const p = { accountId: acc.id, spaceId: acc.space_id, actorAccountId: acc.id, agentClientId: "web:e2e" };
+        await scoped(db, p, async (tx) => {
+          const res = await write(tx, p, {
+            id: acc.profile_id, expected_revision: acc.revision, stance: "confirmed",
+            fields: { metadata: { onboarding: { at: new Date().toISOString() } } },
+            replace_section: { heading: "About", body: `- Name: ${handle}\n- About: Hiking` },
+          });
+          expect(res).not.toHaveProperty("error");
+          await tx.query("update accounts set onboarding=$2 where id=$1", [acc.id, JSON.stringify({ completed_at: new Date().toISOString() })]);
+        });
+        const legacyProfile = (await account(email)).profile;
+        await goto(page, "/space", { waitUntil: "networkidle" });
+        expect(await page.getByLabel(question).inputValue()).toBe("");
+        if (button === "Continue") {
+          await captureNameScreen(page, "prompt");
+          await page.getByLabel(question).fill("Maya");
+        }
+        await page.getByRole("button", { name: button, exact: true }).click();
+        await page.getByLabel(question).waitFor({ state: "detached" });
+        const saved = await account(email);
+        expect(saved.profile).toContain("- About: Hiking");
+        if (button === "Continue") {
+          expect(saved.display_name).toBe("Maya");
+          expect(saved.profile).toMatch(/^- Name: Maya$/m);
+          expect(saved.space_name).toBe("Maya's space");
+        } else {
+          expect(saved.display_name).toBeNull();
+          expect(saved.profile).toBe(legacyProfile);
+          expect(saved.profile).toContain(`- Name: ${handle}`);
+          expect(saved.onboarding.name_prompt.skipped_at).toEqual(expect.any(String));
+        }
+        await goto(page, "/space", { waitUntil: "networkidle" });
+        expect(await page.getByLabel(question).count()).toBe(0);
+      });
+    });
+  }
 });
 
 describe("invites (admin UI) and join flows", () => {

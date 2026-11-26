@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { scoped, type Db } from "../src/db.js";
 import { remember } from "../src/context.js";
-import { dailySelection, newestSetupNote, nextSetup, onboardingIdentity, parseOtherApps, parseSetup, parseSetupUpdate, setupCoverage, setupProgress, updateSetup } from "../src/onboarding.js";
+import { write } from "../src/core.js";
+import { answerNamePrompt, namePromptState, shouldAskName } from "../src/name-prompt.js";
+import { dailySelection, isEmailHandle, newestSetupNote, nextSetup, onboardingIdentity, parseOtherApps, parseSetup, parseSetupUpdate, setupCoverage, setupProgress, suggestedName, updateSetup } from "../src/onboarding.js";
 import { DAILY_APPS } from "../src/connect-apps.js";
 import { connectedApps } from "../src/connect-status.js";
 import { captureEvents, type ProductEvent } from "../src/events.js";
@@ -178,4 +180,62 @@ it("uses the authenticated name for signup defaults and omits Name when it is em
     expect(onboardingIdentity(name)).toEqual({ name: "", nameLine: null, spaceName: "My space" });
   }
   expect(onboardingIdentity(" Ada ")).toEqual({ name: "Ada", nameLine: "- Name: Ada", spaceName: "Ada's space" });
+});
+
+it("suggests only the WorkOS first name and rejects the email handle", () => {
+  const email = "michaelimas98@example.com";
+  expect(suggestedName({ name: "Ada Lovelace", email })).toBe("Ada");
+  expect(suggestedName({ name: "Ada Lovelace", firstName: " Ada ", email })).toBe("Ada");
+  expect(suggestedName({ name: "Lovelace", firstName: null, email })).toBe("");
+  expect(suggestedName({ name: null, email })).toBe("");
+  expect(suggestedName({ name: "MICHAELIMAS98", email })).toBe("");
+  expect(isEmailHandle(" MICHAELIMAS98 ", email)).toBe(true);
+  expect(isEmailHandle("Michael", email)).toBe(false);
+  expect(onboardingIdentity("  Sam \t Rivera ", email).name).toBe("Sam Rivera");
+  expect(onboardingIdentity("x".repeat(90), email).name).toHaveLength(80);
+});
+
+it("replaces the legacy About name via write and preserves other profile lines and a custom space name", async () => {
+  const p = await newPrincipal(db, "legacy-handle");
+  await db.query("update spaces set name='Custom space' where id=$1", [p.spaceId]);
+  await scoped(db, p, async (tx) => {
+    const [profile] = await tx.query("select id, revision from documents where shape='profile'");
+    const result = await write(tx, p, {
+      id: profile.id, expected_revision: profile.revision, stance: "confirmed",
+      replace_section: { heading: "About", body: "- Name: Legacy-Handle\n- About: Hiking" },
+    });
+    expect(result).not.toHaveProperty("error");
+  });
+  const state = () => scoped(db, p, (tx) => namePromptState(tx, p));
+  expect((await state()).eligible).toBe(true);
+  await answerNamePrompt(db, p, "  Maya   Chen  ");
+  expect(await state()).toMatchObject({
+    eligible: false, account: { display_name: "Maya Chen" }, about: "- Name: Maya Chen\n- About: Hiking",
+  });
+  expect(await db.query("select name from spaces where id=$1", [p.spaceId])).toEqual([{ name: "Custom space" }]);
+  expect(shouldAskName({ email: "legacy-handle@example.com", display_name: null, onboarding: {} }, "- Name: Maya")).toBe(false);
+});
+
+it("inserts an answered Name and renames a default space", async () => {
+  const p = await newPrincipal(db, "typed-name");
+  await answerNamePrompt(db, p, "Sam");
+  expect(await scoped(db, p, (tx) => namePromptState(tx, p))).toMatchObject({
+    eligible: false, about: expect.stringContaining("- Name: Sam"), account: { display_name: "Sam" },
+  });
+  expect(await db.query("select name from spaces where id=$1", [p.spaceId])).toEqual([{ name: "Sam's space" }]);
+});
+
+it("treats empty and handle answers as Skip and preserves the flag across wizard updates", async () => {
+  for (const [client, answer] of [["skip-name", "  "], ["skip-handle", "SKIP-HANDLE"]]) {
+    const p = await newPrincipal(db, client);
+    const state = () => scoped(db, p, (tx) => namePromptState(tx, p));
+    const before = await state();
+    expect(before.eligible).toBe(true);
+    await answerNamePrompt(db, p, answer);
+    const progress = await updateSetup(db, p.accountId, { action: "visit", step: 1 });
+    expect(progress?.name_prompt?.skipped_at).toEqual(expect.any(String));
+    expect(parseSetup({ name_prompt: { skipped_at: "invalid" } }).name_prompt).toBeUndefined();
+    await answerNamePrompt(db, p, "Too late");
+    expect(await state()).toMatchObject({ eligible: false, profile: before.profile, account: { display_name: null } });
+  }
 });

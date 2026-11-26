@@ -20,8 +20,8 @@ export async function activate(_state: InviteFormState | null, data: FormData): 
 
   const [waiting] = await db().query<{ source: string; client_name: string | null }>("select source, client_name from waitlist where sub=$1", [pending.sub]);
   const source = waiting?.source.startsWith("mcp:") ? waiting.source : pending.source;
-  const { sub, email, emailVerified, name } = pending;
-  const result = await resolveAccount({ sub, email, emailVerified, name }, input.trim() || undefined, source);
+  const { sub, email, emailVerified, name, firstName } = pending;
+  const result = await resolveAccount({ sub, email, emailVerified }, input.trim() || undefined, source);
   if (result.kind === "held") {
     const status = result.reason;
     return { input, feedback: status === "expired" ? { status, expiresAt: result.expiresAt ?? "" }
@@ -30,7 +30,7 @@ export async function activate(_state: InviteFormState | null, data: FormData): 
 
   const activationApp = source.startsWith("mcp:") ? waitlistClient(source, waiting?.client_name ?? pending.clientName) ?? "your AI app" : undefined;
   const jar = await cookies();
-  jar.set(SESSION_COOKIE, encodeSession({ sub, email, emailVerified, name, accountId: result.accountId, activationApp }), sessionCookieOptions);
+  jar.set(SESSION_COOKIE, encodeSession({ sub, email, emailVerified, name, firstName, accountId: result.accountId, activationApp }), sessionCookieOptions);
   jar.set(PENDING_COOKIE, "", { ...pendingCookieOptions, maxAge: 0 });
   redirect(activationApp ? "/activate?joined=1" : "/start");
 }

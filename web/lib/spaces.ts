@@ -1,20 +1,14 @@
-import { write, type Principal } from "../../src/core";
+import { readSection, write, type Principal } from "../../src/core";
 import { resolveAccount as resolveIdentity, type Identity } from "../../src/identity";
 import { redirect } from "next/navigation";
 import { db } from "./db";
 import { scoped } from "../../src/scope";
-import { onboardingIdentity } from "../../src/onboarding";
+import { isDefaultSpaceName, onboardingIdentity } from "../../src/onboarding";
 import { agentLabel } from "../../src/agents";
 
-/** Same mapping as the MCP server. Record the verified sign-in's display name for invite cards. */
-export async function resolveAccount(identity: Identity & { name: string | null }, invite?: string, source = "web") {
-  const d = db();
-  const result = await resolveIdentity(d, { ...identity, issuer: "web" }, { invite, source });
-  if (result.kind === "account" && identity.name && identity.emailVerified !== false) {
-    await d.query("update accounts set display_name=$2 where id=$1 and display_name is distinct from $2",
-      [result.accountId, identity.name.slice(0, 80)]);
-  }
-  return result;
+/** Use the same account mapping as the MCP server. */
+export function resolveAccount(identity: Identity, invite?: string, source = "web") {
+  return resolveIdentity(db(), { ...identity, issuer: "web" }, { invite, source });
 }
 
 async function principal(accountId: string): Promise<Principal> {
@@ -60,12 +54,16 @@ export async function onboard(accountId: string, input: OnboardInput, { onlyIfNe
   const p = await principal(accountId);
   const { isOnboarded } = await import("./data");
   return scoped(d, p, async (tx) => {
-    const [prof] = await tx.query("select id, revision, metadata from documents where space_id=$1 and shape='profile' and status='active' for update", [p.spaceId]);
+    const [prof] = await tx.query("select id, revision, metadata, body from documents where space_id=$1 and shape='profile' and status='active' for update", [p.spaceId]);
     if (onlyIfNew && await isOnboarded(tx)) return { ok: true, created: [] };
-    await tx.query("update spaces set name=$1 where id=$2 and account_id=$3", [input.spaceName, p.spaceId, accountId]);
+    const [space] = await tx.query<{ name: string }>("select name from spaces where id=$1 for update", [p.spaceId]);
+    if (!onlyIfNew || isDefaultSpaceName(space.name)) {
+      await tx.query("update spaces set name=$1 where id=$2 and account_id=$3", [input.spaceName, p.spaceId, accountId]);
+    }
+    const [account] = await tx.query<{ email: string | null }>("select email from accounts where id=$1", [accountId]);
     const useLine = { work: "Work", personal: "Personal life", both: "Work and personal life" }[input.use];
     const section = [
-      onboardingIdentity(input.name).nameLine,
+      onlyIfNew ? readSection(prof?.body ?? "", "About") : onboardingIdentity(input.name, account.email).nameLine,
       input.about ? `- About: ${input.about}` : null,
       `- Uses this space for: ${useLine}`,
       input.agents.length ? `- Agents: ${input.agents.join(", ")}` : null,

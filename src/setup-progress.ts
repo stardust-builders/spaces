@@ -7,6 +7,7 @@ export type SetupStep = 1 | 2 | 3 | 4 | 5;
 /** The apps a person said they use daily. `other` holds typed names Spaces doesn't support yet; they are never blind spots. */
 export interface DailyApps { apps: ConnectApp[]; other: string[]; other_text: string; selected_at: string }
 export interface SetupProgress {
+  name_prompt?: { skipped_at: string };
   step?: SetupStep;
   app?: ConnectApp;
   connected: ConnectApp[];
@@ -57,7 +58,9 @@ export function parseSetup(input: unknown): SetupProgress {
     other: Array.isArray(d.other) ? d.other.filter((s): s is string => typeof s === "string").slice(0, MAX_OTHER) : [],
     other_text: typeof d.other_text === "string" ? d.other_text : "", selected_at: d.selected_at!,
   } : undefined;
+  const nameSkipped = timestamp(value.name_prompt?.skipped_at);
   return {
+    ...(nameSkipped && { name_prompt: { skipped_at: nameSkipped } }),
     step: isSetupStep(value.step) ? value.step : undefined, app: isConnectApp(value.app) ? value.app : undefined,
     connected: Array.isArray(value.connected) ? [...new Set(value.connected.filter(isConnectApp))] : [],
     ...(daily && { daily }),

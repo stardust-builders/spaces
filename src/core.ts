@@ -365,20 +365,27 @@ export function appendEntry(body: string, entry: string, stance: Stance, at?: st
   return `${body.replace(/\s+$/, "")}\n\n### ${stamp} · ${stance}\n\n${entry.trim()}\n`;
 }
 
+function sectionBounds(lines: string[], heading: string) {
+  const name = heading.replace(/^#+\s*/, "").trim().toLowerCase();
+  const start = lines.findIndex((l) => /^#{1,6}\s/.test(l) && l.replace(/^#+\s*/, "").trim().toLowerCase() === name);
+  if (start < 0) return null;
+  const level = lines[start].match(/^#+/)![0].length;
+  const end = lines.findIndex((line, index) => index > start && /^(#{1,6})\s/.test(line) && line.match(/^#+/)![0].length <= level);
+  return { start, end: end < 0 ? lines.length : end };
+}
+
+export function readSection(body: string, heading: string): string {
+  const lines = body.split("\n");
+  const bounds = sectionBounds(lines, heading);
+  return bounds ? lines.slice(bounds.start + 1, bounds.end).join("\n").trim() : "";
+}
+
 /** Replace the content under `heading` up to the next heading of the same or higher level; append the section if absent. */
 export function replaceSection(body: string, heading: string, content: string): string {
-  const name = heading.replace(/^#+\s*/, "").trim().toLowerCase();
   const lines = body.split("\n");
-  const start = lines.findIndex((l) => /^#{1,6}\s/.test(l) && l.replace(/^#+\s*/, "").trim().toLowerCase() === name);
-  if (start < 0) return `${body.replace(/\s+$/, "")}\n\n## ${heading.replace(/^#+\s*/, "").trim()}\n\n${content.trim()}\n`;
-  const level = lines[start].match(/^#+/)![0].length;
-  let end = lines.length;
-  for (let i = start + 1; i < lines.length; i++) {
-    const m = lines[i].match(/^(#{1,6})\s/);
-    if (m && m[1].length <= level) { end = i; break; }
-  }
-  const after = lines.slice(end);
-  return [...lines.slice(0, start + 1), "", content.trim(), "", ...after].join("\n");
+  const bounds = sectionBounds(lines, heading);
+  if (!bounds) return `${body.replace(/\s+$/, "")}\n\n## ${heading.replace(/^#+\s*/, "").trim()}\n\n${content.trim()}\n`;
+  return [...lines.slice(0, bounds.start + 1), "", content.trim(), "", ...lines.slice(bounds.end)].join("\n");
 }
 
 function frontmatter(body: string): Record<string, string> | null {

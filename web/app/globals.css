@@ -310,3 +310,14 @@ dialog.sheet[open] .dlg-panel{animation:up .2s ease-out}
 .dark-pill-md .copy-glyph{margin-left:6px}
 .dark-pill-sm{gap:9px;padding:6px 13px 6px 7px;font:500 14px var(--sans)}
 .dark-pill-sm .copy-glyph{margin-left:5px}
+
+.name-prompt { display: grid; gap: 12px; }
+.name-prompt .input { width: 100%; min-width: 0; min-height: 48px; }
+.name-prompt h2 { margin: 0; font: 400 24px/1.15 var(--serif); }
+.name-prompt-hint { margin: 0; color: var(--mut); font-size: var(--fs-sm); }
+.name-prompt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.name-prompt-actions .btn { min-height: 48px; min-width: 44px; }
+.name-prompt-actions .btn-ghost { color: var(--mut); }
+.space-home > .name-prompt { margin-block: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.wizard .name-prompt-actions { display: grid; justify-items: center; }
+.wizard .name-prompt-actions .btn-primary { width: 100%; }
