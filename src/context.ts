@@ -4,7 +4,7 @@ import { checkQuota, write, type Principal } from "./core.js";
 import { createHash } from "node:crypto";
 import { LOG_LINE } from "./manage.js";
 import { noteId } from "./entry-history.js";
-import { CHANGE_WORDS, covers, ensureIndex, entryId, ENTRY_ID_RE, isDuplicate, newerVersion, updates, retrieve, sameSubject, terms, splitEntry, entryWording, SUPERSEDED, type Hit } from "./retrieval.js";
+import { CHANGE_WORDS, covers, ensureIndex, entryId, ENTRY_ID_RE, indexAfterWrite, isDuplicate, newerVersion, updates, retrieve, sameSubject, terms, splitEntry, entryWording, SUPERSEDED, type Hit } from "./retrieval.js";
 import { SLUG_RE } from "./config.js";
 import { IMPORT_ASK, IMPORT_STEPS } from "./rules.js";
 
@@ -327,10 +327,13 @@ export async function ensureLog(db: Db, p: Principal, topic: TopicRef) {
   const [log] = await db.query("select id from documents where topic_id=$1 and shape='log' and status='active'", [topic.id]);
   if (log) return log.id as string;
   const path = `/topics/${topic.slug}/log`;
+  // A heading-only log has no chunks. Its first append will index the new revision.
+  const headingOnly = !topic.title.includes("\n");
   const [row] = await db.query(
-    `insert into documents (account_id, space_id, topic_id, shape, title, slug, path, body) values ($1,$2,$3,'log','Log','log',$4,$5)
+    `insert into documents (account_id, space_id, topic_id, shape, title, slug, path, body, indexed_revision, entry_indexed)
+     values ($1,$2,$3,'log','Log','log',$4,$5,case when $6 then 1 end,$6)
      on conflict (space_id, path) do update set updated_at=documents.updated_at returning id`,
-    [p.accountId, p.spaceId, topic.id, path, `# ${topic.title} — log\n`]);
+    [p.accountId, p.spaceId, topic.id, path, `# ${topic.title} — log\n`, headingOnly]);
   await db.query(
     `insert into revisions (document_id, account_id, space_id, revision, title, body, status, actor_account_id, agent_client_id, stance, change_kind)
      select $1,$2,$3,1,'Log',body,'active',$2,$4,'proposed','create' from documents where id=$1 and not exists (select 1 from revisions where document_id=$1)`,
@@ -568,7 +571,7 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
   if (dup) {
     // Re-sent with `replaces` (as the `related` hint suggests): supersede the old entry, keep the existing copy.
     if (pick && pick.id !== dup.id) {
-      if (await markSuperseded(db, p, pick)) await ensureIndex(db, p, [pick.document_id]);
+      if (await markSuperseded(db, p, pick)) await indexAfterWrite(db, p, [pick.document_id]);
       return { status: "updated", where: dup.path, id: dup.document_id, entry_id: entryId(dup), existing: `${dup.entry_date ?? ""} ${dup.text}`.trim(),
         superseded: { date: pick.entry_date, text: pick.text }, message: "This note was already saved; the older note it replaces is now marked superseded. Nothing else to do." };
     }
@@ -614,7 +617,7 @@ export async function remember(db: Db, p: Principal, input: RememberInput) {
   const revision = d.revision + 1;
   await saveRevision(db, p, d, body, revision, stance);
   if (target.topic) await db.query("update topics set updated_at=now() where space_id=$1 and id=$2", [p.spaceId, target.topic.id]);
-  await ensureIndex(db, p, [...changed]);
+  await indexAfterWrite(db, p, [...changed]);
   const id = entryId({ document_id: d.id, entry_date: day, text: note });
 
   // Related older notes on the same subject (possible updates the agent can confirm with `replaces`).

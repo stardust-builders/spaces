@@ -41,6 +41,21 @@ describe("log entry review", () => {
 });
 
 describe("documents and topics", () => {
+  it("saves web edits with impossible heading and entry dates", async () => {
+    const actor = web(await newPrincipal(db, "web-invalid-date"));
+    const { id } = await as(actor, (tx) => core.write(tx, actor, {
+      stance: "confirmed", shape: "inbox", fields: { title: "Workshop inventory", body: "Original inventory." },
+    }));
+    const body = "### 2026-13-45 · confirmed\nLathe maintenance finished.\n- 2026-02-30 · confirmed · fact — Spare belts arrived.";
+    expect(await as(actor, (tx) => m.editDocument(tx, actor, { id, expected_revision: 1, body })))
+      .toMatchObject({ revision: 2 });
+    expect(await as(actor, (tx) => core.read(tx, actor, { id }))).toMatchObject({ body });
+    expect(await db.query("select text, entry_date from chunks where document_id=$1 order by ordinal", [id])).toEqual([
+      { text: "Lathe maintenance finished.", entry_date: null },
+      { text: "Spare belts arrived.", entry_date: null },
+    ]);
+  });
+
   it("edit, restore, confirm, archive and delete a document; others can't touch it", async () => {
     const w: any = await as(A, (tx) => core.write(tx, A, { stance: "proposed", shape: "inbox", fields: { title: "Note", body: "v1" } }));
     const e: any = await as(web(A), (tx) => m.editDocument(tx, web(A), { id: w.id, expected_revision: 1, body: "v2" }));

@@ -6,7 +6,7 @@
 import type { Db } from "./db.js";
 import type { Principal, Stance } from "./core.js";
 import { buildPath, LIMITS } from "./config.js";
-import { ensureIndex } from "./retrieval.js";
+import { indexAfterWrite } from "./retrieval.js";
 
 export const LOG_LINE = /^- (\d{4}-\d{2}-\d{2}) · (proposed|confirmed) · (\w+) — (.*)$/;
 
@@ -38,10 +38,10 @@ export async function newRevision(db: Db, p: Principal, d: any, body: string, ki
   return { id: d.id, revision };
 }
 
-/** Publish web edits and their chunks in the same transaction. */
+/** Publish web edits with best-effort indexing in the same transaction. */
 async function editRevision(db: Db, p: Principal, d: any, body: string, kind: string, stance?: Stance, status?: string) {
   const revised = await newRevision(db, p, d, body, kind, stance, status);
-  await ensureIndex(db, p, [revised.id]);
+  await indexAfterWrite(db, p, [revised.id]);
   return revised;
 }
 

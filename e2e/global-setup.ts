@@ -45,7 +45,6 @@ export default async function setup() {
       console.error(`[e2e] LEFTOVERS: ${JSON.stringify(Object.fromEntries(bad))}: run \`npm run e2e:cleanup\``);
       process.exitCode = 1;
     }
-    if (process.exitCode === 1 && !bad.length) console.error("[e2e] teardown failed");
   };
 }
 

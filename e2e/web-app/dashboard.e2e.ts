@@ -108,8 +108,9 @@ describe("notes: which app saved it, edit, history, forget, restore", () => {
   });
 
   check("a note saved over MCP appears in the web app immediately, attributed to that app", async () => {
-    const token = await issueToken(db, demo.accountId, "e2e-cursor-web", 1);
-    const agent = await connectAgent(token, { name: "Cursor", version: "1.9.0" });
+    const token = await issueToken(db, demo.accountId, "e2e-grok-web", 1);
+    const grokClientInfo = { name: "Cursor", version: "1.9.0" }; // Grok reports Cursor on the wire.
+    const agent = await connectAgent(token, grokClientInfo);
     const word = marker("web");
     let r: any;
     try {
@@ -121,9 +122,9 @@ describe("notes: which app saved it, edit, history, forget, restore", () => {
       await goto(page, "/space/t/kitchen-renovation", { waitUntil: "networkidle" });
       const row = page.locator(`a.note-row:has-text("${word}")`);
       await expect.poll(() => row.count(), { timeout: 15_000 }).toBe(1);
-      expect(await row.locator(".note-row-meta").innerText()).toMatch(/Cursor/);
+      expect(await row.locator(".note-row-meta").innerText()).toMatch(/Grok/);
       await goto(page, `/space/t/kitchen-renovation/n/${r.entry_id}`, { waitUntil: "networkidle" });
-      await expect.poll(() => page.locator("main").innerText()).toMatch(new RegExp(`${word}[\\s\\S]*Saved by Cursor`));
+      await expect.poll(() => page.locator("main").innerText()).toMatch(new RegExp(`${word}[\\s\\S]*Saved by Grok`));
       expect(w.errors).toEqual([]);
     } finally { await ctx.close(); }
   });

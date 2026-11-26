@@ -109,6 +109,38 @@ describe("remember", () => {
 
 
 describe("write-through indexing", () => {
+  it("saves to a log with an impossible date and leaves a failed inline index for the next read", async () => {
+    const principal = await newPrincipal(db, "index-invalid-date");
+    const save = (tx: Db, note: string) => remember(tx, principal, { note, topic: "warehouse" });
+    const original = await scoped(db, principal, (tx) => save(tx, "Original warehouse inventory."));
+    const malformed = "### 2026-13-45 · confirmed\nSpare shelves are in the annex.";
+    await db.query("update documents set body=body || $1, revision=revision+1 where id=$2", [malformed + "\n", original.id]);
+    const note = "The warehouse padlock was replaced.";
+    let insertFailed = false;
+    const saved = await scoped(db, principal, (tx) => {
+      const withFailure: Db = {
+        ...tx,
+        transaction: (fn) => fn(withFailure),
+        query: (sql, params) => {
+          if (sql.includes("insert into chunks") && params?.includes(note)) {
+            insertFailed = true;
+            return tx.query("select '2026-13-45'::date");
+          }
+          return tx.query(sql, params);
+        },
+      };
+      return save(withFailure, note);
+    });
+    expect(insertFailed).toBe(true);
+    expect(saved).toMatchObject({ status: "saved", id: original.id });
+    expect(await db.query("select revision - indexed_revision as lag from documents where id=$1", [saved.id]))
+      .toEqual([{ lag: 1 }]);
+    const entry = await scoped(db, principal, (tx) => core.read(tx, principal, { id: saved.entry_id! }));
+    expect(entry).toMatchObject({ text: note });
+    expect(await db.query("select entry_date from chunks where document_id=$1 and text=$2",
+      [saved.id, "Spare shelves are in the annex."])).toEqual([{ entry_date: null }]);
+  });
+
   it("commits the entry vector and reindexes a superseded entry in a separate document", async () => {
     const principal = await newPrincipal(db, "index-writes");
     const save = (input: Parameters<typeof remember>[2]) => scoped(db, principal, (tx) => remember(tx, principal, input));
@@ -145,6 +177,10 @@ describe("write-through indexing", () => {
 
   it("keeps lexical chunks available while failed embeddings back off, then retries", async () => {
     const principal = await newPrincipal(db, "index-outage");
+    const other = await newPrincipal(db, "index-outage-other-space");
+    const pending = await scoped(db, principal, (tx) => core.write(tx, principal, {
+      stance: "confirmed", shape: "inbox", fields: { title: "Catalog", body: "Workshop catalog." },
+    }));
     vi.stubEnv("EMBEDDINGS", "gateway");
     vi.stubEnv("EMBEDDINGS_URL", "http://localhost/embeddings");
     vi.stubEnv("EMBEDDINGS_API_KEY", "test");
@@ -164,6 +200,12 @@ describe("write-through indexing", () => {
       expect(context).toContain(saved.entry_id);
       expect(await state()).toEqual([before]);
       expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(await db.query(
+        "select c.embedding, d.entry_indexed from documents d join chunks c on c.document_id=d.id where d.id=$1",
+        [pending.id])).toEqual([{ embedding: null, entry_indexed: false }]);
+
+      await scoped(db, other, (tx) => ensureIndex(tx, other));
+      expect(fetchMock).toHaveBeenCalledTimes(2);
 
       now.mockReturnValue(Date.now() + 31_000);
       fetchMock.mockImplementation(async (_url, request) =>

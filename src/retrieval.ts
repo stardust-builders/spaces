@@ -72,12 +72,18 @@ const ENTRY = /^- (\d{4}-\d{2}-\d{2}) · (\w+) · (\w+) — (.*)$/;
 export const SUPERSEDED = /\s*\(superseded(?: \d{4}-\d{2}-\d{2})?\)\s*$/;
 const TEMPLATE_HEADINGS = new Set(["current state", "open questions", "preferences", "working style", "constraints", "remembered"]);
 
+function validEntryDate(date: string): string | null {
+  const parsed = new Date(date);
+  return !date.startsWith("0000") && Number.isFinite(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === date ? date : null;
+}
+
 export function chunkDocument(shape: string, title: string, body: string): Chunk[] {
   const out: Chunk[] = [];
   const push = (c: Omit<Chunk, "ordinal">) => { if (c.text.trim()) out.push({ ...c, ordinal: out.length }); };
   let heading: string | null = null;
   let para: string[] = [];
-  let entryStamp: { date: string; stance: string } | null = null;
+  let entryStamp: { date: string | null; stance: string } | null = null;
   const flush = () => {
     const text = para.join(" ").replace(/\s+/g, " ").trim(); para = [];
     if (!text) return;
@@ -90,7 +96,7 @@ export function chunkDocument(shape: string, title: string, body: string): Chunk
       flush();
       if (h[1].length === 1) { heading = null; continue; }
       const st = h[2].match(/^(\d{4}-\d{2}-\d{2})[^·]*·\s*(\w+)/); // inbox/appendEntry stamps: "### 2026-01-02 10:00Z · proposed"
-      entryStamp = st ? { date: st[1], stance: st[2] } : null;
+      entryStamp = st ? { date: validEntryDate(st[1]), stance: st[2] } : null;
       heading = st ? heading : h[2].trim();
       continue;
     }
@@ -99,7 +105,7 @@ export function chunkDocument(shape: string, title: string, body: string): Chunk
       flush();
       const superseded = SUPERSEDED.test(e[4]);
       const { text, keywords, also } = splitEntry(e[4].replace(SUPERSEDED, "").trim());
-      push({ heading, kind: e[3], stance: e[2], entry_date: e[1], superseded, text, keywords, also, isEntry: ["log", "inbox", "profile"].includes(shape) });
+      push({ heading, kind: e[3], stance: e[2], entry_date: validEntryDate(e[1]), superseded, text, keywords, also, isEntry: ["log", "inbox", "profile"].includes(shape) });
       continue;
     }
     if (/^\s*[-*]\s+/.test(line) && (shape === "profile" || shape === "overview")) {
@@ -134,16 +140,33 @@ export function splitEntry(t: string): { text: string; keywords: string | null; 
 // ---------- index maintenance ----------
 
 const embeddingsEnabled = () => (process.env.EMBEDDINGS ?? "none") !== "none";
-let retryEmbeddingsAt = 0;
+const embeddingCooldowns = new Map<string, number>();
+const scopeKey = (s: Scope) => `${s.accountId}:${s.spaceId}`;
+const canEmbed = (key: string) => embeddingsEnabled() && Date.now() >= (embeddingCooldowns.get(key) ?? 0);
+
+/** Index a write inside its transaction, preserving the document revision if indexing fails. */
+export async function indexAfterWrite(db: Db, s: Scope, documentIds: string[]): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx.query("savepoint inline_index");
+    try {
+      await ensureIndex(tx, s, documentIds);
+    } catch {
+      await tx.query("rollback to savepoint inline_index");
+    }
+    await tx.query("release savepoint inline_index");
+  });
+}
 
 /** Refresh stale documents, optionally restricted to the documents changed by a write. */
 export async function ensureIndex(db: Db, s: Scope, documentIds?: string[]): Promise<number> {
+  const key = scopeKey(s);
+  let embeddingAvailable = canEmbed(key);
   const stale = await db.query<{ id: string; topic_id: string | null; shape: string; title: string; summary: string | null; body: string; status: string; revision: number }>(
     `select id, topic_id, shape, title, summary, body, status, revision from documents
      where space_id=$1 and account_id=$2
        and ($3::uuid[] is null or id=any($3::uuid[]))
        and (indexed_revision is distinct from revision or ($4 and not entry_indexed))
-     order by id for no key update`, [s.spaceId, s.accountId, documentIds ?? null, !embeddingsEnabled() || Date.now() >= retryEmbeddingsAt]);
+     order by id for no key update`, [s.spaceId, s.accountId, documentIds ?? null, !embeddingsEnabled() || embeddingAvailable]);
   // Slugs named in "(also: …)" resolve to topic ids, so a note can be found from every topic it is about.
   const slugIds = stale.length ? new Map((await db.query<{ slug: string; id: string }>(
     "select slug, id from topics where space_id=$1 and status<>'archived'", [s.spaceId])).map((t) => [t.slug, t.id])) : new Map<string, string>();
@@ -153,8 +176,9 @@ export async function ensureIndex(db: Db, s: Scope, documentIds?: string[]): Pro
     // A document with no body content is still findable by its title/summary.
     if (!cs.length && d.status === "active" && d.shape !== "guide" && d.shape !== "log")
       cs.push({ ordinal: 0, heading: d.title, kind: null, stance: null, entry_date: null, superseded: false, text: d.summary || d.title });
-    const vecs = cs.length ? await embedPassages(cs.map((c) =>
-      `${c.heading ?? d.title}: ${c.text}${c.keywords ? ` (${c.keywords})` : ""}`)) : null;
+    const vecs = cs.length && embeddingAvailable ? await embedTexts(key, cs.map((c) =>
+      `${c.heading ?? d.title}: ${c.text}${c.keywords ? ` (${c.keywords})` : ""}`), "passage") : null;
+    if (cs.length && !vecs) embeddingAvailable = false;
     // Batched multi-row insert (one round trip per 400 chunks).
     for (let k = 0; k < cs.length; k += 400) {
       const rows = cs.slice(k, k + 400);
@@ -179,12 +203,8 @@ export async function ensureIndex(db: Db, s: Scope, documentIds?: string[]): Pro
   return stale.length;
 }
 
-async function embedPassages(texts: string[]): Promise<number[][] | null> {
-  return embedTexts(texts, "passage");
-}
-
-async function embedTexts(texts: string[], role: "query" | "passage"): Promise<number[][] | null> {
-  if (!embeddingsEnabled() || Date.now() < retryEmbeddingsAt) return null;
+async function embedTexts(key: string, texts: string[], role: "query" | "passage"): Promise<number[][] | null> {
+  if (!canEmbed(key)) return null;
   try {
     const e = await embedder();
     const vectors = await e?.embed(texts, role);
@@ -192,7 +212,11 @@ async function embedTexts(texts: string[], role: "query" | "passage"): Promise<n
   } catch {
     // Keep lexical search available during provider failures.
   }
-  retryEmbeddingsAt = Date.now() + 30_000;
+  const now = Date.now();
+  for (const [scope, until] of embeddingCooldowns) {
+    if (until <= now) embeddingCooldowns.delete(scope);
+  }
+  embeddingCooldowns.set(key, now + 30_000);
   return null;
 }
 
@@ -231,21 +255,22 @@ async function loadChunks(db: Db, s: Scope, o: RetrieveOpts): Promise<Hit[]> {
 export async function retrieve(db: Db, s: Scope, query: string, o: RetrieveOpts = {}): Promise<Hit[]> {
   const includeSystem = o.includeSystem ?? /\b(?:spaces|getting[ -]started)\b/i.test([query, ...(o.keywords ?? [])].join(" "));
   const chunks = await loadChunks(db, s, { ...o, includeSystem });
-  return rank(chunks, query, o, await queryVector(query, o.keywords));
+  return rank(chunks, query, o, await queryVector(scopeKey(s), query, o.keywords));
 }
 
 const queryCache = new Map<string, Promise<number[] | null>>();
-/** One embedding per distinct query per process (get_context retrieves the same task several times). */
-async function queryVector(q: string, kw?: string[]): Promise<number[] | null> {
-  if (!embeddingsEnabled() || Date.now() < retryEmbeddingsAt) return null;
+/** One embedding per distinct query in a space (get_context retrieves the same task several times). */
+async function queryVector(key: string, q: string, kw?: string[]): Promise<number[] | null> {
+  if (!canEmbed(key)) return null;
   const text = [q, ...(kw ?? [])].join(" ");
-  let v = queryCache.get(text);
+  const cacheKey = JSON.stringify([key, text]);
+  let v = queryCache.get(cacheKey);
   if (!v) {
-    v = embedTexts([text], "query").then((vectors) => {
-      if (!vectors) queryCache.delete(text);
+    v = embedTexts(key, [text], "query").then((vectors) => {
+      if (!vectors) queryCache.delete(cacheKey);
       return vectors?.[0] ?? null;
     });
-    queryCache.set(text, v);
+    queryCache.set(cacheKey, v);
     if (queryCache.size > 200) queryCache.delete(queryCache.keys().next().value!);
   }
   return v;
