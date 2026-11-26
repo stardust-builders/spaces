@@ -92,7 +92,7 @@ describe("MCP over Streamable HTTP", () => {
       process.env.CRON_SECRET = "s3cret";
       expect((await fetch(`${base}/librarian/eval?suite=retrieval`)).status).toBe(401);
       const auth = { headers: { authorization: "Bearer s3cret" } };
-      expect(await (await fetch(`${base}/librarian/eval?suite=nope`, auth)).json()).toEqual({ error: "suite must be librarian or retrieval" });
+      expect(await (await fetch(`${base}/librarian/eval?suite=nope`, auth)).json()).toEqual({ error: "suite must be librarian, retrieval or refile" });
       expect(await (await fetch(`${base}/librarian/eval?suite=librarian&model=../../etc`, auth)).json()).toEqual({ error: "bad model" });
       const r = await (await fetch(`${base}/librarian/eval?suite=retrieval&embeddings=none&limit=5`, auth)).json();
       expect(r).toMatchObject({ suite: "retrieval", embeddings: "none" });

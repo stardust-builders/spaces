@@ -89,7 +89,10 @@ export function costUsd(model: string, u: Usage): number {
 
 export class LibrarianError extends Error {}
 
-const GATEWAY = "https://ai-gateway.vercel.sh/v1";
+export const GATEWAY = "https://ai-gateway.vercel.sh/v1";
+
+/** AI_GATEWAY_API_KEY if set, else the deployment's OIDC token. */
+export const gatewayKey = async () => process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN || await getVercelOidcToken();
 
 /**
  * Vercel AI Gateway (OpenAI-compatible Chat Completions). Auth: AI_GATEWAY_API_KEY if set (recommended: give that key
@@ -101,7 +104,7 @@ export function gatewayModel(model: string): LibrarianModel {
   return {
     name: model,
     async json(system, user, schema) {
-      const key = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN || await getVercelOidcToken();
+      const key = await gatewayKey();
       const res = await fetch(`${GATEWAY}/chat/completions`, {
         method: "POST",
         headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
@@ -354,8 +357,11 @@ const noteLine = (n: Note) => `[${n.id}] ${n.date} · ${n.kind}${n.from ? ` · f
 
 // ---------- 1. refile ----------
 
-async function refile(db: Db, p: Principal, call: Call): Promise<{ refiled: number; created: number }> {
-  const ctx = await scoped(db, p, async (tx) => {
+export interface RefileContext { inboxId: string; notes: (Note & { line: string })[]; topics: (TopicRef & { summary: string; recent: string[] })[]; topicText: string }
+
+/** What the refile step sees: Unsorted notes (up to maxUnsorted) and the space's topics with a couple of recent notes each. */
+export async function refileContext(db: Db, p: Principal): Promise<RefileContext | null> {
+  return scoped(db, p, async (tx) => {
     const [inbox] = await tx.query<{ id: string }>(
       "select l.id from topics t join documents l on l.topic_id=t.id and l.shape='log' and l.status='active' where t.space_id=$1 and t.slug='inbox'", [p.spaceId]);
     const notes = inbox ? (await activeNotes(tx, inbox.id)).slice(0, LIBRARIAN.maxUnsorted) : [];
@@ -365,16 +371,25 @@ async function refile(db: Db, p: Principal, call: Call): Promise<{ refiled: numb
          left join documents l on l.topic_id=t.id and l.shape='log' and l.status='active'
         where t.space_id=$1 and t.kind='user' and t.status<>'archived' and t.slug<>'inbox' order by t.updated_at desc limit 60`, [p.spaceId]);
     const lines: string[] = [];
+    const withRecent: RefileContext["topics"] = [];
     for (const t of topics) {
       const recent = t.log_id ? (await activeNotes(tx, t.log_id)).slice(0, 2).map((n) => n.text.slice(0, 120)) : [];
+      withRecent.push({ id: t.id, slug: t.slug, title: t.title, summary: t.summary, recent });
       lines.push(`- ${t.slug}: ${t.title}${t.summary ? ` — ${t.summary.slice(0, 160)}` : ""}${recent.length ? `\n  recent: ${recent.join(" | ")}` : ""}`);
     }
-    return { inboxId: inbox!.id, notes, topics, topicText: lines.join("\n") };
+    return { inboxId: inbox!.id, notes, topics: withRecent, topicText: lines.join("\n") };
   });
+}
+
+/** The refile prompt's user message for a context (the eval sends exactly this). */
+export const refilePrompt = (ctx: RefileContext) =>
+  `Existing topics:\n${ctx.topicText || "(none yet)"}\n\nNotes not in a topic yet:\n${ctx.notes.map(noteLine).join("\n")}`;
+
+async function refile(db: Db, p: Principal, call: Call): Promise<{ refiled: number; created: number }> {
+  const ctx = await refileContext(db, p);
   if (!ctx) return { refiled: 0, created: 0 };
 
-  const data = await call(REFILE_SYSTEM,
-    `Existing topics:\n${ctx.topicText || "(none yet)"}\n\nNotes not in a topic yet:\n${ctx.notes.map(noteLine).join("\n")}`, REFILE_SCHEMA);
+  const data = await call(REFILE_SYSTEM, refilePrompt(ctx), REFILE_SCHEMA);
   const byId = new Map(ctx.notes.map((n) => [n.id, n]));
   const existing = new Map(ctx.topics.map((t) => [t.slug, t]));
   const moves = (Array.isArray(data?.moves) ? data.moves : [])
