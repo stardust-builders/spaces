@@ -1,6 +1,6 @@
 /**
  * Librarian suite: what the background tidy pass does with a real model, and what it costs.
- * Needs ANTHROPIC_API_KEY (spends real money: roughly one refile call + one call per topic, per variant).
+ * Needs model credentials and spends real money (roughly one refile call + one call per topic, per variant).
  * `--fake` swaps in a do-nothing model to check the harness without spending anything.
  *
  *  - Refile: the "no topic · topics exist" placement from the organization suite, then one tidy pass.
@@ -15,7 +15,7 @@ import type { Db } from "../../../src/db.js";
 import type { Principal } from "../../../src/core.js";
 import { write } from "../../../src/core.js";
 import { getContext, remember } from "../../../src/context.js";
-import { anthropicModel, LIBRARIAN, tidy, type LibrarianModel } from "../../../src/librarian.js";
+import { hasCredentials, LIBRARIAN, modelFor, tidy, type LibrarianModel } from "../../../src/librarian.js";
 import { ALL, NOTES, TOPICS, byKey } from "../fixtures/space.js";
 import { freshDb, newSpace } from "../lib/server.js";
 import { has, mean, rate, clip } from "../lib/util.js";
@@ -43,8 +43,10 @@ async function runCost(db: Db, p: Principal) {
 
 export async function librarian(o: RunOpts): Promise<SuiteResult> {
   const fake = process.argv.includes("--fake");
-  if (!fake && !process.env.ANTHROPIC_API_KEY) throw new Error("librarian suite needs ANTHROPIC_API_KEY (or --fake to check the harness)");
-  const model = fake ? fakeModel : anthropicModel();
+  // --model=zai/glm-5.3-flash (AI Gateway: AI_GATEWAY_API_KEY) or --model=claude-haiku-5-5 (ANTHROPIC_API_KEY).
+  const name = process.argv.find((a) => a.startsWith("--model="))?.slice(8) || LIBRARIAN.model;
+  if (!fake && !hasCredentials(name)) throw new Error(`librarian suite needs credentials for ${name} (AI_GATEWAY_API_KEY or ANTHROPIC_API_KEY), or --fake to check the harness`);
+  const model = fake ? fakeModel : modelFor(name);
   process.env.LIBRARIAN_MAX_TOPICS = "12";
   process.env.LIBRARIAN_MONTHLY_USD = process.env.LIBRARIAN_MONTHLY_USD ?? "2";
   process.env.LIBRARIAN_SPACE_DAILY_USD = process.env.LIBRARIAN_SPACE_DAILY_USD ?? "1";
@@ -115,9 +117,9 @@ export async function librarian(o: RunOpts): Promise<SuiteResult> {
   ];
   return {
     name: "librarian",
-    metrics: { model: model.name, effort: LIBRARIAN.effort, refile: refileRows, freshness: freshRows, cost: costRows, runs: [refileRun, sumRun] },
+    metrics: { model: model.name, refile: refileRows, freshness: freshRows, cost: costRows, runs: [refileRun, sumRun] },
     tables: [
-      { title: `Refile (model ${model.name}, effort ${LIBRARIAN.effort})`, rows: refileRows },
+      { title: `Refile (model ${model.name})`, rows: refileRows },
       { title: "Summaries: get_context(task = topic name)", rows: freshRows },
       { title: "Freshness per topic, after", rows: freshAfter },
       { title: "Cost (estimated from token usage)", rows: costRows },

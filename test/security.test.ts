@@ -46,6 +46,13 @@ describe("tenant isolation (row-level security)", () => {
     expect((await as(B, (tx) => tx.query("select cost_usd::float c from librarian_runs")))[0].c).toBe(0.5);
   });
 
+  it("librarian settings are operator-only: a tenant transaction can't read or change them", async () => {
+    await db.query("insert into librarian_settings (id, monthly_usd) values (1, 5) on conflict (id) do nothing");
+    await expect(as(A, (tx) => tx.query("select * from librarian_settings"))).rejects.toThrow();
+    await expect(as(A, (tx) => tx.query("update librarian_settings set monthly_usd=1000"))).rejects.toThrow();
+    expect((await db.query("select monthly_usd::float m from librarian_settings"))[0].m).toBe(5);
+  });
+
   it("A cannot read, update or delete B's document by id", async () => {
     expect(await as(A, (tx) => tx.query("select * from documents where id=$1", [bDoc]))).toEqual([]);
     expect(await as(A, (tx) => tx.query("update documents set body='pwned' where id=$1 returning id", [bDoc]))).toEqual([]);

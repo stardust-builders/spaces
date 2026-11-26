@@ -8,20 +8,24 @@
  *
  * Saving stays cheap and LLM-free (`remember`); this runs afterwards, off the request path.
  *
+ * Models: a "creator/model" id (default zai/glm-5.3-flash, an open-weight model) goes through Vercel AI Gateway,
+ * restricted to zero-data-retention providers that don't train on prompts; a bare "claude-…" id goes to the
+ * Anthropic API directly.
+ *
  * Cost controls, all in this file:
- *  - Off unless LIBRARIAN=on and ANTHROPIC_API_KEY is set.
- *  - Runs on activity (LIBRARIAN_MIN_NOTES new notes since the last run) or from the daily sweep, never on a timer
- *    for idle spaces.
+ *  - Off unless switched on (admin page or LIBRARIAN=on) and credentials exist. LIBRARIAN=off is an emergency stop
+ *    that overrides the admin page.
+ *  - Runs on activity (min_notes new notes since the last run) or from the daily sweep, never on a timer for idle spaces.
  *  - Incremental input: only topics whose notes changed, only notes the previous summary doesn't already cover
  *    (plus the ones it cites), hard caps on notes and topics per run.
- *  - Hard spend caps: LIBRARIAN_MONTHLY_USD across all spaces and LIBRARIAN_SPACE_DAILY_USD per space, checked
- *    before every model call. Every call's tokens and estimated cost land in `librarian_runs` (metadata only).
- *  - Model and effort are env settings (LIBRARIAN_MODEL, LIBRARIAN_EFFORT), structured JSON output keeps replies short,
- *    and the fixed system prompts carry a cache breakpoint.
+ *  - Hard spend caps, checked before every model call: overall per month, per space per day, per space per month.
+ *    Every call's tokens and cost land in `librarian_runs` (metadata only) and show on /admin/librarian.
+ *  - Settings live in `librarian_settings` (edited on the admin page) with env fallbacks, so caps change without a deploy.
  *
  * Model calls never run inside a database transaction.
  */
 import Anthropic from "@anthropic-ai/sdk";
+import { getVercelOidcToken } from "@vercel/oidc";
 import type { Db } from "./db.js";
 import { scoped } from "./scope.js";
 import { replaceSection, write, type Principal } from "./core.js";
@@ -32,45 +36,100 @@ import { SLUG_RE } from "./config.js";
 
 export const LIBRARIAN_AGENT = "librarian";
 
-const num = (k: string, d: number) => { const v = Number(process.env[k]); return Number.isFinite(v) && v >= 0 && process.env[k] !== "" ? v : d; };
-export const LIBRARIAN = {
-  get enabled() { return /^(1|on|true|yes)$/i.test(process.env.LIBRARIAN ?? ""); },
-  get model() { return process.env.LIBRARIAN_MODEL || "claude-opus-5-5"; },
-  get effort() { return (process.env.LIBRARIAN_EFFORT || "low") as Effort; },
-  /** New notes since the last run that trigger an activity run. */
-  get minNotes() { return num("LIBRARIAN_MIN_NOTES", 10); },
-  get monthlyUsd() { return num("LIBRARIAN_MONTHLY_USD", 5); },
-  get spaceDailyUsd() { return num("LIBRARIAN_SPACE_DAILY_USD", 0.5); },
-  get maxTopics() { return num("LIBRARIAN_MAX_TOPICS", 6); },
-  maxUnsorted: 40,
-  maxNotesPerTopic: 60,
-  newTopicMin: 3,
-};
-type Effort = "low" | "medium" | "high" | "xhigh" | "max";
+import { LIBRARIAN, librarianConfig, type Effort } from "./librarian-config.js";
+export { DEFAULT_MODEL, LIBRARIAN, librarianConfig, type LibrarianConfig } from "./librarian-config.js";
+
+/** "creator/model" ids go through Vercel AI Gateway; bare "claude-…" ids go to the Anthropic API. */
+export const viaGateway = (model: string) => model.includes("/");
+
+/** Whether this deployment can call `model` at all (no credentials = the librarian stays off). */
+export function hasCredentials(model: string): boolean {
+  return viaGateway(model)
+    ? !!(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN || process.env.VERCEL)
+    : !!process.env.ANTHROPIC_API_KEY;
+}
+
+export function modelFor(model: string): LibrarianModel {
+  return viaGateway(model) ? gatewayModel(model) : anthropicModel(model);
+}
 
 // ---------- model ----------
 
-export interface Usage { input: number; output: number; cacheRead: number; cacheWrite: number }
+/** Token counts for one call; `cost` when the provider reported what it charged (else we estimate from list prices). */
+export interface Usage { input: number; output: number; cacheRead: number; cacheWrite: number; cost?: number }
 export interface LibrarianModel {
   name: string;
   /** One structured call. `data` must match `schema` (JSON Schema, strict). */
   json(system: string, user: string, schema: Record<string, unknown>): Promise<{ data: any; usage: Usage }>;
 }
 
-/** $ per million tokens: input, output, cache read, cache write (5 minutes). Unknown models are priced like Opus 5. */
+/**
+ * $ per million tokens: input, output, cache read, cache write. Gateway prices are list prices from the AI Gateway
+ * catalog (Nov 2026; providers can differ slightly, and a reported cost always wins). Unknown models are priced like
+ * Opus 5, so an unpriced model can only make the caps trip early, never late.
+ */
 const PRICES: Record<string, [number, number, number, number]> = {
   "claude-opus-5-5": [4, 20, 0.2, 5],
   "claude-opus-5": [5, 25, 0.5, 6.25],
   "claude-sonnet-5-5": [2, 10, 0.1, 2.5],
   "claude-sonnet-5": [2, 10, 0.2, 2.5],
   "claude-haiku-5-5": [0.1, 0.5, 0.01, 0.125],
+  "zai/glm-5.3-flash": [0.15, 0.5, 0.03, 0.15],
+  "zai/glm-5.3-flashx": [0.37, 1.25, 0.075, 0.37],
+  "zai/glm-5.3": [1.4, 4.4, 0.14, 1.4],
+  "deepseek/deepseek-v4-flash": [0.13, 0.26, 0.028, 0.13],
+  "deepseek/deepseek-v4-pro": [1.32, 3.96, 0.132, 1.32],
 };
 export function costUsd(model: string, u: Usage): number {
+  if (typeof u.cost === "number" && Number.isFinite(u.cost)) return u.cost;
   const [i, o, r, w] = PRICES[model] ?? [5, 25, 0.5, 6.25];
   return (u.input * i + u.output * o + u.cacheRead * r + u.cacheWrite * w) / 1e6;
 }
 
 export class LibrarianError extends Error {}
+
+const GATEWAY = "https://ai-gateway.vercel.sh/v1";
+
+/**
+ * Vercel AI Gateway (OpenAI-compatible Chat Completions). Auth: AI_GATEWAY_API_KEY if set (recommended: give that key
+ * its own monthly quota in the Vercel dashboard as a hard backstop), else the deployment's OIDC token.
+ * Privacy: only providers with zero data retention that don't train on prompts (the gateway refuses rather than
+ * falling back to others). Errors carry the HTTP status only, never the body (it can echo note text).
+ */
+export function gatewayModel(model: string): LibrarianModel {
+  return {
+    name: model,
+    async json(system, user, schema) {
+      const key = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN || await getVercelOidcToken();
+      const res = await fetch(`${GATEWAY}/chat/completions`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+        signal: AbortSignal.timeout(120_000),
+        body: JSON.stringify({
+          model,
+          stream: false,
+          max_tokens: 8000,
+          messages: [{ role: "system", content: `${system}\n\nReply with one JSON object only.` }, { role: "user", content: user }],
+          response_format: { type: "json_schema", json_schema: { name: "result", strict: true, schema } },
+          providerOptions: { gateway: { zeroDataRetention: true, disallowPromptTraining: true } },
+        }),
+      });
+      if (!res.ok) throw new LibrarianError(`gateway_${res.status}`);
+      const out: any = await res.json();
+      const u = out?.usage ?? {};
+      const cached = Number(u.prompt_tokens_details?.cached_tokens ?? 0);
+      const reported = Number(u.cost ?? out?.providerMetadata?.gateway?.cost ?? out?.provider_metadata?.gateway?.cost);
+      const usage: Usage = {
+        input: Math.max(Number(u.prompt_tokens ?? 0) - cached, 0), output: Number(u.completion_tokens ?? 0), cacheRead: cached, cacheWrite: 0,
+        ...(Number.isFinite(reported) ? { cost: reported } : {}),
+      };
+      const choice = out?.choices?.[0];
+      if (choice?.finish_reason === "length") throw Object.assign(new LibrarianError("max_tokens"), { usage });
+      const text = String(choice?.message?.content ?? "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+      try { return { data: JSON.parse(text), usage }; } catch { throw Object.assign(new LibrarianError("bad_json"), { usage }); }
+    },
+  };
+}
 
 export function anthropicModel(model = LIBRARIAN.model, effort: Effort = LIBRARIAN.effort): LibrarianModel {
   const client = new Anthropic({ maxRetries: 2, timeout: 120_000 });
@@ -157,44 +216,54 @@ async function monthSpend(db: Db): Promise<number> {
   return Number(r?.usd ?? 0);
 }
 
-async function spaceSpendToday(tx: Db, p: Principal): Promise<number> {
-  const [r] = await tx.query<{ usd: string }>("select coalesce(sum(cost_usd),0) usd from librarian_runs where space_id=$1 and started_at >= date_trunc('day', now())", [p.spaceId]);
-  return Number(r?.usd ?? 0);
+/** This space's spend today and this month (UTC). */
+async function spaceSpend(tx: Db, p: Principal): Promise<{ day: number; month: number }> {
+  const [r] = await tx.query<{ usd_day: string; usd_month: string }>(
+    `select coalesce(sum(cost_usd) filter (where started_at >= date_trunc('day', now())),0) usd_day, coalesce(sum(cost_usd),0) usd_month
+       from librarian_runs where space_id=$1 and started_at >= date_trunc('month', now())`, [p.spaceId]);
+  return { day: Number(r?.usd_day ?? 0), month: Number(r?.usd_month ?? 0) };
 }
 
 /** After a note is saved: tidy in the background once enough has piled up. Cheap no-op when off. */
 export async function afterRemember(db: Db, p: Principal): Promise<RunResult> {
-  if (!LIBRARIAN.enabled || !process.env.ANTHROPIC_API_KEY) return { ran: false, reason: "off" };
+  if (process.env.LIBRARIAN === "off") return { ran: false, reason: "off" };
   return tidy(db, p, "activity");
 }
 
 /**
  * One tidy pass over a space. `db` is the owner connection; every read and write of tenant data goes through scoped().
  * Returns without calling the model when the space has nothing to do or a spend cap is reached.
+ * `model` is for tests and evals: it runs even when the librarian is switched off.
  */
 export async function tidy(db: Db, principal: Principal, trigger: Trigger, model?: LibrarianModel): Promise<RunResult> {
-  if (!model && (!LIBRARIAN.enabled || !process.env.ANTHROPIC_API_KEY)) return { ran: false, reason: "off" };
+  const cfg = await librarianConfig(db);
+  if (!model && (!cfg.enabled || !hasCredentials(cfg.model))) return { ran: false, reason: "off" };
   const p = asLibrarian(principal);
   const gate = await scoped(db, p, async (tx) => {
     const pending = await pendingNotes(tx, p);
-    if (trigger === "activity" && pending < LIBRARIAN.minNotes) return { skip: "not_enough_new_notes" };
-    if (trigger === "sweep" && pending < 1) return { skip: "nothing_new" };
+    if (trigger === "activity" && pending < cfg.minNotes) return { skip: "not_enough_new_notes", spent: null };
+    if (trigger === "sweep" && pending < 1) return { skip: "nothing_new", spent: null };
     const [busy] = await tx.query("select 1 from librarian_runs where space_id=$1 and status='running' and started_at > now() - interval '10 minutes'", [p.spaceId]);
-    if (busy) return { skip: "already_running" };
-    if (await spaceSpendToday(tx, p) >= LIBRARIAN.spaceDailyUsd) return { skip: "space_daily_budget" };
-    return { skip: null };
+    if (busy) return { skip: "already_running", spent: null };
+    const spent = await spaceSpend(tx, p);
+    if (spent.day >= cfg.spaceDailyUsd) return { skip: "space_daily_budget", spent };
+    if (spent.month >= cfg.spaceMonthlyUsd) return { skip: "space_monthly_budget", spent };
+    return { skip: null, spent };
   });
   if (gate.skip) return { ran: false, reason: gate.skip };
-  if (await monthSpend(db) >= LIBRARIAN.monthlyUsd) return { ran: false, reason: "monthly_budget" };
+  const monthStart = await monthSpend(db);
+  if (monthStart >= cfg.monthlyUsd) return { ran: false, reason: "monthly_budget" };
 
-  const m = model ?? anthropicModel();
+  const m = model ?? modelFor(cfg.model);
   const [run] = await scoped(db, p, (tx) => tx.query<{ id: number }>(
     "insert into librarian_runs (account_id, space_id, trigger, model) values ($1,$2,$3,$4) returning id", [p.accountId, p.spaceId, trigger, m.name]));
-  const totals = { calls: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0, refiled: 0, summarized: 0, superseded: 0, topicsCreated: 0 };
-  const monthStart = await monthSpend(db);
-  /** One budgeted model call: refuses when it would start over a cap, and books what it used either way. */
+  const totals = { calls: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0, reported: true, refiled: 0, summarized: 0, superseded: 0, topicsCreated: 0 };
+  const spentBefore = gate.spent!;
+  /** One budgeted model call: refuses when it would start over any cap, and books what it used either way. */
   const call = async (system: string, user: string, schema: Record<string, unknown>) => {
-    if (monthStart + totals.cost >= LIBRARIAN.monthlyUsd) throw new LibrarianError("monthly_budget");
+    if (monthStart + totals.cost >= cfg.monthlyUsd) throw new LibrarianError("monthly_budget");
+    if (spentBefore.day + totals.cost >= cfg.spaceDailyUsd) throw new LibrarianError("space_daily_budget");
+    if (spentBefore.month + totals.cost >= cfg.spaceMonthlyUsd) throw new LibrarianError("space_monthly_budget");
     totals.calls++;
     try {
       const { data, usage } = await m.json(system, user, schema);
@@ -208,13 +277,15 @@ export async function tidy(db: Db, principal: Principal, trigger: Trigger, model
   const book = (u: Usage) => {
     totals.input += u.input; totals.output += u.output; totals.cacheRead += u.cacheRead; totals.cacheWrite += u.cacheWrite;
     totals.cost += costUsd(m.name, u);
+    if (typeof u.cost !== "number") totals.reported = false;
   };
   const save = (status: "running" | "ok" | "error", error: string | null = null) => scoped(db, p, (tx) => tx.query(
     `update librarian_runs set status=$2, finished_at=case when $2='running' then null else now() end, calls=$3, input_tokens=$4, output_tokens=$5,
-            cache_read_tokens=$6, cache_write_tokens=$7, cost_usd=$8, refiled=$9, summarized=$10, superseded=$11, topics_created=$12, error=$13
+            cache_read_tokens=$6, cache_write_tokens=$7, cost_usd=$8, refiled=$9, summarized=$10, superseded=$11, topics_created=$12, error=$13,
+            cost_reported=$14
       where id=$1`,
     [run.id, status, totals.calls, totals.input, totals.output, totals.cacheRead, totals.cacheWrite, totals.cost.toFixed(6),
-      totals.refiled, totals.summarized, totals.superseded, totals.topicsCreated, error]));
+      totals.refiled, totals.summarized, totals.superseded, totals.topicsCreated, error, totals.calls > 0 && totals.reported]));
 
   let error: string | null = null;
   try {
@@ -232,7 +303,8 @@ export async function tidy(db: Db, principal: Principal, trigger: Trigger, model
     // Record the error class only: messages can echo note text.
     error = e instanceof LibrarianError ? e.message : e instanceof Anthropic.APIError ? `api_${e.status ?? "error"}` : (e as Error)?.name ?? "error";
   }
-  await save(error && error !== "monthly_budget" ? "error" : "ok", error);
+  // Stopping at a cap is a normal end of a run, not a failure.
+  await save(error && !error.endsWith("_budget") ? "error" : "ok", error);
   return { ran: true, runId: run.id, refiled: totals.refiled, summarized: totals.summarized, superseded: totals.superseded,
     topicsCreated: totals.topicsCreated, costUsd: totals.cost, ...(error ? { reason: error } : {}) };
 }
@@ -417,7 +489,10 @@ async function saveOverview(db: Db, p: Principal, t: DirtyTopic, s: { summary: s
 
 /** Daily safety net: tidy every space with new notes since its last run (spaces under the activity threshold too). */
 export async function sweep(db: Db, opts: { maxSpaces?: number; deadlineMs?: number; model?: LibrarianModel } = {}): Promise<{ spaces: number; results: RunResult[] }> {
-  if (!opts.model && (!LIBRARIAN.enabled || !process.env.ANTHROPIC_API_KEY)) return { spaces: 0, results: [] };
+  if (!opts.model) {
+    const cfg = await librarianConfig(db);
+    if (!cfg.enabled || !hasCredentials(cfg.model)) return { spaces: 0, results: [] };
+  }
   const deadline = Date.now() + (opts.deadlineMs ?? 45_000); // stop starting new spaces, to stay inside the function limit
   const spaces = await db.query<{ account_id: string; space_id: string }>(
     `select s.account_id, s.id space_id from spaces s

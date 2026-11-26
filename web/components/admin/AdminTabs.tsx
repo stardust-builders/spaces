@@ -8,6 +8,7 @@ export function AdminTabs({ waiting }: { waiting: number }) {
   const tabs = [
     { href: "/admin", label: "Health" },
     { href: "/admin/invites", label: "Invites" },
+    { href: "/admin/librarian", label: "Librarian" },
     { href: "/admin/waitlist", label: "Waitlist (" + waiting + ")" },
   ];
   return (

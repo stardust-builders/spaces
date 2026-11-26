@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { agentLabel } from "../../../src/agents";
+import { librarianConfig } from "../../../src/librarian-config";
 
 const n = (x: any) => Number(x ?? 0).toLocaleString("en-US");
 const mb = (b: any) => { const x = Number(b ?? 0); return x < 1048576 ? `${(x / 1024).toFixed(0)} KB` : `${(x / 1048576).toFixed(1)} MB`; };
@@ -32,13 +33,17 @@ export default async function Admin() {
               count(*) filter (where expires_at < now() + interval '14 days' and expires_at > now() and revoked_at is null) expiring from api_tokens`),
   ]);
   const errRate = Number(h24.calls) ? ((100 * Number(h24.errs)) / Number(h24.calls)).toFixed(1) : "0.0";
+  // Librarian spend this month (the table exists once migration 008 is applied).
+  const [lib] = await d.query("select coalesce(sum(cost_usd),0)::float usd from librarian_runs where started_at >= date_trunc('month', now())").catch(() => [null]);
+  const libCap = lib ? (await librarianConfig(d)).monthlyUsd : 0;
   return (
       <main id="main">
         <div className="admin-h"><div><h1>Health</h1><p className="mut sm">Operator view · times UTC · query {Date.now() - started} ms · no document contents shown</p></div></div>
         <div className="kpis">
           {[["Accounts", n(tot.accounts)], ["Active 24h", n(h24.active)], ["Calls 24h", n(h24.calls)], ["Error rate", `${errRate}%`],
             ["p50 / p95", `${h24.p50 ?? "–"} / ${h24.p95 ?? "–"} ms`], ["DB size", `${mb(dbsize.bytes)} / 512 MB`],
-            ["Documents", n(tot.docs)], ["Revisions", n(tot.revisions)], ["Agents", n(tot.agents)], ["Active keys", `${n(tokens[0]?.active)} (${n(tokens[0]?.expiring)} expiring)`]]
+            ["Documents", n(tot.docs)], ["Revisions", n(tot.revisions)], ["Agents", n(tot.agents)], ["Active keys", `${n(tokens[0]?.active)} (${n(tokens[0]?.expiring)} expiring)`],
+            ["Librarian (month)", lib ? `$${Number(lib.usd).toFixed(2)} / $${libCap.toFixed(2)}` : "not set up"]]
             .map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}
         </div>
         <div className="admin-cols">

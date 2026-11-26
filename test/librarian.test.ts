@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { scoped, type Db } from "../src/db.js";
 import type { Principal } from "../src/core.js";
 import { ensureInbox, getContext, remember } from "../src/context.js";
-import { afterRemember, costUsd, REFILE_SYSTEM, sweep, tidy, type LibrarianModel, type Usage } from "../src/librarian.js";
+import { afterRemember, costUsd, gatewayModel, librarianConfig, REFILE_SYSTEM, sweep, tidy, type LibrarianModel, type Usage } from "../src/librarian.js";
 import { freshDb, newPrincipal } from "./helpers.js";
 
 const dbs: Db[] = [];
@@ -53,12 +53,81 @@ const topicNotes = async (db: Db, p: Principal, slug: string) => scoped(db, p, (
   .then((r) => (r[0]?.body as string | undefined) ?? "");
 
 describe("librarian", () => {
-  it("is off unless LIBRARIAN=on and an API key are set", async () => {
+  it("is off unless switched on and credentials exist; LIBRARIAN=off beats the admin page", async () => {
     const { db, p } = await setup();
-    delete process.env.LIBRARIAN;
+    for (const k of ["LIBRARIAN", "ANTHROPIC_API_KEY", "AI_GATEWAY_API_KEY", "VERCEL_OIDC_TOKEN", "VERCEL", "LIBRARIAN_MODEL"]) delete process.env[k];
     expect(await afterRemember(db, p)).toEqual({ ran: false, reason: "off" });
-    process.env.LIBRARIAN = "on"; delete process.env.ANTHROPIC_API_KEY;
+    process.env.LIBRARIAN = "on"; // default model goes through AI Gateway, which has no credentials here
     expect(await afterRemember(db, p)).toEqual({ ran: false, reason: "off" });
+    process.env.AI_GATEWAY_API_KEY = "test";
+    expect(await afterRemember(db, p)).toMatchObject({ reason: "not_enough_new_notes" });
+    await db.query("insert into librarian_settings (id, enabled) values (1, false)");
+    expect(await afterRemember(db, p)).toEqual({ ran: false, reason: "off" });
+    await db.query("update librarian_settings set enabled=true");
+    process.env.LIBRARIAN = "off";
+    expect(await afterRemember(db, p)).toEqual({ ran: false, reason: "off" });
+  });
+
+  it("takes caps and model from the admin settings row, falling back to env", async () => {
+    const { db } = await setup();
+    process.env.LIBRARIAN_MONTHLY_USD = "7";
+    let cfg = await librarianConfig(db);
+    expect(cfg).toMatchObject({ model: "zai/glm-5.3-flash", monthlyUsd: 7, source: { monthlyUsd: "env", model: "env" } });
+    await db.query("insert into librarian_settings (id, enabled, model, monthly_usd, space_daily_usd, space_monthly_usd, min_notes) values (1, true, 'deepseek/deepseek-v4-flash', 3, 0.2, 1.5, 4)");
+    cfg = await librarianConfig(db);
+    expect(cfg).toMatchObject({ enabled: true, model: "deepseek/deepseek-v4-flash", monthlyUsd: 3, spaceDailyUsd: 0.2, spaceMonthlyUsd: 1.5, minNotes: 4,
+      source: { enabled: "admin", model: "admin", monthlyUsd: "admin" } });
+  });
+
+  it("calls AI Gateway with zero-data-retention routing and books the reported cost", async () => {
+    const { db, p, as } = await setup();
+    process.env.AI_GATEWAY_API_KEY = "gw-test-key";
+    await save(db, p, "Chose quartz countertops.", "kitchen-renovation");
+    await save(db, p, "Cabinets on March 3.", "kitchen-renovation");
+    const sent: any[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (url: any, init: any) => {
+      sent.push({ url: String(url), headers: init.headers, body: JSON.parse(init.body) });
+      const ids = [...init.body.matchAll(/\[(n_[0-9a-f]{10})\]/g)].map((m: any) => m[1]);
+      const content = JSON.stringify({ summary: "Kitchen.", current: [{ text: "Quartz counters.", sources: [ids[0]] }], open_questions: [], outdated: [] });
+      return new Response(JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: "```json\n" + content + "\n```" } }],
+        usage: { prompt_tokens: 1200, completion_tokens: 80, prompt_tokens_details: { cached_tokens: 200 }, cost: 0.00042 } }), { status: 200 });
+    }) as any;
+    try {
+      const r = await tidy(db, p, "manual", gatewayModel("zai/glm-5.3-flash"));
+      expect(r).toMatchObject({ ran: true, summarized: 1 });
+      expect(r.costUsd).toBeCloseTo(0.00042, 6);
+    } finally { globalThis.fetch = realFetch; }
+    expect(sent[0].url).toBe("https://ai-gateway.vercel.sh/v1/chat/completions");
+    expect(sent[0].headers.authorization).toBe("Bearer gw-test-key");
+    expect(sent[0].body).toMatchObject({ model: "zai/glm-5.3-flash", response_format: { type: "json_schema" },
+      providerOptions: { gateway: { zeroDataRetention: true, disallowPromptTraining: true } } });
+    const [run] = await as((tx) => tx.query("select input_tokens, cache_read_tokens, output_tokens, cost_usd::float cost, cost_reported from librarian_runs"));
+    expect(run).toEqual({ input_tokens: 1000, cache_read_tokens: 200, output_tokens: 80, cost: 0.00042, cost_reported: true });
+  });
+
+  it("reports a gateway error by status only", async () => {
+    const { db, p, as } = await setup();
+    process.env.AI_GATEWAY_API_KEY = "gw-test-key";
+    await save(db, p, "Chose quartz countertops.", "kitchen-renovation");
+    await save(db, p, "Cabinets on March 3.", "kitchen-renovation");
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async () => new Response("No providers with zero data retention for: Cabinets on March 3", { status: 400 })) as any;
+    try { expect(await tidy(db, p, "manual", gatewayModel("zai/glm-5.3-flash"))).toMatchObject({ reason: "gateway_400" }); }
+    finally { globalThis.fetch = realFetch; }
+    const [run] = await as((tx) => tx.query("select status, error from librarian_runs"));
+    expect(run).toEqual({ status: "error", error: "gateway_400" });
+  });
+
+  it("stops at the per-space monthly cap", async () => {
+    const { db, p, as } = await setup();
+    process.env.LIBRARIAN_SPACE_MONTHLY_USD = "0.3";
+    await as((tx) => tx.query("insert into librarian_runs (account_id, space_id, trigger, status, cost_usd, started_at) values ($1,$2,'manual','ok',0.3, date_trunc('month', now()))",
+      [p.accountId, p.spaceId]));
+    await save(db, p, "Chose quartz countertops.", "kitchen-renovation");
+    const { model, calls } = fakeModel();
+    expect(await tidy(db, p, "manual", model)).toMatchObject({ ran: false, reason: "space_monthly_budget" });
+    expect(calls).toHaveLength(0);
   });
 
   it("waits for enough new notes before an activity run, and runs a sweep on any new note", async () => {

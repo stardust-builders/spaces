@@ -4,7 +4,7 @@ import { issueToken, revokeToken, rotateToken } from "../src/auth.js";
 import { createAccount, exportSpace } from "../src/core.js";
 import { migrate, openDb } from "../src/db.js";
 import { adminEmails, generateCodes, inviteLink, publicWebUrl } from "../src/invites.js";
-import { LIBRARIAN, tidy } from "../src/librarian.js";
+import { librarianConfig, tidy } from "../src/librarian.js";
 
 /** Usage:
  *  admin migrate
@@ -14,7 +14,7 @@ import { LIBRARIAN, tidy } from "../src/librarian.js";
  *  admin rotate-token <token-id> <account-id> -> new key; old one expires in 24h
  *  admin revoke-token <token>
  *  admin export <account-id> <out-dir>
- *  admin tidy <account-id>                    -> run the librarian on that space now (needs ANTHROPIC_API_KEY)
+ *  admin tidy <account-id>                    -> run the librarian on that space now (needs model credentials)
  *  admin librarian-cost                       -> librarian spend this month, per day
  */
 const [cmd, a, b] = process.argv.slice(2);
@@ -60,7 +60,8 @@ try {
          from librarian_runs where started_at >= date_trunc('month', now()) group by 1 order by 1`);
     console.table(rows);
     const month = rows.reduce((s: number, r: any) => s + r.usd, 0);
-    console.log(`month: $${month.toFixed(4)} of $${LIBRARIAN.monthlyUsd} cap · model ${LIBRARIAN.model} (effort ${LIBRARIAN.effort})`);
+    const cfg = await librarianConfig(db);
+    console.log(`month: $${month.toFixed(4)} of $${cfg.monthlyUsd} cap · per space $${cfg.spaceDailyUsd}/day, $${cfg.spaceMonthlyUsd}/month · model ${cfg.model} · ${cfg.enabled ? "on" : "off"}`);
   } else console.log("commands: migrate | create-account <email> | invite [note] [--days <days|never>] [--count <n>] | issue-token <account> <client> | rotate-token <token-id> <account> | revoke-token <token> | export <account> <dir> | tidy <account> | librarian-cost");
 } finally {
   await db.close();
