@@ -1,7 +1,7 @@
 {
   "functions": {
     "api/index.ts": {
-      "includeFiles": "migrations/**"
+      "includeFiles": "{migrations/**,scripts/evals/datasets/**}"
     }
   },
   "rewrites": [

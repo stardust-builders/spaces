@@ -86,6 +86,22 @@ describe("MCP over Streamable HTTP", () => {
     }
   });
 
+  it("runs evals on fixture data only for the operator secret", async () => {
+    const prev = process.env.CRON_SECRET;
+    try {
+      process.env.CRON_SECRET = "s3cret";
+      expect((await fetch(`${base}/librarian/eval?suite=retrieval`)).status).toBe(401);
+      const auth = { headers: { authorization: "Bearer s3cret" } };
+      expect(await (await fetch(`${base}/librarian/eval?suite=nope`, auth)).json()).toEqual({ error: "suite must be librarian or retrieval" });
+      expect(await (await fetch(`${base}/librarian/eval?suite=librarian&model=../../etc`, auth)).json()).toEqual({ error: "bad model" });
+      const r = await (await fetch(`${base}/librarian/eval?suite=retrieval&embeddings=none&limit=5`, auth)).json();
+      expect(r).toMatchObject({ suite: "retrieval", embeddings: "none" });
+      expect(r.tables[0].rows.length).toBeGreaterThan(0);
+    } finally {
+      if (prev === undefined) delete process.env.CRON_SECRET; else process.env.CRON_SECRET = prev;
+    }
+  }, 60_000);
+
   it("requires a topic on remember", async () => {
     const c = await connect(tokenA);
     const { tools } = await c.listTools();

@@ -189,7 +189,8 @@ export interface Hit {
 export interface RetrieveOpts { keywords?: string[]; limit?: number; shapes?: string[]; topicId?: string; includeArchived?: boolean; minCoverage?: number; includeSystem?: boolean }
 
 const HALF_LIFE_DAYS = 365;
-const SEM_BAND = Number(process.env.EMBEDDINGS_BAND ?? 0.06), SEM_FLOOR = Number(process.env.EMBEDDINGS_FLOOR ?? 0.8);
+// Read per call so an eval can sweep them without a restart.
+const semBand = () => Number(process.env.EMBEDDINGS_BAND ?? 0.06), semFloor = () => Number(process.env.EMBEDDINGS_FLOOR ?? 0.84);
 const KIND_W: Record<string, number> = { decision: 1.1, preference: 1.1, fact: 1.05, result: 1, note: 0.95, profile: 1.1 };
 
 async function loadChunks(db: Db, s: Scope, o: RetrieveOpts): Promise<Hit[]> {
@@ -278,7 +279,7 @@ export function rank(chunks: Hit[], query: string, o: RetrieveOpts, qvec: number
     const sem = scored.filter((x) => x.cos !== null).sort((a, b) => b.cos! - a.cos!);
     const top = sem[0]?.cos ?? 0;
     sem.slice(0, 12).forEach((x, r) => {
-      if (x.cos! < top - SEM_BAND || x.cos! < SEM_FLOOR) return;
+      if (x.cos! < top - semBand() || x.cos! < semFloor()) return;
       const cur = fused.get(x); fused.set(x, { f: (cur?.f ?? 0) + 1 / (20 + r), sem: true });
     });
   }

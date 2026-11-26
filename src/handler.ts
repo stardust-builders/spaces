@@ -65,6 +65,14 @@ export function createHandler(db: Db, auth: Authenticator, oauth: OAuthConfig | 
       return json({ spaces: r.spaces, ran: r.results.filter((x) => x.ran).length,
         cost_usd: Number(r.results.reduce((a, x) => a + (x.costUsd ?? 0), 0).toFixed(4)), reasons: r.results.map((x) => x.reason ?? "ok") });
     }
+    if (url.pathname === "/librarian/eval") {
+      // Operator-only: runs an eval suite on synthetic fixture data in an in-memory database, here where the AI Gateway
+      // key lives (it is a sensitive Vercel variable, unreadable elsewhere). Returns scores only. Same secret as the cron.
+      const secret = process.env.CRON_SECRET;
+      if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return json({ error: "unauthorized" }, 401);
+      const { runEval } = await import("./eval-endpoint.js");
+      return json(await runEval(url.searchParams));
+    }
     if (url.pathname !== "/mcp" && url.pathname !== "/export" && url.pathname !== "/context") return json({ error: "not_found" }, 404);
 
     if ((await peek(db, `authfail:${ip}`, 60)) >= RATE.authFailPerMinute) return tooMany(60, "failed sign-ins");

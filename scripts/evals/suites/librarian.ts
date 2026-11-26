@@ -41,10 +41,18 @@ async function runCost(db: Db, p: Principal) {
   return r;
 }
 
-export async function librarian(o: RunOpts): Promise<SuiteResult> {
-  const fake = process.argv.includes("--fake");
+/** Also callable from the server's protected /librarian/eval endpoint (where the AI Gateway key lives): env changes are undone. */
+export async function librarian(o: RunOpts, opts: { model?: string; fake?: boolean } = {}): Promise<SuiteResult> {
+  const keys = ["LIBRARIAN_MAX_TOPICS", "LIBRARIAN_MONTHLY_USD", "LIBRARIAN_SPACE_DAILY_USD"];
+  const saved = keys.map((k) => process.env[k]);
+  try { return await run(o, opts); }
+  finally { keys.forEach((k, i) => { if (saved[i] === undefined) delete process.env[k]; else process.env[k] = saved[i]; }); }
+}
+
+async function run(o: RunOpts, opts: { model?: string; fake?: boolean }): Promise<SuiteResult> {
+  const fake = opts.fake ?? process.argv.includes("--fake");
   // --model=zai/glm-5.3-flash (AI Gateway: AI_GATEWAY_API_KEY) or --model=claude-haiku-5-5 (ANTHROPIC_API_KEY).
-  const name = process.argv.find((a) => a.startsWith("--model="))?.slice(8) || LIBRARIAN.model;
+  const name = opts.model ?? (process.argv.find((a) => a.startsWith("--model="))?.slice(8) || LIBRARIAN.model);
   if (!fake && !hasCredentials(name)) throw new Error(`librarian suite needs credentials for ${name} (AI_GATEWAY_API_KEY or ANTHROPIC_API_KEY), or --fake to check the harness`);
   const model = fake ? fakeModel : modelFor(name);
   process.env.LIBRARIAN_MAX_TOPICS = "12";
