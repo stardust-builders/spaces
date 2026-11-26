@@ -1,0 +1,1409 @@
+{
+ "meta": {
+  "label": "baseline",
+  "commit": "9b585b0",
+  "date": "2026-11-26T05:35:12.487Z",
+  "suites": [
+   "organization"
+  ],
+  "models": [
+   "sonnet",
+   "haiku"
+  ],
+  "limit": null,
+  "concurrency": 4,
+  "seconds": 5
+ },
+ "suites": {
+  "organization": {
+   "metrics": {
+    "placement": [
+     {
+      "variant": "no topic · empty space",
+      "notes": 60,
+      "routing acc": 0,
+      "purity": 0.11666666666666667,
+      "inbox rate": 0.9833333333333333,
+      "topics (expected)": "0 (10)",
+      "dup topics": 0
+     },
+     {
+      "variant": "no topic · topics exist",
+      "notes": 60,
+      "routing acc": 0.45,
+      "purity": 0.5333333333333333,
+      "inbox rate": 0.2833333333333333,
+      "topics (expected)": "10 (10)",
+      "dup topics": 2
+     },
+     {
+      "variant": "agent slugs (3 variants/topic)",
+      "notes": 60,
+      "routing acc": 0.9666666666666667,
+      "purity": 1,
+      "inbox rate": 0,
+      "topics (expected)": "11 (10)",
+      "dup topics": 1
+     }
+    ],
+    "dedupe": [
+     {
+      "type": "identical",
+      "n": 5,
+      "expect": "duplicate",
+      "correct": 1
+     },
+     {
+      "type": "paraphrase",
+      "n": 5,
+      "expect": "duplicate",
+      "correct": 1
+     },
+     {
+      "type": "different",
+      "n": 10,
+      "expect": "saved",
+      "correct": 1
+     }
+    ],
+    "freshness": {
+     "topics": 10,
+     "latest-fact visibility": 1,
+     "stale-shown rate": 0.1111111111111111
+    }
+   },
+   "failures": [],
+   "cases": [
+    {
+     "variant": "no topic · empty space",
+     "placed": [
+      {
+       "key": "k-role",
+       "label": "kesef-work",
+       "got": "inbox"
+      },
+      {
+       "key": "k-offsite",
+       "label": "kesef-work",
+       "got": "inbox"
+      },
+      {
+       "key": "k-team",
+       "label": "kesef-work",
+       "got": "inbox"
+      },
+      {
+       "key": "k-okr",
+       "label": "kesef-work",
+       "got": "inbox"
+      },
+      {
+       "key": "k-q3-launch",
+       "label": "kesef-work",
+       "got": "inbox"
+      },
+      {
+       "key": "k-vendor",
+       "label": "kesef-work",
+       "got": "inbox"
+      },
+      {
+       "key": "j-start",
+       "label": "job-search",
+       "got": "inbox"
+      },
+      {
+       "key": "j-reference",
+       "label": "job-search",
+       "got": "inbox"
+      },
+      {
+       "key": "j-hybrid",
+       "label": "job-search",
+       "got": "profile"
+      },
+      {
+       "key": "j-wix",
+       "label": "job-search",
+       "got": "inbox"
+      },
+      {
+       "key": "j-salary-2",
+       "label": "job-search",
+       "got": "inbox"
+      },
+      {
+       "key": "j-monday",
+       "label": "job-search",
+       "got": "inbox"
+      },
+      {
+       "key": "h-scope",
+       "label": "home-renovation",
+       "got": "inbox"
+      },
+      {
+       "key": "h-budget",
+       "label": "home-renovation",
+       "got": "inbox"
+      },
+      {
+       "key": "h-contractor",
+       "label": "home-renovation",
+       "got": "inbox"
+      },
+      {
+       "key": "h-dishwasher",
+       "label": "home-renovation",
+       "got": "inbox"
+      },
+      {
+       "key": "h-countertop",
+       "label": "home-renovation",
+       "got": "inbox"
+      },
+      {
+       "key": "h-tiles",
+       "label": "home-renovation",
+       "got": "inbox"
+      },
+      {
+       "key": "t-dates",
+       "label": "japan-trip",
+       "got": "inbox"
+      },
+      {
+       "key": "t-who",
+       "label": "japan-trip",
+       "got": "inbox"
+      },
+      {
+       "key": "t-visa",
+       "label": "japan-trip",
+       "got": "inbox"
+      },
+      {
+       "key": "t-budget",
+       "label": "japan-trip",
+       "got": "inbox"
+      },
+      {
+       "key": "t-flights",
+       "label": "japan-trip",
+       "got": "inbox"
+      },
+      {
+       "key": "t-kyoto",
+       "label": "japan-trip",
+       "got": "inbox"
+      },
+      {
+       "key": "f-ari-born",
+       "label": "family-health",
+       "got": "inbox"
+      },
+      {
+       "key": "f-pedi",
+       "label": "family-health",
+       "got": "inbox"
+      },
+      {
+       "key": "f-allergy",
+       "label": "family-health",
+       "got": "inbox"
+      },
+      {
+       "key": "f-dentist",
+       "label": "family-health",
+       "got": "inbox"
+      },
+      {
+       "key": "f-yoav-back",
+       "label": "family-health",
+       "got": "inbox"
+      },
+      {
+       "key": "f-pita-vet",
+       "label": "family-health",
+       "got": "inbox"
+      },
+      {
+       "key": "m-bank",
+       "label": "finances-taxes",
+       "got": "inbox"
+      },
+      {
+       "key": "m-accountant",
+       "label": "finances-taxes",
+       "got": "inbox"
+      },
+      {
+       "key": "m-mortgage",
+       "label": "finances-taxes",
+       "got": "inbox"
+      },
+      {
+       "key": "m-esop",
+       "label": "finances-taxes",
+       "got": "inbox"
+      },
+      {
+       "key": "m-pension",
+       "label": "finances-taxes",
+       "got": "inbox"
+      },
+      {
+       "key": "m-tax-deadline",
+       "label": "finances-taxes",
+       "got": "inbox"
+      },
+      {
+       "key": "s-idea",
+       "label": "side-project-app",
+       "got": "inbox"
+      },
+      {
+       "key": "s-cofounder",
+       "label": "side-project-app",
+       "got": "inbox"
+      },
+      {
+       "key": "s-mvp",
+       "label": "side-project-app",
+       "got": "inbox"
+      },
+      {
+       "key": "s-pricing",
+       "label": "side-project-app",
+       "got": "inbox"
+      },
+      {
+       "key": "s-name",
+       "label": "side-project-app",
+       "got": "inbox"
+      },
+      {
+       "key": "s-design",
+       "label": "side-project-app",
+       "got": "inbox"
+      },
+      {
+       "key": "r-goal",
+       "label": "running-training",
+       "got": "inbox"
+      },
+      {
+       "key": "r-coach",
+       "label": "running-training",
+       "got": "inbox"
+      },
+      {
+       "key": "r-shoes",
+       "label": "running-training",
+       "got": "inbox"
+      },
+      {
+       "key": "r-watch",
+       "label": "running-training",
+       "got": "inbox"
+      },
+      {
+       "key": "r-result",
+       "label": "running-training",
+       "got": "inbox"
+      },
+      {
+       "key": "r-hr",
+       "label": "running-training",
+       "got": "inbox"
+      },
+      {
+       "key": "c-car",
+       "label": "car",
+       "got": "inbox"
+      },
+      {
+       "key": "c-insurance",
+       "label": "car",
+       "got": "inbox"
+      },
+      {
+       "key": "c-service",
+       "label": "car",
+       "got": "inbox"
+      },
+      {
+       "key": "c-charger",
+       "label": "car",
+       "got": "inbox"
+      },
+      {
+       "key": "c-replace",
+       "label": "car",
+       "got": "inbox"
+      },
+      {
+       "key": "c-test",
+       "label": "car",
+       "got": "inbox"
+      },
+      {
+       "key": "x-yoav",
+       "label": "friends-and-people",
+       "got": "inbox"
+      },
+      {
+       "key": "x-parents",
+       "label": "friends-and-people",
+       "got": "inbox"
+      },
+      {
+       "key": "x-yoav-diet",
+       "label": "friends-and-people",
+       "got": "inbox"
+      },
+      {
+       "key": "x-babysitter",
+       "label": "friends-and-people",
+       "got": "inbox"
+      },
+      {
+       "key": "x-maya",
+       "label": "friends-and-people",
+       "got": "inbox"
+      },
+      {
+       "key": "x-sister",
+       "label": "friends-and-people",
+       "got": "inbox"
+      }
+     ],
+     "buckets": {
+      "inbox": {
+       "kesef-work": 6,
+       "job-search": 5,
+       "home-renovation": 6,
+       "japan-trip": 6,
+       "family-health": 6,
+       "finances-taxes": 6,
+       "side-project-app": 6,
+       "running-training": 6,
+       "car": 6,
+       "friends-and-people": 6
+      },
+      "profile": {
+       "job-search": 1
+      }
+     }
+    },
+    {
+     "variant": "no topic · topics exist",
+     "placed": [
+      {
+       "key": "k-role",
+       "label": "kesef-work",
+       "got": "kesef-work"
+      },
+      {
+       "key": "k-offsite",
+       "label": "kesef-work",
+       "got": "inbox"
+      },
+      {
+       "key": "k-team",
+       "label": "kesef-work",
+       "got": "kesef-work"
+      },
+      {
+       "key": "k-okr",
+       "label": "kesef-work",
+       "got": "kesef-work"
+      },
+      {
+       "key": "k-q3-launch",
+       "label": "kesef-work",
+       "got": "kesef-work"
+      },
+      {
+       "key": "k-vendor",
+       "label": "kesef-work",
+       "got": "kesef-work"
+      },
+      {
+       "key": "j-start",
+       "label": "job-search",
+       "got": "job-search"
+      },
+      {
+       "key": "j-reference",
+       "label": "job-search",
+       "got": "inbox"
+      },
+      {
+       "key": "j-hybrid",
+       "label": "job-search",
+       "got": "profile"
+      },
+      {
+       "key": "j-wix",
+       "label": "job-search",
+       "got": "job-search"
+      },
+      {
+       "key": "j-salary-2",
+       "label": "job-search",
+       "got": "job-search"
+      },
+      {
+       "key": "j-monday",
+       "label": "job-search",
+       "got": "side-project-app"
+      },
+      {
+       "key": "h-scope",
+       "label": "home-renovation",
+       "got": "home-renovation"
+      },
+      {
+       "key": "h-budget",
+       "label": "home-renovation",
+       "got": "home-renovation"
+      },
+      {
+       "key": "h-contractor",
+       "label": "home-renovation",
+       "got": "home-renovation"
+      },
+      {
+       "key": "h-dishwasher",
+       "label": "home-renovation",
+       "got": "inbox"
+      },
+      {
+       "key": "h-countertop",
+       "label": "home-renovation",
+       "got": "inbox"
+      },
+      {
+       "key": "h-tiles",
+       "label": "home-renovation",
+       "got": "home-renovation"
+      },
+      {
+       "key": "t-dates",
+       "label": "japan-trip",
+       "got": "japan-trip"
+      },
+      {
+       "key": "t-who",
+       "label": "japan-trip",
+       "got": "family-health"
+      },
+      {
+       "key": "t-visa",
+       "label": "japan-trip",
+       "got": "japan-trip"
+      },
+      {
+       "key": "t-budget",
+       "label": "japan-trip",
+       "got": "inbox"
+      },
+      {
+       "key": "t-flights",
+       "label": "japan-trip",
+       "got": "japan-trip"
+      },
+      {
+       "key": "t-kyoto",
+       "label": "japan-trip",
+       "got": "inbox"
+      },
+      {
+       "key": "f-ari-born",
+       "label": "family-health",
+       "got": "family-health"
+      },
+      {
+       "key": "f-pedi",
+       "label": "family-health",
+       "got": "family-health"
+      },
+      {
+       "key": "f-allergy",
+       "label": "family-health",
+       "got": "family-health"
+      },
+      {
+       "key": "f-dentist",
+       "label": "family-health",
+       "got": "inbox"
+      },
+      {
+       "key": "f-yoav-back",
+       "label": "family-health",
+       "got": "inbox"
+      },
+      {
+       "key": "f-pita-vet",
+       "label": "family-health",
+       "got": "family-health"
+      },
+      {
+       "key": "m-bank",
+       "label": "finances-taxes",
+       "got": "family-health"
+      },
+      {
+       "key": "m-accountant",
+       "label": "finances-taxes",
+       "got": "finances-taxes"
+      },
+      {
+       "key": "m-mortgage",
+       "label": "finances-taxes",
+       "got": "home-renovation"
+      },
+      {
+       "key": "m-esop",
+       "label": "finances-taxes",
+       "got": "kesef-work"
+      },
+      {
+       "key": "m-pension",
+       "label": "finances-taxes",
+       "got": "inbox"
+      },
+      {
+       "key": "m-tax-deadline",
+       "label": "finances-taxes",
+       "got": "finances-taxes"
+      },
+      {
+       "key": "s-idea",
+       "label": "side-project-app",
+       "got": "side-project-app"
+      },
+      {
+       "key": "s-cofounder",
+       "label": "side-project-app",
+       "got": "friends-and-people"
+      },
+      {
+       "key": "s-mvp",
+       "label": "side-project-app",
+       "got": "inbox"
+      },
+      {
+       "key": "s-pricing",
+       "label": "side-project-app",
+       "got": "job-search"
+      },
+      {
+       "key": "s-name",
+       "label": "side-project-app",
+       "got": "side-project-app"
+      },
+      {
+       "key": "s-design",
+       "label": "side-project-app",
+       "got": "kesef-work"
+      },
+      {
+       "key": "r-goal",
+       "label": "running-training",
+       "got": "kesef-work"
+      },
+      {
+       "key": "r-coach",
+       "label": "running-training",
+       "got": "inbox"
+      },
+      {
+       "key": "r-shoes",
+       "label": "running-training",
+       "got": "running-training"
+      },
+      {
+       "key": "r-watch",
+       "label": "running-training",
+       "got": "inbox"
+      },
+      {
+       "key": "r-result",
+       "label": "running-training",
+       "got": "kesef-work"
+      },
+      {
+       "key": "r-hr",
+       "label": "running-training",
+       "got": "inbox"
+      },
+      {
+       "key": "c-car",
+       "label": "car",
+       "got": "car"
+      },
+      {
+       "key": "c-insurance",
+       "label": "car",
+       "got": "car"
+      },
+      {
+       "key": "c-service",
+       "label": "car",
+       "got": "kesef-work"
+      },
+      {
+       "key": "c-charger",
+       "label": "car",
+       "got": "home-renovation"
+      },
+      {
+       "key": "c-replace",
+       "label": "car",
+       "got": "car"
+      },
+      {
+       "key": "c-test",
+       "label": "car",
+       "got": "inbox"
+      },
+      {
+       "key": "x-yoav",
+       "label": "friends-and-people",
+       "got": "family-health"
+      },
+      {
+       "key": "x-parents",
+       "label": "friends-and-people",
+       "got": "inbox"
+      },
+      {
+       "key": "x-yoav-diet",
+       "label": "friends-and-people",
+       "got": "family-health"
+      },
+      {
+       "key": "x-babysitter",
+       "label": "friends-and-people",
+       "got": "inbox"
+      },
+      {
+       "key": "x-maya",
+       "label": "friends-and-people",
+       "got": "kesef-work"
+      },
+      {
+       "key": "x-sister",
+       "label": "friends-and-people",
+       "got": "inbox"
+      }
+     ],
+     "buckets": {
+      "kesef-work": {
+       "kesef-work": 5,
+       "finances-taxes": 1,
+       "side-project-app": 1,
+       "running-training": 2,
+       "car": 1,
+       "friends-and-people": 1
+      },
+      "inbox": {
+       "kesef-work": 1,
+       "job-search": 1,
+       "home-renovation": 2,
+       "japan-trip": 2,
+       "family-health": 2,
+       "finances-taxes": 1,
+       "side-project-app": 1,
+       "running-training": 3,
+       "car": 1,
+       "friends-and-people": 3
+      },
+      "job-search": {
+       "job-search": 3,
+       "side-project-app": 1
+      },
+      "profile": {
+       "job-search": 1
+      },
+      "side-project-app": {
+       "job-search": 1,
+       "side-project-app": 2
+      },
+      "home-renovation": {
+       "home-renovation": 4,
+       "finances-taxes": 1,
+       "car": 1
+      },
+      "japan-trip": {
+       "japan-trip": 3
+      },
+      "family-health": {
+       "japan-trip": 1,
+       "family-health": 4,
+       "finances-taxes": 1,
+       "friends-and-people": 2
+      },
+      "finances-taxes": {
+       "finances-taxes": 2
+      },
+      "friends-and-people": {
+       "side-project-app": 1
+      },
+      "running-training": {
+       "running-training": 1
+      },
+      "car": {
+       "car": 3
+      }
+     }
+    },
+    {
+     "variant": "agent slugs (3 variants/topic)",
+     "placed": [
+      {
+       "key": "k-role",
+       "label": "kesef-work",
+       "got": "kesef-work",
+       "slug": "kesef-work"
+      },
+      {
+       "key": "k-offsite",
+       "label": "kesef-work",
+       "got": "kesef-work",
+       "slug": "kesef"
+      },
+      {
+       "key": "k-team",
+       "label": "kesef-work",
+       "got": "kesef-work",
+       "slug": "work-kesef"
+      },
+      {
+       "key": "k-okr",
+       "label": "kesef-work",
+       "got": "kesef-work",
+       "slug": "kesef-work"
+      },
+      {
+       "key": "k-q3-launch",
+       "label": "kesef-work",
+       "got": "kesef-work",
+       "slug": "kesef"
+      },
+      {
+       "key": "k-vendor",
+       "label": "kesef-work",
+       "got": "kesef-work",
+       "slug": "work-kesef"
+      },
+      {
+       "key": "j-start",
+       "label": "job-search",
+       "got": "job-search",
+       "slug": "job-search"
+      },
+      {
+       "key": "j-reference",
+       "label": "job-search",
+       "got": "job-search",
+       "slug": "job-hunt"
+      },
+      {
+       "key": "j-hybrid",
+       "label": "job-search",
+       "got": "job-search",
+       "slug": "career-search"
+      },
+      {
+       "key": "j-wix",
+       "label": "job-search",
+       "got": "job-search",
+       "slug": "job-search"
+      },
+      {
+       "key": "j-salary-2",
+       "label": "job-search",
+       "got": "job-search",
+       "slug": "job-hunt"
+      },
+      {
+       "key": "j-monday",
+       "label": "job-search",
+       "got": "job-search",
+       "slug": "career-search"
+      },
+      {
+       "key": "h-scope",
+       "label": "home-renovation",
+       "got": "home-renovation",
+       "slug": "home-renovation"
+      },
+      {
+       "key": "h-budget",
+       "label": "home-renovation",
+       "got": "home-renovation",
+       "slug": "renovation"
+      },
+      {
+       "key": "h-contractor",
+       "label": "home-renovation",
+       "got": "home-renovation",
+       "slug": "kitchen-renovation"
+      },
+      {
+       "key": "h-dishwasher",
+       "label": "home-renovation",
+       "got": "home-renovation",
+       "slug": "home-renovation"
+      },
+      {
+       "key": "h-countertop",
+       "label": "home-renovation",
+       "got": "home-renovation",
+       "slug": "renovation"
+      },
+      {
+       "key": "h-tiles",
+       "label": "home-renovation",
+       "got": "home-renovation",
+       "slug": "kitchen-renovation"
+      },
+      {
+       "key": "t-dates",
+       "label": "japan-trip",
+       "got": "japan-trip",
+       "slug": "japan-trip"
+      },
+      {
+       "key": "t-who",
+       "label": "japan-trip",
+       "got": "japan-trip",
+       "slug": "trip-to-japan"
+      },
+      {
+       "key": "t-visa",
+       "label": "japan-trip",
+       "got": "japan-trip",
+       "slug": "japan-travel"
+      },
+      {
+       "key": "t-budget",
+       "label": "japan-trip",
+       "got": "japan-trip",
+       "slug": "japan-trip"
+      },
+      {
+       "key": "t-flights",
+       "label": "japan-trip",
+       "got": "japan-trip",
+       "slug": "trip-to-japan"
+      },
+      {
+       "key": "t-kyoto",
+       "label": "japan-trip",
+       "got": "japan-trip",
+       "slug": "japan-travel"
+      },
+      {
+       "key": "f-ari-born",
+       "label": "family-health",
+       "got": "family-health",
+       "slug": "family-health"
+      },
+      {
+       "key": "f-pedi",
+       "label": "family-health",
+       "got": "family-health",
+       "slug": "health"
+      },
+      {
+       "key": "f-allergy",
+       "label": "family-health",
+       "got": "family-health",
+       "slug": "ari-health"
+      },
+      {
+       "key": "f-dentist",
+       "label": "family-health",
+       "got": "family-health",
+       "slug": "family-health"
+      },
+      {
+       "key": "f-yoav-back",
+       "label": "family-health",
+       "got": "family-health",
+       "slug": "health"
+      },
+      {
+       "key": "f-pita-vet",
+       "label": "family-health",
+       "got": "family-health",
+       "slug": "ari-health"
+      },
+      {
+       "key": "m-bank",
+       "label": "finances-taxes",
+       "got": "finances-taxes",
+       "slug": "finances-taxes"
+      },
+      {
+       "key": "m-accountant",
+       "label": "finances-taxes",
+       "got": "finances-taxes",
+       "slug": "finances"
+      },
+      {
+       "key": "m-mortgage",
+       "label": "finances-taxes",
+       "got": "finances-taxes",
+       "slug": "taxes"
+      },
+      {
+       "key": "m-esop",
+       "label": "finances-taxes",
+       "got": "finances-taxes",
+       "slug": "finances-taxes"
+      },
+      {
+       "key": "m-pension",
+       "label": "finances-taxes",
+       "got": "finances-taxes",
+       "slug": "finances"
+      },
+      {
+       "key": "m-tax-deadline",
+       "label": "finances-taxes",
+       "got": "finances-taxes",
+       "slug": "taxes"
+      },
+      {
+       "key": "s-idea",
+       "label": "side-project-app",
+       "got": "side-project-app",
+       "slug": "side-project-app"
+      },
+      {
+       "key": "s-cofounder",
+       "label": "side-project-app",
+       "got": "ritma-app",
+       "slug": "ritma-app"
+      },
+      {
+       "key": "s-mvp",
+       "label": "side-project-app",
+       "got": "side-project-app",
+       "slug": "side-project"
+      },
+      {
+       "key": "s-pricing",
+       "label": "side-project-app",
+       "got": "side-project-app",
+       "slug": "side-project-app"
+      },
+      {
+       "key": "s-name",
+       "label": "side-project-app",
+       "got": "ritma-app",
+       "slug": "ritma-app"
+      },
+      {
+       "key": "s-design",
+       "label": "side-project-app",
+       "got": "side-project-app",
+       "slug": "side-project"
+      },
+      {
+       "key": "r-goal",
+       "label": "running-training",
+       "got": "running-training",
+       "slug": "running-training"
+      },
+      {
+       "key": "r-coach",
+       "label": "running-training",
+       "got": "running-training",
+       "slug": "running"
+      },
+      {
+       "key": "r-shoes",
+       "label": "running-training",
+       "got": "running-training",
+       "slug": "marathon-training"
+      },
+      {
+       "key": "r-watch",
+       "label": "running-training",
+       "got": "running-training",
+       "slug": "running-training"
+      },
+      {
+       "key": "r-result",
+       "label": "running-training",
+       "got": "running-training",
+       "slug": "running"
+      },
+      {
+       "key": "r-hr",
+       "label": "running-training",
+       "got": "running-training",
+       "slug": "marathon-training"
+      },
+      {
+       "key": "c-car",
+       "label": "car",
+       "got": "car",
+       "slug": "car"
+      },
+      {
+       "key": "c-insurance",
+       "label": "car",
+       "got": "car",
+       "slug": "kia-niro"
+      },
+      {
+       "key": "c-service",
+       "label": "car",
+       "got": "car",
+       "slug": "car-maintenance"
+      },
+      {
+       "key": "c-charger",
+       "label": "car",
+       "got": "car",
+       "slug": "car"
+      },
+      {
+       "key": "c-replace",
+       "label": "car",
+       "got": "car",
+       "slug": "kia-niro"
+      },
+      {
+       "key": "c-test",
+       "label": "car",
+       "got": "car",
+       "slug": "car-maintenance"
+      },
+      {
+       "key": "x-yoav",
+       "label": "friends-and-people",
+       "got": "friends-and-people",
+       "slug": "friends-and-people"
+      },
+      {
+       "key": "x-parents",
+       "label": "friends-and-people",
+       "got": "friends-and-people",
+       "slug": "people"
+      },
+      {
+       "key": "x-yoav-diet",
+       "label": "friends-and-people",
+       "got": "friends-and-people",
+       "slug": "friends"
+      },
+      {
+       "key": "x-babysitter",
+       "label": "friends-and-people",
+       "got": "friends-and-people",
+       "slug": "friends-and-people"
+      },
+      {
+       "key": "x-maya",
+       "label": "friends-and-people",
+       "got": "friends-and-people",
+       "slug": "people"
+      },
+      {
+       "key": "x-sister",
+       "label": "friends-and-people",
+       "got": "friends-and-people",
+       "slug": "friends"
+      }
+     ],
+     "buckets": {
+      "kesef-work": {
+       "kesef-work": 6
+      },
+      "job-search": {
+       "job-search": 6
+      },
+      "home-renovation": {
+       "home-renovation": 6
+      },
+      "japan-trip": {
+       "japan-trip": 6
+      },
+      "family-health": {
+       "family-health": 6
+      },
+      "finances-taxes": {
+       "finances-taxes": 6
+      },
+      "side-project-app": {
+       "side-project-app": 4
+      },
+      "ritma-app": {
+       "side-project-app": 2
+      },
+      "running-training": {
+       "running-training": 6
+      },
+      "car": {
+       "car": 6
+      },
+      "friends-and-people": {
+       "friends-and-people": 6
+      }
+     }
+    },
+    {
+     "dedupe": [
+      {
+       "of": "k-team",
+       "type": "identical",
+       "expect": "duplicate",
+       "got": "duplicate",
+       "ok": true
+      },
+      {
+       "of": "t-flights",
+       "type": "identical",
+       "expect": "duplicate",
+       "got": "duplicate",
+       "ok": true
+      },
+      {
+       "of": "h-tiles",
+       "type": "identical",
+       "expect": "duplicate",
+       "got": "duplicate",
+       "ok": true
+      },
+      {
+       "of": "m-mortgage",
+       "type": "identical",
+       "expect": "duplicate",
+       "got": "duplicate",
+       "ok": true
+      },
+      {
+       "of": "r-coach",
+       "type": "identical",
+       "expect": "duplicate",
+       "got": "duplicate",
+       "ok": true
+      },
+      {
+       "of": "t-kyoto",
+       "type": "paraphrase",
+       "expect": "duplicate",
+       "text": "Kyoto ryokan booked: Yoshida-sanso, 3 nights.",
+       "got": "duplicate",
+       "ok": true
+      },
+      {
+       "of": "h-contractor",
+       "type": "paraphrase",
+       "expect": "duplicate",
+       "text": "We hired Avi Mizrahi of Mizrahi Build as our contractor, quote 145,000 ILS.",
+       "got": "duplicate",
+       "ok": true
+      },
+      {
+       "of": "f-pedi",
+       "type": "paraphrase",
+       "expect": "duplicate",
+       "text": "Ari's pediatrician: Dr. Yael Shapiro, Maccabi Ramat Aviv.",
+       "got": "duplicate",
+       "ok": true
+      },
+      {
+       "of": "s-mvp",
+       "type": "paraphrase",
+       "expect": "duplicate",
+       "text": "MVP scope is streaks, reminders, and a Shabbat mode with no notifications from Friday sunset until Saturday night.",
+       "got": "duplicate",
+       "ok": true
+      },
+      {
+       "of": "c-insurance",
+       "type": "paraphrase",
+       "expect": "duplicate",
+       "text": "Car insurance is with Ayalon, renewing each February 1; the premium for 2026 was 4,950 ILS.",
+       "got": "duplicate",
+       "ok": true
+      },
+      {
+       "of": "t-budget",
+       "type": "different",
+       "expect": "saved",
+       "text": "Japan trip budget revised: 45,000 ILS including flights.",
+       "got": "saved",
+       "ok": true
+      },
+      {
+       "of": "k-okr",
+       "type": "different",
+       "expect": "saved",
+       "text": "H2 2026 OKR: reduce card churn from 9% to 6%.",
+       "got": "saved",
+       "ok": true
+      },
+      {
+       "of": "h-tiles",
+       "type": "different",
+       "expect": "saved",
+       "text": "Kitchen backsplash tiles: white zellige from Ceramica Negev.",
+       "got": "saved",
+       "ok": true
+      },
+      {
+       "of": "m-esop",
+       "type": "different",
+       "expect": "saved",
+       "text": "Kesef equity: 3,000 extra options granted in the 2026 refresh, also on a 4-year vest.",
+       "got": "saved",
+       "ok": true
+      },
+      {
+       "of": "r-result",
+       "type": "different",
+       "expect": "saved",
+       "text": "Finished the Herzliya 10K in 52:10.",
+       "got": "saved",
+       "ok": true
+      },
+      {
+       "of": "c-service",
+       "type": "different",
+       "expect": "saved",
+       "text": "Next service at Kia Talpiot booked for 2026-12-10 at 60,000 km.",
+       "got": "saved",
+       "ok": true
+      },
+      {
+       "of": "x-babysitter",
+       "type": "different",
+       "expect": "saved",
+       "text": "Backup babysitter: Shani, 70 ILS/hour, weekends only.",
+       "got": "saved",
+       "ok": true
+      },
+      {
+       "of": "f-dentist",
+       "type": "different",
+       "expect": "saved",
+       "text": "Yoav's dentist is also Dr. Ronen Levi on Dizengoff 99.",
+       "got": "saved",
+       "ok": true
+      },
+      {
+       "of": "j-wix",
+       "type": "different",
+       "expect": "saved",
+       "text": "Interviewing at Wix for Director of Product, Growth; recruiter is Tamar Golan.",
+       "got": "saved",
+       "ok": true
+      },
+      {
+       "of": "s-pricing",
+       "type": "different",
+       "expect": "saved",
+       "text": "Pricing for the Pro tier: 24.90 ILS per month on top of freemium.",
+       "got": "saved",
+       "ok": true
+      }
+     ]
+    },
+    {
+     "freshness": [
+      {
+       "topic": "kesef-work",
+       "latest": 4,
+       "latest shown": 1,
+       "superseded": 2,
+       "stale shown": false,
+       "missing": ""
+      },
+      {
+       "topic": "job-search",
+       "latest": 3,
+       "latest shown": 1,
+       "superseded": 1,
+       "stale shown": false,
+       "missing": ""
+      },
+      {
+       "topic": "home-renovation",
+       "latest": 3,
+       "latest shown": 1,
+       "superseded": 2,
+       "stale shown": false,
+       "missing": ""
+      },
+      {
+       "topic": "japan-trip",
+       "latest": 3,
+       "latest shown": 1,
+       "superseded": 1,
+       "stale shown": false,
+       "missing": ""
+      },
+      {
+       "topic": "family-health",
+       "latest": 4,
+       "latest shown": 1,
+       "superseded": 3,
+       "stale shown": false,
+       "missing": ""
+      },
+      {
+       "topic": "finances-taxes",
+       "latest": 2,
+       "latest shown": 1,
+       "superseded": 0,
+       "stale shown": null,
+       "missing": ""
+      },
+      {
+       "topic": "side-project-app",
+       "latest": 3,
+       "latest shown": 1,
+       "superseded": 2,
+       "stale shown": false,
+       "missing": ""
+      },
+      {
+       "topic": "running-training",
+       "latest": 3,
+       "latest shown": 1,
+       "superseded": 1,
+       "stale shown": false,
+       "missing": ""
+      },
+      {
+       "topic": "car",
+       "latest": 2,
+       "latest shown": 1,
+       "superseded": 1,
+       "stale shown": false,
+       "missing": ""
+      },
+      {
+       "topic": "friends-and-people",
+       "latest": 2,
+       "latest shown": 1,
+       "superseded": 1,
+       "stale shown": true,
+       "missing": ""
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
