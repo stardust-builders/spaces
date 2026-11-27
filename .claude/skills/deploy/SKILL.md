@@ -19,6 +19,7 @@ On the MCP server project, `write` is enabled by default. Set `SPACES_WRITE_TOOL
    - Run `npm run ops:health` to check the production MCP health endpoints and website.
    - `curl -s https://mcp.spacesmem.com/health` returns `{"ok":true,"db":"up"}`
    - The changed pages on https://spacesmem.com load (screenshot them with Playwright, at phone and desktop size for UI work)
+   - If `vercel.json` crons changed, check that `get_project` for `spaces` lists every cron in `docs/ops/README.md` (Scheduled jobs)
    - Run `npm run smoke:remote` if `SPACES_TOKEN_CLAUDE_CODE` and `SPACES_TOKEN_CHATGPT` are set
 7. Report what's live: the commit, the deployment URLs and what you checked. If something fails, roll back with
    `request_rollback`/promote the previous deployment and say so.

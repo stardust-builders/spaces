@@ -87,6 +87,21 @@ describe("MCP over Streamable HTTP", () => {
     }
   });
 
+  it("only runs the log purge for Vercel cron's secret", async () => {
+    const prev = process.env.CRON_SECRET;
+    try {
+      delete process.env.CRON_SECRET;
+      expect((await fetch(`${base}/maintenance/purge`)).status).toBe(401);
+      process.env.CRON_SECRET = "s3cret";
+      expect((await fetch(`${base}/maintenance/purge`, { headers: { authorization: "Bearer nope" } })).status).toBe(401);
+      const ok = await fetch(`${base}/maintenance/purge`, { headers: { authorization: "Bearer s3cret" } });
+      expect(ok.status).toBe(200);
+      expect(await ok.json()).toMatchObject({ deleted: { calls: expect.any(Number), tool_calls: expect.any(Number), rate_limits: expect.any(Number) } });
+    } finally {
+      if (prev === undefined) delete process.env.CRON_SECRET; else process.env.CRON_SECRET = prev;
+    }
+  });
+
   it("runs evals on fixture data only for the operator secret", async () => {
     const prev = process.env.CRON_SECRET;
     try {

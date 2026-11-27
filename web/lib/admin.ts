@@ -9,7 +9,7 @@ export const requireAdmin = cache(async (next = "/admin") => {
   const session = await getSession();
   if (!session) redirect("/auth/login?next=" + next);
   const email = session.email?.toLowerCase();
-  if (!email || session.emailVerified === false || !adminEmails().includes(email)) notFound();
+  if (!email || session.emailVerified !== true || !adminEmails().includes(email)) notFound();
   const [admin] = await db().query<{ id: string }>("select id from accounts where id=$1 and lower(email)=$2", [session.accountId, email]);
   if (!admin) notFound();
   return session;

@@ -8,6 +8,7 @@ import { activationMessage, buildHeldServer, buildMcpServer, logLite } from "./m
 import { getContext } from "./context.js";
 import { resourceMetadata, type OAuthConfig } from "./oauth.js";
 import { sweep } from "./librarian.js";
+import { purgeExpired, safeErrorDetail } from "./maintenance.js";
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
@@ -23,11 +24,13 @@ export function createHandler(db: Db, auth: Authenticator, oauth: OAuthConfig | 
     try {
       return await route(req);
     } catch (e) {
-      // Sentry-free error capture: one calls row with the message (no payloads), then a clean 500.
+      // Sentry-free error capture: one calls row, then a clean 500. Only a scrubbed description is stored or logged:
+      // Postgres error messages can quote row values, i.e. note content.
       const path = new URL(req.url).pathname;
-      console.error("unhandled", path, e);
+      const detail = safeErrorDetail(e);
+      console.error("unhandled", path, detail);
       await db.query("insert into calls (tool, ok, error_code, detail) values ($1, false, 'internal', $2)",
-        [`error:${path}`.slice(0, 80), String((e as Error)?.stack ?? e).slice(0, 500)]).catch(() => {});
+        [`error:${path}`.slice(0, 80), detail]).catch(() => {});
       return json({ error: "internal", message: "Something went wrong on our side; it has been logged." }, 500);
     }
   };
@@ -64,6 +67,12 @@ export function createHandler(db: Db, auth: Authenticator, oauth: OAuthConfig | 
       const r = await sweep(db);
       return json({ spaces: r.spaces, ran: r.results.filter((x) => x.ran).length,
         cost_usd: Number(r.results.reduce((a, x) => a + (x.costUsd ?? 0), 0).toFixed(4)), reasons: r.results.map((x) => x.reason ?? "ok") });
+    }
+    if (url.pathname === "/maintenance/purge") {
+      // Daily Vercel cron (vercel.json): enforces the log retention promised in the privacy policy.
+      const secret = process.env.CRON_SECRET;
+      if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return json({ error: "unauthorized" }, 401);
+      return json({ deleted: await purgeExpired(db) });
     }
     if (url.pathname === "/librarian/eval") {
       // Operator-only: runs an eval suite on synthetic fixture data in an in-memory database, here where the AI Gateway

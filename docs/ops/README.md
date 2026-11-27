@@ -23,6 +23,15 @@ Match `INVITE_ONLY`, `INVITE_BYPASS_EMAILS`, `ADMIN_EMAILS`, `AUTHKIT_DOMAIN`, `
 
 On the MCP server project, `write` is enabled by default. Set `SPACES_WRITE_TOOL` to `off`, `0`, `false`, or `no` to disable it.
 
+## Scheduled jobs
+
+Both jobs are Vercel crons on the `spaces` project (`vercel.json`). Each needs `CRON_SECRET` set on that project, since Vercel sends it as a bearer token.
+
+| Path | Schedule (UTC) | What it does |
+| --- | --- | --- |
+| `/librarian/sweep` | 04:23 daily | Runs the librarian for spaces with new notes, within its spend caps. |
+| `/maintenance/purge` | 03:47 daily | Deletes `calls` and `tool_calls` older than 90 days and rate-limit windows older than 2 days. The privacy policy promises the 90-day limit, so don't remove or lengthen this job without updating `legal/privacy.md`. |
+
 ## Safe inspect queries
 
 - `npm run ops:inspect -- funnel` shows the 100 newest accounts, setup progress, connected apps, and activity counts.

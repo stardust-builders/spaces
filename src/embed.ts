@@ -7,10 +7,32 @@
  *  Tune EMBEDDINGS_FLOOR per model with the retrieval eval (local e5-small: 0.84 adds recall without extra noise).
  * Failures never break a tool call: callers fall back to lexical ranking.
  */
+import { AsyncLocalStorage } from "node:async_hooks";
+
 export interface Embedder { name: string; embed(texts: string[], role: "query" | "passage"): Promise<number[][]> }
+
+/**
+ * Embedding settings for one async call tree. The deployed eval endpoint runs inside `withEmbeddingSettings`, so its
+ * settings never leak into live requests served concurrently by the same instance (it used to rewrite process.env,
+ * which could switch live traffic to a provider the privacy policy says is off).
+ */
+type EmbeddingVar = "EMBEDDINGS" | "EMBEDDINGS_MODEL" | "EMBEDDINGS_FLOOR" | "EMBEDDINGS_BAND";
+interface Override { vars: Partial<Record<EmbeddingVar, string>>; cached?: Promise<Embedder | null> }
+const override = new AsyncLocalStorage<Override>();
+
+export function withEmbeddingSettings<T>(vars: Override["vars"], fn: () => Promise<T>): Promise<T> {
+  return override.run({ vars }, fn);
+}
+/** An embedding setting: the eval override for this call tree if there is one, else the environment. */
+export function embeddingSetting(name: EmbeddingVar): string | undefined {
+  const o = override.getStore();
+  return o && name in o.vars ? o.vars[name] : process.env[name];
+}
 
 let cached: Promise<Embedder | null> | undefined;
 export function embedder(): Promise<Embedder | null> {
+  const o = override.getStore();
+  if (o) return (o.cached ??= make());
   return (cached ??= make().catch((error) => {
     cached = undefined;
     throw error;
@@ -19,12 +41,12 @@ export function embedder(): Promise<Embedder | null> {
 export function resetEmbedder() { cached = undefined; }
 
 async function make(): Promise<Embedder | null> {
-  const mode = process.env.EMBEDDINGS ?? "none";
+  const mode = embeddingSetting("EMBEDDINGS") ?? "none";
   if (mode === "local") {
     // Indirect import so no bundler (esbuild, Next) ever tries to resolve or include it.
     const load = new Function("m", "return import(m)") as (m: string) => Promise<any>;
     const { pipeline } = await load("@huggingface/transformers");
-    const ext = await pipeline("feature-extraction", process.env.EMBEDDINGS_MODEL ?? "Xenova/multilingual-e5-small", { dtype: "q8" });
+    const ext = await pipeline("feature-extraction", embeddingSetting("EMBEDDINGS_MODEL") ?? "Xenova/multilingual-e5-small", { dtype: "q8" });
     return { name: "local", embed: async (texts, role) => (await ext(texts.map((t) => `${role}: ${t}`), { pooling: "mean", normalize: true })).tolist() };
   }
   if (mode === "gateway") {
@@ -34,7 +56,7 @@ async function make(): Promise<Embedder | null> {
     const url = process.env.EMBEDDINGS_URL ?? "https://ai-gateway.vercel.sh/v1/embeddings";
     const key = process.env.EMBEDDINGS_API_KEY ?? process.env.AI_GATEWAY_API_KEY ?? process.env.VERCEL_OIDC_TOKEN;
     if (!key) return null;
-    const model = process.env.EMBEDDINGS_MODEL ?? "openai/text-embedding-3-small";
+    const model = embeddingSetting("EMBEDDINGS_MODEL") ?? "openai/text-embedding-3-small";
     const gateway = url.startsWith("https://ai-gateway.vercel.sh/");
     return {
       name: `gateway:${model}`,

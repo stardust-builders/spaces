@@ -6,7 +6,7 @@
  *   ?suite=refile&models=zai/glm-5.3-flash,typesafe-ai/jev-1.14.0[&all=1]   (all=1: every fixture note, not 6 per topic)
  *   ?suite=retrieval&embeddings=openai/text-embedding-3-small&floor=0.84   (embeddings=none for the baseline)
  */
-import { resetEmbedder } from "./embed.js";
+import { withEmbeddingSettings } from "./embed.js";
 
 const MODEL_RE = /^([a-z0-9][a-z0-9-]*\/[a-zA-Z0-9][a-zA-Z0-9._:-]*|claude-[a-z0-9-]+)$/;
 
@@ -24,20 +24,12 @@ export async function runEval(params: URLSearchParams): Promise<unknown> {
   if (suite === "retrieval") {
     const emb = params.get("embeddings") ?? "none";
     if (emb !== "none" && !MODEL_RE.test(emb)) return { error: "bad embeddings model" };
-    const keys = ["EMBEDDINGS", "EMBEDDINGS_MODEL", "EMBEDDINGS_FLOOR", "EMBEDDINGS_BAND"];
-    const saved = keys.map((k) => process.env[k]);
-    try {
-      if (emb === "none") process.env.EMBEDDINGS = "none";
-      else Object.assign(process.env, { EMBEDDINGS: "gateway", EMBEDDINGS_MODEL: emb });
-      for (const k of ["floor", "band"] as const) { const v = params.get(k); if (v && Number.isFinite(Number(v))) process.env[`EMBEDDINGS_${k.toUpperCase()}`] = v; }
-      resetEmbedder();
-      const { retrieval } = await import("../scripts/evals/suites/offline.js");
-      const r = await retrieval(o);
-      return { suite, embeddings: emb, floor: process.env.EMBEDDINGS_FLOOR ?? "default", seconds: Math.round((Date.now() - t0) / 1000), tables: r.tables.slice(0, 2) };
-    } finally {
-      keys.forEach((k, i) => { if (saved[i] === undefined) delete process.env[k]; else process.env[k] = saved[i]; });
-      resetEmbedder();
-    }
+    // Settings apply to this eval's call tree only, never to live requests on the same instance.
+    const vars: Parameters<typeof withEmbeddingSettings>[0] = emb === "none" ? { EMBEDDINGS: "none" } : { EMBEDDINGS: "gateway", EMBEDDINGS_MODEL: emb };
+    for (const k of ["floor", "band"] as const) { const v = params.get(k); if (v && Number.isFinite(Number(v))) vars[`EMBEDDINGS_${k.toUpperCase() as "FLOOR" | "BAND"}`] = v; }
+    const { retrieval } = await import("../scripts/evals/suites/offline.js");
+    const r = await withEmbeddingSettings(vars, () => retrieval(o));
+    return { suite, embeddings: emb, floor: vars.EMBEDDINGS_FLOOR ?? "default", seconds: Math.round((Date.now() - t0) / 1000), tables: r.tables.slice(0, 2) };
   }
   if (suite === "refile") {
     // ?suite=refile&models=zai/glm-5.3-flash,typesafe-ai/jev-1.14.0 — filing decisions only, head to head.

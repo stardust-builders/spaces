@@ -3,7 +3,7 @@ import type { Db } from "./db.js";
 /**
  * Fixed-window counters in Postgres (no extra service; fits Vercel/Neon free tiers).
  * `hit` increments and returns the new count; `peek` reads without incrementing.
- * Fail-open: a counter error never blocks a request.
+ * Fail-open: a counter error never blocks a request. Old windows are deleted by the daily purge (maintenance.ts).
  */
 const windowStart = "to_timestamp(floor(extract(epoch from now()) / $2) * $2)";
 
@@ -12,7 +12,6 @@ export async function hit(db: Db, key: string, windowSec: number): Promise<numbe
     const [r] = await db.query<{ count: number }>(
       `insert into rate_limits (key, window_start, count) values ($1, ${windowStart}, 1)
        on conflict (key, window_start) do update set count = rate_limits.count + 1 returning count`, [key, windowSec]);
-    if (Math.random() < 0.01) await db.query("delete from rate_limits where window_start < now() - interval '2 days'");
     return Number(r?.count ?? 0);
   } catch (e) {
     console.error("ratelimit hit failed", e);

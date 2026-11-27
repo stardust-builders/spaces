@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Effective 22 November 2026
+Effective 27 November 2026
 
 ## Who operates Spaces
 
@@ -41,8 +41,11 @@ We use these providers to operate Spaces.
 - **Vercel** hosts the web app and MCP server in the United States and processes requests as it delivers the service.
 - **Neon** hosts the Postgres database that stores accounts, saved content, revisions, and service records.
 - **WorkOS** provides AuthKit for authentication and OAuth, including the sign-in flow used when an AI app connects.
+- **Vercel AI Gateway** and the AI model provider it routes to (currently an open-weight GLM model) power automatic organizing. See "Automatic organizing" below.
 
 If you authorize an AI app such as Claude, ChatGPT, Grok, or Cursor, the app receives the content it requests within the access you grant. For example, when an app searches your space for a project, it can receive text from matching notes. Its own terms and privacy policy govern any copies or use on its side. Disconnecting the app ends its future use of the connection. To manage copies it already received, use that provider's controls.
+
+**Automatic organizing.** Spaces files and summarizes your notes for you in the background. To do this, it sends the text of recently saved notes and of your profile, along with your topic names and summaries, to an AI model through Vercel AI Gateway. We only allow providers that keep no copy of the request after answering it and don't train models on it, and we require this on every request. If no such provider is available, the request fails and your notes stay where they are. The model's results are saved in your space as summaries, topic changes, and "outdated" marks, and each change appears in the note's history.
 
 Semantic search embeddings are currently disabled. If we enable provider-hosted embeddings later, note text and relevant search queries would be sent to an embedding provider, for example to OpenAI through Vercel AI Gateway. We will update this policy before enabling that processing.
 

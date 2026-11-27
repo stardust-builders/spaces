@@ -1,6 +1,6 @@
 import type { Db } from "./db.js";
 import { createHash } from "node:crypto";
-import { embedder } from "./embed.js";
+import { embedder, embeddingSetting } from "./embed.js";
 
 /**
  * v0.3 retrieval: documents are split into entry-level chunks (one log/profile bullet = one chunk; overview and
@@ -139,7 +139,7 @@ export function splitEntry(t: string): { text: string; keywords: string | null; 
 
 // ---------- index maintenance ----------
 
-const embeddingsEnabled = () => (process.env.EMBEDDINGS ?? "none") !== "none";
+const embeddingsEnabled = () => (embeddingSetting("EMBEDDINGS") ?? "none") !== "none";
 const embeddingCooldowns = new Map<string, number>();
 const scopeKey = (s: Scope) => `${s.accountId}:${s.spaceId}`;
 const canEmbed = (key: string) => embeddingsEnabled() && Date.now() >= (embeddingCooldowns.get(key) ?? 0);
@@ -284,8 +284,8 @@ export interface Hit {
 export interface RetrieveOpts { keywords?: string[]; limit?: number; shapes?: string[]; topicId?: string; includeArchived?: boolean; minCoverage?: number; includeSystem?: boolean; lexicalOnly?: boolean; indexAlreadyRefreshed?: boolean; entryIds?: string[] }
 
 const HALF_LIFE_DAYS = 365;
-// Read per call so an eval can sweep them without a restart.
-const semBand = () => Number(process.env.EMBEDDINGS_BAND ?? 0.06), semFloor = () => Number(process.env.EMBEDDINGS_FLOOR ?? 0.84);
+// Read per call so an eval can sweep them without a restart (see withEmbeddingSettings).
+const semBand = () => Number(embeddingSetting("EMBEDDINGS_BAND") ?? 0.06), semFloor = () => Number(embeddingSetting("EMBEDDINGS_FLOOR") ?? 0.84);
 const KIND_W: Record<string, number> = { decision: 1.1, preference: 1.1, fact: 1.05, result: 1, note: 0.95, profile: 1.1 };
 
 export async function loadChunks(db: Db, s: Scope, o: RetrieveOpts): Promise<Hit[]> {
