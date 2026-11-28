@@ -71,6 +71,18 @@ describe("librarian", () => {
     expect(await afterRemember(db, p)).toEqual({ ran: false, reason: "off" });
   });
 
+  it("never runs on user notes with a direct Anthropic model, which skips the gateway's zero-retention check", async () => {
+    const { db, p } = await setup();
+    for (const k of ["LIBRARIAN", "ANTHROPIC_API_KEY", "AI_GATEWAY_API_KEY", "VERCEL_OIDC_TOKEN", "VERCEL", "LIBRARIAN_MODEL"]) delete process.env[k];
+    try {
+      Object.assign(process.env, { LIBRARIAN: "on", ANTHROPIC_API_KEY: "test", LIBRARIAN_MODEL: "claude-haiku-5-5" });
+      expect(await afterRemember(db, p)).toEqual({ ran: false, reason: "off" });
+      expect(await sweep(db)).toEqual({ spaces: 0, results: [] });
+    } finally {
+      for (const k of ["LIBRARIAN", "ANTHROPIC_API_KEY", "LIBRARIAN_MODEL"]) delete process.env[k];
+    }
+  });
+
   it("takes caps and model from the admin settings row, falling back to env", async () => {
     const { db } = await setup();
     process.env.LIBRARIAN_MONTHLY_USD = "7";

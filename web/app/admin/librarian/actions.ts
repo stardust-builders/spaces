@@ -23,7 +23,8 @@ export async function saveLibrarianSettings(data: FormData): Promise<Result> {
   const minNotes = minRaw ? Number(minRaw) : null;
   const [monthly, spaceDaily, spaceMonthly] = ["monthly_usd", "space_daily_usd", "space_monthly_usd"].map((k) => usd(data.get(k)));
   if (!["on", "off", "env"].includes(enabled)) return { ok: false, message: "Choose on, off or the default." };
-  if (model && !MODEL_RE.test(model)) return { ok: false, message: "Model looks wrong. Use an AI Gateway id like zai/glm-5.3-flash, or a Claude id like claude-haiku-5-5." };
+  // Gateway ids only: the gateway enforces zero data retention, which the privacy policy promises for user notes.
+  if (model && (!MODEL_RE.test(model) || !model.includes("/"))) return { ok: false, message: "Use an AI Gateway model id like zai/glm-5.3-flash (creator/model). Direct Claude ids skip the gateway's zero-retention check." };
   if ([monthly, spaceDaily, spaceMonthly].includes(undefined)) return { ok: false, message: "Caps must be dollar amounts between 0 and 1000." };
   if (minNotes !== null && !(Number.isInteger(minNotes) && minNotes >= 1 && minNotes <= 500)) return { ok: false, message: "New notes before a run must be a whole number from 1 to 500." };
   await db().query(

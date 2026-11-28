@@ -12,16 +12,16 @@ Beta: 20 users, invite-only, Vercel Hobby (no Pro move). An external pentest run
 | 2 | `/librarian/eval` rewrote `process.env.EMBEDDINGS*`, so live requests on the same instance could start embedding note text (the policy says embeddings are off). | **Fixed**: evals run in an `AsyncLocalStorage` scope (`withEmbeddingSettings` in `src/embed.ts`), covered by `test/embed.test.ts`. |
 | 3 | The policy promises 90-day log retention, but no job enforced it. | **Fixed**: `/maintenance/purge` daily cron (`src/maintenance.ts`), covered by `test/maintenance.test.ts`. |
 | 4 | A missing `email_verified` was treated as verified, and verified emails claim an existing account (`linkEmail`). | **Web fixed** (`=== true`, admin requires it). **MCP open**: check that AuthKit access tokens carry `email_verified` and that every fallback issuer requires verification, then make `src/oauth.ts` strict. |
-| 5 | The runtime connects as the DB owner, which bypasses RLS; RLS applies only inside `scoped()`. | Open, Phase 1 |
+| 5 | The runtime connects as the DB owner, which bypasses RLS; RLS applies only inside `scoped()`. | Open, needs a prod DB role change (approval). `test/isolation-mcp.test.ts` now proves A can't read or change B's data through any tool, resource, prompt, `/export` or `/context`, even when holding B's ids and paths. |
 | 6 | Notes saved by one app are replayed as context into another app (`initialize` instructions, the SessionStart hook), and the librarian runs an LLM over untrusted notes. | Open, Phase 1 |
 | 7 | Web sessions are stateless HMAC cookies with no server-side revocation. | Open, Phase 1 |
 | 8 | The top-level error handler stored and logged raw stacks, and Postgres messages quote row values. | **Fixed**: `safeErrorDetail` keeps only SQLSTATE, constraint and table for DB errors. |
-| 9 | The web app sends no security headers (CSP, HSTS, frame-ancestors, nosniff). | Open, Phase 1 |
+| 9 | The web app sent no security headers beyond Vercel's HSTS. | **Fixed**: `frame-ancestors 'none'`, `base-uri`, `object-src`, `X-Frame-Options`, `nosniff`, `Referrer-Policy` and `Permissions-Policy` (`web/next.config.ts`). A script-src CSP with nonces is still open. |
 | 10 | Rate limiting does about 3 Postgres upserts per request before auth and fails open. | Open, low priority at 20 users. The 1%-of-requests cleanup on the hot path moved into the daily purge. |
 | 11 | Pool max 5 per instance, with no statement or idle timeouts. | Open, Phase 2 |
 | 12 | Vercel Hobby. | Accepted for beta (decision 2026-11-27) |
 | 13 | App attribution relies on `clientInfo` that the client reports itself. | Open, copy fix |
-| 14 | A librarian model id like `claude-…` goes to the Anthropic API directly, bypassing the gateway's zero-retention enforcement that the policy now describes. | Open. Restrict the admin setting to gateway models, or disclose. |
+| 14 | A librarian model id like `claude-…` went to the Anthropic API directly, bypassing the gateway's zero-retention enforcement that the policy now describes. | **Fixed**: `mayServeUsers` runs the librarian on user notes only with gateway models, and the admin page rejects other ids. Evals on fixture data can still use direct ids. |
 
 ## Workstreams
 

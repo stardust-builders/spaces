@@ -50,6 +50,13 @@ export function hasCredentials(model: string): boolean {
     : !!process.env.ANTHROPIC_API_KEY;
 }
 
+/**
+ * Whether the librarian may run on real user notes with `model`. Only gateway models qualify: the gateway enforces
+ * zero data retention and no training on every request, which the privacy policy promises ("Automatic organizing").
+ * Direct Anthropic ids stay available to evals on fixture data, which pass their model explicitly.
+ */
+export const mayServeUsers = (model: string) => viaGateway(model) && hasCredentials(model);
+
 export function modelFor(model: string): LibrarianModel {
   return viaGateway(model) ? gatewayModel(model) : anthropicModel(model);
 }
@@ -243,7 +250,7 @@ export async function afterRemember(db: Db, p: Principal): Promise<RunResult> {
  */
 export async function tidy(db: Db, principal: Principal, trigger: Trigger, model?: LibrarianModel): Promise<RunResult> {
   const cfg = await librarianConfig(db);
-  if (!model && (!cfg.enabled || !hasCredentials(cfg.model))) return { ran: false, reason: "off" };
+  if (!model && (!cfg.enabled || !mayServeUsers(cfg.model))) return { ran: false, reason: "off" };
   const p = asLibrarian(principal);
   const gate = await scoped(db, p, async (tx) => {
     const pending = await pendingNotes(tx, p);
@@ -711,7 +718,7 @@ async function rebuildProfile(db: Db, p: Principal, call: Call): Promise<boolean
 export async function sweep(db: Db, opts: { maxSpaces?: number; deadlineMs?: number; model?: LibrarianModel } = {}): Promise<{ spaces: number; results: RunResult[] }> {
   if (!opts.model) {
     const cfg = await librarianConfig(db);
-    if (!cfg.enabled || !hasCredentials(cfg.model)) return { spaces: 0, results: [] };
+    if (!cfg.enabled || !mayServeUsers(cfg.model)) return { spaces: 0, results: [] };
   }
   const deadline = Date.now() + (opts.deadlineMs ?? 45_000); // stop starting new spaces, to stay inside the function limit
   const spaces = await db.query<{ account_id: string; space_id: string }>(
