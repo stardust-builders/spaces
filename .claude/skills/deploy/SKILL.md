@@ -7,7 +7,8 @@ Read `docs/ops/README.md` first. Keep all stardust.builders hosts, OAuth audienc
 On the MCP server project, `write` is enabled by default. Set `SPACES_WRITE_TOOL` to `off`, `0`, `false`, or `no` to disable it.
 
 1. Verify with `npm run ops:check -- --local` and the release checks: `npm test`, `npm run typecheck`, `cd web && npx tsc --noEmit`, `cd web && npx next build`. Stop and fix anything that fails.
-2. If the change includes a new migration, stop and ask Michael before applying it to prod. Migrations go
+2. If the change includes a new migration, stop and ask Michael before applying it to prod. Switching to the
+   least-privilege database role (`RUNTIME_DATABASE_URL`) follows `docs/ops/README.md` → Database roles. Migrations go
    **before** the code. Follow `docs/migrations.md` and `docs/ops/README.md`.
 3. Commit to `master` (fast-forward any branch) and run `git push origin master`. Note the full SHA from `git rev-parse HEAD`.
 4. Deploy both projects with Vercel MCP `create_deployment`, teamId `team_DTWQH9jTcdOZnxn3QBBwPhiS`, `target: "production"`,

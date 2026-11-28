@@ -8,14 +8,24 @@ const mb = (b: any) => { const x = Number(b ?? 0); return x < 1048576 ? `${(x / 
 const t = (d: any) => new Date(d).toLocaleString("en-GB", { timeZone: "UTC", dateStyle: "short", timeStyle: "short" });
 
 /** Operator health view. Owner connection (not tenant-scoped); only for ADMIN_EMAILS. Shows metadata, never document bodies. */
+/** Deploy bridge for migration 010's admin functions: fall back only when the function doesn't exist yet. */
+const before010 = <T,>(fallback: () => Promise<T>) => (e: unknown): Promise<T> => {
+  if ((e as { code?: string })?.code === "42883") return fallback();
+  throw e;
+};
+
 export default async function Admin() {
   await requireAdmin();
   const d = db();
   const started = Date.now();
   const [[tot], [h24], byTool, byClient, errors, signups, big, [dbsize], tokens] = await Promise.all([
+    // Note-table counts come from owner-run functions (migration 010): the runtime role can't read them across tenants.
+    // Before 010 is applied (42883) the app still runs as the owner, so the inline counts work.
     d.query(`select (select count(*) from accounts) accounts, (select count(*) from spaces) spaces,
+              c.docs, c.topics, (select count(*) from agents) agents, c.revisions from admin_content_counts() c`).catch(before010(() => d.query(
+      `select (select count(*) from accounts) accounts, (select count(*) from spaces) spaces,
               (select count(*) from documents where status<>'deleted') docs, (select count(*) from topics) topics,
-              (select count(*) from agents) agents, (select count(*) from revisions) revisions`),
+              (select count(*) from agents) agents, (select count(*) from revisions) revisions`))),
     d.query(`select count(*) calls, count(*) filter (where not ok) errs, count(distinct account_id) active,
               percentile_disc(0.5) within group (order by latency_ms) p50, percentile_disc(0.95) within group (order by latency_ms) p95
               from calls where ts > now() - interval '24 hours'`),
@@ -26,8 +36,9 @@ export default async function Admin() {
     d.query(`select ts, tool, error_code, agent_id, left(coalesce(detail,''), 300) detail from calls where not ok order by ts desc limit 25`),
     d.query(`select to_char(date_trunc('day', created_at at time zone 'UTC'), 'YYYY-MM-DD') as day, count(*) n
               from accounts where created_at > now() - interval '14 days' group by 1 order by 1 desc`),
-    d.query(`select a.email, s.bytes_used, (select count(*) from documents x where x.space_id=s.id) docs
-              from spaces s join accounts a on a.id=s.account_id order by s.bytes_used desc nulls last limit 10`),
+    d.query(`select email, bytes_used, docs from admin_largest_spaces(10)`).catch(before010(() => d.query(
+      `select a.email, s.bytes_used, (select count(*) from documents x where x.space_id=s.id) docs
+         from spaces s join accounts a on a.id=s.account_id order by s.bytes_used desc nulls last limit 10`))),
     d.query(`select pg_database_size(current_database()) bytes`),
     d.query(`select count(*) filter (where revoked_at is null and (expires_at is null or expires_at > now())) active,
               count(*) filter (where expires_at < now() + interval '14 days' and expires_at > now() and revoked_at is null) expiring from api_tokens`),

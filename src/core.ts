@@ -1,4 +1,5 @@
 import type { Db } from "./db.js";
+import { scoped } from "./scope.js";
 import { entryHistory, noteId, type EntryRevision } from "./entry-history.js";
 import { parseLog } from "./manage.js";
 import {
@@ -29,10 +30,13 @@ export async function createAccount(db: Db, opts: { email?: string; externalId?:
     const [acc] = await tx.query<{ id: string }>("insert into accounts (email, external_id) values ($1,$2) returning id", [opts.email ?? null, opts.externalId ?? null]);
     const [sp] = await tx.query<{ id: string }>("insert into spaces (account_id, name) values ($1,$2) returning id", [acc.id, opts.spaceName ?? "Personal"]);
     const p: Principal = { accountId: acc.id, spaceId: sp.id, actorAccountId: acc.id, agentClientId: "system" };
-    await insertDoc(tx, p, { shape: "guide", slug: "guide", title: "Root guide", body: ROOT_GUIDE, summary: "How agents use this space", stance: "confirmed" });
-    await insertDoc(tx, p, { shape: "profile", slug: "profile", title: "Profile", body: "# Profile\n\n## Preferences\n\n## Working style\n\n## Constraints\n", summary: "User preferences, working style, constraints", stance: "confirmed" });
-    await insertDoc(tx, p, { shape: "skill", slug: "maintaining-context", title: "maintaining-context", body: MAINTAIN_SKILL, summary: skillDescription(MAINTAIN_SKILL), stance: "confirmed" });
-    if (opts.gettingStarted) await seedGettingStarted(tx, { ...p, agentClientId: "spaces" });
+    // Starter content is tenant data: write it inside the new space's scope (row-level security applies).
+    await scoped(tx, p, async (stx) => {
+      await insertDoc(stx, p, { shape: "guide", slug: "guide", title: "Root guide", body: ROOT_GUIDE, summary: "How agents use this space", stance: "confirmed" });
+      await insertDoc(stx, p, { shape: "profile", slug: "profile", title: "Profile", body: "# Profile\n\n## Preferences\n\n## Working style\n\n## Constraints\n", summary: "User preferences, working style, constraints", stance: "confirmed" });
+      await insertDoc(stx, p, { shape: "skill", slug: "maintaining-context", title: "maintaining-context", body: MAINTAIN_SKILL, summary: skillDescription(MAINTAIN_SKILL), stance: "confirmed" });
+      if (opts.gettingStarted) await seedGettingStarted(stx, { ...p, agentClientId: "spaces" });
+    });
     return { accountId: acc.id, spaceId: sp.id };
   });
 }

@@ -8,6 +8,8 @@ export interface Db {
   transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T>;
   exec(sql: string): Promise<void>;
   close(): Promise<void>;
+  /** True on the handle passed to a transaction callback (scoped() uses it to restore the caller's role). */
+  inTransaction?: boolean;
 }
 
 async function withSavepoint<T>(tx: Db, fn: (tx: Db) => Promise<T>): Promise<T> {
@@ -35,7 +37,7 @@ export async function pgDb(connectionString: string): Promise<Db> {
       const client = await pool.connect();
       try {
         await client.query("begin");
-        const tx: Db = { ...wrap(client), transaction: (f) => withSavepoint(tx, f), close: async () => {} };
+        const tx: Db = { ...wrap(client), transaction: (f) => withSavepoint(tx, f), close: async () => {}, inTransaction: true };
         const out = await fn(tx);
         await client.query("commit");
         return out;
@@ -60,15 +62,21 @@ export async function pgliteDb(dataDir?: string): Promise<Db> {
       exec: async (s) => { await c.exec(s); },
       transaction: (fn) => nested ? withSavepoint(conn, fn) : c.transaction((t: any) => fn(wrap(t, true))),
       close: async () => { if (c.close) await c.close(); },
+      inTransaction: nested,
     };
     return conn;
   };
   return wrap(db);
 }
 
-/** DATABASE_URL -> Postgres; otherwise embedded PGlite (PGLITE_DIR, default ./.data/pglite). */
-export async function openDb(): Promise<Db> {
-  if (process.env.DATABASE_URL) return pgDb(process.env.DATABASE_URL);
+/**
+ * Postgres if a URL is set, otherwise embedded PGlite (PGLITE_DIR, default ./.data/pglite).
+ * The running app passes `as: "runtime"`: RUNTIME_DATABASE_URL (the least-privilege spaces_runtime role, migration 010)
+ * when set, else DATABASE_URL. Migrations and admin scripts use DATABASE_URL, the owner.
+ */
+export async function openDb(opts: { as?: "runtime" | "owner" } = {}): Promise<Db> {
+  const url = (opts.as === "runtime" ? process.env.RUNTIME_DATABASE_URL : undefined) || process.env.DATABASE_URL;
+  if (url) return pgDb(url);
   return pgliteDb(process.env.PGLITE_DIR ?? "./.data/pglite");
 }
 

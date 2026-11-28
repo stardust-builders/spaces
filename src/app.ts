@@ -8,8 +8,9 @@ let ready: Promise<{ db: Db; handle: (r: Request) => Promise<Response> }> | unde
 /** Lazily open the DB once per process (serverless-friendly). Migrations run only when AUTO_MIGRATE=1. */
 export function getApp() {
   ready ??= (async () => {
-    const db = await openDb();
-    if (process.env.AUTO_MIGRATE === "1" || !process.env.DATABASE_URL) await migrate(db);
+    const db = await openDb({ as: "runtime" });
+    // Migrations need the owner (spaces_runtime can't run DDL).
+    if (process.env.AUTO_MIGRATE === "1" || !process.env.DATABASE_URL) await migrate(process.env.RUNTIME_DATABASE_URL ? await openDb({ as: "owner" }) : db);
     const oauth = oauthConfigFromEnv();
     const auth = new CompositeAuthenticator(new BearerTokenAuthenticator(db), oauth ? new OAuthAuthenticator(db, oauth) : null);
     return { db, handle: createHandler(db, auth, oauth) };

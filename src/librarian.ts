@@ -721,11 +721,18 @@ export async function sweep(db: Db, opts: { maxSpaces?: number; deadlineMs?: num
     if (!cfg.enabled || !mayServeUsers(cfg.model)) return { spaces: 0, results: [] };
   }
   const deadline = Date.now() + (opts.deadlineMs ?? 45_000); // stop starting new spaces, to stay inside the function limit
+  // Ids only, via an owner-run function (migration 010): the runtime role can't read note tables outside a scope.
+  // Before 010 is applied (undefined function, 42883) the app still runs as the owner, so the same query inline works.
+  const args = [LIBRARIAN_AGENT, opts.maxSpaces ?? 50];
   const spaces = await db.query<{ account_id: string; space_id: string }>(
-    `select s.account_id, s.id space_id from spaces s
-      where exists (select 1 from revisions r where r.space_id=s.id and r.change_kind='append' and r.agent_client_id is distinct from $1
-                      and r.created_at > coalesce((select max(started_at) from librarian_runs lr where lr.space_id=s.id and lr.status<>'running'), '-infinity'))
-      order by s.id limit $2`, [LIBRARIAN_AGENT, opts.maxSpaces ?? 50]);
+    "select account_id, space_id from librarian_spaces_with_new_notes($1, $2)", args).catch((e) => {
+    if ((e as { code?: string })?.code !== "42883") throw e;
+    return db.query<{ account_id: string; space_id: string }>(
+      `select s.account_id, s.id space_id from spaces s
+        where exists (select 1 from revisions r where r.space_id=s.id and r.change_kind='append' and r.agent_client_id is distinct from $1
+                        and r.created_at > coalesce((select max(started_at) from librarian_runs lr where lr.space_id=s.id and lr.status<>'running'), '-infinity'))
+        order by s.id limit $2`, args);
+  });
   const results: RunResult[] = [];
   for (const s of spaces) {
     if (Date.now() > deadline) break;

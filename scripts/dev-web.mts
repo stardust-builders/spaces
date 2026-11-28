@@ -330,7 +330,7 @@ function cookie(s: Record<string, unknown>, pending = false) {
 mkdirSync(join(ROOT, ".dev"), { recursive: true });
 // Signed-in cookies need a server-side session row (migration 009), like a real sign-in.
 const signedIn = async (who: Record<string, unknown> & { accountId: string }) => cookie({ ...who, sid: await createWebSession(db, who.accountId) });
-writeFileSync(join(ROOT, ".dev/cookie-demo.txt"), await signedIn({ sub: "user_demo", accountId: demo.accountId, email: "demo@example.com", name: "Dana Demo" }));
+writeFileSync(join(ROOT, ".dev/cookie-demo.txt"), await signedIn({ sub: "user_demo", accountId: demo.accountId, email: "demo@example.com", emailVerified: true, name: "Dana Demo" }));
 writeFileSync(join(ROOT, ".dev/cookie-new.txt"), await signedIn({ sub: "user_new", accountId: fresh.accountId, email: "new@example.com", name: "Noa New" }));
 writeFileSync(join(ROOT, ".dev/cookie-setup.txt"), await signedIn({ sub: "user_setup", accountId: setup.accountId, email: "setup@example.com", name: "Lee Setup" }));
 writeFileSync(join(ROOT, ".dev/cookie-setup-waiting.txt"), await signedIn({ sub: "user_setup_waiting", accountId: waitingSetup.accountId, email: "try@example.com", name: "Max Try" }));

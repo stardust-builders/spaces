@@ -19,7 +19,7 @@ Use https://spacesmem.com for web and https://mcp.spacesmem.com/mcp for MCP. Kee
 
 ## Env parity
 
-Match `INVITE_ONLY`, `INVITE_BYPASS_EMAILS`, `ADMIN_EMAILS`, `AUTHKIT_DOMAIN`, `DATABASE_URL`, and `AI_GATEWAY_API_KEY` across both projects for Production, Preview, and Development as applicable. Use `vercel env pull` into a gitignored file if needed. Keep values out of logs and chat. Get Michael's approval for new keys, top-ups, or cap changes.
+Match `INVITE_ONLY`, `INVITE_BYPASS_EMAILS`, `ADMIN_EMAILS`, `AUTHKIT_DOMAIN`, `DATABASE_URL`, `RUNTIME_DATABASE_URL`, and `AI_GATEWAY_API_KEY` across both projects for Production, Preview, and Development as applicable. Use `vercel env pull` into a gitignored file if needed. Keep values out of logs and chat. Get Michael's approval for new keys, top-ups, or cap changes.
 
 On the MCP server project, `write` is enabled by default. Set `SPACES_WRITE_TOOL` to `off`, `0`, `false`, or `no` to disable it.
 
@@ -31,6 +31,19 @@ Both jobs are Vercel crons on the `spaces` project (`vercel.json`). Each needs `
 | --- | --- | --- |
 | `/librarian/sweep` | 04:23 daily | Runs the librarian for spaces with new notes, within its spend caps. |
 | `/maintenance/purge` | 03:47 daily | Deletes `calls` and `tool_calls` older than 90 days and rate-limit windows older than 2 days. The privacy policy promises the 90-day limit, so don't remove or lengthen this job without updating `legal/privacy.md`. |
+
+## Database roles
+
+`DATABASE_URL` is the Neon owner, which the Vercel Neon integration manages. Migrations, `npm run admin` and the ops scripts use it. Once `RUNTIME_DATABASE_URL` is set, both apps connect with it instead, as `spaces_runtime` (migration 010). That role can't bypass row-level security, can't run DDL, and can read note content only inside a tenant scope. Without the variable, the apps keep running as the owner.
+
+To switch production (each step needs Michael's approval):
+1. Apply migrations 009 and 010 with the owner URL (`docs/migrations.md`).
+2. In the Neon SQL editor, as the owner, run `alter role spaces_runtime login password '<new random password, 32+ characters>'`. Keep the password out of chat and logs.
+3. Build the URL from the pooled `DATABASE_URL`, swapping in user `spaces_runtime` and the new password. Add it as a sensitive `RUNTIME_DATABASE_URL` (Production) on both `spaces` and `spaces-web`.
+4. Redeploy both projects, then check: `/health`, a signed-in web page, `/admin`, an MCP `get_context` and `remember`, and the next day's `/librarian/sweep` and `/maintenance/purge`.
+5. Roll back: delete `RUNTIME_DATABASE_URL` on both projects and redeploy. The apps go back to the owner, and nothing else changes.
+
+Locally, `PG_SET_ROLE=spaces_runtime` makes the web app's connections run as that role on the dev harness. `test/runtime-role.test.ts` runs every entry point as `spaces_runtime`.
 
 ## Web sessions
 
