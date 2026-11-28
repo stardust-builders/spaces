@@ -4,6 +4,7 @@ Run the web app against an in-memory database with realistic demo data — no Ne
 
 ```bash
 npx tsx scripts/dev-web.mts --with-web   # DB on 127.0.0.1:5433 + next dev on http://localhost:3100
+PGPORT_DEV=5444 WEB_PORT_DEV=3144 npx tsx scripts/dev-web.mts --with-web   # a second harness on other ports
 npx tsx scripts/dev-web.mts              # DB only; prints the `next dev` command line to run yourself
 ```
 
@@ -31,6 +32,8 @@ What it does:
 - Web env: `DATABASE_URL=postgres://postgres@127.0.0.1:5433/postgres PG_POOL_MAX=1
   SESSION_SECRET=local-test-secret-0123456789abcdef0123456789 WORKOS_CLIENT_ID=client_dummy
   PUBLIC_BASE_URL=http://localhost:3100 ADMIN_EMAILS=demo@example.com` (the last one lets the demo user open `/admin`).
+- Signed-in cookies carry a `sid` that must match a `web_sessions` row (migration 009). The harness creates one per
+  cookie; a cookie from an earlier harness run points at a database that's gone, so restart the harness to refresh `.dev/`.
 
 Everything is lost on exit, and each start reseeds from scratch. Sign-in via WorkOS doesn't work locally; use the cookies.
 

@@ -1,8 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { db } from "./db";
+import { SESSION_DAYS, webSessionActive } from "../../src/web-sessions";
 
-/** wsid: the WorkOS (AuthKit) session id, so signing out of Spaces can end it too. */
-export interface Session { sub: string; accountId: string; email: string | null; name: string | null; firstName?: string | null; emailVerified?: boolean; activationApp?: string; wsid?: string; exp: number }
+/** wsid: the WorkOS (AuthKit) session id, so signing out of Spaces can end it too. sid: our web_sessions row (revocable). */
+export interface Session { sub: string; accountId: string; sid?: string; email: string | null; name: string | null; firstName?: string | null; emailVerified?: boolean; activationApp?: string; wsid?: string; exp: number }
 export interface PendingSession {
   sub: string;
   email: string | null;
@@ -17,7 +19,7 @@ export interface PendingSession {
 }
 export const SESSION_COOKIE = "spaces_session";
 export const PENDING_COOKIE = "spaces_pending";
-const MAX_AGE = 60 * 60 * 24 * 14;
+const MAX_AGE = 60 * 60 * 24 * SESSION_DAYS;
 const PENDING_AGE = 60 * 60;
 
 function secret() {
@@ -52,8 +54,14 @@ export const decodeSession = (token: string | undefined) => decode<Session>(toke
 export const encodePending = (s: Omit<PendingSession, "exp">) => encode(s, PENDING_AGE, "pending:");
 export const decodePending = (token: string | undefined) => decode<PendingSession>(token, "pending:");
 
+/**
+ * The signed-in session, if its cookie is valid AND its server-side record is still active (not signed out, account
+ * not deleted). Cookies from before server-side sessions have no sid and count as signed out. One indexed lookup.
+ */
 export async function getSession(): Promise<Session | null> {
-  return decodeSession((await cookies()).get(SESSION_COOKIE)?.value);
+  const s = decodeSession((await cookies()).get(SESSION_COOKIE)?.value);
+  if (!s) return null;
+  return await webSessionActive(db(), s.sid, s.accountId) ? s : null;
 }
 
 export async function getPending(): Promise<PendingSession | null> {

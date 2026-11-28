@@ -96,7 +96,7 @@ describe("MCP over Streamable HTTP", () => {
       expect((await fetch(`${base}/maintenance/purge`, { headers: { authorization: "Bearer nope" } })).status).toBe(401);
       const ok = await fetch(`${base}/maintenance/purge`, { headers: { authorization: "Bearer s3cret" } });
       expect(ok.status).toBe(200);
-      expect(await ok.json()).toMatchObject({ deleted: { calls: expect.any(Number), tool_calls: expect.any(Number), rate_limits: expect.any(Number) } });
+      expect(await ok.json()).toMatchObject({ deleted: { calls: expect.any(Number), tool_calls: expect.any(Number), rate_limits: expect.any(Number), web_sessions: expect.any(Number) } });
     } finally {
       if (prev === undefined) delete process.env.CRON_SECRET; else process.env.CRON_SECRET = prev;
     }

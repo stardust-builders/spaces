@@ -7,7 +7,7 @@ export const LOG_RETENTION_DAYS = 90;
  * Daily cleanup (Vercel cron, /maintenance/purge): deletes call logs past the retention period and stale rate-limit
  * windows. Deletes in batches so a backlog never holds long locks. Runs as the owner: these tables hold no note content.
  */
-export async function purgeExpired(db: Db, batch = 5_000): Promise<{ calls: number; tool_calls: number; rate_limits: number }> {
+export async function purgeExpired(db: Db, batch = 5_000): Promise<{ calls: number; tool_calls: number; rate_limits: number; web_sessions: number }> {
   const drain = async (sql: string) => {
     let total = 0;
     for (let i = 0; i < 200; i++) {
@@ -22,6 +22,9 @@ export async function purgeExpired(db: Db, batch = 5_000): Promise<{ calls: numb
     calls: await drain(`delete from calls where ctid in (select ctid from calls where ts < now() - ${days} limit $1) returning 1`),
     tool_calls: await drain(`delete from tool_calls where id in (select id from tool_calls where at < now() - ${days} limit $1) returning 1`),
     rate_limits: await drain(`delete from rate_limits where ctid in (select ctid from rate_limits where window_start < now() - interval '2 days' limit $1) returning 1`),
+    // Expired or signed-out web sessions, a month after they stopped working.
+    web_sessions: await drain(`delete from web_sessions where id in (select id from web_sessions where coalesce(revoked_at, created_at + interval '14 days') < now() - interval '30 days' limit $1) returning 1`)
+      .catch((e) => { if ((e as { code?: string })?.code === "42P01") return 0; throw e; }), // before migration 009
   };
 }
 

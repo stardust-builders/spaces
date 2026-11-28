@@ -6,6 +6,8 @@ import { mayTryActivation } from "@/lib/invites";
 import { clientIp } from "../../../../src/ratelimit";
 import { normalizeCode } from "../../../../src/invites";
 import { isAccountOnboarded, resolveAccount } from "@/lib/spaces";
+import { db } from "@/lib/db";
+import { createWebSession } from "../../../../src/web-sessions";
 
 export const dynamic = "force-dynamic";
 
@@ -75,8 +77,9 @@ export async function GET(req: NextRequest) {
   const asked = typeof pkce.next === "string" && /^\/(?!\/)[\w\-/?=&.%]*$/.test(pkce.next) ? pkce.next : "";
   const onboarded = !asked || asked.startsWith("/start") ? await isAccountOnboarded(accountId).catch(() => true) : false;
   const next = asked && !(onboarded && asked.startsWith("/start")) ? asked : onboarded ? "/space" : "/start";
+  const sid = await createWebSession(db(), accountId);
   const res = go(next);
-  res.cookies.set(SESSION_COOKIE, encodeSession({ ...identity, accountId, wsid }), sessionCookieOptions);
+  res.cookies.set(SESSION_COOKIE, encodeSession({ ...identity, accountId, wsid, sid }), sessionCookieOptions);
   res.cookies.set(PENDING_COOKIE, "", { ...pendingCookieOptions, maxAge: 0 });
   return res;
 }

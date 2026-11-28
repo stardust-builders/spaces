@@ -9,6 +9,7 @@ import type { InviteFormState } from "@/lib/invite-state";
 import { db } from "@/lib/db";
 import { clientIp } from "../../../src/ratelimit";
 import { waitlistClient } from "../../../src/invites";
+import { createWebSession } from "../../../src/web-sessions";
 
 export async function activate(_state: InviteFormState | null, data: FormData): Promise<InviteFormState> {
   const input = String(data.get("code") ?? "").slice(0, 64);
@@ -29,8 +30,9 @@ export async function activate(_state: InviteFormState | null, data: FormData): 
   }
 
   const activationApp = source.startsWith("mcp:") ? waitlistClient(source, waiting?.client_name ?? pending.clientName) ?? "your AI app" : undefined;
+  const sid = await createWebSession(db(), result.accountId);
   const jar = await cookies();
-  jar.set(SESSION_COOKIE, encodeSession({ sub, email, emailVerified, name, firstName, accountId: result.accountId, activationApp }), sessionCookieOptions);
+  jar.set(SESSION_COOKIE, encodeSession({ sub, email, emailVerified, name, firstName, accountId: result.accountId, activationApp, wsid: pending.wsid, sid }), sessionCookieOptions);
   jar.set(PENDING_COOKIE, "", { ...pendingCookieOptions, maxAge: 0 });
   redirect(activationApp ? "/activate?joined=1" : "/start");
 }

@@ -13,12 +13,12 @@ describe("log retention purge", () => {
     await db.query(`insert into rate_limits (key, window_start, count) values ('ip:x', now() - interval '3 days', 1), ('ip:y', now(), 1)`);
     const before = (await db.query<{ n: number }>("select count(*)::int n from calls where tool='search'"))[0].n;
 
-    expect(await purgeExpired(db, 1)).toEqual({ calls: 2, tool_calls: 2, rate_limits: 1 });
+    expect(await purgeExpired(db, 1)).toEqual({ calls: 2, tool_calls: 2, rate_limits: 1, web_sessions: 0 });
     expect((await db.query<{ n: number }>("select count(*)::int n from calls where tool='search'"))[0].n).toBe(before - 2);
     expect((await db.query<{ n: number }>("select count(*)::int n from calls where ts < now() - interval '90 days'"))[0].n).toBe(0);
     expect((await db.query<{ n: number }>("select count(*)::int n from tool_calls where at < now() - interval '90 days'"))[0].n).toBe(0);
     expect((await db.query<{ key: string }>("select key from rate_limits")).map((r) => r.key)).toEqual(["ip:y"]);
-    expect(await purgeExpired(db)).toEqual({ calls: 0, tool_calls: 0, rate_limits: 0 });
+    expect(await purgeExpired(db)).toEqual({ calls: 0, tool_calls: 0, rate_limits: 0, web_sessions: 0 });
   });
 });
 

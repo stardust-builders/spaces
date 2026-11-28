@@ -32,6 +32,10 @@ Both jobs are Vercel crons on the `spaces` project (`vercel.json`). Each needs `
 | `/librarian/sweep` | 04:23 daily | Runs the librarian for spaces with new notes, within its spend caps. |
 | `/maintenance/purge` | 03:47 daily | Deletes `calls` and `tool_calls` older than 90 days and rate-limit windows older than 2 days. The privacy policy promises the 90-day limit, so don't remove or lengthen this job without updating `legal/privacy.md`. |
 
+## Web sessions
+
+Signing in to the web app creates a `web_sessions` row (migration 009), and the session cookie carries its id. Signing out revokes the row, and deleting the account deletes it, so a copied cookie stops working. To sign one person out everywhere, run `update web_sessions set revoked_at=now() where account_id='<id>' and revoked_at is null` (a production write, so get Michael's approval first). Until 009 is applied, the code falls back to cookie-only sessions, as before.
+
 ## Safe inspect queries
 
 - `npm run ops:inspect -- funnel` shows the 100 newest accounts, setup progress, connected apps, and activity counts.

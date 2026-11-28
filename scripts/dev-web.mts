@@ -25,13 +25,14 @@ import { createAccount, write, search, read, type Principal } from "../src/core.
 import { getContext, remember } from "../src/context.js";
 import { runTool, logLite, type CallContext } from "../src/mcp.js";
 import { issueToken } from "../src/auth.js";
+import { createWebSession } from "../src/web-sessions.js";
 import { scoped } from "../src/scope.js";
 import * as manage from "../src/manage.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = Number(process.env.PGPORT_DEV ?? 5433);
 const SESSION_SECRET = process.env.SESSION_SECRET ?? "local-test-secret-0123456789abcdef0123456789";
-const WEB_PORT = 3100;
+const WEB_PORT = Number(process.env.WEB_PORT_DEV ?? 3100);
 const WITH_WEB = process.argv.includes("--with-web");
 
 // ---------- DB (mirrors src/db.ts pgliteDb, but keeps the PGlite handle for the socket server) ----------
@@ -327,10 +328,12 @@ function cookie(s: Record<string, unknown>, pending = false) {
   return `${data}.${b64(createHmac("sha256", SESSION_SECRET).update((pending ? "pending:" : "") + data).digest())}`;
 }
 mkdirSync(join(ROOT, ".dev"), { recursive: true });
-writeFileSync(join(ROOT, ".dev/cookie-demo.txt"), cookie({ sub: "user_demo", accountId: demo.accountId, email: "demo@example.com", name: "Dana Demo" }));
-writeFileSync(join(ROOT, ".dev/cookie-new.txt"), cookie({ sub: "user_new", accountId: fresh.accountId, email: "new@example.com", name: "Noa New" }));
-writeFileSync(join(ROOT, ".dev/cookie-setup.txt"), cookie({ sub: "user_setup", accountId: setup.accountId, email: "setup@example.com", name: "Lee Setup" }));
-writeFileSync(join(ROOT, ".dev/cookie-setup-waiting.txt"), cookie({ sub: "user_setup_waiting", accountId: waitingSetup.accountId, email: "try@example.com", name: "Max Try" }));
+// Signed-in cookies need a server-side session row (migration 009), like a real sign-in.
+const signedIn = async (who: Record<string, unknown> & { accountId: string }) => cookie({ ...who, sid: await createWebSession(db, who.accountId) });
+writeFileSync(join(ROOT, ".dev/cookie-demo.txt"), await signedIn({ sub: "user_demo", accountId: demo.accountId, email: "demo@example.com", name: "Dana Demo" }));
+writeFileSync(join(ROOT, ".dev/cookie-new.txt"), await signedIn({ sub: "user_new", accountId: fresh.accountId, email: "new@example.com", name: "Noa New" }));
+writeFileSync(join(ROOT, ".dev/cookie-setup.txt"), await signedIn({ sub: "user_setup", accountId: setup.accountId, email: "setup@example.com", name: "Lee Setup" }));
+writeFileSync(join(ROOT, ".dev/cookie-setup-waiting.txt"), await signedIn({ sub: "user_setup_waiting", accountId: waitingSetup.accountId, email: "try@example.com", name: "Max Try" }));
 writeFileSync(join(ROOT, ".dev/cookie-pending.txt"), cookie(pending, true));
 for (const viewport of ["mobile", "desktop"]) {
   writeFileSync(join(ROOT, `.dev/cookie-pending-${viewport}.txt`),

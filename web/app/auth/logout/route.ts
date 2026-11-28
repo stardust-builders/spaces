@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { PENDING_COOKIE, SESSION_COOKIE, decodePending, decodeSession, pendingCookieOptions, sessionCookieOptions } from "@/lib/session";
 import { WORKOS_API_URL } from "@/lib/config";
+import { db } from "@/lib/db";
+import { revokeWebSession } from "../../../../src/web-sessions";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,9 @@ async function endAuthKitSession(req: NextRequest) {
 }
 
 async function signOut(req: NextRequest, next: string | null) {
+  // Revoke our server-side session first, so a copy of the cookie stops working even if the rest fails.
+  await revokeWebSession(db(), decodeSession(req.cookies.get(SESSION_COOKIE)?.value)?.sid)
+    .catch((e) => console.error("session revoke failed", (e as Error)?.name));
   await endAuthKitSession(req);
   // Only back to the invite pages (keeping a code), never an arbitrary URL.
   const to = next === "/activate" || (next && /^\/join(\?code=[\w-]{1,64})?$/.test(next)) ? next : "/";
