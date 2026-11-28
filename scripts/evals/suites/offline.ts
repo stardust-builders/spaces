@@ -19,9 +19,17 @@ export function contextItems(md: string): string[] {
   return m ? m[1].split("\n").filter((l) => l.startsWith("- ")) : [];
 }
 
-type Method = { name: string; run: (db: Db, p: Principal, q: string) => Promise<{ out: string; items: string[] }> };
+// How agents really call get_context: their own task wording plus keywords (datasets/retrieval-agent.json).
+const AGENT_CALLS: Record<string, { task: string | null; keywords: string[] }> = load("retrieval-agent.json").calls;
+type Method = { name: string; run: (db: Db, p: Principal, q: string, id: string) => Promise<{ out: string; items: string[] }> };
 const METHODS: Method[] = [
   { name: "get_context", run: async (db, p, q) => { const out = await getContext(db, p, q); return { out, items: contextItems(out) }; } },
+  { name: "get_context(agent)", run: async (db, p, q, id) => {
+    const c = AGENT_CALLS[id];
+    if (c && !c.task) return { out: "", items: [] }; // the agent wouldn't look this up
+    const out = await getContext(db, p, c?.task ?? q, c?.keywords);
+    return { out, items: contextItems(out) };
+  } },
   ...([["search", false], ["search(any)", true]] as const).map(([name, any]): Method => ({ name, run: async (db, p, q) => {
     const items = (await search(db, p, { query: q, any })).results.map((r) => `${r.title} (${r.path}): ${r.snippet}`);
     return { out: items.join("\n"), items };
@@ -42,7 +50,7 @@ export async function retrieval(o: RunOpts): Promise<SuiteResult> {
   const p = await newSpace(db, { seed: true });
   const cases: any[] = [];
   for (const q of queries) for (const m of METHODS) {
-    const { out, items } = await m.run(db, p, q.q);
+    const { out, items } = await m.run(db, p, q.q, q.id);
     const rel = items.map((it) => q.gold.some((k) => has(it, ev(k))));
     const first = rel.indexOf(true);
     cases.push({

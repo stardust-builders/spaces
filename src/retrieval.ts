@@ -286,6 +286,7 @@ export interface RetrieveOpts { keywords?: string[]; limit?: number; shapes?: st
 const HALF_LIFE_DAYS = 365;
 // Read per call so an eval can sweep them without a restart (see withEmbeddingSettings).
 const semBand = () => Number(embeddingSetting("EMBEDDINGS_BAND") ?? 0.06), semFloor = () => Number(embeddingSetting("EMBEDDINGS_FLOOR") ?? 0.84);
+const absentWeight = () => Number(process.env.RETRIEVAL_ABSENT_W ?? 0.2);
 const KIND_W: Record<string, number> = { decision: 1.1, preference: 1.1, fact: 1.05, result: 1, note: 0.95, profile: 1.1 };
 
 export async function loadChunks(db: Db, s: Scope, o: RetrieveOpts): Promise<Hit[]> {
@@ -379,7 +380,12 @@ export function rank(chunks: Hit[], query: string, o: RetrieveOpts, qvec: number
   const idf = (w: string) => { const n = vocab.get(w) ?? 0; return Math.log(1 + (N - n + 0.5) / (n + 0.5)); };
   const qIdf = new Map(qTerms.map((q) => [q, Math.max(...(expand.get(q)!.map((x) => idf(x.w))), Math.log(1 + N))]));
   const gIdf = qGroups.map((g) => Math.max(...g.map((q) => qIdf.get(q)!)));
-  const totalIdf = gIdf.reduce((a, b) => a + b, 0) || 1;
+  // Coverage = share of the query a chunk matches. A query word that appears nowhere in the space (an agent's
+  // "suggest", "shipping", or a keyword translation the space doesn't use) can't be matched by any chunk, so it
+  // only counts lightly; otherwise long agent tasks with many keywords push every real match below minCoverage.
+  const absentW = absentWeight();
+  const gWeight = qGroups.map((g, gi) => (g.some((q) => expand.get(q)!.length) ? gIdf[gi] : gIdf[gi] * absentW));
+  const totalIdf = gWeight.reduce((a, b) => a + b, 0) || 1;
   const now = Date.now();
   const scored = chunks.map((c, i) => {
     const tf = new Map<string, number>(); for (const w of docs[i]) tf.set(w, (tf.get(w) ?? 0) + 1);

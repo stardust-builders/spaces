@@ -8,7 +8,7 @@
   /* colour (direction 2a: warm paper, deep green ink, sage accent) */
   --paper:#f6f3ee; --paper-2:#f1ece3; --paper-3:#e6e0d5;
   --card:#fffdf9; --white:#fff;
-  --ink:#1d2b28; --ink-2:#3d3a34; --body:#575148; --mut:#8a8275; --mut-2:#8a8275; --faint:#b5ad9f;
+  --ink:#1d2b28; --ink-2:#3d3a34; --body:#575148; --mut:#6e685d; --mut-2:#6e685d; --faint:#b5ad9f; /* --mut: 4.7–5.4:1 on paper, cards and sidebar (WCAG AA) */
   --line:#e8e1d5; --line-2:#ddd5c7;
   --acc:#3f6b5d; --acc-ink:#23433f; --acc-soft:#e7eee8; --acc-line:#c9d9cf;
   --ok:#3f6b5d; --ok-bg:#e7eee8; --ok-line:#c9d9cf;

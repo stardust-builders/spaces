@@ -18,10 +18,11 @@ export interface SuiteResult {
 }
 
 // LLM suites call the Claude API and cost money: only with --suite=librarian (add --fake to check the harness for free).
-const OFFLINE = ["retrieval", "organization", "capture-replay"], AGENT = ["adoption", "capture", "cross-agent"], LLM = ["librarian"];
+const OFFLINE = ["retrieval", "organization", "capture-replay"], AGENT = ["adoption", "capture", "cross-agent", "lift"], LLM = ["librarian"];
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split("=")[1];
 const agents = process.argv.includes("--agents");
-const suites = arg("suite")?.split(",") ?? (agents ? [...OFFLINE, ...AGENT] : OFFLINE);
+// lift is opt-in (--suite=lift): it runs three agents and six judge calls per request.
+const suites = arg("suite")?.split(",") ?? (agents ? [...OFFLINE, ...AGENT.filter((s) => s !== "lift")] : OFFLINE);
 const unknown = suites.filter((s) => ![...OFFLINE, ...AGENT, ...LLM].includes(s));
 if (unknown.length) throw new Error(`unknown suite(s): ${unknown.join(", ")}`);
 
@@ -57,21 +58,30 @@ const agentSuites = suites.filter((s) => AGENT.includes(s));
 if (agentSuites.length) {
   const { startSpaces } = await import("./lib/server.js");
   const { adoption, capture, crossAgent } = await import("./suites/agents.js");
+  const { lift } = await import("./suites/lift.js");
   const sp = await startSpaces();
   try {
     for (const s of agentSuites) {
       console.log(`▶ ${s}`);
-      try { results.push(await ({ adoption, capture, "cross-agent": crossAgent } as any)[s](o, sp)); }
+      try { results.push(await ({ adoption, capture, "cross-agent": crossAgent, lift } as any)[s](o, sp)); }
       catch (e) { console.error(`suite ${s} crashed`, e); results.push({ name: s, metrics: { error: String(e) }, tables: [], failures: { title: "Suite crashed", items: [String((e as Error).stack ?? e)] }, cases: [] }); }
     }
   } finally { await sp.close(); }
 }
 
-const meta = { label, commit, date: now.toISOString(), suites, models: o.models, limit: o.limit ?? null, concurrency: o.concurrency, seconds: Math.round((Date.now() - t0) / 1000) };
+// Record the settings that change results, so a published number can always be traced to how it was produced.
+const config = {
+  embeddings: process.env.EMBEDDINGS ?? "none", embeddingsModel: process.env.EMBEDDINGS_MODEL ?? null,
+  embeddingsFloor: process.env.EMBEDDINGS_FLOOR ?? null, librarianModel: process.env.LIBRARIAN_MODEL ?? null,
+  judge: suites.includes("lift") ? (arg("judge") ?? "opus") : null, runs: Number(arg("runs") ?? 1), node: process.version,
+};
+const meta = { label, commit, date: now.toISOString(), suites, models: o.models, limit: o.limit ?? null, concurrency: o.concurrency, config, seconds: Math.round((Date.now() - t0) / 1000) };
 const md = [
   `# Spaces eval report — ${label}`,
   "",
   `commit \`${commit}\` · ${meta.date} · suites: ${suites.join(", ")} · models: ${o.models.join(", ")}${o.limit ? ` · limit ${o.limit}` : ""} · ${meta.seconds}s`,
+  "",
+  `config: embeddings ${config.embeddings}${config.embeddingsModel ? ` (${config.embeddingsModel})` : ""} · librarian ${config.librarianModel ?? "default"}${config.judge ? ` · judge ${config.judge} · runs ${config.runs}` : ""}`,
   "",
   "## How to read",
   "- Everything is measured through public behavior only (get_context / search / remember / write, and the real MCP endpoint for agents), so results stay comparable when storage or ranking changes.",

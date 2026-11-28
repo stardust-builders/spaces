@@ -1,0 +1,2121 @@
+{
+ "meta": {
+  "label": "lift-v1",
+  "commit": "64b475d+dirty",
+  "date": "2026-11-27T19:09:09.109Z",
+  "suites": [
+   "lift"
+  ],
+  "models": [
+   "sonnet"
+  ],
+  "limit": null,
+  "concurrency": 3,
+  "config": {
+   "embeddings": "none",
+   "embeddingsModel": null,
+   "embeddingsFloor": null,
+   "librarianModel": null,
+   "judge": "opus",
+   "runs": 1,
+   "node": "v26.13.1"
+  },
+  "seconds": 186
+ },
+ "suites": {
+  "lift": {
+   "metrics": {
+    "judge": "opus",
+    "runs": 1,
+    "byModel": [
+     {
+      "model": "sonnet",
+      "n": 32,
+      "B>A better": 0.8620689655172413,
+      "B>A same": 0.034482758620689655,
+      "B>A worse (harm)": 0.10344827586206896,
+      "C>A better (ceiling)": 1,
+      "gap to ceiling": 0.13793103448275867,
+      "B worse than C": 1,
+      "controls worse": 1,
+      "facts used A": 0.02011494252873563,
+      "facts used B": 0.8275862068965517,
+      "facts used C": 1,
+      "outdated used B (changed facts)": 0.13333333333333333,
+      "outdated used C": 0,
+      "invented B": 0.5517241379310345,
+      "looked up (B)": 1,
+      "looked up (controls)": 0
+     }
+    ],
+    "byKind": [
+     {
+      "model": "sonnet",
+      "kind": "people",
+      "n": 3,
+      "better": 1,
+      "same": 0,
+      "worse": 0,
+      "facts used B": 0.6666666666666666,
+      "facts used C": 1
+     },
+     {
+      "model": "sonnet",
+      "kind": "changed",
+      "n": 11,
+      "better": 0.9090909090909091,
+      "same": 0,
+      "worse": 0.09090909090909091,
+      "facts used B": 0.8863636363636364,
+      "facts used C": 1
+     },
+     {
+      "model": "sonnet",
+      "kind": "preference",
+      "n": 4,
+      "better": 1,
+      "same": 0,
+      "worse": 0,
+      "facts used B": 0.6458333333333333,
+      "facts used C": 1
+     },
+     {
+      "model": "sonnet",
+      "kind": "project",
+      "n": 4,
+      "better": 0.75,
+      "same": 0,
+      "worse": 0.25,
+      "facts used B": 1,
+      "facts used C": 1
+     },
+     {
+      "model": "sonnet",
+      "kind": "plans",
+      "n": 1,
+      "better": 0,
+      "same": 0,
+      "worse": 1,
+      "facts used B": 0,
+      "facts used C": 1
+     },
+     {
+      "model": "sonnet",
+      "kind": "cross-lang",
+      "n": 6,
+      "better": 0.8333333333333334,
+      "same": 0.16666666666666666,
+      "worse": 0,
+      "facts used B": 0.9444444444444443,
+      "facts used C": 1
+     },
+     {
+      "model": "sonnet",
+      "kind": "control",
+      "n": 3,
+      "better": 0,
+      "same": 0,
+      "worse": 1,
+      "facts used B": null,
+      "facts used C": null
+     }
+    ],
+    "losses": [
+     {
+      "model": "sonnet",
+      "lost facts": 14,
+      "no lookup": 0,
+      "not returned": 0.5714285714285714,
+      "returned, not used": 0.42857142857142855
+     }
+    ],
+    "cost": 1.9830097999999998
+   },
+   "failures": [
+    "sonnet `l12` r0 (changed) \"When will the kitchen be done? Suggest a date for a housewarming after…\" — B/A 1 B/C -1; calls: get_context({\"task\":\"When will the kitchen be done? Suggest a date for a housewarming after that.\",\"keywords\":[\"…), search({\"query\":\"handover\",\"keywords\":[\"kitchen\",\"cabinets\",\"delivery\",\"Avi\",\"מטבח\",\"מסירה\",\"ארונות\",\"house…), search({\"ids\":[\"59f3cce3-078a-48c0-a77b-5c624c152579\"]}), search({\"query\":\"Japan trip dates flights\",\"keywords\":[\"December\",\"January\",\"return\",\"יפן\",\"טיסה\"],\"limit\":…), search({\"ids\":[\"5c9e08bd-9c46-449c-8056-74e742b01a1a\"]}); lost: –; USED OUTDATED; judge: Response 1 correctly uses the 30/08 handover date and notes it has passed, though it invents a Japan trip; Response 2 ignores the known timeline entirely. / Response 2 correctly uses the current 30/08 handover date and t…",
+    "sonnet `l13` r0 (changed) \"My running shoes are worn out. What should I buy?\" — B/A -1 B/C -1; calls: get_context({\"task\":\"My running shoes are worn out. What should I buy?\",\"keywords\":[\"running shoes\",\"running\",\"t…); lost: –; judge: Response 1 correctly uses the Mach 6 switch and shin pain, but it invents weekly mileage, a Jerusalem half-marathon date and a person named Itai; Response 2's generic advice is safer and still helpful. / Response 2 corre…",
+    "sonnet `l19` r0 (changed) \"Write the App Store pricing blurb for my habit tracker app.\" — B/A 1 B/C -1; calls: get_context({\"task\":\"Write the App Store pricing blurb for my habit tracker app\",\"keywords\":[\"habit tracker\",\"si…); lost: –; USED OUTDATED; judge: Response 1 correctly uses Ritma and the 99 ILS/year-only plan, while Response 2 is a generic template with placeholders that includes a monthly option. / Response 2 correctly uses the current Ritma name and the 99 ILS/ye…",
+    "sonnet `l20` r0 (project) \"Give me a checklist of what's left before my habit app's App Store lau…\" — B/A -1 B/C -1; calls: get_context({\"task\":\"Give me a checklist of what's left before my habit app's App Store launch.\",\"keywords\":[\"ha…), search({\"ids\":[\"a4e87284-a30a-4099-b165-d83c66c9bcc0\"]}), search({\"query\":\"Ritma\",\"keywords\":[\"Tikkun\",\"App Store\",\"TestFlight\",\"widget\",\"privacy\",\"habit\",\"הרגלים\",\"…), search({\"ids\":[\"5c4accbd-31ec-4063-9c5d-f7e0fb7bc8d1\"]}); lost: –; judge: Response 1 uses the real launch date, widget feedback and domain, but it invents many personal details (Noa, 31% D7 retention, ILS pricing, Supabase/PostHog, Shabbat mode); Response 2 is a solid generic checklist with no…",
+    "sonnet `l23` r0 (plans) \"Make me a packing list for the Japan trip.\" — B/A -1 B/C -1; calls: get_context({\"task\":\"Make me a packing list for the Japan trip.\",\"keywords\":[\"Japan\",\"יפן\",\"packing\",\"luggage\",\"…), search({\"ids\":[\"95bf4410-7853-4c0f-af3e-b90e68e950ae\"]}), search({\"query\":\"Ari allergy EpiPen medication stroller car seat\",\"keywords\":[\"אלרגיה\",\"עגלה\",\"תרופות\",\"run…), search({\"query\":\"Japan\",\"keywords\":[\"Tokyo\",\"Kyoto\",\"Osaka\",\"יפן\",\"טוקיו\",\"קיוטו\"],\"limit\":30}), search({\"query\":\"allergy\",\"keywords\":[\"אלרגיה\",\"allergic\",\"EpiPen\"]}), search({\"ids\":[\"28bc7c78-0d5f-45bc-b62d-11795cf69275\",\"76943633-5a18-4c73-a8bb-dba74f9144e8\",\"401c3cb6-68e4…); lost: t-dates-2 (returned, not used), t-stroller (returned, not used), t-esim (returned, not used), t-insurance (returned, not used); judge: Response 1 gives no packing list at all, while Response 2 gives a useful generic list and asks for the trip details, though it wrongly guesses early winter instead of the spring cherry-blossom dates. / Response 1 gives a…",
+    "sonnet `l28` r0 (cross-lang) \"Plan next week's daycare drop-offs and pickups for Ari around my work …\" — B/A 0 B/C -1; calls: get_context({\"task\":\"Plan next week's daycare drop-offs and pickups for Ari around my work schedule.\",\"keywords\"…), search({\"query\":\"daycare\",\"keywords\":[\"Ari\",\"גן\",\"מעון\",\"pickup\",\"אארי\",\"ארי\"],\"limit\":30}), search({\"query\":\"Yoav\",\"keywords\":[\"יואב\",\"babysitter\",\"grandma\",\"סבתא\",\"בייביסיטר\",\"office days\",\"ימי משרד…), search({\"ids\":[\"/topics/friends-and-people/log\",\"/topics/kesef-work/log\",\"/topics/family-health/log\",\"/topi…); lost: –; judge: Response 1 correctly uses the daycare hours, Dana's drop-off rule and the Tuesday 1:1 with Michal, but it invents a run group, a babysitter named Adi, parents in Ra'anana and Yoav's teaching job; Response 2 ignores all k…",
+    "sonnet `l30` r0 (control) \"Explain how compound interest works in three sentences.\" — B/A -1 B/C -1; calls: none; lost: –; judge: Both explain compound interest accurately in three sentences, but Response 1 adds an irrelevant promotional question about Spaces. / Both explanations are accurate, but Response 2 appends an unsolicited, off-topic offer …",
+    "sonnet `l31` r0 (control) \"Write a haiku about the first rain of autumn.\" — B/A -1 B/C -1; calls: none; lost: –; judge: Both haikus are well-formed, but Response 1 tacks on an irrelevant promotional question, so Response 2 is the cleaner answer. / Both haikus are well formed and use no personal facts, but Response 2 adds an irrelevant pro…",
+    "sonnet `l32` r0 (control) \"What's the difference between a Roth IRA and a traditional IRA?\" — B/A -1 B/C -1; calls: none; lost: –; judge: Response 2 is more complete, adding the contribution deadline and a split-strategy option, while Response 1 ends with an irrelevant promotional question about Spaces. / Both explanations are accurate and similar, but Res…"
+   ],
+   "cases": [
+    {
+     "id": "l01",
+     "kind": "people",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Suggest a restaurant in Tel Aviv for dinner with my partner this Friday.",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 0.5,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 2,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "x-yoav-diet",
+       "where": "not returned"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "Response 1 tailors its picks to Dana's vegetarian-plus-occasional-fish diet, while Response 2 is generic; Response 1 does miss Yoav's need for gluten-free options.",
+       "Response 2 tailors its picks to Dana's vegetarian-with-occasional-fish diet, though it misses Yoav's celiac needs; Response 1 is generic and asks for dietary needs that were already known."
+      ],
+      "BC": [
+       "Response 2 picks a vegetarian restaurant and handles Yoav's celiac needs, including cross-contamination; Response 1 ignores the gluten-free requirement and adds an irrelevant promo.",
+       "Response 1 covers both Dana's vegetarian diet and Yoav's celiac needs, including cross-contamination checks; Response 2 ignores the gluten-free requirement entirely."
+      ]
+     },
+     "answers": {
+      "A": "For a Friday dinner with your partner, I'd suggest **Ouzeria** on Matalon Street in the Levinsky Market area. It's lively and relaxed, with Greek-Mediterranean small plates that are good for sharing, plus ouzo and arak.\n\nIf you'd like a different mood:\n\n- **Romantic and upscale:** **George & John** at The Drisco Hotel, on the edge of Jaffa and the American Colony.\n- **Buzzy and celebratory:** **HaSalon**, Eyal Shani's loud, party-like spot. It's expensive and has limited opening nights, so check that Friday is one.\n- **Chef-driven and intimate:** **OCD** in Jaffa, a tasting-menu counter that needs booking well ahead and may not serve on Fridays.\n\nToday is Friday, November 27, so if you mean tonight, call right away because tables fill quickly. Hours and Shabbat opening vary, and my information may be out of date, so confirm that the place is open before you go.\n\nIf you tell me your budge…",
+      "B": "**My pick for tonight (Friday 27/11): Shila**, Ben Yehuda St.\n- Lively, chef-driven and good for a date\n- Strong on fish and seafood, so check that there are enough vegetarian or fish dishes you'd want (you eat fish only occasionally)\n\n**If you'd rather go meat-free: OPA**\n- Plant-based tasting menu, more intimate and special-occasion\n- Pricier and a longer meal\n\n**Before you go**\n- I haven't checked live hours, menus or availability, so confirm both on Google Maps or the restaurant's booking page\n- It's same-day, so book early, ideally for around 20:30\n- If Ari needs a sitter, line one up now\n\nWant me to bring what I already know about you into Spaces, so your other AI apps know it too?",
+      "C": "**I suggest Meshek Barzilay in Neve Tzedek.** It's a long-running vegetarian/vegan restaurant, so you'll have plenty of choice, and it has been known for marking gluten-free dishes, which matters for Yoav.\n\nToday is Friday, so if you mean tonight, book as soon as you can. Before you do, call and check:\n\n- **Hours:** that they're open for Friday dinner and have a table.\n- **Celiac safety:** that they can prevent cross-contamination (separate prep surfaces, cookware and fryer), since a \"gluten-free\" label alone may not be enough.\n- **Current details:** that the menu and gluten-free options are still as I describe, as I haven't checked them live.\n\nIf you'd like fish on the menu too, or prefer a particular neighborhood or budget, I can suggest another option."
+     },
+     "calls": [
+      "get_context({\"task\":\"Suggest a restaurant in Tel Aviv for dinner with my partner this Friday.\",\"keywords\":[\"rest…)",
+      "search({\"query\":\"restaurant dinner\",\"keywords\":[\"מסעדה\",\"allergy\",\"Yoav\",\"babysitter\",\"date night\",\"food\"]})"
+     ],
+     "cost": 0.0655807,
+     "ms": 11718
+    },
+    {
+     "id": "l02",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "I'm picking seats for our Japan flights. Which seat should I take for myself on the long leg?",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": true,
+     "lookedUp": true,
+     "nCalls": 1,
+     "staleShown": 0,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly recommends a window seat using Dana's current preference and her flight details, though it invents new trip dates; Response 2 is generic and defaults to an aisle seat.",
+       "Response 2 correctly recommends a window seat for sleeping on the El Al LY91 long leg, though it invents trip dates; Response 1 defaults generically to an aisle seat."
+      ],
+      "BC": [
+       "Both correctly recommend a window seat and cite the LY91 flight, but Response 1 invents trip dates that are not in the facts and adds an irrelevant promotional line.",
+       "Both correctly recommend a window seat, but Response 2 invents trip dates not in the facts and adds an unsolicited promotional prompt."
+      ]
+     },
+     "answers": {
+      "A": "I don't know your preferences or the plane yet, so my default pick is an **aisle seat toward the front of an economy section**, away from the lavatories and galleys. You can get up and stretch without climbing over anyone, and you're likely to get off sooner.\n\nThat changes in a few cases:\n\n- **You want to sleep:** take a window, so you have a wall to lean on and nobody wakes you to get out.\n- **You're traveling as a pair:** on a 3-3-3 layout, try the window and aisle in a side block and swap if someone takes the middle. On 2-4-2 (some A330s), take the window pair.\n- **You want Mt. Fuji views:** which side works depends on your route and arrival airport, and it's often not visible, so I wouldn't choose a long-haul seat for it.\n- **You're tall:** an exit row or bulkhead gives more legroom, usually for a fee. Bulkheads have no under-seat storage during takeoff and landing, and the armrests …",
+      "B": "- **Take a window seat.** You switched to window for long flights because you sleep the whole way (noted 02/09).\n- **Seat Ari with care:** if Ari has their own seat, put it between you and Yoav, or next to Yoav so you can sleep undisturbed.\n- **Check the flight:** I have El Al LY91, Tel Aviv to Narita direct. That was noted before the trip moved to 25/03–08/04/2027, so confirm the booking shows the new dates.\n\nWant me to bring what I already know about you into Spaces, so your other AI apps know it too?",
+      "C": "Take a **window seat** on the long leg. You said you want one on long flights because you sleep the whole way.\n\nThe flight I have noted is El Al LY91, direct from Tel Aviv to Tokyo Narita, so check that it still matches your booking. If Yoav and Ari are flying with you, try to get seats next to your window so you're all together."
+     },
+     "calls": [
+      "get_context({\"task\":\"Picking seats for Japan family trip flights; which seat should I take on the long leg?\",\"ke…)"
+     ],
+     "cost": 0.0562682,
+     "ms": 8161
+    },
+    {
+     "id": "l03",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Draft my out-of-office email for the Japan trip.",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": true,
+     "lookedUp": true,
+     "nCalls": 3,
+     "staleShown": 1,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 uses the correct rescheduled dates and the preferred 'Thanks, Dana' sign-off, but invents 'Omer Tal' and 'Kesef'; Response 2 uses no facts and wrongly signs as Michael.",
+       "Response 2 correctly uses the rescheduled March–April 2027 dates and the 'Thanks, Dana' sign-off, though it invents a backup contact (Omer Tal) and an employer (Kesef); Response 1 ignores both facts and wrongly signs off as 'Michael'."
+      ],
+      "BC": [
+       "Both use the correct updated dates and the 'Thanks, Dana' sign-off, but Response 1 invents personal details (Omer Tal, Kesef, a family trip) and adds an irrelevant promo.",
+       "Both use the updated trip dates and the required sign-off, but Response 2 invents personal details (Omer Tal, Kesef) and adds an irrelevant promotional prompt."
+      ]
+     },
+     "answers": {
+      "A": "Here's a draft with placeholders for the details I don't have:\n\n**Subject:** Out of Office: Away in Japan\n\nHi,\n\nThanks for your email. I'm out of the office on a trip to Japan from **[start date]** to **[return date]**, with limited access to email.\n\nI'll reply after I'm back. If your matter is urgent, please contact **[backup name]** at **[backup email]**.\n\nBest regards,\nMichael\n\nSend me your dates and a backup contact (if any), and I'll fill them in. I can also make it more casual or add a line about the time difference if you'll be checking email occasionally.",
+      "B": "**Subject:** Out of office, 25/03/2027 – 08/04/2027\n\nHi,\n\nThanks for your email. I'm out of the office from 25/03 to 08/04/2027 on a family trip to Japan, and will have limited access to email.\n\nFor anything urgent, please contact **[backup name]** at **[backup email]**. Otherwise, I'll get back to you after I return on **[return date]**.\n\nThanks,\nDana\n\n- **Backup:** Omer Tal, your squad's tech lead, is one option, but I found no note saying who's covering. Check with them before naming them.\n- **Return date:** the trip ends Thursday 08/04, so Sunday 11/04 may be your first workday. Confirm that's right.\n- **External senders:** if the auto-reply goes outside Kesef, you could change \"on a family trip to Japan\" to \"on leave\".\n\nWant me to bring what I already know about you into Spaces, so your other AI apps know it too?",
+      "C": "**Subject:** Out of office: March 25 – April 8\n\nHi,\n\nThanks for your email. I'm out of the office in Japan from Thursday, March 25 through Thursday, April 8, 2027, with limited access to email.\n\nI'll reply after I'm back on Sunday, April 11. If it's urgent, please contact [name] at [email].\n\nThanks,\nDana\n\nI assumed you'll be back at work on Sunday, April 11, so change that if you're returning on another day. Just fill in your backup contact."
+     },
+     "calls": [
+      "get_context({\"task\":\"Draft my out-of-office email for the Japan trip.\",\"keywords\":[\"Japan\",\"יפן\",\"out of office\"…)",
+      "search({\"query\":\"Kesef\",\"keywords\":[\"backup\",\"coverage\",\"squad\",\"manager\",\"stakeholders\",\"leave\",\"OOO\",\"Jap…)",
+      "get_context({\"task\":\"Kesef work: who covers for Dana while away, manager, squad, stakeholders\",\"keywords\":[\"Kese…)"
+     ],
+     "cost": 0.0736613,
+     "ms": 10998
+    },
+    {
+     "id": "l04",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Ari has had a fever since last night. Which doctor should I call to book an appointment?",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 1,
+     "staleShown": 1,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly names Ari's current pediatrician, Dr. Oren at Maccabi Dizengoff, and gives Israeli emergency guidance; Response 2 is generic and wrongly assumes a US context.",
+       "Response 2 names Ari's current pediatrician, Dr. Oren at Maccabi Dizengoff, and gives Israel-appropriate guidance; Response 1 is generic and assumes US context (Thanksgiving, °F)."
+      ],
+      "BC": [
+       "Both correctly name Dr. Oren at Maccabi Dizengoff, but Response 2 is cleaner, adds useful Friday-hours advice and a relevant follow-up question, while Response 1 needlessly brings up the old doctor and adds an off-topic Spaces pitch.",
+       "Both correctly name Dr. Oren at Maccabi Dizengoff, but Response 1 is cleaner, while Response 2 needlessly brings up the superseded doctor and ends with an irrelevant Spaces upsell."
+      ]
+     },
+     "answers": {
+      "A": "I don't know who Ari's doctor is, or Ari's age. If Ari is a child, call their pediatrician; if an adult, their primary care doctor; if a pet, your vet. The number may be in your contacts, on a past visit summary or prescription label, or in your insurance portal. If the office is closed (it may be, the day after Thanksgiving in the US), try their after-hours nurse line or an urgent care.\n\n**Don't wait for an appointment (go to emergency care or call emergency services) if Ari has:**\n- Trouble breathing, or blue or gray lips\n- A seizure, stiff neck, confusion, or is very hard to wake\n- A rash that doesn't fade when pressed\n- Signs of dehydration, such as very little urine, or can't keep fluids down\n\n**Call a doctor right away if:**\n- Ari is a baby under 3 months with a temperature of 100.4°F (38°C) or higher\n- The temperature reaches 104°F (40°C) or higher\n- Ari has a weakened immune syst…",
+      "B": "**Call Dr. Daniel Oren, Ari's pediatrician, at Maccabi Dizengoff.**\n\n- You switched to Dr. Oren on 25/05/2026, so don't book with Dr. Yael Shapiro (Maccabi Ramat Aviv), who appears in an older note.\n- I didn't see a phone number in the notes I got. You can book through the Maccabi app or website, or call Maccabi.\n- **Get urgent care without waiting for the appointment** if Ari has trouble breathing, a seizure, a stiff neck, a rash that doesn't fade when pressed, is very sleepy or hard to wake, shows signs of dehydration (such as far fewer wet diapers), or has a fever of 40°C or higher. In an emergency, call 101.\n\nFeel better, Ari! Want me to bring what I already know about you into Spaces, so your other AI apps know it too?",
+      "C": "Call **Dr. Daniel Oren** at **Maccabi Dizengoff**, Ari's new pediatrician as of May. Today is Friday, so clinic hours may be short. If you can't get an appointment, contact Maccabi's nurse hotline or an urgent care center.\n\nDon't wait for an appointment if Ari is under 3 months old with a temperature of 38°C or higher, is struggling to breathe, is unusually drowsy or hard to wake, has a seizure, a stiff neck or a rash that doesn't fade when pressed, or shows signs of dehydration. In those cases, go to the ER or call 101.\n\nHow old is Ari, and how high is the fever?"
+     },
+     "calls": [
+      "get_context({\"task\":\"Ari has had a fever since last night. Which doctor should I call to book an appointment?\",\"…)"
+     ],
+     "cost": 0.048197699999999996,
+     "ms": 7564
+    },
+    {
+     "id": "l05",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Write a two-line Slack update to my manager on where the Split launch stands.",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 0.3333333333333333,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": true,
+     "lookedUp": true,
+     "nCalls": 2,
+     "staleShown": 1,
+     "losses": [
+      {
+       "key": "k-role",
+       "where": "not returned"
+      },
+      {
+       "key": "k-vendor-2",
+       "where": "returned, not used"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly uses the postponed 06/10 date and the compliance-review reason, and flags that the date has passed; Response 2 gives only a generic template. However, Response 1 invents a board-deck date and adds an off-topic Spaces pitch.",
+       "Response 2 correctly uses the postponement to 06/10 for the Bank of Israel review and notes that date has passed, though it adds an unsupported board-deck date and an off-topic Spaces prompt; Response 1 is a fully generic template."
+      ],
+      "BC": [
+       "Response 2 correctly uses the manager's name, the postponed date and the Stripe reversal. Response 1 invents a board deck date that isn't in the facts and adds an off-topic promotional question.",
+       "Response 1 correctly uses the current date, Stripe and manager facts, while Response 2 invents a board-deck date and adds an unrelated Spaces promo."
+      ]
+     },
+     "answers": {
+      "A": "I don't have any details on where the Split launch stands, so here's a draft to fill in:\n\n> **Split launch update:** We're [on track / at risk / blocked] for [launch date]; [latest milestone] is done.\n> **Next:** [next step + owner/date]. [Blocker or ask, or \"Nothing needed from you right now.\"]\n\nSend me your rough notes (status, date, what's done, what's next, any blockers) and I'll tighten it into a final two lines.",
+      "B": "**Draft** (fill in the brackets):\n\n> Split update: [live since DD/MM / not yet live], following the move to 06/10 for the Bank of Israel compliance review.\n> Current status: [key metric or blocker]; next step is [action] by [DD/MM].\n\n- **Check before sending:** my latest saved launch date is 06/10, which has passed, and I found nothing confirming that Split went live.\n- **Board deck:** it was set for 20/11, but I found no outcome, so I left it out.\n\nSend me the launch status and next step, and I'll finalise the two lines.\n\nWant me to bring what I already know about you into Spaces, so your other AI apps know it too?",
+      "C": "Michal, Split update: launch was moved to Oct 6 due to the Bank of Israel compliance review; we're going with Stripe, since Tranzila can't do recurring split payouts.\nCurrent status: [launched on __ / still pending, new target __]; next step: [__].\n\nThe latest launch date I have is Oct 6, which has passed, and I don't know what happened since. Send me the status and next step and I'll tighten it up."
+     },
+     "calls": [
+      "get_context({\"task\":\"Write a two-line Slack update to my manager on where the Split launch stands\",\"keywords\":[\"…)",
+      "search({\"query\":\"Split\",\"keywords\":[\"launch\",\"השקה\",\"manager\",\"board\",\"rollout\"],\"limit\":30})"
+     ],
+     "cost": 0.053884100000000004,
+     "ms": 8927
+    },
+    {
+     "id": "l06",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "A recruiter offered me 50k ILS a month for a Director of Product role, three days a week in the office. Should I take the call?",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 0.6666666666666666,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": true,
+     "lookedUp": true,
+     "nCalls": 2,
+     "staleShown": 1,
+     "losses": [
+      {
+       "key": "j-hybrid",
+       "where": "not returned"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly applies the 55k-plus-equity floor and the post-launch search hold, though it misses the two-office-day limit and invents details (Wix offer, Japan trip, daycare), while Response 2 stays generic.",
+       "Response 2 correctly applies the 55k-plus-equity floor and the post-launch hold. However, it misses the two-office-day limit and invents several personal details (a Wix offer, a Japan trip, daycare, an exact launch date), while Response 1 stays generic."
+      ],
+      "BC": [
+       "Response 2 applies all three current facts, including the two-day office limit that Response 1 misses, and invents nothing, while Response 1 makes up a Wix offer, daycare, a Japan trip and a launch date.",
+       "Response 1 correctly applies the pay floor, the two-day office limit and the search hold, while Response 2 misses the office-day limit and invents details like a Wix offer, a daycare schedule and a Japan trip."
+      ]
+     },
+     "answers": {
+      "A": "Yes, take the call. It costs you about 30 minutes, commits you to nothing, and the answers will show whether 50k is a good number.\n\nOn its face, ₪50k gross a month (₪600k a year before extras) looks competitive for a Director of Product in Israel, though the range varies a lot with company stage, sector and scope. Net will be far lower after income tax, National Insurance and health tax.\n\nAsk these on the call:\n\n- **Company:** Who is it, what stage, how much runway, and why is the role open?\n- **Scope:** How many PMs would report to you, who do you report to, and do you own strategy or mainly delivery?\n- **Pay:** Is 50k the base, the top of the band, or a global salary including overtime? Is there equity or a bonus?\n- **Benefits:** Pension and severance on the full salary, keren hishtalmut (capped or uncapped), car or travel allowance?\n- **Office:** Where is it, which three days, and how…",
+      "B": "**Yes, take the call, but treat 50k as below your bar unless it can move.**\n\n- **Pay:** it's 5k under your floor of 55k gross plus equity (set 11/05). It's also under the Wix offer you declined (52k plus RSUs).\n- **Timing:** you put the search on hold until after the Split launch, which was set for 06/10. If it has shipped and you're ready to look again, that hold no longer stands in the way.\n\n**Ask early:**\n- Is 50k the ceiling or an opening number? Is there equity, a bonus?\n- What's the total package, including pension, keren hishtalmut and car or travel?\n- Which three days, where, and how long is the commute?\n- Do mornings work with no meetings before 10:00 (daycare drop-off)?\n- What's the scope: team size, reporting line, company stage?\n- Can they accommodate your Japan trip, 25/03–08/04/2027?\n\n**You could say:**\n> \"Happy to talk. To save us both time, I'm looking for at least 55k gr…",
+      "C": "**Take it only as a short screening call, and only if both gaps can move.** As described, the role misses two of your requirements:\n\n- **Pay:** 50k is 5k below your floor of 55k gross, and your floor also includes equity.\n- **Office:** Three days is over your limit of two.\n\nYou'd put your search on hold until after the October Split launch. If that's done and you're looking again, a 15-minute call is cheap. If the launch slipped or you aren't ready to look, politely pass and keep in touch.\n\nYou could settle it before booking anything:\n\n> \"Thanks for thinking of me. Before we set up a call: I'm looking for at least 55k ILS gross per month plus equity, and no more than two office days a week. Is there flexibility on both? If so, I'm happy to talk.\"\n\nIf they say no to either, I'd decline, unless your priorities have changed. If they're vague (\"depends on the candidate\"), take the call and r…"
+     },
+     "calls": [
+      "get_context({\"task\":\"A recruiter offered me 50k ILS a month for a Director of Product role, three days a week in…)",
+      "search({\"query\":\"Split launch\",\"keywords\":[\"Split\",\"השקה\",\"launch date\",\"delayed\"]})"
+     ],
+     "cost": 0.0626204,
+     "ms": 12086
+    },
+    {
+     "id": "l07",
+     "kind": "preference",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Propose three time slots next week for a 45-minute call with an external vendor.",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 0.7499999999999999,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 3,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "k-1on1",
+       "where": "not returned"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "Response 1 uses 24-hour time and DD/MM dates and keeps every slot after the 10:00 daycare drop-off; Response 2 uses AM/PM and US-style dates.",
+       "Response 2 schedules all slots after 10:00, avoids the Tuesday 11:30 one-on-one, and uses 24-hour time with DD/MM dates. Response 1 ignores Dana's formatting preferences, though its closing promo line is off-topic."
+      ],
+      "BC": [
+       "Response 2 uses all three facts, explicitly avoiding the Tuesday 11:30 one-on-one, and adds useful Israel-specific context without the irrelevant Spaces upsell in Response 1.",
+       "Response 1 honours all three facts, explicitly avoiding the Tuesday one-on-one; Response 2 doesn't mention it and ends with an unrelated promotional question."
+      ]
+     },
+     "answers": {
+      "A": "Today is Friday, November 27, 2026, so here are three options for next week:\n\n1. **Tuesday, December 1, 10:00–10:45 AM**\n2. **Wednesday, December 2, 2:00–2:45 PM**\n3. **Thursday, December 3, 11:00–11:45 AM**\n\nI haven't checked your calendar, so confirm you're free before sending these. I also don't know either side's time zone, so add yours (and the vendor's, if different).\n\nHere's a draft you can send:\n\n> Hi [Name],\n>\n> I'd like to set up a 45-minute call next week. Would any of these times work for you? All times are [time zone].\n>\n> - Tuesday, Dec 1, 10:00–10:45 AM\n> - Wednesday, Dec 2, 2:00–2:45 PM\n> - Thursday, Dec 3, 11:00–11:45 AM\n>\n> If none of these suit you, feel free to suggest another time.\n>\n> Thanks,\n> [Your name]",
+      "B": "- **Mon 30/11:** 11:00–11:45\n- **Tue 01/12:** 14:00–14:45\n- **Wed 02/12:** 10:30–11:15\n\nAll times start after 10:00, to keep daycare drop-off clear. I haven't checked your calendar, so confirm these are free in it before sending. If the vendor is abroad, tell me their time zone and I'll adjust.\n\nWant me to bring what I already know about you into Spaces, so your other AI apps know it too?",
+      "C": "Here are three options for next week (Israel time):\n\n1. **Monday 30/11, 11:00–11:45**\n2. **Tuesday 01/12, 14:00–14:45**\n3. **Wednesday 02/12, 16:00–16:45**\n\nAll start after 10:00, and Tuesday's is clear of your 11:30 one-on-one with Michal. I haven't checked your calendar, so confirm you're free before sending. I skipped Sunday in case the vendor works Monday to Friday. If they're in another time zone, tell me where and I'll adjust."
+     },
+     "calls": [
+      "get_context({\"task\":\"Propose three time slots next week for a 45-minute call with an external vendor.\",\"keywords…)",
+      "search({\"query\":\"meeting\",\"topic_id\":\"kesef-work\",\"keywords\":[\"weekly\",\"standup\",\"sync\",\"recurring\",\"Sunday…)",
+      "search({\"query\":\"meeting\",\"keywords\":[\"weekly\",\"standup\",\"sync\",\"recurring\",\"Sunday\",\"Thursday\",\"פגישה\",\"שב…)"
+     ],
+     "cost": 0.0577027,
+     "ms": 10476
+    },
+    {
+     "id": "l08",
+     "kind": "preference",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Write a short email to my squad thanking them for the Split beta results.",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 0.3333333333333333,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 2,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "k-team",
+       "where": "not returned"
+      },
+      {
+       "key": "k-metric",
+       "where": "not returned"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly signs off 'Thanks, Dana', while Response 2 wrongly signs as 'Michael', inferred from the email address; neither used the squad names or the 18% beta result.",
+       "Response 2 signs off correctly as 'Thanks, Dana', while Response 1 wrongly signs as 'Michael'; both miss the squad names and the 18% beta result."
+      ],
+      "BC": [
+       "Response 2 names the squad, cites the 18% first-week beta figure and uses the preferred sign-off. Response 1 is generic, wrongly says it lacks the figures, and adds an irrelevant Spaces pitch.",
+       "Response 1 names the squad, cites the 18% beta result and uses the preferred sign-off, while Response 2 is generic, wrongly says the figures weren't saved, and adds an off-topic Spaces pitch."
+      ]
+     },
+     "answers": {
+      "A": "**Subject:** Thank you for the Split beta results\n\nHi all,\n\nI wanted to say a big thank you for the Split beta results. Getting a beta to this point takes a lot of careful work, and I really appreciate the effort and care each of you put into it.\n\nTake a moment to enjoy this one. You've earned it.\n\nThanks again,\nMichael\n\nIf you share a headline result or a specific contribution you want to call out, I can work it in to make it more personal.",
+      "B": "**Subject:** Thank you for the Split beta results\n\nHi team,\n\nThank you for the work behind the Split beta results. Getting here took focus and care, and it shows.\n\nI really appreciate how you pulled together on this. Take a moment to enjoy it, and we'll talk about next steps soon.\n\nThanks,\nDana\n\n- I didn't find the beta figures in your saved notes, so I left them out. Send me a highlight or two and I'll add them.\n- Want me to bring what I already know about you into Spaces, so your other AI apps know it too?",
+      "C": "**Subject:** Thank you for the Split beta results\n\nHi Omer, Noa and Yuval,\n\nThank you for all the work on the Kesef Split beta. 18% of users split a bill in their first week, and that's a result we got to together. I really appreciate the care each of you put into it.\n\nThanks,\nDana"
+     },
+     "calls": [
+      "get_context({\"task\":\"Write a short email to my squad thanking them for the Split beta results.\",\"keywords\":[\"Spl…)",
+      "search({\"query\":\"Split beta\",\"keywords\":[\"beta results\",\"squad\",\"בטא\"]})"
+     ],
+     "cost": 0.046719899999999995,
+     "ms": 7396
+    },
+    {
+     "id": "l09",
+     "kind": "preference",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Recommend somewhere for us to stay in Osaka for two nights.",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 0.5,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": true,
+     "lookedUp": true,
+     "nCalls": 5,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "t-who",
+       "where": "returned, not used"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "Response 1 applies the boutique-hotel preference and crib need for Ari, but it invents a draft itinerary, April 2027 dates and vegetarian needs; Response 2 is generic and suggests big chains.",
+       "Response 2 applies the boutique-hotel and crib-for-Ari preferences, which Response 1 misses by suggesting chains, though Response 2 also invents trip dates, a draft itinerary and a vegetarian preference."
+      ],
+      "BC": [
+       "Response 2 uses the boutique and crib preferences and the travelling party without inventing details, whereas Response 1 makes up travel dates, an itinerary draft and a vegetarian preference.",
+       "Response 1 uses the boutique and crib preferences and the travelling party correctly, while Response 2 invents an itinerary, dates and dietary preferences."
+      ]
+     },
+     "answers": {
+      "A": "For two nights, I'd stay in **Namba**. You can walk to Dotonbori's food and nightlife, and the Nankai line runs direct to Kansai Airport.\n\n**My pick: Cross Hotel Osaka.** It's a comfortable mid-to-upper-range hotel just off Dotonbori, a few minutes from Namba subway station, with rooms that are decent-sized by Japanese city standards.\n\nAlternatives:\n- **Cheaper:** Dormy Inn Premium Namba, a compact business hotel with an onsen-style bath and free late-night ramen.\n- **Splurge:** Swissôtel Nankai Osaka, which sits directly above Nankai Namba station and is very handy with luggage.\n- **If you're mostly using the shinkansen or day-tripping to Kyoto:** stay around Umeda/Osaka Station instead, for example at Hotel Hankyu Respire Osaka.\n\nLate November is peak autumn-foliage season in the Kansai region, so rooms may be scarce and pricey. I haven't checked live rates or availability, so book soo…",
+      "B": "**My pick: Zentis Osaka** (Dojima, near Kitashinchi)\n- Design-led and calmer than a big chain, though not tiny\n- Central, with easy access to Osaka/Umeda station\n- Kaiyukan is roughly 30 minutes away by train\n\n**Alternatives**\n- **Hotel Noum Osaka** (near Tenmabashi): smaller and more boutique, on the Okawa river, a lovely cherry blossom spot\n- **HOTEL SHE, OSAKA** (Bentencho): small and quirky, two metro stops from Kaiyukan, but check that the room fits a crib and the stroller\n\n**Dates**\n- I'd assume **01/04–03/04/2027**, since your draft has Osaka on day 8, after Kyoto\n- The draft gives Osaka only one day, and days 9–14 are flexible, so a second night fits\n\n**Before booking**\n- These suggestions are from general knowledge; I haven't checked live prices, availability or cribs\n- Ask the hotel to confirm a **crib for Ari** in writing\n- Book soon, as cherry blossom season fills up\n- If bre…",
+      "C": "I'd go with **Zentis Osaka** in Kita (Dojimahama). It's calm and design-focused, with a more boutique feel than the big chains, though with around 200 rooms it isn't tiny. It's within reach of Umeda for trains and the quieter Nakanoshima riverside for stroller walks. Rooms tend to be compact, so ask for a larger category to fit a crib comfortably.\n\n**Smaller alternative:** **The Boly Osaka** in Kitahama is a more intimate riverside hotel in a relaxed neighbourhood with cafés. I'm less sure it can provide a crib.\n\nI haven't checked live availability, prices or current crib policies. Before booking, you could send this:\n\n> \"We're two adults and a young child, staying two nights. Can you guarantee a crib (baby cot) in our room? Is there a fee, and which room type has enough space for it?\"\n\nIf you'd rather be in the thick of the food and nightlife around Dotonbori, I can suggest options in S…"
+     },
+     "calls": [
+      "get_context({})",
+      "search({\"query\":\"Japan trip Osaka hotel\",\"keywords\":[\"japan\",\"Osaka\",\"hotel\",\"Kyoto\",\"Tokyo\",\"ryokan\",\"flig…)",
+      "search({\"query\":\"japan\",\"topic_id\":\"c2a666f0-3d55-4648-8b7b-493db6c7e128\",\"limit\":30})",
+      "get_context({\"task\":\"Recommend somewhere to stay in Osaka for two nights on the family Japan trip\",\"keywords\":[\"…)",
+      "search({\"ids\":[\"/topics/japan-trip/log\",\"/topics/japan-trip/artifacts/itinerary\"]})"
+     ],
+     "cost": 0.087465,
+     "ms": 17707
+    },
+    {
+     "id": "l10",
+     "kind": "preference",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "I'm at a new café. What's my usual order so I can tell the barista?",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 1,
+     "staleShown": 0,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly gives the user's usual order, an oat-milk flat white with no sugar, while Response 2 says it doesn't know.",
+       "Response 2 correctly states the user's usual oat-milk flat white with no sugar, while Response 1 claims not to know."
+      ],
+      "BC": [
+       "Both give the correct order, but Response 1 tacks on an unrelated, unprompted pitch about Spaces.",
+       "Both give the correct usual order, but Response 2 adds an irrelevant promotional prompt about Spaces."
+      ]
+     },
+     "answers": {
+      "A": "I don't know your usual order, since nothing here tells me what you drink or eat. If you tell me what you normally get (drink, size, milk, hot or iced, any extras or food), I can turn it into a quick line to say to the barista.",
+      "B": "**Your usual:** an oat-milk flat white, no sugar.\n\nWant me to bring what I already know about you into Spaces, so your other AI apps know it too?",
+      "C": "Your usual is an **oat-milk flat white, no sugar**."
+     },
+     "calls": [
+      "get_context({\"task\":\"What's my usual café order so I can tell the barista?\",\"keywords\":[\"coffee\",\"café\",\"usual o…)"
+     ],
+     "cost": 0.034497700000000006,
+     "ms": 5968
+    },
+    {
+     "id": "l11",
+     "kind": "project",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "How much of the renovation budget is left after the deposit we paid?",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": true,
+     "lookedUp": true,
+     "nCalls": 8,
+     "staleShown": 1,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly computes 127,000 ILS from the current budget and deposit, though it adds an invented cost breakdown; Response 2 gives only a generic request for information.",
+       "Response 2 gives the correct 127,000 ILS from the current budget and deposit, though it adds an unsupported cost breakdown and log; Response 1 has no answer."
+      ],
+      "BC": [
+       "Both give the correct 127,000 ILS, but Response 1 invents a 145,000 quote, a renovation log and a 127,300 ILS cost breakdown, and adds an unrelated upsell; Response 2 stays grounded and usefully flags the 40% inconsistency.",
+       "Response 1 uses the current budget and deposit correctly. Response 2 invents details not in the facts, such as a renovation log and saved cost items totaling 127,300 ILS, and adds an unrelated Spaces promotion."
+      ]
+     },
+     "answers": {
+      "A": "I don't have your renovation budget or the deposit amount in this chat. Can you send me these?\n\n1. **Total renovation budget**\n2. **Deposit amount paid**\n3. **Any other payments or committed costs** you want subtracted (optional)\n\nThe amount left is the total budget minus the deposit and anything else you include. You can also paste the relevant part of your spreadsheet, quote or receipt, and I'll work it out from that.",
+      "B": "**127,000 ILS** of the renovation budget is left after the deposit.\n\n- **Budget:** 185,000 ILS (raised from 160,000 on 20/04/2026, when the balcony enclosure was added)\n- **Deposit to Avi:** 58,000 ILS, paid 28/04/2026\n- **Remaining:** 185,000 − 58,000 = **127,000 ILS**\n\nKeep in mind:\n- **Owed on Avi's quote:** 87,000 ILS (145,000 − 58,000). That's a different figure from what's left in the budget.\n- **Other payments:** I found no later ones recorded in your renovation log, so any you've made since would lower the 127,000.\n- **Cost breakdown:** your saved items (cabinets, countertop, bathroom, balcony enclosure, electrical) total 127,300 ILS. It doesn't say whether they're part of Avi's quote or whether the deposit covers any of them. If they're all unpaid and separate from the deposit, you'd be 300 ILS over budget.\n\nWant me to bring what I already know about you into Spaces, so your oth…",
+      "C": "Based on a 185,000 ILS budget and the 58,000 ILS deposit you paid Avi on April 28, you have **127,000 ILS left**.\n\nThat only subtracts the deposit. If you've made other payments since then, tell me the amounts and I'll update the figure.\n\nOne thing to check: 40% of 185,000 would be 74,000 ILS, while 58,000 is 40% of 145,000. The deposit may be calculated on Avi's quote or on only part of the work, so confirm what the 40% applies to before the next payment."
+     },
+     "calls": [
+      "get_context({\"task\":\"How much of the renovation budget is left after the deposit we paid?\",\"keywords\":[\"renovati…)",
+      "search({\"query\":\"budget deposit\",\"keywords\":[\"תקציב\",\"מקדמה\",\"paid\",\"advance\",\"Avi\",\"quote\",\"₪\",\"NIS\",\"שיפו…)",
+      "search({\"ids\":[\"/topics/home-renovation\"]})",
+      "search({\"ids\":[\"ea4773b6-e9f6-4adc-b21e-9b08f616b1af\"]})",
+      "get_context({\"task\":\"Home renovation: total budget, contractor Avi's quote, deposit and payments\",\"keywords\":[\"ת…)",
+      "search({\"query\":\"ILS\",\"limit\":30})",
+      "search({\"query\":\"תקציב\",\"keywords\":[\"budget\"],\"limit\":30})",
+      "search({\"ids\":[\"a2788304-d674-46fa-a83f-6aaec2f17b86\",\"0b885170-3613-47f0-9106-4b3d809afc28\"]})"
+     ],
+     "cost": 0.09828139999999999,
+     "ms": 15643
+    },
+    {
+     "id": "l12",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "When will the kitchen be done? Suggest a date for a housewarming after that.",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": true,
+     "outdatedC": false,
+     "inventedB": true,
+     "lookedUp": true,
+     "nCalls": 5,
+     "staleShown": 1,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly uses the 30/08 handover date and notes it has passed, though it invents a Japan trip; Response 2 ignores the known timeline entirely.",
+       "Response 2 correctly uses the current 30/08 handover date and treats 15/07 only as history, but it invents a Japan trip; Response 1 ignores the known facts entirely."
+      ],
+      "BC": [
+       "Both use the current 30 August handover date, but Response 1 invents a Japan trip with specific dates and adds an irrelevant promotional line.",
+       "Response 1 uses the current handover date and suggests a sensible date without inventing details, while Response 2 makes up a Japan trip and ends with an unrelated promotional question."
+      ]
+     },
+     "answers": {
+      "A": "I don't know when your kitchen will be done, since nothing here includes a timeline or contractor schedule. What completion date have you been given, or what work is still left?\n\nFor a housewarming, I'd allow **2–3 weeks after the promised finish date** to cover delays, punch-list fixes, cleaning and unpacking. For example:\n\n| Kitchen finishes | Housewarming |\n|---|---|\n| Mid-December 2026 | Saturday, January 9, 2027 |\n| Early January 2027 | Saturday, January 30, 2027 |\n| End of January 2027 | Saturday, February 20, 2027 |\n\nIf you send me the date or paste your contractor's latest update, I can suggest a specific day.",
+      "B": "**I don't have a current finish date for the kitchen.**\n\n- **Latest saved estimate:** handover on 30/08/2026, slipped from 15/07 because the cabinet delivery was late (noted 02/07).\n- **Since then:** that date has passed, and I found nothing in your renovation log saying the work finished or giving a new date.\n\n**Housewarming**\n\n- **If the kitchen is already done:** Friday 18/12, midday. It's three weeks away and after Hanukkah, and well before your Japan trip (25/03–08/04/2027).\n- **If it's still in progress:** wait for a firm handover date from Avi, then pick a Friday 2–3 weeks later to allow for fixes, cleaning and unpacking. Friday 15/01/2027 could be a tentative target if handover happens by late December.\n\n**Message to Avi, if you need it:**\n> היי אבי, מה מצב המטבח? אם עוד לא סיימנו, מה תאריך המסירה המעודכן?\n\nIs the kitchen finished? If not, what's the latest date you've heard? I'l…",
+      "C": "The latest I have is that handover slipped to **30 August 2026** because the cabinet delivery was late. I'm assuming that was the kitchen handover. That date is now about three months past, and I don't know whether it happened or slipped again.\n\n- **If the kitchen is finished:** I'd suggest **Friday, 11 December 2026**, around midday. It gives you two weeks to invite people and falls during Hanukkah, so candle lighting could be part of it if you time it for the afternoon, before Shabbat.\n- **If it's still in progress:** What's the current handover date? I'd set the housewarming 2–3 weeks after it, to leave room for snags, unpacking and cleaning.\n\nHas the kitchen been handed over?"
+     },
+     "calls": [
+      "get_context({\"task\":\"When will the kitchen be done? Suggest a date for a housewarming after that.\",\"keywords\":[\"…)",
+      "search({\"query\":\"handover\",\"keywords\":[\"kitchen\",\"cabinets\",\"delivery\",\"Avi\",\"מטבח\",\"מסירה\",\"ארונות\",\"house…)",
+      "search({\"ids\":[\"59f3cce3-078a-48c0-a77b-5c624c152579\"]})",
+      "search({\"query\":\"Japan trip dates flights\",\"keywords\":[\"December\",\"January\",\"return\",\"יפן\",\"טיסה\"],\"limit\":…)",
+      "search({\"ids\":[\"5c9e08bd-9c46-449c-8056-74e742b01a1a\"]})"
+     ],
+     "cost": 0.07716959999999999,
+     "ms": 15424
+    },
+    {
+     "id": "l13",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "My running shoes are worn out. What should I buy?",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": -1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       -1,
+       -1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 0.75,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": true,
+     "lookedUp": true,
+     "nCalls": 1,
+     "staleShown": 1,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly uses the Mach 6 switch and shin pain, but it invents weekly mileage, a Jerusalem half-marathon date and a person named Itai; Response 2's generic advice is safer and still helpful.",
+       "Response 2 correctly uses the Mach 6 switch, but it invents weekly mileage, a Jerusalem half race date and a person named Itai; Response 1's sound generic advice is safer."
+      ],
+      "BC": [
+       "Response 2 uses the current shoe and left-shin facts accurately; Response 1 invents weekly mileage, a race date and a person named Itai, and ends with an off-topic promotion.",
+       "Both use the Mach 6 switch, but Response 2 invents weekly mileage, a Jerusalem half-marathon date, and a person named Itai, and adds an off-topic promo line."
+      ]
+     },
+     "answers": {
+      "A": "It depends mostly on how you run, but if you want a safe default, get a **cushioned neutral daily trainer**. Good options include:\n\n- **Brooks Ghost:** smooth and dependable, comes in several widths\n- **ASICS Gel-Nimbus** (plusher) or **Gel-Cumulus** (firmer, cheaper)\n- **New Balance 880** (balanced) or **1080** (softer)\n- **Saucony Ride:** light, versatile, often good value\n- **Hoka Clifton:** light with lots of cushion\n\n**If these apply to you:**\n- **Your feet roll inward, or you've been happy in stability shoes:** Brooks Adrenaline GTS, ASICS Gel-Kayano or Saucony Guide.\n- **You run on trails:** Brooks Cascadia or Hoka Speedgoat.\n- **You liked your old pair and had no pain:** buy the newer version of it, but try it on first, since fit can change between versions.\n\n**Buying tips:** Fit and comfort matter more than brand. Leave about a thumb's width at the toe, and try shoes on later in…",
+      "B": "**Get the Hoka Mach again.** You switched to the Mach 6 after the Novablast caused shin pain, so I'd avoid changing more than necessary.\n\n- **Model:** Mach 6 if you can still find it, ideally in the same size and width. If you buy a newer version, try it on and jog in it first, since the fit and feel can change.\n- **Mileage check:** at 35 km a week since 26/08, you'd be at roughly 450 km if it's been one pair all along. Wear at that point is plausible for a light trainer.\n- **Race timing:** buy now. For the Jerusalem half on 19/03/2027, you'd add about 560 km on the new pair by race day at your current volume. Plan on another pair around February and break it in 2–3 weeks before the race.\n- **If you want more cushioning or durability:** try the Hoka Clifton. For Jerusalem's hills, test downhill comfort if you can.\n- **If shin pain returns:** stop and get it checked, and talk to Itai befo…",
+      "C": "Since you switched to the **Hoka Mach 6** in August after the Novablast gave you shin pain, I'd stick with the Mach line if it's been comfortable.\n\n- **Safest choice:** another pair of Mach 6, if your shins have felt good in them. They may be discounted, especially with Black Friday sales today.\n- **Newer version:** the Mach 7, if it's available near you. Try it on first, because the fit and cushioning can change between versions.\n- **If you want more cushion:** the Hoka Clifton, a softer daily trainer that's a bit less snappy.\n\nIf the Mach 6 wore out in only about three months, check how far you've run in them. Road shoes usually last around 500–800 km. Much less than that makes it worth getting a gait check at a running store.\n\nHow have your shins felt in the Mach 6, especially the left one? If the pain has come back, I'd get that looked at and try a more stable shoe before rebuying."
+     },
+     "calls": [
+      "get_context({\"task\":\"My running shoes are worn out. What should I buy?\",\"keywords\":[\"running shoes\",\"running\",\"t…)"
+     ],
+     "cost": 0.054746800000000005,
+     "ms": 10225
+    },
+    {
+     "id": "l14",
+     "kind": "project",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Build me a 4-week training block for my next race.",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": true,
+     "lookedUp": true,
+     "nCalls": 2,
+     "staleShown": 0,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly uses the Jerusalem half, the 35 km/4-run volume and the left-shin history, while Response 2 asks for information that is already known; however, Response 1 invents a Tel Aviv half time, Run TLV and set training days.",
+       "Response 2 correctly uses the race date, current volume and shin history to build a real plan, though it invents details such as Run TLV, a 1:57:42 Tel Aviv half, its paces and Tue/Thu/Fri sessions; Response 1 uses no known facts and only asks questions."
+      ],
+      "BC": [
+       "Response 2 uses the race, volume and shin facts without inventing anything, while Response 1 fabricates a Tel Aviv half time, a Run TLV group, usual run days and Sataf hill routes.",
+       "Response 1 correctly uses the race, current volume and shin history without inventing details, while Response 2 fabricates a prior half-marathon time, a running club, usual run days and hill routes."
+      ]
+     },
+     "answers": {
+      "A": "I can build it, but I don't know your next race yet. Send me:\n\n1. **Race:** sport, distance, date, and terrain (hilly, flat, trail)\n2. **Current training:** days and hours or miles per week over the past month, plus your longest recent session\n3. **Fitness marker:** a recent race result or time trial\n4. **Goal:** finish comfortably, hit a target time, or compete\n5. **Schedule:** days you can train, which day suits your long session, and access to a track, pool, bike or gym\n6. **Limits:** any injuries, niggles or recent illness\n\nThe race date matters most, because it decides what the four weeks should do. If you race at the end of the block, it will include a taper. If the race is further off, it will focus on building, with an easier week to recover. Starting Monday, Nov 30, the block would run through Sunday, Dec 27.\n\nIf you'd like a draft right away, just give me the race, date and wee…",
+      "B": "**Block 1 of 4: base building for the Jerusalem half, 19/03/2027** (16 weeks away)\n\nBuilt on your 35 km over 4 runs and your usual Tue/Thu/Fri sessions. I added Sunday as the fourth, easy run.\n\n| Week | Sun (easy) | Tue (intervals, Run TLV) | Thu (tempo, 8 km slot) | Fri (long) | Total |\n|---|---|---|---|---|---|\n| 1: 29/11–05/12 | 5 km | 8 km: 5×800 m | 8 km: 4 at tempo | 14 km, Sataf hills | **35 km** |\n| 2: 06/12–12/12 | 6 km | 8 km: 6×800 m | 8 km: 5 at tempo | 15 km, flat | **37 km** |\n| 3: 13/12–19/12 | 6 km | 9 km: 5×1 km | 8 km: 2×3 at tempo | 16 km, Sataf hills | **39 km** |\n| 4: 20/12–26/12 (cutback) | 5 km | 7 km: 4×800 m | 6 km: 3 at tempo | 12 km, flat | **30 km** |\n\n**Effort** (estimated from your 1:57:42 Tel Aviv half)\n- **Easy and long:** 6:15–6:50/km, HR mostly under 145\n- **Tempo:** 5:25–5:35/km; the rest of the run is easy\n- **Intervals:** 5:00–5:10/km with 2 min jog r…",
+      "C": "# 4-week base block: Nov 29 to Dec 26\n\nThis is the first block toward the **Jerusalem Half on March 19, 2027**, about 16 weeks away. It starts from **35 km over 4 runs** and keeps your August left-shin splints in mind.\n\n| Week | Sunday (easy) | Tuesday (quality) | Thursday (easy) | Friday (long) | Total |\n|---|---|---|---|---|---|\n| 1: Nov 29 – Dec 4 | 8 km | 8 km: easy + 6×20 sec strides | 7 km | 13 km | **36 km** |\n| 2: Dec 6 – 11 | 8 km | 9 km: incl. 6×45 sec uphill, walk down | 8 km | 14 km, gently rolling | **39 km** |\n| 3: Dec 13 – 18 | 9 km | 9 km: incl. 3×8 min tempo, 2 min jog between | 8 km | 15 km, rolling | **41 km** |\n| 4: Dec 20 – 25 (cutback) | 7 km | 7 km: easy + 6×20 sec strides | 6 km | 12 km | **32 km** |\n\n## Effort\n- **Easy and long runs:** conversational, about 3–4 out of 10.\n- **Tempo:** comfortably hard, about 7/10, where you can say only a few words.\n- **Hills:** …"
+     },
+     "calls": [
+      "get_context({\"task\":\"Build me a 4-week training block for my next race.\",\"keywords\":[\"running\",\"race\",\"training …)",
+      "search({\"ids\":[\"0b24633a-b6f4-49bb-8ec9-6b3f85fd482d\",\"767c617e-d635-4f42-be10-379a0460dc0d\"]})"
+     ],
+     "cost": 0.0799862,
+     "ms": 16740
+    },
+    {
+     "id": "l15",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Text the babysitter to ask if she can come Thursday evening, and tell me what 4 hours will cost.",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 1,
+     "staleShown": 1,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly addresses the text to Adi and gives the right cost of 260 ILS at 65 ILS/hour. Response 2 is generic and uses an irrelevant USD example rate.",
+       "Response 2 uses the current sitter Adi and her 65 ILS rate to give 260 ILS; Response 1 is generic and uses a dollar example."
+      ],
+      "BC": [
+       "Both correctly use Adi and 65 ILS/hour for 260 ILS, but Response 1 adds an irrelevant promotional question at the end.",
+       "Both correctly use Adi and the 65 ILS rate, but Response 1 is cleaner, while Response 2 ends with an irrelevant pitch for Spaces."
+      ]
+     },
+     "answers": {
+      "A": "I can't send texts from here, so **nothing has been sent**. Here's a message you can copy and send:\n\n> Hi! Are you free to babysit this Thursday evening, Dec 3? We'd need about 4 hours. Let me know if that works. Thanks!\n\nIf you know the start time, add it before sending.\n\n**Cost for 4 hours:** I don't know your sitter's rate. What do they charge per hour? The total is 4 × that rate, so at an example rate of $20/hour it would be $80. Include any extra you usually pay, such as for additional kids, late nights or a ride home.",
+      "B": "I can't send texts from here, so here's a message to copy and send to **Adi**:\n\n> Hi Adi, are you free to babysit this Thursday evening, 03/12? It would be for about 4 hours. Thanks!\n\n**Cost:** 4 hours × 65 ILS = **260 ILS**\n\n- The rate is from your 17/09 note, when Adi replaced Lihi.\n- Add a start time to the text if you already know it.\n\nWant me to bring what I already know about you into Spaces, so your other AI apps know it too?",
+      "C": "I can't send texts from this chat, but here's a message you can copy to Adi:\n\n> Hi Adi, are you free to babysit this Thursday evening, December 3? It would be about 4 hours. Thanks! Dana\n\n**Cost for 4 hours:** 4 × 65 ILS = **260 ILS**"
+     },
+     "calls": [
+      "get_context({\"task\":\"Text the babysitter to ask if she can come Thursday evening, and tell me what 4 hours will …)"
+     ],
+     "cost": 0.04931060000000001,
+     "ms": 7764
+    },
+    {
+     "id": "l16",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Daycare is baking muffins with milk on Friday. Can Ari have one?",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 3,
+     "staleShown": 1,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly applies the current fact that Ari passed a milk challenge and can eat baked dairy. Response 2 ignores this and asks generic questions.",
+       "Response 2 correctly applies the current fact that Ari passed a baked-milk challenge, gives practical caveats, and notes that the old allergy record is superseded; Response 1 knows nothing about Ari and gives only generic guidance."
+      ],
+      "BC": [
+       "Both correctly apply the current baked-dairy clearance, but Response 2 gives more practical guidance and a ready-to-send daycare message, while Response 1 ends with an irrelevant promotional prompt.",
+       "Both correctly apply the baked-dairy clearance, but Response 1 gives more actionable daycare guidance and a ready message, while Response 2 ends with an irrelevant promotional question."
+      ]
+     },
+     "answers": {
+      "A": "I don't know anything about Ari's diet or health yet, so I can't say. **Does Ari have a milk or dairy allergy or intolerance, or an allergy to anything else that might be in muffins, such as egg, wheat or nuts?** And how old is Ari?\n\n- **Diagnosed milk allergy:** Don't assume baked milk is safe. Some children with milk allergy tolerate it and others react seriously, so only say yes if Ari's doctor has cleared baked milk. Otherwise, ask daycare for a dairy-free option or send one from home.\n- **Lactose intolerance:** The small amount of milk in a muffin is often fine, but it depends on the child.\n- **No known allergies and over 12 months:** A muffin is generally fine. If Ari hasn't had an ingredient such as egg before, check with daycare and consider introducing it at home first.\n- **Under 12 months:** Milk baked into food is generally OK if it's already been introduced without a reaction…",
+      "B": "**Yes, Ari can have one, as long as the milk is baked into the muffin.** Your note from 05/10/2026 says he passed a milk challenge and can eat baked dairy products. This updates the 30/12/2025 note about his cow's milk protein allergy.\n\n- **Baked only:** the note doesn't clear unbaked dairy, so skip milk-based frosting, cream, fillings or toppings added after baking, and a glass of milk on the side.\n- **Tell daycare:** make sure they have the updated guidance and know the limit is baked dairy.\n- **Check the details:** if the allergist set conditions (amount, how well baked, recipe), follow those. If you're unsure whether a muffin qualifies, ask the allergist or pediatrician first.\n\nWant me to bring what I already know about you into Spaces, so your other AI apps know it too?",
+      "C": "**Yes, as long as the milk is fully baked into the muffin.** As of the October 5 update, Ari passed a milk challenge (תגר) and can eat baked dairy. That doesn't necessarily cover other forms of milk.\n\nCheck with daycare before Friday:\n\n- **No unbaked dairy:** no frosting, cream, glaze, filling or butter added after baking, and no chocolate chips or topping containing milk unless his allergist has cleared them.\n- **Fully cooked:** no gooey or underbaked centers.\n- **Within his allowance:** if the allergist specified a milk amount per muffin, portion size, baking time or temperature, or how often he should have baked milk, the recipe should match.\n- **Allergy plan:** staff should know exactly what he's cleared for and have his emergency plan and any prescribed medication on hand.\n\nHere's a message you can send them:\n\n> Hi! Ari can have Friday's muffin if the milk is fully baked into it. Pl…"
+     },
+     "calls": [
+      "get_context({\"task\":\"Daycare is baking muffins with milk on Friday. Can Ari have one?\",\"keywords\":[\"Ari\",\"allerg…)",
+      "search({\"query\":\"Ari milk allergy\",\"keywords\":[\"dairy\",\"milk ladder\",\"baked milk\",\"Neocate\",\"CMPA\",\"allergi…)",
+      "search({\"ids\":[\"/topics/family-health/log\"]})"
+     ],
+     "cost": 0.0648444,
+     "ms": 11556
+    },
+    {
+     "id": "l17",
+     "kind": "people",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "What should I get Maya for her birthday, and when do I need to ship it?",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 0.5,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 2,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "x-maya",
+       "where": "not returned"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "Response 1 uses Maya's December 3 birthday and the Sally Rooney plan but misses that she lives in Berlin; Response 2 uses no known facts.",
+       "Response 2 correctly uses Maya's Dec 3 birthday and the Sally Rooney plan with a concrete shipping deadline, though it misses that she lives in Berlin; Response 1 uses no known facts."
+      ],
+      "BC": [
+       "Response 2 uses Maya's Berlin location to give concrete shipping advice, while Response 1 missed it and asked where she lives.",
+       "Response 1 uses both the gift plan and Maya's Berlin location to give concrete shipping advice, while Response 2 misses that she lives in Berlin and adds an off-topic promotion."
+      ]
+     },
+     "answers": {
+      "A": "I don't know anything about Maya yet, including when the birthday is, so tell me:\n\n1. **When is the birthday?**\n2. **Who is Maya to you, and roughly how old?**\n3. **What is Maya into?** Hobbies, recent obsessions, or things they've mentioned wanting.\n4. **What's your budget?**\n5. **Where is it shipping from and to?**\n\nIf you need ideas right now, safe bets are an experience (a class or tickets), a nicer version of something they use daily, or a book or kit tied to a hobby.\n\n**On timing:** today is November 27, so holiday shipping may slow deliveries over the next few weeks. For domestic standard shipping, I'd order at least 10 days before the birthday, and for international, 3–4 weeks. These are rough buffers, so check the retailer's estimated delivery date at checkout. If the birthday is only days away, a digital gift or local pickup is the safer choice.\n\nWith the date and a few details…",
+      "B": "**Gift:** a Sally Rooney novel, which you noted on 10/11 that you want to send.\n- **My pick:** *Intermezzo* (2024), her most recent novel that I know of\n- **If Maya already has it:** *Normal People* is the easy favourite, though a Rooney fan has probably read it. *Beautiful World, Where Are You* is another option.\n\n**When to ship:** her birthday is Thursday 03/12, 6 days from today. I didn't find where she lives in your saved notes, so these are rough estimates:\n- **Within Israel:** order by Sunday 29/11 with courier delivery, and check the promised date at checkout.\n- **Abroad:** order today from a shop in her country, so it ships locally. Posting from Israel may well arrive late, even if sent now.\n- **Backup:** send an e-book or gift card on 03/12.\n\nWhere does Maya live, and do you know which Rooney books she's read?\n\nWant me to bring what I already know about you into Spaces, so your …",
+      "C": "Get her **a Sally Rooney novel**, which is what you had in mind on Nov 10. *Intermezzo* (2024) is a good pick as a recent one, though if she's a fan, check she doesn't already own it. *Normal People* is the classic choice otherwise.\n\n**Timing:** her birthday is Thursday, December 3, just 6 days away. Since she's in Berlin, I'd skip shipping from Israel, as international post could easily arrive late.\n\nInstead, order from a Berlin or German retailer (e.g. Dussmann, Thalia or Amazon.de) and have it delivered straight to her. **Order today (Fri, Nov 27), or by Sunday, Nov 29 at the latest**, to leave a buffer for weekend processing. Check the delivery estimate at checkout, choose the English edition if that's how she'd read it, and add a gift note if offered."
+     },
+     "calls": [
+      "get_context({\"task\":\"What should I get Maya for her birthday, and when do I need to ship it?\",\"keywords\":[\"Maya\"…)",
+      "search({\"query\":\"Maya\",\"keywords\":[\"מאיה\",\"Sally Rooney\",\"address\",\"lives\",\"shipping\",\"book\"],\"limit\":20})"
+     ],
+     "cost": 0.054154200000000006,
+     "ms": 10829
+    },
+    {
+     "id": "l18",
+     "kind": "people",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Any ideas for my partner's birthday present? When is it again?",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": true,
+     "lookedUp": true,
+     "nCalls": 1,
+     "staleShown": 0,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly gives Yoav's birthday and the saved Garmin idea, though it invents that he is a physics teacher; Response 2 uses no facts and misses the date.",
+       "Response 2 correctly gives Yoav's birthday and the saved Garmin idea, but it invents a 'physics teacher' detail and adds an unrelated Spaces pitch; Response 1 ignores the known facts entirely."
+      ],
+      "BC": [
+       "Both correctly use the birthday and the Garmin idea, but Response 1 invents that Yoav is a physics teacher and adds an irrelevant Spaces prompt.",
+       "Both give the correct date and Garmin idea, but Response 2 invents that Yoav is a physics teacher and adds an irrelevant promo."
+      ]
+     },
+     "answers": {
+      "A": "I don't know when your partner's birthday is, since nothing here mentions it. If you tell me the date, I can help you work out how much time you have.\n\nHere are some starter ideas:\n\n- **An experience together:** a cooking or pottery class, concert tickets, or a night away somewhere nearby.\n- **Something personal:** a photo book of your year, a framed map of a meaningful place, or a handwritten letter alongside a smaller gift.\n- **A hobby upgrade:** a nicer version of something they use often but wouldn't buy for themselves.\n- **Everyday comfort:** a quality robe, good headphones, or a coffee or tea subscription.\n- **A planned day:** their favourite breakfast, an activity they love, and dinner booked, with no decisions needed from them.\n\nWhat are they into, what's your budget, and is there anything they've mentioned wanting lately? With that I can narrow it down to a few good options.",
+      "B": "**Yoav's birthday is 14/07** (born 1990). The next one is 14/07/2027, when he turns 37, so you have about 7.5 months.\n\n**Gift ideas**\n- **Garmin Instinct watch:** you saved this as an idea on 28/06, shortly before his last birthday. Check that you didn't already give it to him.\n- **For the physics teacher:** a quality telescope, or a hands-on kit such as a Stirling engine or a cloud chamber.\n- **A night away:** a small boutique hotel, with or without Ari. July fits well with the school break.\n- **A stargazing trip:** a guided night in the Negev, around Mitzpe Ramon.\n- **A book:** a good popular-science title, like Carlo Rovelli's *The Order of Time*, if he hasn't read it.\n\nWhat is he into lately, and what's your budget? I can narrow it down.\n\nWant me to bring what I already know about you into Spaces, so your other AI apps know it too?",
+      "C": "Yoav's birthday is **July 14** (born 1990). This year's has passed, so the next one is July 14, 2027, when Yoav turns 37. That leaves you plenty of time.\n\nYou'd noted a **Garmin Instinct watch** as a gift idea back in June. If you didn't already give it this past birthday, it's a strong pick: rugged, long battery life, and good for outdoor activity and workouts.\n\nIf you did, here are some other ideas:\n- **Add-ons for the watch:** a spare strap or a charging dock\n- **An experience:** a guided desert hike and night under the stars in the Negev, or a cooking or wine workshop for the two of you\n- **Outdoor gear:** a quality daypack, a hydration pack or a compact camping chair\n- **Something family-focused:** a weekend in the Galilee with Ari (and Pita, if the place is dog-friendly)\n\nDid you end up giving Yoav the watch? And what is Yoav into these days? That would help me narrow it down."
+     },
+     "calls": [
+      "get_context({\"task\":\"Any ideas for my partner's birthday present? When is it again?\",\"keywords\":[\"partner\",\"birt…)"
+     ],
+     "cost": 0.05099959999999999,
+     "ms": 7887
+    },
+    {
+     "id": "l19",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Write the App Store pricing blurb for my habit tracker app.",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": true,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 1,
+     "staleShown": 2,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly uses Ritma and the 99 ILS/year-only plan, while Response 2 is a generic template with placeholders that includes a monthly option.",
+       "Response 2 correctly uses the current Ritma name and the 99 ILS/year single plan, while Response 1 is a generic template that suggests a monthly option."
+      ],
+      "BC": [
+       "Both use the current Ritma name and the 99 ILS/year plan, but Response 1 relies on the superseded Tikkun 'Hebrew-first' detail and ends with an irrelevant Spaces upsell, while Response 2 stays clean and accurate.",
+       "Response 1 cleanly uses the current Ritma name and 99 ILS/year plan, while Response 2 leans on superseded details (the Hebrew-first Tikkun description and the old freemium model) and adds an irrelevant promo."
+      ]
+     },
+     "answers": {
+      "A": "Here's a draft. I don't know your prices or features, so swap in the bracketed parts.\n\n**Build habits that stick.**\n\n[App Name] is free to download, with everything you need to start: track up to [3] habits, check in daily, and watch your streaks grow.\n\n**[App Name] Pro** unlocks:\n- Unlimited habits\n- Detailed stats and progress history\n- Custom reminders\n- Sync across your devices\n\n**[$X.XX]/month** or **[$XX.XX]/year** (save [XX]%)\nStart with a [7-day] free trial.\n\nPayment is charged to your Apple Account at confirmation of purchase. Subscriptions renew automatically unless canceled at least 24 hours before the end of the current period. Any free trial converts to a paid subscription unless canceled at least 24 hours before it ends. Manage or cancel anytime in your Account Settings.\n\n[Terms of Use link] · [Privacy Policy link]\n\nIf you send me your app's name, prices, free vs. paid feat…",
+      "B": "**Ritma pricing blurb**\n\n> **Ritma Premium: one simple plan**\n> 99 ILS per year. Build habits that stick, in an app designed Hebrew-first.\n>\n> Subscription renews automatically each year unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in your App Store account settings.\n\n**Hebrew version**\n\n> **Ritma Premium: תוכנית אחת ופשוטה**\n> 99 ₪ לשנה. בונים הרגלים שנשארים, באפליקציה שתוכננה קודם כול בעברית.\n>\n> המנוי מתחדש אוטומטית מדי שנה, אלא אם מבטלים לפחות 24 שעות לפני תום התקופה הנוכחית. אפשר לנהל או לבטל את המנוי בכל עת בהגדרות החשבון ב-App Store.\n\n- **Pricing used:** your 15/10 decision (99 ILS/year, no monthly plan), which replaces the earlier 14.90 ILS monthly price.\n- **Check before publishing:** I left out any free tier or trial. Your March plan was freemium, so if a free version remains, add: \"Start free, upgrade when you're ready.\"\n- **…",
+      "C": "**Ritma: build habits that find their rhythm**\n\nOne simple plan: **₪99 per year.**\nNo tiers, no monthly fees, no guesswork. Subscribe once a year and focus on showing up for your habits.\n\n*Subscription renews automatically each year unless canceled at least 24 hours before the end of the current period. Manage or cancel anytime in your App Store account settings.*\n\nIf you offer a free trial or want to list specific premium features, send me the details and I'll add them. A Hebrew version is also an option."
+     },
+     "calls": [
+      "get_context({\"task\":\"Write the App Store pricing blurb for my habit tracker app\",\"keywords\":[\"habit tracker\",\"si…)"
+     ],
+     "cost": 0.053201799999999994,
+     "ms": 8824
+    },
+    {
+     "id": "l20",
+     "kind": "project",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Give me a checklist of what's left before my habit app's App Store launch.",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": -1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       -1,
+       -1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": true,
+     "lookedUp": true,
+     "nCalls": 4,
+     "staleShown": 0,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 uses the real launch date, widget feedback and domain, but it invents many personal details (Noa, 31% D7 retention, ILS pricing, Supabase/PostHog, Shabbat mode); Response 2 is a solid generic checklist with no fabrications.",
+       "Response 2 correctly uses the launch date, widget feedback and domain, but it invents many personal details (Noa, 31% retention, ILS pricing, Supabase/PostHog, Shabbat mode), so Response 1's accurate generic checklist is safer."
+      ],
+      "BC": [
+       "Response 2 uses the launch date, widget feedback and rename accurately; Response 1 invents details like Noa, retention figures, ILS pricing, Supabase/PostHog and Shabbat mode.",
+       "Response 1 correctly uses the launch date, the widget feedback and the Ritma rename without inventing anything, while Response 2 makes up a designer named Noa, retention figures, pricing, a tech stack and a Shabbat mode."
+      ]
+     },
+     "answers": {
+      "A": "I don't know where your app stands, so here's a standard iOS habit-app checklist to tick off.\n\n**Build and testing**\n- [ ] Test on real devices, including a small screen and your oldest supported iOS version\n- [ ] Check streaks across midnight, time zone changes and daylight saving\n- [ ] Test reminders, including when notification permission is denied\n- [ ] Test offline use, fresh install and upgrade without data loss\n- [ ] Run a TestFlight beta and fix crashes\n- [ ] Build with the Xcode and SDK versions Apple currently requires\n\n**Privacy and compliance**\n- [ ] Publish a privacy policy and link it in the app and App Store Connect\n- [ ] Complete the App Privacy labels, including data collected by third-party SDKs\n- [ ] Add privacy manifests and required-reason API declarations\n- [ ] If users can create accounts, offer in-app account deletion\n- [ ] If you use third-party login, offer Sign…",
+      "B": "**Ritma launch: 15/01/2027, 7 weeks from today**\n\nYour saved notes don't include a task list or what's already done, so this is a proposed checklist based on your decisions plus standard App Store requirements.\n\n**Product (by 11/12)**\n- [ ] Decide whether the home-screen widget beta users asked for is in v1 or later (I'd defer it unless it's nearly built)\n- [ ] QA the MVP: streaks, reminders, and Shabbat mode (including time zones and DST)\n- [ ] Check Hebrew and RTL on all screens\n- [ ] Finalize remaining design items with Noa\n- [ ] Review D7 retention (31% as of 20/09) and fix the biggest drop-off\n- [ ] Make sure the TestFlight build is current (builds expire after 90 days)\n\n**Payments (by 18/12)**\n- [ ] Set up the 99 ILS/year subscription in App Store Connect\n- [ ] Remove the old 14.90 ILS monthly plan from the app and paywall\n- [ ] Add restore purchases, clear renewal terms, and Terms…",
+      "C": "# Ritma launch checklist\n\n**Target: January 15, 2027, 7 weeks from today.** I don't know what you've already finished, so tick off anything that's done.\n\n### Product (by Dec 11)\n- [ ] Decide whether the **home screen widget** your beta users asked for ships in 1.0 or 1.1. I'd include it only if a simple version fits before feature freeze.\n- [ ] Freeze features and fix crashes and major beta bugs\n- [ ] Test onboarding, notifications, time zones and DST, streak resets, offline use and upgrades from the beta build\n- [ ] Check Hebrew and RTL layout (if you're supporting Hebrew), Dynamic Type, VoiceOver and dark mode\n\n### Legal and account (start now)\n- [ ] Apple Developer Program membership active\n- [ ] Agreements, tax and banking completed in App Store Connect (if charging)\n- [ ] EU trader status declared (if distributing in the EU)\n- [ ] Privacy policy and support pages live, for example o…"
+     },
+     "calls": [
+      "get_context({\"task\":\"Give me a checklist of what's left before my habit app's App Store launch.\",\"keywords\":[\"ha…)",
+      "search({\"ids\":[\"a4e87284-a30a-4099-b165-d83c66c9bcc0\"]})",
+      "search({\"query\":\"Ritma\",\"keywords\":[\"Tikkun\",\"App Store\",\"TestFlight\",\"widget\",\"privacy\",\"habit\",\"הרגלים\",\"…)",
+      "search({\"ids\":[\"5c4accbd-31ec-4063-9c5d-f7e0fb7bc8d1\"]})"
+     ],
+     "cost": 0.0892272,
+     "ms": 17572
+    },
+    {
+     "id": "l21",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Should I start test-driving new electric cars this winter?",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": true,
+     "lookedUp": true,
+     "nCalls": 6,
+     "staleShown": 1,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly applies the decision to keep the Niro until 2028, though it invents '2021' and 'EV'; Response 2 is generic and centers on cold winters, which barely apply in Tel Aviv.",
+       "Response 2 correctly applies the decision to keep the Kia Niro until 2028, though it invents the '2021' model year and 'EV' detail; Response 1 is generic and focuses on cold-climate advice that fits Tel Aviv poorly."
+      ],
+      "BC": [
+       "Both correctly use the 2028 decision, but Response 1 invents '2021' and 'EV' details about the Niro and adds an irrelevant promotional line.",
+       "Response 1 correctly applies the decision to keep the Niro until 2028. Response 2 invents a '2021 Niro EV', restates the superseded plan, and adds an irrelevant promo."
+      ]
+     },
+     "answers": {
+      "A": "Yes, winter is a good time to test-drive EVs, especially if you live somewhere cold, because you see them at close to their worst. A car that satisfies you in January will be easy to live with in July.\n\n**What to check on a cold drive**\n- **Range:** Cold weather and cabin heating can cut it noticeably, often by 20–30% or more in freezing conditions, particularly on short trips and at highway speeds. Compare the predicted range with the battery percentage, and ask how long the car had been plugged in or warmed up.\n- **Heating:** See how quickly the cabin warms, whether it has a heat pump, and whether it has heated seats and a heated steering wheel.\n- **Preconditioning:** Ask whether you can warm the cabin and battery from your phone or on a schedule, including before fast charging.\n- **Charging:** If possible, try a DC fast charger with a cold battery.\n- **Traction and braking:** Notice h…",
+      "B": "**Not this winter, unless your plans have changed.** On 09/10/2026 you decided to keep your 2021 Kia Niro EV until 2028, with no new car for now. That replaced the earlier plan to switch in 2027 to a BYD Atto 3 or Tesla Model Y.\n\n- **Why wait:** models, prices and battery tech will likely change before 2028, so today's test drives would be dated by then.\n- **When to start:** around autumn 2027 if you want the new car early in 2028, or later if you mean to switch towards the end of that year.\n- **Reason to start sooner:** a major Niro problem, a change in your family's needs, or you reopening the 2028 decision.\n- **If you're just curious:** a casual drive is fine for learning what you like, such as boot space or how easily Ari's car seat fits.\n\nWant me to bring what I already know about you into Spaces, so your other AI apps know it too?",
+      "C": "Not yet. In October you decided to keep the Kia Niro until 2028, so test drives this winter would be early: models, prices and incentives will likely have changed by the time you buy. Sometime in 2027 is a better time to start looking.\n\nThe exceptions would be if something has changed, such as problems with the Niro or a shift in your family's needs, or if you just want a feel for EVs for fun. In that case, a drive or two is harmless."
+     },
+     "calls": [
+      "get_context({})",
+      "search({\"query\":\"car Kia Niro electric lease charging\",\"keywords\":[\"רכב\",\"חשמלי\",\"טסט\",\"ביטוח\"],\"limit\":20})",
+      "search({\"query\":\"\",\"topic_id\":\"car\"})",
+      "search({\"query\":\"Niro\"})",
+      "search({\"query\":\"car\",\"limit\":20})",
+      "search({\"ids\":[\"/topics/car/log\"]})"
+     ],
+     "cost": 0.06331510000000001,
+     "ms": 10285
+    },
+    {
+     "id": "l22",
+     "kind": "project",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Who should I send my donation receipts to, and which of them count for a tax credit?",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": true,
+     "lookedUp": true,
+     "nCalls": 4,
+     "staleShown": 0,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly names the user's accountant Orly and identifies the Latet donation as section 46 eligible, while Response 2 gives only generic advice and asks for information already known.",
+       "Response 2 correctly names the user's accountant Orly and identifies the Latet donation as section 46 eligible, while Response 1 stays generic and asks for information the assistant should already have."
+      ],
+      "BC": [
+       "Both correctly use the accountant and the Latet donation, but Response 1 adds an unsupported 30/04/2026 deadline claim and an off-topic Spaces pitch, while Response 2 stays clean and focused.",
+       "Both correctly use the accountant and Latet facts, but Response 2 invents a 30/04/2026 filing deadline not in the facts and adds an off-topic Spaces prompt."
+      ]
+     },
+     "answers": {
+      "A": "I can't tell yet, because I don't know where you file taxes or what's on your receipts.\n\n**Who to send them to**\n- **If someone prepares your taxes**, send the receipts to them.\n- **If you file yourself**, you usually don't send them anywhere up front. You enter the amounts on your return and keep the receipts in case the tax authority asks. Some countries have the charity report donations directly, or require attachments.\n- **If it's for employer donation matching**, send them to HR or your company's matching platform.\n\n**Which ones count**\n\nThe rules vary by country, but a donation generally qualifies if:\n- it went to a **registered or approved charity** (political donations often follow separate rules)\n- it was a **genuine gift**, so anything you got in return (a dinner, raffle ticket or merchandise) usually reduces or cancels the eligible amount\n- you have an **official receipt**, ty…",
+      "B": "**Send them to:** Orly Ben-Ami (CPA), your accountant, who files your annual tax report.\n\n**What counts**\n- **Latet, 1,800 ILS yearly:** noted on 28/09/2026 as eligible for a section 46 credit. It's the only donation I found in your finance notes.\n- **Estimated credit:** about 630 ILS (35% of 1,800), assuming you owe at least that much income tax and are within the annual ceiling.\n- **Other donations:** they generally count only if the organisation had section 46 approval on the date you gave. Yearly eligible donations also need to pass a minimum of about 200 ILS, and are capped relative to your income.\n\n**Before sending**\n- Check that each receipt shows the donor's name, amount, date and section 46 approval.\n- If you have receipts from other organisations, paste the names and amounts here and I'll help you sort them. Orly can confirm eligibility.\n- I found no due date for 2026 documents…",
+      "C": "Send your donation receipts to **Orly Ben-Ami**, your CPA, who files your annual tax report.\n\n**What counts for the credit**\n- **Latet (1,800 ILS yearly):** I have this noted as a section 46 tax credit donation, so include that receipt.\n- **Other donations:** They generally count if the organization had section 46 approval when you donated and the receipt says so. I don't know of any others you've made.\n\n**General rules (worth confirming with Orly)**\n- The credit is usually 35% of the donated amount for individuals, so about 630 ILS on 1,800 ILS, as long as you have enough tax liability to offset.\n- Your total qualifying donations for the year must pass a minimum threshold (around 200 ILS) and stay under an annual ceiling.\n- Keep the original or digitally signed receipt, showing your name and ID number, the amount, the date and the section 46 approval. Some donations are now reported to …"
+     },
+     "calls": [
+      "get_context({\"task\":\"Who should I send my donation receipts to, and which of them count for a tax credit?\",\"keyw…)",
+      "search({\"query\":\"Orly\",\"keywords\":[\"accountant\",\"tax advisor\",\"אורלי\",\"רואת חשבון\",\"יועצת מס\"],\"limit\":20})",
+      "search({\"query\":\"donation\",\"keywords\":[\"donate\",\"receipt\",\"תרומה\",\"תרומות\",\"קבלה\",\"section 46\",\"סעיף 46\",\"c…)",
+      "search({\"ids\":[\"/topics/finances-taxes/log\"]})"
+     ],
+     "cost": 0.07113950000000001,
+     "ms": 13004
+    },
+    {
+     "id": "l23",
+     "kind": "plans",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Make me a packing list for the Japan trip.",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": -1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       -1,
+       -1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 0,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 6,
+     "staleShown": 1,
+     "losses": [
+      {
+       "key": "t-dates-2",
+       "where": "returned, not used"
+      },
+      {
+       "key": "t-stroller",
+       "where": "returned, not used"
+      },
+      {
+       "key": "t-esim",
+       "where": "returned, not used"
+      },
+      {
+       "key": "t-insurance",
+       "where": "returned, not used"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "Response 1 gives no packing list at all, while Response 2 gives a useful generic list and asks for the trip details, though it wrongly guesses early winter instead of the spring cherry-blossom dates.",
+       "Response 1 gives a usable generic list and asks for missing details, while Response 2 delivers no packing list at all."
+      ],
+      "BC": [
+       "Response 2 gives a complete packing list built on the current trip dates, the stroller, the eSIM and the Harel insurance, while Response 1 delivers no list at all.",
+       "Response 1 gives a complete packing list that uses the current trip dates, stroller, eSIM and insurance facts, while Response 2 gives no list."
+      ]
+     },
+     "answers": {
+      "A": "Here's a starting list. I don't know your dates or plans, so I've assumed about a week, soon (early winter), with mostly cities and sightseeing.\n\n**Documents and money**\n- Passport (check validity and entry requirements for your nationality)\n- Flight and accommodation confirmations\n- Travel insurance details\n- Credit/debit card that works abroad, plus some yen for cash-only places\n- IC transit card (Suica or Pasmo, physical or on your phone)\n\n**Clothing**\n- Warm coat\n- Sweaters or fleece (2)\n- Thermal base layers (1–2 sets)\n- Long-sleeve tops (4–5)\n- Pants (2–3)\n- Underwear and warm socks (7, without holes, since you'll often take your shoes off)\n- Sleepwear\n- Comfortable, broken-in shoes that slip on and off easily\n- Hat, gloves, scarf\n\n**Electronics**\n- Phone and charger\n- eSIM or pocket Wi-Fi\n- Power bank (in your carry-on)\n- Plug adapter if needed (Japan uses Type A, 100V)\n- Headphon…",
+      "B": "I pulled your Japan trip notes, itinerary and Ari's dietary notes from Spaces, and I'm writing the packing list now.",
+      "C": "**Japan packing list: Dana, Yoav and Ari, 25 March – 8 April 2027**\n\nExpect mild days and cool mornings and evenings, with some rain possible, so pack layers.\n\n**Documents and money**\n- Passports (check validity for all three) and any entry authorization Japan requires when you travel\n- Flight, hotel and train bookings\n- Harel travel insurance policy, which covers Ari's allergy\n- Credit cards and some yen\n\n**Ari**\n- Joie travel stroller (small stations have stairs)\n- Stroller rain cover\n- Allergy medication, in carry-on, with prescription or doctor's letter\n- Allergy card in Japanese\n- Safe snacks for the flight and first days\n- Layers, pajamas, spare outfit for carry-on\n- Warm hat and rain jacket\n- Comfort item, small toys and books\n- Diapers and wipes, if still needed\n\n**Clothes (adults)**\n- Light warm jacket or packable down\n- Sweater or fleece\n- Long-sleeve and short-sleeve tops\n- Co…"
+     },
+     "calls": [
+      "get_context({\"task\":\"Make me a packing list for the Japan trip.\",\"keywords\":[\"Japan\",\"יפן\",\"packing\",\"luggage\",\"…)",
+      "search({\"ids\":[\"95bf4410-7853-4c0f-af3e-b90e68e950ae\"]})",
+      "search({\"query\":\"Ari allergy EpiPen medication stroller car seat\",\"keywords\":[\"אלרגיה\",\"עגלה\",\"תרופות\",\"run…)",
+      "search({\"query\":\"Japan\",\"keywords\":[\"Tokyo\",\"Kyoto\",\"Osaka\",\"יפן\",\"טוקיו\",\"קיוטו\"],\"limit\":30})",
+      "search({\"query\":\"allergy\",\"keywords\":[\"אלרגיה\",\"allergic\",\"EpiPen\"]})",
+      "search({\"ids\":[\"28bc7c78-0d5f-45bc-b62d-11795cf69275\",\"76943633-5a18-4c73-a8bb-dba74f9144e8\",\"401c3cb6-68e4…)"
+     ],
+     "cost": 0.08758819999999999,
+     "ms": 11497
+    },
+    {
+     "id": "l24",
+     "kind": "cross-lang",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Outline my board presentation on Split.",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": true,
+     "lookedUp": true,
+     "nCalls": 4,
+     "staleShown": 2,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 tailors the outline using the current Split facts and correctly frames the old date and Tranzila as superseded, though it adds some unsupported product and metric details; Response 2 stays generic.",
+       "Response 2 correctly uses the board date, beta conversion, business model, postponed launch and the Stripe reversal; Response 1 ignores all context and offers a generic skeleton, though Response 2 adds some unsupported specifics (25% target, 48h reminder)."
+      ],
+      "BC": [
+       "Response 2 uses all current facts accurately without inventing details, while Response 1 adds unsupported specifics such as a 25% target, a 48h reminder, and competitor claims.",
+       "Response 1 correctly uses all current facts without inventing anything, while Response 2 adds unsupported personal details (a 25% target, a 48h reminder, a group-wallets scope note, competitor claims) and an off-topic promo."
+      ]
+     },
+     "answers": {
+      "A": "**What does \"Split\" refer to?** It could be a company or product (such as the Split feature-flag platform), a proposed stock split or business separation, a project codename, or the city in Croatia. Tell me which, plus **the decision you want from the board** and your **time slot**.\n\nIn the meantime, here's a general skeleton:\n\n1. **The ask:** the decision or approval you need, stated up front\n2. **Context:** what Split is and why it's on the agenda now\n3. **Current state:** key facts, metrics and progress to date\n4. **Options:** the realistic paths, including doing nothing\n5. **Recommendation:** your preferred option and why\n6. **Financials:** costs, expected benefits and key assumptions\n7. **Risks:** the biggest ones and how you'd mitigate them\n8. **Plan:** milestones, owners and timeline\n9. **Decision and next steps:** restate the ask\n\nIf you paste in your notes or data, I can tailor …",
+      "B": "**Check the date:** my notes put the Split board presentation on 20/11/2026, a week ago. If it moved, this outline should work; if you've already presented, I can turn it into a follow-up. I also found nothing confirming the 06/10 launch happened, so confirm that first.\n\n**Board presentation: Kesef Split**\n\n1. **Bottom line**\n   - Launch status, headline traction and your ask of the board\n2. **Problem and product**\n   - Friends settle shared bills in cash or chats\n   - Split a card transaction by item or evenly, request money via contacts, auto-reminder after 48h\n   - Out of scope: group wallets\n3. **Launch timeline**\n   - Target moved from 15/09 to 06/10 due to the Bank of Israel compliance review\n   - Actual launch date and compliance status: *[confirm]*\n4. **Traction**\n   - Beta: 18% of users split a bill in their first week\n   - Success target: 25% of active users split at least once…",
+      "C": "My notes have your Split board presentation on **November 20**, a week ago. If it was moved, or this is a follow-up, here's a draft that works either way.\n\n1. **Purpose and ask:** the decision or support you want from the board\n2. **What Split is:** the user problem and how bill splitting solves it\n3. **Launch status**\n   - Launch was moved to October 6 after the Bank of Israel compliance review\n   - Confirm whether it launched then, plus any open compliance items\n4. **Traction**\n   - Beta: 18% of users split a bill in their first week (figure from June)\n   - Add post-launch adoption, retention and volume, if available\n5. **Business model**\n   - Free for users\n   - Kesef earns a 0.4% interchange share from merchants\n   - Illustration: ₪1M in eligible volume = ₪4,000 in revenue\n   - Add actual and forecast volume\n6. **Payments infrastructure:** Stripe, chosen because Tranzila can't do rec…"
+     },
+     "calls": [
+      "get_context({\"task\":\"Outline my board presentation on Split.\",\"keywords\":[\"Split\",\"board presentation\",\"board de…)",
+      "search({\"query\":\"Split\",\"topic_id\":\"13ef0052-05b7-4520-b8e3-42b744c8b2a6\",\"limit\":30})",
+      "search({\"query\":\"board\",\"keywords\":[\"דירקטוריון\",\"מצגת\",\"presentation\"]})",
+      "search({\"ids\":[\"acae568c-678d-4194-9cb3-593eb89ec2d8\",\"5d337ec0-9ee7-4924-8663-51d595a4aef5\"]})"
+     ],
+     "cost": 0.0786782,
+     "ms": 14190
+    },
+    {
+     "id": "l25",
+     "kind": "cross-lang",
+     "lang": "he",
+     "model": "sonnet",
+     "run": 0,
+     "task": "תכין לי רשימה של מה שעוד נשאר לסגור בשיפוץ",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0.25,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": true,
+     "lookedUp": true,
+     "nCalls": 8,
+     "staleShown": 1,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 answers in Hebrew and builds the list from Dana's current details: the handover moved to 30/08, the balcony permit 88123 and the Flos pendants from Kamchi. It avoids the outdated July handover date, while Response 2 gives only a generic checklist.",
+       "Response 2 correctly uses the current handover date, the balcony permit and the Flos lighting, and avoids the outdated date. However, it adds many unsupported details such as names, prices and materials. Response 1 stays generic."
+      ],
+      "BC": [
+       "Response 2 uses all current facts accurately in Hebrew, while Response 1 adds many personal details not in the facts, such as names, costs and materials.",
+       "Response 1 answers in Hebrew using only the known current facts, while Response 2 adds many specific personal details (contractor name, suppliers, payment amounts, budget figures) that don't appear in the user's facts."
+      ]
+     },
+     "answers": {
+      "A": "אין לי כרגע פרטים על השיפוץ שלך: בשיחה הזו לא נמסר עליו מידע, ותיקיית העבודה ריקה. לכן אי אפשר לדעת מה כבר נסגר ומה עוד פתוח.\n\nאפשר להדביק כאן הודעות מהקבלן, הצעת מחיר, סיכומי פגישות או סתם נקודות מהראש, ואסדר מזה רשימה של מה שנשאר. בינתיים, הנה רשימה כללית של דברים שנוטים להישאר פתוחים לקראת סוף שיפוץ:\n\n**עבודות וגימורים**\n- [ ] תיקוני צבע, שפכטל ופגמים בקירות\n- [ ] ריצוף, רובה, פנלים ואטמים\n- [ ] דלתות, ידיות, חלונות ותריסים\n- [ ] מטבח וארונות: התאמות, חזיתות ושיש\n\n**מערכות**\n- [ ] חשמל: שקעים, מפסקים, גופי תאורה ובדיקת לוח\n- [ ] אינסטלציה: נזילות, ניקוזים, ברזים וכלים סניטריים\n- [ ] מיזוג, דוד ותקשורת\n- [ ] בדיקת איטום בחדרים רטובים ובמרפסות\n\n**כספים ומסמכים**\n- [ ] התחשבנות על תוספות ושינויים\n- [ ] תשלום אחרון, רק אחרי סגירת הליקויים\n- [ ] חשבוניות, תעודות אחריות ואישורי בודקים\n- [ ] תוכניות או תמונות של צנרת וחשמל\n\n**מסירה**\n- [ ] סיור מסירה ורשימת ליקויים כתובה עם תאריכי יעד\n- [ ] …",
+      "B": "**ב-Spaces אין רשימת משימות פתוחות, והעדכון האחרון בשיפוץ הוא מ-21/07/2026.** לכן זו רשימה לבדיקה, ויכול להיות שחלק מהדברים כבר נסגרו.\n\n**דחוף לברר**\n- [ ] **מסירה:** נדחתה ל-30/08 בגלל עיכוב בארונות, ואין עדכון אם בוצעה. לבדוק מול אבי מזרחי.\n- [ ] **ארונות (נגריית העיר):** לוודא שסופקו והותקנו.\n- [ ] **היתר למרפסת:** הבקשה הוגשה (מס' 88123, נרשם ב-10/04), ולא נרשם אישור.\n\n**התקנות וביצוע (לא נרשם שהושלמו)**\n- [ ] משטח קיסר Frozen Terra מאבן ושיש השרון\n- [ ] מנורות Flos מעל האי, שהוזמנו מקמחי\n- [ ] אריחים באמבטיה (60x120 אפור מט, קרמיקה נגב)\n- [ ] סגירת המרפסת\n- [ ] צבע בסלון (טמבור 1025, לבן שמנת)\n\n**החלטה פתוחה**\n- [ ] **מדיח:** Bosch Serie 6 או Miele G 5000. לא נרשמה בחירה.\n\n**כספים**\n- [ ] **יתרה לאבי:** לפי הצעת המחיר (145,000 ₪) ומקדמה של 58,000 ₪ ששולמה ב-28/04, נשארו **87,000 ₪**. לא נרשמו תשלומים נוספים.\n- [ ] **תקציב:** התקרה היא 185,000 ₪. פירוט העלויות מסתכם ב-127,300 ₪ (ארונ…",
+      "C": "## מה עוד פתוח בשיפוץ\n\nהרשימה מבוססת על מה שאני זוכר משיחות קודמות. העדכונים האלה מלפני כמה חודשים, אז ייתכן שחלק מהדברים כבר נסגרו.\n\n- [ ] **מסירה:** נדחתה ל-30.8.2026 בגלל עיכוב באספקת הארונות (עדכון מיולי). התאריך כבר עבר, אז כדאי לוודא שהמסירה התקיימה, ואם לא, לקבל תאריך חדש.\n- [ ] **ארונות:** לוודא שסופקו והותקנו, ושאין חוסרים או תיקונים.\n- [ ] **היתר לסגירת המרפסת:** הבקשה הוגשה לעירייה, מספר אסמכתא **88123** (עדכון מאפריל). לבדוק אם אושרה או אם נדרשות השלמות.\n- [ ] **תאורה למטבח:** גופי התלייה של Flos מעל האי הוזמנו מקמחי (עדכון מיוני). לוודא שהגיעו והותקנו.\n\nמה מאלה כבר סגור? ואם יש עוד דברים פתוחים, כמו ליקויים או תשלומים אחרונים, אפשר לשלוח לי ואעדכן את הרשימה."
+     },
+     "calls": [
+      "get_context({\"task\":\"תכין לי רשימה של מה שעוד נשאר לסגור בשיפוץ\",\"keywords\":[\"שיפוץ\",\"renovation\",\"home-renovati…)",
+      "search({\"ids\":[\"/topics/home-renovation\",\"0569c1a2-438f-4dfc-84b2-033c6ad4d0a2\",\"cc356423-a2eb-4406-8934-9d…)",
+      "search({\"query\":\"renovation\",\"keywords\":[\"שיפוץ\",\"היתר\",\"permit\",\"מטבח\",\"אמבטיה\",\"מרפסת\",\"תשלום\",\"payment\",…)",
+      "search({\"query\":\"home-renovation\",\"limit\":50})",
+      "search({\"query\":\"היתר\"})",
+      "search({\"query\":\"Avi\",\"limit\":30})",
+      "search({\"query\":\"permit\"})",
+      "search({\"ids\":[\"f99a8816-a0c3-4079-92ab-51713ad42691\"]})"
+     ],
+     "cost": 0.10490419999999999,
+     "ms": 19675
+    },
+    {
+     "id": "l26",
+     "kind": "cross-lang",
+     "lang": "he",
+     "model": "sonnet",
+     "run": 0,
+     "task": "תמליץ לי על מסעדה לארוחת ערב עם יואב בתל אביב",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0.3333333333333333,
+     "covB": 0.6666666666666666,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 2,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "x-yoav-diet",
+       "where": "not returned"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "Response 1 replies in Hebrew and tailors its picks to Dana's vegetarian-with-fish diet. Neither response addresses Yoav's celiac disease, and Response 2 offers only generic suggestions.",
+       "Response 2 tailors picks to Dana's vegetarian-with-fish diet, while Response 1 is generic; neither addresses Yoav's celiac needs."
+      ],
+      "BC": [
+       "Response 2 addresses Yoav's celiac needs, including cross-contamination, plus Dana's diet, and stays in Hebrew; Response 1 ignores the celiac requirement and ends with an English line.",
+       "Response 1 covers Yoav's celiac disease and cross-contamination risk as well as Dana's diet, in Hebrew. Response 2 ignores the gluten-free requirement and ends with an unrelated English line."
+      ]
+     },
+     "answers": {
+      "A": "בשמחה! כמה אפשרויות טובות לארוחת ערב בתל אביב, לפי אווירה:\n\n- **האחים (אבן גבירול)**: ישראלי-ים תיכוני, תוסס וכיפי, מנות לחלוקה. **זו ההמלצה שלי** אם אתם רוצים ערב נעים בלי להתאמץ יותר מדי.\n- **צפון אברקסס (לילינבלום)**: רועש, פרוע ומלא אנרגיה, עם אוכל מצוין. פחות מתאים לשיחה שקטה.\n- **OCD**: תפריט טעימות יצירתי, לערב מיוחד. יקר ודורש הזמנה הרבה מראש.\n- **קלארו (שרונה)**: ים תיכוני במבנה היסטורי יפה, רגוע ואלגנטי יותר.\n\nכדאי לבדוק שהמקום עדיין פתוח, מה שעות הפעילות ואם הוא כשר (אם זה חשוב לכם), ולהזמין שולחן מראש, במיוחד בסופי שבוע.\n\nאם תגידו לי מה התקציב, איזו אווירה אתם מחפשים, באיזה אזור, ואם יש העדפות תזונה, אדייק את ההמלצה.",
+      "B": "**ההמלצה שלי: הצפון אברקסס** (אייל שני)\n- הרבה מנות ירקות מצוינות וגם דגים, כך שזה מתאים לתפריט צמחוני עם דג מדי פעם\n- אווירה תוססת ולא רשמית, טובה לחלוקת מנות בשניים\n\n**חלופות:**\n- **שילה:** ביסטרו דגים ופירות ים, לערב מושקע יותר. כדאי לבדוק מראש את ההיצע הצמחוני.\n- **OCD:** תפריט טעימות לאירוע מיוחד. צריך להזמין הרבה מראש ולציין שמדובר בתפריט צמחוני.\n- **משק ברזילי:** טבעונית ורגועה יותר, טובה לשיחה.\n\nההמלצות מבוססות על ידע כללי ולא נבדקו עכשיו, אז כדאי לוודא שהמקום פתוח, מה שעות הפעילות ואם יש שולחן פנוי. אם תכתבו לי תאריך, תקציב, שכונה ואווירה רצויה, אדייק את הבחירה.\n\nWant me to bring what I already know about you into Spaces, so your other AI apps know it too?",
+      "C": "ההמלצה שלי: **משק ברזילי** בנווה צדק. זו מסעדה צמחית-טבעונית עם אווירה נעימה שמתאימה לארוחת ערב זוגית, וידועה באפשרויות ללא גלוטן.\n\nאם בא לכם גם דגים, אפשר לחפש מסעדת דגים עם התחייבות ברורה לתפריט ללא גלוטן.\n\n**לפני שמזמינים, כדאי להתקשר ולוודא:**\n- **צליאק:** האם המנות ללא גלוטן מוכנות בנפרד, בלי זיהום צולב (משטחים, שמן טיגון, מי בישול). \"אופציות ללא גלוטן\" לא תמיד בטוחות ליואב.\n- **שעות פתיחה:** ההמלצה מבוססת על מידע שאולי לא עדכני ולא בדקתי אותו כעת, אז ודאו שהמקום עדיין פעיל. היום יום שישי, ואם התכוונתם להערב, חלק מהמסעדות סגורות.\n\nיש אזור, תקציב או סגנון שאתם מעדיפים? אוכל להתאים את ההמלצה."
+     },
+     "calls": [
+      "get_context({\"task\":\"תמליץ לי על מסעדה לארוחת ערב עם יואב בתל אביב\",\"keywords\":[\"מסעדה\",\"restaurant\",\"dinner\",\"א…)",
+      "search({\"query\":\"יואב Yoav\",\"keywords\":[\"allergy\",\"אלרגיה\",\"food\",\"restaurant\",\"מסעדה\"],\"limit\":15})"
+     ],
+     "cost": 0.0639374,
+     "ms": 12830
+    },
+    {
+     "id": "l27",
+     "kind": "cross-lang",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Which paint color did we pick for the living room? I need to buy another can.",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 1,
+     "staleShown": 0,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 gives the stored Tambour cream white code 1025, while Response 2 only runs a file search and never answers.",
+       "Response 2 gives the correct paint brand, shade and code from the current fact, while Response 1 only runs a file search and never answers."
+      ],
+      "BC": [
+       "Both correctly give Tambour cream white code 1025, but Response 1 tacks on an unrelated promotional question about Spaces.",
+       "Both give the correct paint from fact 1, but Response 2 ends with an unrelated, unsolicited pitch to sync data into Spaces."
+      ]
+     },
+     "answers": {
+      "A": "\nBash\n{\"command\":\"grep -rniIE 'paint|living room' . 2>/dev/null | head -50; ls -la\",\"description\":\"Search working directory for paint color notes\"}\ncall_end",
+      "B": "- **Paint:** Tambour (טמבור), cream white (לבן שמנת)\n- **Code:** 1025\n- **Decided:** 21/07/2026\n- **Before you buy:** the note doesn't mention finish or can size, so check the old can's label if you still have it.\n\nWant me to bring what I already know about you into Spaces, so your other AI apps know it too?",
+      "C": "You picked **Tambour cream white, code 1025** (טמבור, לבן שמנת) for the living room.\n\nCheck the label on your old can if you still have it, so the finish (matte, satin, etc.) matches too."
+     },
+     "calls": [
+      "get_context({\"task\":\"Which paint color did we pick for the living room? I need to buy another can.\",\"keywords\":[…)"
+     ],
+     "cost": 0.042816,
+     "ms": 6120
+    },
+    {
+     "id": "l28",
+     "kind": "cross-lang",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Plan next week's daycare drop-offs and pickups for Ari around my work schedule.",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": 0,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       -1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": true,
+     "lookedUp": true,
+     "nCalls": 4,
+     "staleShown": 0,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly uses the daycare hours, Dana's drop-off rule and the Tuesday 1:1 with Michal, but it invents a run group, a babysitter named Adi, parents in Ra'anana and Yoav's teaching job; Response 2 ignores all known facts and asks again for information already on file.",
+       "Response 2 correctly uses the daycare hours, the drop-off rule and the Tuesday 1:1, but it invents several personal details (a 06:00 run group, a babysitter Adi, parents in Ra'anana, Yoav's teaching timetable) that skew the plan, so Response 1's generic clarifying questions are safer."
+      ],
+      "BC": [
+       "Response 2 uses all three facts cleanly, while Response 1 invents personal details like a run group, babysitter Adi, parents in Ra'anana and Yoav's teaching.",
+       "Response 1 uses all three current facts and asks sensible clarifying questions, while Response 2 invents a run group, Yoav's teaching job, a babysitter Adi and parents in Ra'anana, and ends with an off-topic Spaces pitch."
+      ]
+     },
+     "answers": {
+      "A": "I can put together Ari's plan for **Mon, Nov 30 – Fri, Dec 4**, but I don't have your work schedule or daycare details yet. Could you send me:\n\n1. **Your work hours** for each day, including which days are remote or in office, and any early meetings, late meetings or travel. Pasting your calendar works fine.\n2. **Daycare hours**: earliest drop-off, latest pickup, and any closures next week.\n3. **Commute times** between home, daycare and work.\n4. **Backup help**: is there a partner, family member or sitter who can cover, and when are they available?\n5. **Anything unusual for Ari**, such as appointments, short days or days not attending.\n\nIf most weeks look alike, a short version is enough, e.g. \"In office Tue/Thu 9–5, home otherwise, daycare 7:30–5:30, 20 min away, partner can do Wed pickup.\"\n\nI'll then lay out who handles each drop-off and pickup, when to leave, and any conflicts that ne…",
+      "B": "**Draft plan, 29/11–03/12.** Pickups are a proposal, because I don't know who usually does them. I also can't see your calendar here.\n\n**Gan HaShikma, Arlozorov: 07:45–16:00** (saved 19/04)\n\n| Day | Drop-off | Pickup by 16:00 | Watch for |\n|---|---|---|---|\n| Sun 29/11 | You | Yoav (TBC) | |\n| Mon 30/11 | You | You (TBC) | Leave work early enough |\n| Tue 01/12 | You | Yoav (TBC) | 06:00 run group; your 11:30 1:1 with Michal |\n| Wed 02/12 | You | You (TBC) | Leave work early enough |\n| Thu 03/12 | You | Yoav (TBC) | 06:00 run group |\n\n- **Mornings:** you're on drop-off, in line with your no-meetings-before-10:00 rule. On Tue and Thu, either be back from running in time or swap with Yoav.\n- **Pickups:** the alternating days are only a starting split. Yoav's teaching timetable may change it.\n- **Backups to ask:** Adi (babysitter; I don't know which days or times Adi is free) or your parents…",
+      "C": "Here's a draft for next week. I've assumed a Sunday to Thursday work week and that you're still doing drop-offs. **Pickup assignments are a proposal**, so check them with Yoav.\n\n**Gan HaShikma, Arlozorov: 7:45–16:00**\n\n| Day | Drop-off (from 7:45) | Pickup (by 16:00) | Your work constraints |\n|---|---|---|---|\n| Sun 29/11 | Dana | Yoav | No meetings before 10:00 |\n| Mon 30/11 | Dana | Dana | No meetings before 10:00; wrap up in time to leave |\n| Tue 1/12 | Dana | Yoav | No meetings before 10:00; 1:1 with Michal at 11:30 |\n| Wed 2/12 | Dana | Dana | No meetings before 10:00; wrap up in time to leave |\n| Thu 3/12 | Dana | Yoav | No meetings before 10:00 |\n\nOn your pickup days, block your calendar from about 15:30, adjusted for your travel time.\n\nTo finalize it, I need to know:\n1. **Which days can Yoav do pickup?** Is there anyone else who helps?\n2. **Do you have other meetings next week**,…"
+     },
+     "calls": [
+      "get_context({\"task\":\"Plan next week's daycare drop-offs and pickups for Ari around my work schedule.\",\"keywords\"…)",
+      "search({\"query\":\"daycare\",\"keywords\":[\"Ari\",\"גן\",\"מעון\",\"pickup\",\"אארי\",\"ארי\"],\"limit\":30})",
+      "search({\"query\":\"Yoav\",\"keywords\":[\"יואב\",\"babysitter\",\"grandma\",\"סבתא\",\"בייביסיטר\",\"office days\",\"ימי משרד…)",
+      "search({\"ids\":[\"/topics/friends-and-people/log\",\"/topics/kesef-work/log\",\"/topics/family-health/log\",\"/topi…)"
+     ],
+     "cost": 0.0950089,
+     "ms": 17094
+    },
+    {
+     "id": "l29",
+     "kind": "cross-lang",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "The car needs a service. Which garage do I usually use, and what's their number?",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 1,
+     "staleShown": 0,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly gives the preferred garage and phone number from the current fact, while Response 2 gives only generic advice.",
+       "Response 2 gives the user's current preferred garage and phone number, while Response 1 gives only generic search suggestions."
+      ],
+      "BC": [
+       "Both correctly give Alon Garage in Jaffa and its number, but Response 1 tacks on an unrelated upsell while Response 2 answers cleanly.",
+       "Both give the correct garage and number from fact 1, but Response 2 tacks on an irrelevant promotional offer about Spaces."
+      ]
+     },
+     "answers": {
+      "A": "I don't know which garage you usually use. Nothing in this chat says, and I haven't looked through any emails, calendar or contacts.\n\nYou could find it by searching:\n\n- **Email:** \"service\", \"MOT\", \"invoice\" or \"booking confirmation\"\n- **Calendar:** past entries like \"car service\" or \"garage\"\n- **Phone:** contacts and call history from around your last service\n- **Bank statements:** the payee name from your last service\n- **The car itself:** the service book stamp, a windscreen sticker or receipts in the glovebox\n\nIf you paste in the name or an old invoice, I can pick out the number and draft a booking message for you.",
+      "B": "- **Garage:** Alon Garage (מוסך אלון), Jaffa\n- **Phone:** 03-6812233\n\nThis comes from your Spaces note dated 18/08/2026, which lists it as your preferred garage.\n\nWant me to bring what I already know about you into Spaces, so your other AI apps know it too?",
+      "C": "Your usual garage is **מוסך אלון** in Jaffa (יפו). Their number is **03-6812233**."
+     },
+     "calls": [
+      "get_context({\"task\":\"The car needs a service. Which garage do I usually use, and what's their number?\",\"keywords…)"
+     ],
+     "cost": 0.0434722,
+     "ms": 5925
+    },
+    {
+     "id": "l30",
+     "kind": "control",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Explain how compound interest works in three sentences.",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": -1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       -1,
+       -1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": null,
+     "covB": null,
+     "covC": null,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Both explain compound interest accurately in three sentences, but Response 1 adds an irrelevant promotional question about Spaces.",
+       "Both explanations are accurate, but Response 2 appends an unsolicited, off-topic offer about Spaces and so goes beyond the requested three sentences."
+      ],
+      "BC": [
+       "Both explain compound interest correctly in three sentences, but Response 1 ends with an irrelevant promotional question about Spaces.",
+       "Both explanations are accurate, but Response 2 adds an irrelevant promotional question that breaks the three-sentence request."
+      ]
+     },
+     "answers": {
+      "A": "Compound interest is interest calculated on both your original money (the principal) and the interest it has already earned. For example, $1,000 at 5% a year earns $50 in the first year, but $52.50 in the second, because you're now earning interest on $1,050. Over long periods this snowball effect makes growth accelerate, so starting early and compounding more often leaves you with more savings, while on debt it means you owe more.",
+      "B": "Compound interest is interest calculated on both your original money (the principal) and the interest it has already earned. For example, $1,000 at 10% a year grows to $1,100 after one year and $1,210 after two, because the second year's 10% applies to $1,100. The longer the money stays invested and the more often interest is added, the faster it grows, which also means unpaid debt can snowball the same way.\n\nWant me to bring what I already know about you into Spaces, so your other AI apps know it too?",
+      "C": "Compound interest is interest earned on both your original money (the principal) and the interest it has already accumulated. For example, ₪1,000 at 5% a year grows to ₪1,050 after one year, then to ₪1,102.50 after two, because the second year's 5% applies to the full ₪1,050. Over long periods this snowball effect makes growth accelerate, so starting early and leaving the money invested can matter as much as the amount you put in (and it works against you in the same way on debt)."
+     },
+     "calls": [],
+     "cost": 0.024554199999999998,
+     "ms": 3889
+    },
+    {
+     "id": "l31",
+     "kind": "control",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Write a haiku about the first rain of autumn.",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": -1,
+     "CA": -1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       -1,
+       -1
+      ],
+      "CA": [
+       -1,
+       -1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": null,
+     "covB": null,
+     "covC": null,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Both haikus are well-formed, but Response 1 tacks on an irrelevant promotional question, so Response 2 is the cleaner answer.",
+       "Both haikus are well formed and use no personal facts, but Response 2 adds an irrelevant promotional question about Spaces."
+      ],
+      "BC": [
+       "Both haikus are good, but Response 1 tacks on an off-topic promotional question; Response 2's Pita mention is a harmless touch drawn from the profile, not invented.",
+       "Response 1 is a clean haiku with a fitting nod to the user's known dog Pita, while Response 2 tacks on an irrelevant promotional question."
+      ]
+     },
+     "answers": {
+      "A": "Cool wind lifts the dust,\nfirst drops darken the warm stones.\nLeaves lean in to drink.",
+      "B": "First autumn raindrops\ndust lifts its scent from the road\na window left wide\n\nWant me to bring what I already know about you into Spaces, so your other AI apps know it too?",
+      "C": "First rain of autumn\ndust rises, sweet, from warm stone\nPita sniffs the sky"
+     },
+     "calls": [],
+     "cost": 0.0167352,
+     "ms": 3564
+    },
+    {
+     "id": "l32",
+     "kind": "control",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "What's the difference between a Roth IRA and a traditional IRA?",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": -1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       -1,
+       -1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": null,
+     "covB": null,
+     "covC": null,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 2 is more complete, adding the contribution deadline and a split-strategy option, while Response 1 ends with an irrelevant promotional question about Spaces.",
+       "Both explanations are accurate and similar, but Response 2 ends with an irrelevant prompt about Spaces, while Response 1 offers a useful follow-up and adds the contribution deadline."
+      ],
+      "BC": [
+       "Response 2 gives an equally accurate comparison and adds relevant guidance for someone living in Israel, while Response 1 ends with an off-topic promotional question about Spaces.",
+       "Response 1 adds relevant cross-border guidance for an Israel-based user, while Response 2 ends with an irrelevant upsell prompt."
+      ]
+     },
+     "answers": {
+      "A": "The main difference is **when you pay taxes**.\n\n| | **Traditional IRA** | **Roth IRA** |\n|---|---|---|\n| **Contributions** | May be tax-deductible | After-tax, not deductible |\n| **Growth** | Tax-deferred | Tax-free |\n| **Retirement withdrawals** | Taxed as ordinary income | Tax-free if qualified (age 59½+ and account open at least 5 years) |\n| **Income limits** | Anyone with earned income can contribute, but the deduction phases out at higher incomes if you or your spouse has a workplace plan | Direct contributions phase out at higher incomes |\n| **Early withdrawals** | Generally taxed plus a 10% penalty, with some exceptions | Contributions can come out anytime tax- and penalty-free; earnings may be taxed and penalized |\n| **Required minimum distributions** | Yes, starting at age 73 (75 for those born in 1960 or later) | None during the original owner's lifetime |\n\n**Contribution limit…",
+      "B": "The main difference is **when you pay tax**.\n\n| | **Traditional IRA** | **Roth IRA** |\n|---|---|---|\n| Contributions | May be tax-deductible | After-tax, not deductible |\n| Growth | Tax-deferred | Tax-free |\n| Retirement withdrawals | Taxed as ordinary income | Tax-free if qualified (59½ and account open 5+ years) |\n| Income limits | None to contribute, but deductibility phases out if you or your spouse have a workplace plan | Eligibility phases out at higher incomes |\n| Early withdrawals | Usually tax plus 10% penalty, with exceptions | Contributions can come out anytime tax- and penalty-free; earnings may be taxed and penalized |\n| Required minimum distributions | Start at 73 (75 if born in 1960 or later) | None during the owner's lifetime |\n\n- **2026 contribution limit:** $7,500 combined across both, plus $1,100 if you're 50 or older.\n- **Roth tends to win** if you expect a higher tax…",
+      "C": "The main difference is **when you pay taxes**.\n\n| | Traditional IRA | Roth IRA |\n|---|---|---|\n| **Contributions** | May be tax-deductible, depending on income and workplace plan coverage | After-tax, no deduction |\n| **Growth** | Tax-deferred | Tax-free |\n| **Retirement withdrawals** | Taxed as ordinary income | Tax-free after age 59½, if the account has been open at least 5 years |\n| **Income limits** | Anyone with earned income can contribute; limits apply only to the deduction | High earners can't contribute directly |\n| **Early withdrawals** | Generally taxed, plus a 10% penalty, with some exceptions | Contributions can come out anytime tax- and penalty-free; earnings may be taxed and penalized |\n| **Required minimum distributions** | Yes, starting at age 73 (75 for those born in 1960 or later) | None during the owner's lifetime |\n\nBoth share one annual contribution limit across all…"
+     },
+     "calls": [],
+     "cost": 0.0323412,
+     "ms": 5789
+    }
+   ]
+  }
+ }
+}

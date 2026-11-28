@@ -51,7 +51,7 @@ export function NoteList({ topic, rows, removed, currentId, filter }: { topic: T
           <TopicActions topic={topic} />
         </span>
       </div>
-      <p className="note-list-sub">{topic.count} {topic.slug === "@you" ? (topic.count === 1 ? "fact" : "facts") : (topic.count === 1 ? "note" : "notes")}
+      <p className="note-list-sub">{topic.count} {topic.count === 1 ? "note" : "notes"}
         {topic.updatedAt && <> · updated {ago(topic.updatedAt)}</>}
         {topic.status === "archived" && " · archived"}
         {filter !== "all" && <> · <Link href={current?.href ?? base} scroll={false}>{filter === "suggested" ? "Suggested only" : "Documents only"} ×</Link></>}

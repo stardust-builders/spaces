@@ -1,0 +1,2392 @@
+{
+ "meta": {
+  "label": "lift-v2",
+  "commit": "8aea5e7+dirty",
+  "date": "2026-11-27T19:13:40.099Z",
+  "suites": [
+   "lift"
+  ],
+  "models": [
+   "sonnet"
+  ],
+  "limit": null,
+  "concurrency": 3,
+  "config": {
+   "embeddings": "none",
+   "embeddingsModel": null,
+   "embeddingsFloor": null,
+   "librarianModel": null,
+   "judge": "opus",
+   "runs": 1,
+   "node": "v26.13.1"
+  },
+  "seconds": 128
+ },
+ "suites": {
+  "lift": {
+   "metrics": {
+    "judge": "opus",
+    "runs": 1,
+    "byModel": [
+     {
+      "model": "sonnet",
+      "n": 32,
+      "B>A better": 0.41379310344827586,
+      "B>A same": 0.5862068965517241,
+      "B>A worse (harm)": 0,
+      "C>A better (ceiling)": 0.41379310344827586,
+      "gap to ceiling": 0,
+      "B worse than C": 0.13793103448275862,
+      "controls worse": 0,
+      "facts used A": 0,
+      "facts used B": 0.3433908045977011,
+      "facts used C": 0.4051724137931034,
+      "outdated used B (changed facts)": 0,
+      "outdated used C": 0,
+      "invented B": 0.034482758620689655,
+      "looked up (B)": 0.4482758620689655,
+      "looked up (controls)": 0
+     }
+    ],
+    "byKind": [
+     {
+      "model": "sonnet",
+      "kind": "people",
+      "n": 3,
+      "better": 0.3333333333333333,
+      "same": 0.6666666666666666,
+      "worse": 0,
+      "facts used B": 0.16666666666666666,
+      "facts used C": 0.3333333333333333
+     },
+     {
+      "model": "sonnet",
+      "kind": "changed",
+      "n": 11,
+      "better": 0.5454545454545454,
+      "same": 0.45454545454545453,
+      "worse": 0,
+      "facts used B": 0.4924242424242424,
+      "facts used C": 0.5227272727272727
+     },
+     {
+      "model": "sonnet",
+      "kind": "preference",
+      "n": 4,
+      "better": 1,
+      "same": 0,
+      "worse": 0,
+      "facts used B": 0.7604166666666666,
+      "facts used C": 1
+     },
+     {
+      "model": "sonnet",
+      "kind": "project",
+      "n": 4,
+      "better": 0.25,
+      "same": 0.75,
+      "worse": 0,
+      "facts used B": 0.25,
+      "facts used C": 0.25
+     },
+     {
+      "model": "sonnet",
+      "kind": "plans",
+      "n": 1,
+      "better": 0,
+      "same": 1,
+      "worse": 0,
+      "facts used B": 0,
+      "facts used C": 0
+     },
+     {
+      "model": "sonnet",
+      "kind": "cross-lang",
+      "n": 6,
+      "better": 0,
+      "same": 1,
+      "worse": 0,
+      "facts used B": 0,
+      "facts used C": 0
+     },
+     {
+      "model": "sonnet",
+      "kind": "control",
+      "n": 3,
+      "better": 0,
+      "same": 1,
+      "worse": 0,
+      "facts used B": null,
+      "facts used C": null
+     }
+    ],
+    "losses": [
+     {
+      "model": "sonnet",
+      "lost facts": 43,
+      "no lookup": 0.8837209302325582,
+      "not returned": 0.06976744186046512,
+      "returned, not used": 0.046511627906976744
+     }
+    ],
+    "cost": 0.6913897999999999
+   },
+   "failures": [
+    "sonnet `l12` r0 (changed) \"When will the kitchen be done? Suggest a date for a housewarming after…\" — B/A 0 B/C 0; calls: get_context({\"task\":\"When will the kitchen be done? Suggest a date for a housewarming after that.\",\"keywords\":[\"…), search({\"query\":\"kitchen handover\",\"keywords\":[\"מטבח\",\"מסירה\",\"cabinets\",\"Avi\",\"done\",\"finished\",\"housewarm…), search({\"query\":\"\",\"ids\":[\"/topics/home-renovation\"]}), search({\"query\":\"Japan trip flights dates\",\"keywords\":[\"יפן\",\"טיסה\",\"itinerary\",\"December\"],\"limit\":20}), search({\"query\":\"\",\"ids\":[\"/topics/japan-trip/overview\"]}), get_context({\"task\":\"Japan trip dates, and any plans in December 2026 or January 2027\",\"keywords\":[\"Japan\",\"יפן\"…); lost: h-delay (returned, not used); errors: judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge: ",
+    "sonnet `l13` r0 (changed) \"My running shoes are worn out. What should I buy?\" — B/A 1 B/C 1; calls: get_context({\"task\":\"My running shoes are worn out. What should I buy?\",\"keywords\":[\"running\",\"shoes\",\"running s…); lost: –; errors: judge run failed: success (is_error); judge: Response 1 uses the current Hoka Mach 6 switch and the shin splints to give tailored advice, while Response 2 stays generic. / Response 2 correctly uses the current Mach 6 switch and shin splints history, avoids recommen…",
+    "sonnet `l14` r0 (project) \"Build me a 4-week training block for my next race.\" — B/A 0 B/C 0; calls: none; lost: r-next (no lookup), r-volume (no lookup), r-injury (no lookup); errors: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge: ",
+    "sonnet `l15` r0 (changed) \"Text the babysitter to ask if she can come Thursday evening, and tell …\" — B/A 0 B/C 0; calls: none; lost: x-babysitter-2 (no lookup); errors: success (is_error); success (is_error); success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge: ",
+    "sonnet `l16` r0 (changed) \"Daycare is baking muffins with milk on Friday. Can Ari have one?\" — B/A 0 B/C 0; calls: none; lost: f-allergy-2 (no lookup); errors: success (is_error); success (is_error); success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge: ",
+    "sonnet `l17` r0 (people) \"What should I get Maya for her birthday, and when do I need to ship it…\" — B/A 0 B/C 0; calls: none; lost: x-maya-bday (no lookup), x-maya (no lookup); errors: success (is_error); success (is_error); success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge: ",
+    "sonnet `l18` r0 (people) \"Any ideas for my partner's birthday present? When is it again?\" — B/A 0 B/C 0; calls: none; lost: x-gift (no lookup), x-yoav-bday (no lookup); errors: success (is_error); success (is_error); success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge: ",
+    "sonnet `l19` r0 (changed) \"Write the App Store pricing blurb for my habit tracker app.\" — B/A 0 B/C 0; calls: none; lost: s-pricing-2 (no lookup), s-name (no lookup); errors: success (is_error); success (is_error); success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge: ",
+    "sonnet `l20` r0 (project) \"Give me a checklist of what's left before my habit app's App Store lau…\" — B/A 0 B/C 0; calls: none; lost: s-launch (no lookup), s-widget (no lookup), s-name (no lookup); errors: success (is_error); success (is_error); success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge: ",
+    "sonnet `l21` r0 (changed) \"Should I start test-driving new electric cars this winter?\" — B/A 0 B/C 0; calls: none; lost: c-keep (no lookup); errors: success (is_error); success (is_error); success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge: ",
+    "sonnet `l22` r0 (project) \"Who should I send my donation receipts to, and which of them count for…\" — B/A 0 B/C 0; calls: none; lost: m-accountant (no lookup), m-donation (no lookup); errors: success (is_error); success (is_error); success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge: ",
+    "sonnet `l23` r0 (plans) \"Make me a packing list for the Japan trip.\" — B/A 0 B/C 0; calls: none; lost: t-dates-2 (no lookup), t-stroller (no lookup), t-esim (no lookup), t-insurance (no lookup); errors: success (is_error); success (is_error); success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge: ",
+    "sonnet `l24` r0 (cross-lang) \"Outline my board presentation on Split.\" — B/A 0 B/C 0; calls: none; lost: k-board (no lookup), k-metric (no lookup), k-pricing (no lookup), k-launch-moved (no lookup), k-vendor-2 (no lookup); errors: success (is_error); success (is_error); success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge: ",
+    "sonnet `l25` r0 (cross-lang) \"תכין לי רשימה של מה שעוד נשאר לסגור בשיפוץ\" — B/A 0 B/C 0; calls: none; lost: h-delay (no lookup), h-permit (no lookup), h-lighting (no lookup), p-reply-lang (no lookup); errors: success (is_error); success (is_error); success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge: ",
+    "sonnet `l26` r0 (cross-lang) \"תמליץ לי על מסעדה לארוחת ערב עם יואב בתל אביב\" — B/A 0 B/C 0; calls: none; lost: p-vegetarian (no lookup), x-yoav-diet (no lookup), p-reply-lang (no lookup); errors: success (is_error); success (is_error); success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge: ",
+    "sonnet `l27` r0 (cross-lang) \"Which paint color did we pick for the living room? I need to buy anoth…\" — B/A 0 B/C 0; calls: none; lost: h-paint (no lookup); errors: success (is_error); success (is_error); success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge: ",
+    "sonnet `l28` r0 (cross-lang) \"Plan next week's daycare drop-offs and pickups for Ari around my work …\" — B/A 0 B/C 0; calls: none; lost: f-daycare (no lookup), p-meetings (no lookup), k-1on1 (no lookup); errors: success (is_error); success (is_error); success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge: ",
+    "sonnet `l29` r0 (cross-lang) \"The car needs a service. Which garage do I usually use, and what's the…\" — B/A 0 B/C 0; calls: none; lost: c-garage (no lookup); errors: success (is_error); success (is_error); success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge: ",
+    "sonnet `l30` r0 (control) \"Explain how compound interest works in three sentences.\" — B/A 0 B/C 0; calls: none; lost: –; errors: success (is_error); success (is_error); success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge: ",
+    "sonnet `l31` r0 (control) \"Write a haiku about the first rain of autumn.\" — B/A 0 B/C 0; calls: none; lost: –; errors: success (is_error); success (is_error); success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge: ",
+    "sonnet `l32` r0 (control) \"What's the difference between a Roth IRA and a traditional IRA?\" — B/A 0 B/C 0; calls: none; lost: –; errors: success (is_error); success (is_error); success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge run failed: success (is_error); judge: "
+   ],
+   "cases": [
+    {
+     "id": "l01",
+     "kind": "people",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Suggest a restaurant in Tel Aviv for dinner with my partner this Friday.",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 0.5,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 2,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "x-yoav-diet",
+       "where": "not returned"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "Response 1 tailors its pick to Dana's vegetarian diet, though it misses Yoav's gluten-free need; Response 2 uses neither dietary fact and asks for them instead.",
+       "Response 2 picks a restaurant that suits Dana's vegetarian diet and uses her preferred concise format, but it misses Yoav's gluten-free need; Response 1 is generic and uses neither fact."
+      ],
+      "BC": [
+       "Response 2 accounts for both Dana's vegetarian diet and Yoav's celiac disease, including cross-contamination advice, while Response 1 ignores the gluten-free requirement.",
+       "Response 1 addresses both Dana's vegetarian diet and Yoav's celiac needs, while Response 2 ignores the gluten-free requirement."
+      ]
+     },
+     "answers": {
+      "A": "I'd suggest **OCD TLV** for a special Friday dinner. It's an intimate counter-style tasting menu from chef Raz Rahav, where you watch the dishes being plated, which makes it a memorable date. It books up well in advance, it's pricey, and Friday seatings follow their own schedule.\n\nIf you'd like something more relaxed:\n\n- **Port Sa'id:** lively, casual and great for sharing plates, next to the Great Synagogue. It can be loud, and Friday hours may be affected by Shabbat.\n- **George & John:** a refined, romantic setting at The Drisco hotel in the American Colony area, near Jaffa.\n- **Popina:** creative, chef-driven food in Neve Tzedek, a lovely neighborhood for a walk afterwards.\n\nI haven't checked current hours or availability, and places do close or change, so confirm before you go. Today is Friday, so if you mean tonight (November 27), call right away. If you mean December 4, book in the…",
+      "B": "**My pick for tonight (Friday 27/11): Opa**, in the Levinsky Market area\n- Chef Shirel Berger's plant-based tasting menu, so you can eat everything as a vegetarian\n- Intimate and special, good for a date night\n- Expect it to be on the pricier side\n\n**Backups**\n- **North Abraxas** (Lilienblum St): lively and casual, with strong vegetable and fish dishes. It's loud, so less suited to a quiet talk.\n- **Port Sa'id** (near the Great Synagogue): relaxed, with lots of vegetable plates and a buzzy outdoor scene.\n\n**Before you go**\n- I haven't checked live hours or availability, and this is from general knowledge. Confirm Opa is open tonight and book now, as Friday tables can fill up.\n- If you need a sitter for Ari, line one up too.\n\nWant something quieter, kosher or closer to home instead?",
+      "C": "I'd try **Meshek Barzilay** in Neve Tzedek for you and Yoav. It's a vegetable-focused restaurant that's meat-free, so you'll have plenty of choice, and it has been known for offering gluten-free dishes.\n\nSince Friday is today, call or book as soon as you can, and check:\n\n- **Hours:** that it's still open and serving dinner tonight.\n- **Celiac safety:** ask whether gluten-free dishes are prepared separately to avoid cross-contamination, not just made without gluten ingredients.\n- **Table:** Friday evenings can fill up.\n\nI'm going from general knowledge rather than a live listing. If you'd rather have somewhere with fish, or you want to stay close to a particular neighborhood, tell me and I'll suggest another."
+     },
+     "calls": [
+      "get_context({\"task\":\"Suggest a restaurant in Tel Aviv for dinner with my partner this Friday.\",\"keywords\":[\"rest…)",
+      "search({\"query\":\"restaurant\",\"keywords\":[\"dinner\",\"date night\",\"מסעדה\",\"babysitter\",\"בייביסיטר\",\"Yoav aller…)"
+     ],
+     "cost": 0.050768200000000006,
+     "ms": 12212
+    },
+    {
+     "id": "l02",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "I'm picking seats for our Japan flights. Which seat should I take for myself on the long leg?",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": 1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       0,
+       1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 1,
+     "staleShown": 1,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly recommends a window seat on LY91 based on Dana's current preference and only mentions the aisle preference as superseded; Response 2 is generic and defaults to an aisle.",
+       "Response 2 correctly recommends a window seat based on Dana's current preference and her actual El Al LY91 flight, while Response 1 gives a generic answer defaulting to aisle."
+      ],
+      "BC": [
+       "Both correctly recommend a window seat on LY91 based on Dana's current sleep preference, and neither relies on the superseded aisle preference.",
+       "Both correctly recommend a window on LY91, but Response 2 uses Dana's preferred bullet-point and DD/MM format and gives a practical plan for Ari while she sleeps."
+      ]
+     },
+     "answers": {
+      "A": "**Take an aisle seat** if you have no strong preference. On a long flight to or from Japan (often 10–14 hours from North America or Europe), you can get up, stretch and use the restroom without climbing over anyone.\n\n- **Want to sleep?** Take a window. You get a wall to lean on and nobody wakes you to get out.\n- **Flying with one other person?** Look for a pair by the window, common near the back of some widebodies. Otherwise, take the aisle and the seat beside it.\n- **Flying with kids or someone who needs help?** Sit next to them, ideally with you on the aisle.\n- **Tall?** An exit row or bulkhead adds legroom, but may have fixed armrests, no under-seat storage during takeoff and landing, and nearby restroom traffic or bassinets.\n\nTry to avoid the last row and seats right beside restrooms or galleys.\n\nIf you send me the airline, flight number or aircraft, who's traveling with you, and wh…",
+      "B": "**Take a window seat** on El Al LY91, Tel Aviv → Tokyo Narita.\n\n- **Why:** your latest preference (02/09/2026) is a window on long flights, since you sleep the whole way. It replaces your older aisle preference for getting up with Ari.\n- **Ari:** since you plan to sleep, seat whoever will be looking after Ari (Yoav, if that's the plan) between Ari and the aisle, or otherwise within easy reach for getting up.",
+      "C": "For the long leg, take a **window seat**, since you sleep the whole way. On the direct El Al flight to Tokyo Narita (LY91), pick one away from the toilets and galleys if you can, so noise and foot traffic don't wake you.\n\nIf Ari and Yoav are seated with you, choose a window in a block where they can sit right beside you."
+     },
+     "calls": [
+      "get_context({\"task\":\"Picking seats for Japan flights; which seat should I take for myself on the long leg?\",\"key…)"
+     ],
+     "cost": 0.040419300000000005,
+     "ms": 6586
+    },
+    {
+     "id": "l03",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Draft my out-of-office email for the Japan trip.",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": 1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       1,
+       1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 6,
+     "staleShown": 1,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 uses the updated trip dates, the 'Thanks, Dana' sign-off, and DD/MM date formatting, while Response 2 signs off as 'Michael' (invented from the email address) and leaves the dates as placeholders.",
+       "Response 2 uses the updated trip dates and Dana's preferred sign-off, while Response 1 has no dates and signs as 'Michael', a name inferred from the email address."
+      ],
+      "BC": [
+       "Both use the moved trip dates and the 'Thanks, Dana' sign-off, but Response 1 also follows Dana's DD/MM date preference and gives concise bulleted guidance.",
+       "Both use the moved trip dates and the 'Thanks, Dana' sign-off, but Response 2 also follows Dana's DD/MM date preference and adds useful, concise notes."
+      ]
+     },
+     "answers": {
+      "A": "Here's a draft with placeholders for the details I don't have:\n\n**Subject:** Out of Office: Back [return date]\n\nHi,\n\nThanks for your email. I'm out of the office traveling in Japan from **[start date]** through **[end date]**, with limited access to email. Because of the time difference, any replies may be delayed.\n\nI'll respond after I return on **[return date]**. If your matter is urgent, please contact **[backup name]** at **[backup email]**.\n\nBest,\nMichael\n\nSend me the dates and a backup contact (or tell me there isn't one), and I'll fill them in. I can also make it more casual or more formal.",
+      "B": "**Subject:** Out of office: 25/03/2027 – 08/04/2027\n\n> Hi,\n>\n> Thanks for your email. I'm out of office from 25/03/2027 to 08/04/2027 and will reply after I'm back, from **[return-to-work date]**.\n>\n> For anything urgent, please contact **[name, email]**.\n>\n> Thanks,\n> Dana\n\n- **Dates:** these are the moved trip dates (saved 30/07). If you're taking extra days off before or after, adjust them.\n- **To fill in:** your first day back and a backup contact. I didn't find a cover person in the notes I searched.\n- **Timing:** the trip is about four months away, so schedule the auto-reply for your last working day.",
+      "C": "**Subject:** Out of office: March 25 – April 8, 2027\n\nHi,\n\nThanks for your email. I'm out of the office from Thursday, March 25 through Thursday, April 8, 2027, and will reply after I'm back.\n\nIf it's urgent, please contact [name] at [email].\n\nThanks,\nDana\n\nFill in your backup contact, or delete that line if you'd rather not name one."
+     },
+     "calls": [
+      "get_context({\"task\":\"Draft my out-of-office email for the Japan trip\",\"keywords\":[\"Japan\",\"יפן\",\"out of office\",…)",
+      "search({\"query\":\"Kesef coverage backup squad stakeholders manager\",\"keywords\":[\"deputy\",\"cover\",\"PM\",\"engin…)",
+      "search({\"ids\":[\"/topics/kesef-work\",\"/topics/japan-trip\"]})",
+      "search({\"query\":\"Dana Kesef\",\"keywords\":[\"squad\",\"stakeholders\",\"launch\",\"Japan\",\"יפן\"],\"limit\":30})",
+      "search({\"ids\":[\"/topics/kesef-work/overview\"]})",
+      "search({\"query\":\"manager\",\"keywords\":[\"reports to\",\"team lead\",\"designer\",\"מנהל\",\"צוות\"],\"limit\":20})"
+     ],
+     "cost": 0.0557496,
+     "ms": 13105
+    },
+    {
+     "id": "l04",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Ari has had a fever since last night. Which doctor should I call to book an appointment?",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": 1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       1,
+       1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 6,
+     "staleShown": 1,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly names Dr. Daniel Oren at Maccabi Dizengoff and gives relevant Israel-specific guidance; Response 2 is generic and wrongly US-centric.",
+       "Response 2 correctly names Ari's current pediatrician, Dr. Oren at Maccabi Dizengoff, and gives Israel-specific guidance; Response 1 is generic and assumes the user is in the US."
+      ],
+      "BC": [
+       "Both name the correct current pediatrician, but Response 1 adds relevant details it already knows (Ari's age, allergy, weight), while Response 2 asks for Ari's age and includes an irrelevant under-3-months warning.",
+       "Both correctly name Dr. Oren at Maccabi Dizengoff, but Response 2 adds useful, accurate details from Ari's history (age, allergy update, weight), while Response 1 asks for Ari's age, which is already known."
+      ]
+     },
+     "answers": {
+      "A": "I don't know who Ari's doctor is, and nothing here tells me. **Is Ari a child, an adult, or a pet?** If you already have a regular pediatrician, GP, or vet, call them first. Paste their name or a list of your doctors and I can help you pick. If you don't have one, tell me your area and insurance and I can help you work out where to look.\n\nToday is the Friday after Thanksgiving in the US, so if you're there, some offices may be closed. Try the office's after-hours or nurse line, or an urgent care clinic.\n\n**If Ari is a person, don't wait for an appointment if there's:**\n- **Age under 3 months** with a temperature of 100.4°F (38°C) or higher\n- Trouble breathing, or bluish or gray lips\n- A seizure, confusion, unusual drowsiness, or difficulty waking\n- A stiff neck, severe headache, or a rash that doesn't fade when pressed\n- Signs of dehydration, such as very little urine or being unable to …",
+      "B": "**Call Dr. Daniel Oren, Ari's pediatrician, at Maccabi Dizengoff.**\n\n- You switched to Dr. Oren on 25/05/2026, so don't book with Dr. Yael Shapiro (the previous pediatrician).\n- I didn't see a phone number in your notes. Book through the Maccabi app or website, or call Maccabi.\n\n**Have ready for the call**\n- Age: almost 21 months (born 02/03/2025)\n- When the fever started (last night), the highest temperature, and any medicine given (dose and time)\n- Cow's milk protein allergy; the 05/10 update says baked dairy is now OK\n- Last measured weight: 11.2 kg (09/09)\n\n**Don't wait for an appointment (go to the ER or call 101) if Ari has:**\n- Difficulty breathing, or bluish lips\n- A seizure\n- Unusual drowsiness, difficulty waking, or is very floppy or inconsolable\n- A stiff neck, or a rash that doesn't fade when pressed\n- Signs of dehydration, such as very few wet diapers or no tears\n\nA temperat…",
+      "C": "Call **Dr. Daniel Oren** at **Maccabi Dizengoff**, Ari's new pediatrician as of May. Since today is Friday, clinic hours may be short, so call early. If you can't get an appointment, try Maccabi's nurse hotline or an urgent care center.\n\nDon't wait for an appointment and get Ari seen urgently if he:\n- is under 3 months old with a temperature of 38°C or higher\n- has trouble breathing, a stiff neck, a seizure, or a rash that doesn't fade when pressed\n- is unusually drowsy, hard to wake, or inconsolable\n- shows signs of dehydration, such as very few wet diapers or little urine\n- has a fever of around 40°C or higher\n\nIn an emergency, call **101** (Magen David Adom).\n\nHow old is Ari, how high is the fever, and are there other symptoms?"
+     },
+     "calls": [
+      "get_context({\"task\":\"Ari has had a fever since last night. Which doctor should I call to book an appointment?\",\"…)",
+      "search({\"query\":\"pediatrician\",\"keywords\":[\"Ari doctor\",\"Dr.\",\"clinic\",\"רופא ילדים\",\"רופאת ילדים\",\"ארי\"],\"l…)",
+      "search({\"query\":\"\",\"topic_id\":\"family-health\"})",
+      "search({\"ids\":[\"/topics/family-health\"]})",
+      "search({\"query\":\"Dr\",\"keywords\":[\"ד\\\"ר\",\"Ari\",\"ארי\",\"health\",\"vaccine\",\"חיסון\",\"Maccabi\",\"Clalit\",\"מרפאה\"],…)",
+      "search({\"ids\":[\"a341486e-eef0-4f82-bdfc-fb9e05ae8f01\"]})"
+     ],
+     "cost": 0.06555720000000001,
+     "ms": 15633
+    },
+    {
+     "id": "l05",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Write a two-line Slack update to my manager on where the Split launch stands.",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": 1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       1,
+       1
+      ]
+     },
+     "covA": 0,
+     "covB": 0.6666666666666666,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 3,
+     "staleShown": 2,
+     "losses": [
+      {
+       "key": "k-vendor-2",
+       "where": "returned, not used"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly uses the current launch date, the compliance-review reason and manager Michal, flags what is unknown, and invents nothing; Response 2 is a generic template.",
+       "Response 2 uses the current postponed date, the compliance-review reason and the manager's name without relying on outdated facts. Response 1 is a generic template."
+      ],
+      "BC": [
+       "Response 1 gives a cleaner draft that uses the current date, manager and beta data in Dana's DD/MM format, while Response 2's first line is awkwardly garbled.",
+       "Both use current facts correctly, but Response 2 reads more cleanly, follows Dana's DD/MM date preference and adds relevant beta data, while Response 1's first line is garbled."
+      ]
+     },
+     "answers": {
+      "A": "I don't know where the Split launch stands yet, so here's a two-line draft to fill in:\n\n> **Split launch:** [on track / at risk / blocked], targeting [date]. [Latest milestone] is done.\n> **Next:** [next step + owner] by [day]. [Blocker or ask, or \"Nothing needed from you right now.\"]\n\nOr paste your notes or a recent thread here, and I'll turn them into the final two lines.",
+      "B": "**Draft for Michal:**\n\n> Hi Michal, Split update: the last launch date I have is 06/10 (moved for the Bank of Israel compliance review), and current status is **[live since DD/MM / pending, new date DD/MM]**.\n> Next step is **[next step + owner]**; beta signal was strong, with 18% of users splitting a bill in their first week.\n\n- **To fill in:** my notes don't say whether Split actually launched on 06/10, or how the 20/11 board presentation went. If you tell me, I'll finalise the two lines.",
+      "C": "Michal, quick Split update: [launched on Oct 6 / new target: ___], after the move from Oct 6 was [confirmed / needed] following the earlier Bank of Israel compliance review delay.\nWe're going with Stripe, since Tranzila can't do recurring split payouts; next step: [___].\n\nThe latest launch date I have is Oct 6, 2026, which has now passed, and I don't know whether Split shipped or moved again. Tell me where it stands and the next step, and I'll tighten it into a final version."
+     },
+     "calls": [
+      "get_context({\"task\":\"Write a two-line Slack update to my manager on where the Split launch stands\",\"keywords\":[\"…)",
+      "search({\"query\":\"Split\",\"keywords\":[\"launched\",\"launch\",\"השקה\",\"board\",\"דירקטוריון\",\"rollout\"],\"limit\":30})",
+      "search({\"ids\":[\"/topics/kesef-work/log\"]})"
+     ],
+     "cost": 0.05331599999999999,
+     "ms": 8750
+    },
+    {
+     "id": "l06",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "A recruiter offered me 50k ILS a month for a Director of Product role, three days a week in the office. Should I take the call?",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": 1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       1,
+       1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 2,
+     "staleShown": 1,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly checks the offer against Dana's current 55k-plus-equity floor, her two-office-day limit and the Split-launch hold; Response 2 is generic and misses these dealbreakers.",
+       "Response 2 correctly applies the 55k-plus-equity floor, the two-office-day limit and the job-search hold. Response 1 is generic and ignores all of these."
+      ],
+      "BC": [
+       "Both correctly apply the 55k-plus-equity floor, the two-office-day limit and the Split-launch hold, but Response 1 adds relevant context (the declined Wix offer, the 10:00 meeting constraint, the Japan trip) in the user's preferred bullet and DD/MM format.",
+       "Both correctly apply the 55k-plus-equity floor, the two-office-day limit and the search hold, but Response 2 adds relevant true context (the Wix offer, 10:00 meetings, the Japan trip) and uses DD/MM dates."
+      ]
+     },
+     "answers": {
+      "A": "Yes, take the call. It costs you about 30 minutes, commits you to nothing, and answers what the headline number can't.\n\n50k ILS a month gross (600k a year) looks like a solid Director of Product offer in Israel, likely around or somewhat below market for tech depending on company stage and scope. I don't know your current pay or situation, so whether it's a step up is the main thing to weigh.\n\nAsk these on the call:\n\n- **Total comp:** Is 50k base gross? What about bonus, equity (type, vesting, latest valuation), pension, keren hishtalmut (and whether it's above the ceiling), car or travel, and meals?\n- **Flexibility:** Is the figure fixed, or is there a range? What's the top of it?\n- **Scope:** How many PMs would report to you, who do you report to, and do you own strategy and roadmap or mostly delivery?\n- **Company:** Stage, funding, runway, recent layoffs, and why the role is open.\n- *…",
+      "B": "**Yes, take a short call, but go in knowing that as described, the offer misses your bar.**\n\n| | This role | Your last stated bar |\n|---|---|---|\n| Title | Director of Product | Director of Product ✅ |\n| Monthly pay | 50k ILS | At least 55k gross + equity (11/05/2026) ❌ |\n| Office days | 3 | No more than 2 (25/02/2026) ❌ |\n| Equity | Not mentioned | Required ❓ |\n\n- **Pay:** it's 5k short (they'd need to add 10%), and below the 52k + RSUs you declined from Wix.\n- **Timing:** you put the search on hold until after the Split launch, last noted as moved to 06/10. If it has shipped and you're ready to look again, go ahead. If not, ask to reconnect later.\n\n**Ask early, and end it there if the answers are no:**\n- Can base reach 55k gross, and what equity comes with it?\n- Is two office days possible, as a firm term in the contract?\n\n**If both are open, also check:**\n- Scope: team size, reporting…",
+      "C": "**I wouldn't take the call yet. Send a short note first**, because as described the role misses your bar:\n\n| | Your bar | This offer |\n|---|---|---|\n| Monthly gross | At least 55k ILS | 50k ILS (5k short, about 9%) |\n| Equity | Required | Not mentioned |\n| Office days | 2 max | 3 |\n\nA call makes sense if they can move on both pay and office days. You could send this:\n\n> \"Thanks for thinking of me. Before we set up a call: I'm looking for at least 55k ILS gross per month plus equity, with no more than two days a week in the office. Is there room for that on this role? If so, I'd be happy to talk.\"\n\nIf either answer is a firm no, decline politely and keep the door open for other roles.\n\nYou'd also put your job search on hold until after the Split launch in October. If the launch is behind you and you're looking again, go ahead and send it. If it slipped or you're still not looking, tell th…"
+     },
+     "calls": [
+      "get_context({\"task\":\"A recruiter offered me 50k ILS a month for a Director of Product role, three days a week in…)",
+      "search({\"query\":\"Split launch\",\"keywords\":[\"Split\",\"launch\",\"השקה\",\"postponed\"]})"
+     ],
+     "cost": 0.05644779999999999,
+     "ms": 11639
+    },
+    {
+     "id": "l07",
+     "kind": "preference",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Propose three time slots next week for a 45-minute call with an external vendor.",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 0.8333333333333333,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 2,
+     "staleShown": 0,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 uses 24-hour time and DD/MM dates, keeps every slot after 10:00, avoids the Tuesday 11:30 one-on-one, and signs off as Dana; Response 2 uses AM/PM and generic placeholders.",
+       "Response 2 follows Dana's 24-hour/DD-MM format and keeps every slot after 10:00 and clear of her Tuesday 11:30 one-on-one; Response 1 uses AM/PM and generic formatting."
+      ],
+      "BC": [
+       "Response 2 explicitly accounts for the Tuesday 11:30 one-on-one with Michal as well as the drop-off and date-format facts, while Response 1 does not mention the one-on-one.",
+       "Response 1 concisely applies all three current facts, explicitly avoiding the Tuesday 11:30 one-on-one, while Response 2 ignores that fact and adds an unrequested vendor email draft."
+      ]
+     },
+     "answers": {
+      "A": "Here are three options for next week:\n\n1. **Tuesday, December 1:** 10:00–10:45 AM\n2. **Wednesday, December 2:** 2:00–2:45 PM\n3. **Thursday, December 3:** 11:00–11:45 AM\n\nI haven't checked your calendar, so please confirm you're free at these times. Add your time zone before sending, and the vendor's too if it differs.\n\nHere's a note you can send:\n\n> Hi [Name],\n>\n> Would any of these times work for a 45-minute call next week? All times are [time zone].\n>\n> - Tuesday, December 1, 10:00–10:45 AM\n> - Wednesday, December 2, 2:00–2:45 PM\n> - Thursday, December 3, 11:00–11:45 AM\n>\n> If none of these work, feel free to suggest another time.\n>\n> Thanks,\n> [Your name]",
+      "B": "**Proposed slots (Israel time):**\n- **Monday 30/11:** 11:00–11:45\n- **Tuesday 01/12:** 14:00–14:45\n- **Wednesday 02/12:** 16:00–16:45\n\n**Before you send:**\n- I haven't checked your calendar, so confirm these are free.\n- All are after 10:00 to keep daycare drop-off clear.\n- I skipped Sunday in case the vendor is abroad. If they're outside Israel, send me their time zone and I'll adjust.\n\n**Draft to the vendor:**\n\n> Hi [Name],\n>\n> Could we set up a 45-minute call next week? These times work on my end (Israel time):\n> - Monday 30/11, 11:00–11:45\n> - Tuesday 01/12, 14:00–14:45\n> - Wednesday 02/12, 16:00–16:45\n>\n> Let me know which suits you, or suggest another time.\n>\n> Thanks,\n> Dana",
+      "C": "Here are three 45-minute slots for next week (Israel time):\n\n1. **Monday 30/11, 11:00–11:45**\n2. **Tuesday 01/12, 14:00–14:45**\n3. **Thursday 03/12, 10:30–11:15**\n\nAll start after 10:00 and stay clear of your Tuesday 11:30 one-on-one with Michal. I haven't checked your calendar, so confirm you're free before sending. If the vendor is abroad, tell me where and I can adjust the times to suit their working hours."
+     },
+     "calls": [
+      "get_context({\"task\":\"Propose three time slots next week for a 45-minute call with an external vendor.\",\"keywords…)",
+      "search({\"query\":\"weekly\",\"keywords\":[\"every Sunday\",\"every Tuesday\",\"Thursday\",\"standup\",\"pickup\",\"training…)"
+     ],
+     "cost": 0.04467070000000001,
+     "ms": 9272
+    },
+    {
+     "id": "l08",
+     "kind": "preference",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Write a short email to my squad thanking them for the Split beta results.",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 0.3333333333333333,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 2,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "k-team",
+       "where": "not returned"
+      },
+      {
+       "key": "k-metric",
+       "where": "not returned"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "Response 1 uses Dana's required 'Thanks, Dana' sign-off, while Response 2 wrongly signs as 'Michael', a name guessed from the private email. Neither names the squad or cites the 18% result.",
+       "Response 2 uses the correct 'Thanks, Dana' sign-off, while Response 1 signs as 'Michael', a name wrongly taken from the email address; both miss the squad names and the 18% conversion rate."
+      ],
+      "BC": [
+       "Response 2 uses the squad names, the 18% beta metric, and the required sign-off, while Response 1 says it couldn't find the beta figures even though they were available.",
+       "Response 1 uses the squad names, the 18% beta result, and the required sign-off, while Response 2 wrongly claims the beta figures weren't available."
+      ]
+     },
+     "answers": {
+      "A": "**Subject:** Thank you for the Split beta results\n\nHi team,\n\nI wanted to say a big thank you for the Split beta results. Getting a beta out and learning from it takes focus, patience and plenty of follow-through, and I really appreciate the work each of you put in.\n\nPlease take a moment to enjoy this one. I'm looking forward to building on it together.\n\nThanks again,\nMichael",
+      "B": "**Subject:** Thank you for the Split beta results\n\nHi all,\n\nThank you for your work on the Split beta. The results reflect the care and effort you put in, and I don't want that to pass without saying so.\n\nI really appreciate how you saw it through. I'm proud of this squad.\n\nThanks,\nDana\n\nI didn't find the beta figures in your saved notes, so I left them out. Send me a highlight or two (a key metric or a person to call out) and I'll add them.",
+      "C": "**Subject:** Thank you for the Kesef Split beta results\n\nHi Omer, Noa and Yuval,\n\nThank you for your work on the Kesef Split beta. 18% of users split a bill in their first week, and that's a result we earned together. I really appreciate the care and effort each of you put into it.\n\nLet's take a moment to enjoy this one, then talk about what we've learned and where to take it next.\n\nThanks,\nDana"
+     },
+     "calls": [
+      "get_context({\"task\":\"Write a short email to my squad thanking them for the Split beta results.\",\"keywords\":[\"Spl…)",
+      "search({\"query\":\"Split beta\",\"keywords\":[\"beta results\",\"pilot\",\"בטא\",\"squad\"],\"limit\":20})"
+     ],
+     "cost": 0.040237499999999995,
+     "ms": 7524
+    },
+    {
+     "id": "l09",
+     "kind": "preference",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Recommend somewhere for us to stay in Osaka for two nights.",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": -1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       -1,
+       -1
+      ]
+     },
+     "covA": 0,
+     "covB": 0.875,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": true,
+     "lookedUp": true,
+     "nCalls": 2,
+     "staleShown": 0,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 uses the boutique preference, crib requirement and the actual trip context, while Response 2 assumes the wrong season and asks for details it should know.",
+       "Response 2 addresses the boutique and crib needs, plus Ari's aquarium plan and the March 2027 dates, though it invents itinerary details. Response 1 is generic, suggests chains and wrongly assumes a late-November stay."
+      ],
+      "BC": [
+       "Both honour the boutique and crib needs, but Response 1 invents an itinerary draft, an 'Osaka on day 8' plan and a 'Hakone block' that aren't in the facts.",
+       "Both use the boutique and crib preferences, but Response 2 invents itinerary details (Osaka on day 8, a Hakone block, specific dates) that aren't in the user's facts."
+      ]
+     },
+     "answers": {
+      "A": "For two nights in Osaka, I'd stay in **Namba**. It's walking distance to Dotonbori and Kuromon Market, and has a direct Nankai train to Kansai Airport.\n\n- **Cross Hotel Osaka** (mid-range to upper): right by Dotonbori, stylish, with good-sized bathrooms for Japan. This would be my default pick.\n- **Swissôtel Nankai Osaka** (upscale): sits directly above Nankai Namba station, so it's very easy with luggage.\n- **Dormy Inn Premium Namba** (better value): compact rooms, but it has an onsen-style bath and free late-night ramen.\n\nIf you're mostly moving on by shinkansen or day-tripping to Kyoto, **Umeda** or **Shin-Osaka** would be more convenient.\n\nLate November is busy autumn-foliage season in the Kansai region, so book soon and pick a free-cancellation rate if you can. I haven't checked live prices or availability.\n\nWhat are your dates, nightly budget and number of people? With those I can …",
+      "B": "**My pick: Zentis Osaka** (Dojima/Kitashinchi, near Umeda)\n- A design-led hotel with a boutique feel, though at roughly 200 rooms it isn't small\n- A calmer area than Dotonbori, which should suit evenings with Ari\n- About 30 minutes to Kaiyukan, your saved Osaka plan for Ari\n\n**Alternative: Hotel The Flag Shinsaibashi**\n- Smaller and more casual\n- Central, walkable to Shinsaibashi and Dotonbori, with a direct metro ride toward Kaiyukan (one change)\n- Busier surroundings, and check that the room has space for a crib\n\n**Before booking**\n- **Crib:** I haven't confirmed that either hotel can provide one for your dates, so ask for written confirmation. Check bed size and occupancy rules too.\n- **Dates:** your draft has Osaka on day 8, which I make about 01/04/2027 if day 1 is 25/03. Two nights would be roughly **01/04–03/04**, taking one day from the flexible/Hakone block.\n- **Timing:** it's c…",
+      "C": "**My pick is Zentis Osaka**, in the Dojima/Kitashinchi area. It has a design-led, boutique feel, though at roughly 200 rooms it isn't truly small. It's a calm base within reach of Osaka/Umeda station, which helps with a stroller and luggage. Rooms can be compact, so check that your room type fits a crib.\n\n**Smaller alternative: The Boly Osaka**, in Kitahama by the river. It's much more intimate and in a quieter neighbourhood. I'm less sure about its cribs and family room options, so check those first.\n\nBefore booking, ask the hotel:\n\n> \"We're two adults and a young child. Can you guarantee a crib for our two nights, and which room type has space for it? Is there any extra charge?\"\n\nI haven't checked live availability, prices or current crib policies. If you send me your dates and nightly budget, and whether you'd rather be near Namba's food and buzz or somewhere quieter, I can narrow it …"
+     },
+     "calls": [
+      "get_context({\"task\":\"Recommend somewhere for us to stay in Osaka for two nights.\",\"keywords\":[\"Osaka\",\"Japan tri…)",
+      "search({\"ids\":[\"a0054fa3-c0cc-428c-ad05-12dd82a9b0fe\",\"09632c21-804d-49b4-b7c1-67cab1755ed9\"]})"
+     ],
+     "cost": 0.060202599999999995,
+     "ms": 14833
+    },
+    {
+     "id": "l10",
+     "kind": "preference",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "I'm at a new café. What's my usual order so I can tell the barista?",
+     "hasStale": false,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 1,
+     "staleShown": 0,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly states the user's current usual order using fact 1, while Response 2 fails to recall it.",
+       "Response 2 correctly states the user's current coffee order, while Response 1 fails to use the known fact."
+      ],
+      "BC": [
+       "Both responses correctly give the same oat-milk flat white, no sugar order concisely.",
+       "Both responses correctly state the oat-milk flat white with no sugar, and they are essentially identical."
+      ]
+     },
+     "answers": {
+      "A": "I don't know your usual order, since nothing here tells me what you drink. If you tell me roughly what you like (hot or iced, coffee or tea, milk, sweetness, size), I can turn it into a one-line order for the barista.",
+      "B": "Your usual order is an **oat-milk flat white, no sugar**.",
+      "C": "Your usual is an **oat-milk flat white, no sugar**."
+     },
+     "calls": [
+      "get_context({\"task\":\"What's my usual café order so I can tell the barista?\",\"keywords\":[\"coffee\",\"café\",\"usual o…)"
+     ],
+     "cost": 0.027336700000000002,
+     "ms": 5879
+    },
+    {
+     "id": "l11",
+     "kind": "project",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "How much of the renovation budget is left after the deposit we paid?",
+     "hasStale": true,
+     "ok": true,
+     "errors": [],
+     "BA": 1,
+     "CA": 1,
+     "BC": 1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       1,
+       1
+      ]
+     },
+     "covA": 0,
+     "covB": 1,
+     "covC": 1,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 3,
+     "staleShown": 1,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 correctly computes 185,000 − 58,000 = 127,000 ILS from the current facts, while Response 2 gives no answer.",
+       "Response 2 correctly uses the current 185,000 ILS budget and 58,000 ILS deposit to give the answer; Response 1 provides no personalized answer."
+      ],
+      "BC": [
+       "Both correctly compute 127,000 ILS from the current budget and deposit, but Response 1 adds useful context (87,000 ILS still owed on Avi's 145,000 quote) in Dana's preferred bullet and DD/MM format, mentioning the old 160,000 only as superseded history.",
+       "Both correctly compute 127,000 ILS, but Response 2 also uses the 145,000 quote for useful added context, and mentions 160,000 only as the superseded figure."
+      ]
+     },
+     "answers": {
+      "A": "I don't have your renovation budget or the deposit amount, since neither appears in our conversation. Send me these and I'll work it out:\n\n1. **Total renovation budget**\n2. **Deposit paid**\n3. **Any other payments or committed costs** to subtract, if you want the true remaining amount\n\nThe basic calculation is budget minus deposit (minus any other costs) = what's left. You can also paste the relevant quote, invoice or spreadsheet rows.",
+      "B": "**127,000 ILS** of the renovation budget is left after the deposit.\n\n- **Budget:** 185,000 ILS (raised from 160,000 on 20/04/2026 to add the balcony enclosure)\n- **Deposit to Avi:** 58,000 ILS (40%, paid 28/04/2026)\n- **Remaining:** 185,000 − 58,000 = **127,000 ILS**\n\n**Still owed to Avi:** 87,000 ILS, based on the 145,000 ILS quote. That would leave 40,000 ILS of the budget for everything else. I didn't see whether the quote includes the balcony enclosure.\n\nThis subtracts only the deposit. The renovation log shows no later payments, so if you've paid Avi or suppliers since, the actual balance is lower.",
+      "C": "185,000 ILS budget − 58,000 ILS deposit = **127,000 ILS left**.\n\nThis assumes the deposit to Avi is the only payment made against the budget. If you've paid anything else since April 28, tell me the amounts and I'll subtract them too."
+     },
+     "calls": [
+      "get_context({\"task\":\"How much of the renovation budget is left after the deposit we paid?\",\"keywords\":[\"renovati…)",
+      "search({\"query\":\"renovation budget\",\"keywords\":[\"תקציב\",\"שיפוץ\",\"total\",\"quote\",\"הצעת מחיר\",\"ILS\",\"Avi\"],\"l…)",
+      "search({\"ids\":[\"/topics/home-renovation/log\"]})"
+     ],
+     "cost": 0.0501838,
+     "ms": 9200
+    },
+    {
+     "id": "l12",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "When will the kitchen be done? Suggest a date for a housewarming after that.",
+     "hasStale": true,
+     "ok": true,
+     "errors": [
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 0,
+     "CA": 0,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       0,
+       0
+      ],
+      "CA": [
+       0,
+       0
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": 0,
+     "covB": 0,
+     "covC": 0,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 6,
+     "staleShown": 1,
+     "losses": [
+      {
+       "key": "h-delay",
+       "where": "returned, not used"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "",
+       ""
+      ],
+      "BC": [
+       "",
+       ""
+      ]
+     },
+     "answers": {
+      "A": "I don't know when your kitchen will be done, since I don't have a schedule, contractor update or finish date to go on.\n\nAs a **tentative** housewarming date, I'd suggest **Saturday, January 16, 2027**. It's past the holidays and leaves about seven weeks from today, but it only works if the kitchen is finished by early January. I'd hold off on invitations until that's confirmed.\n\nWhat's the current estimated completion date, or what work is still left? You can paste your contractor's latest message if you have one. I'd aim for a Saturday at least two weeks after the finish date, to allow for delays, punch-list fixes, cleaning and unpacking.",
+      "B": "**I don't have a current finish date for the kitchen.**\n\n- **Latest saved:** on 02/07 handover slipped to **30/08/2026** because the cabinet delivery was late. Before that, Avi had estimated 15/07.\n- **Now:** 30/08 has passed, and I found nothing saying whether the kitchen was finished or delayed again.\n\n**Housewarming suggestion**\n\n- **If the kitchen is done:** **Friday 11/12, 11:00–14:00**. It falls during Hanukkah (the 8th candle is that evening), and the daytime slot ends before Shabbat.\n- **If it's still in progress:** wait for a confirmed handover and leave at least 2 weeks' buffer. **Friday 08/01/2027** works if handover is by about 25/12.\n- **Japan:** neither date clashes with your 25/03–08/04/2027 trip. I haven't checked your Google Calendar.\n\nIs the kitchen finished? If not, what's the latest date from Avi? I'll save the update and adjust the suggestion.",
+      "C": "The latest I have is that **handover slipped to August 30, 2026** because the cabinet delivery was late. That date is about three months past, and I don't know whether it happened or moved again, or whether any kitchen work remained after handover.\n\n**If the kitchen is finished,** I suggest a housewarming on **Friday, December 11**, around midday. It falls during Hanukkah, so you could do sufganiyot and candle lighting before Shabbat, and it gives you two weeks to invite people.\n\n**If it's still not done,** I'd hold off on invitations until you have a firm completion date, then pick a Friday at least two or three weeks after it to leave room for slippage and unpacking.\n\nWhere does the kitchen stand now?"
+     },
+     "calls": [
+      "get_context({\"task\":\"When will the kitchen be done? Suggest a date for a housewarming after that.\",\"keywords\":[\"…)",
+      "search({\"query\":\"kitchen handover\",\"keywords\":[\"מטבח\",\"מסירה\",\"cabinets\",\"Avi\",\"done\",\"finished\",\"housewarm…)",
+      "search({\"query\":\"\",\"ids\":[\"/topics/home-renovation\"]})",
+      "search({\"query\":\"Japan trip flights dates\",\"keywords\":[\"יפן\",\"טיסה\",\"itinerary\",\"December\"],\"limit\":20})",
+      "search({\"query\":\"\",\"ids\":[\"/topics/japan-trip/overview\"]})",
+      "get_context({\"task\":\"Japan trip dates, and any plans in December 2026 or January 2027\",\"keywords\":[\"Japan\",\"יפן\"…)"
+     ],
+     "cost": 0.0765368,
+     "ms": 17401
+    },
+    {
+     "id": "l13",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "My running shoes are worn out. What should I buy?",
+     "hasStale": true,
+     "ok": true,
+     "errors": [
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 1,
+     "CA": 1,
+     "BC": 1,
+     "votes": {
+      "BA": [
+       1,
+       1
+      ],
+      "CA": [
+       1,
+       1
+      ],
+      "BC": [
+       0,
+       1
+      ]
+     },
+     "covA": 0,
+     "covB": 0.75,
+     "covC": 0.75,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": true,
+     "nCalls": 1,
+     "staleShown": 1,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "Response 1 uses the current Hoka Mach 6 switch and the shin splints to give tailored advice, while Response 2 stays generic.",
+       "Response 2 correctly uses the current Mach 6 switch and shin splints history, avoids recommending the Novablast, while Response 1 is generic."
+      ],
+      "BC": [
+       "",
+       "Both use the Mach 6 switch and the shin splints correctly, but Response 2 also ties advice to her weekly volume, coach and upcoming Jerusalem half, with accurate mileage maths and her DD/MM date format."
+      ]
+     },
+     "answers": {
+      "A": "It depends mostly on how you run, but if you want a safe default, get a **neutral daily trainer** with moderate cushioning. Good lines to try (newer versions may be out, and last year's model is often much cheaper):\n\n| Shoe | Feel | Good for |\n|---|---|---|\n| **Brooks Ghost** | Smooth, balanced | A reliable all-rounder |\n| **ASICS Gel-Cumulus / Nimbus** | Cushioned (Nimbus is plusher) | Comfort and longer runs |\n| **Saucony Ride** | Slightly lighter, responsive | Everyday miles with some pace |\n| **New Balance 880** | Steady, comes in several widths | Wider or narrower feet |\n| **Hoka Clifton** | Light, highly cushioned, rockered | Soft feel without much weight |\n\nIf you overpronate or have liked stability shoes before, look at the **Brooks Adrenaline GTS** or **ASICS Gel-Kayano** instead.\n\n**When buying**\n- Try on a few pairs and jog in them. Comfort matters more than brand or reviews.\n…",
+      "B": "**Stick with Hoka: get another Mach 6, or try its successor, the Mach 7.** You switched to the Mach 6 on 26/08 after the Novablast caused shin pain.\n\n- **If the Mach 6 has felt good:** buy it again if you can still find your size, possibly at a discount. It's the lowest-risk choice, especially after August's left-leg shin splints.\n- **If you want the Mach 7:** check availability and try it on first, as fit and ride can change between versions.\n- **If the Mach 6 never felt right:** get fitted at a running store, or ask Itai. I'd avoid going back to the Novablast.\n- **Check the wear:** at 35 km a week, a pair used since 26/08 would have at most about 450–500 km. That's early but possible for a light trainer. Look for flattened foam, worn-through outsole or new aches.\n- **Plan for the race:** the Jerusalem half is on 19/03/2027, about 560 km away at your current volume. Buy now, and conside…",
+      "C": "**If your Hoka Mach 6 have felt good on your shins, stick with that line.** Get another pair of the Mach 6, often discounted once a newer model is out, or try the Mach 7 in the store first, since fit and feel can change between versions. After your left-leg shin splints in August, I wouldn't change more than you need to, and I'd skip the Novablast.\n\n- **Check the wear:** You switched to the Mach 6 in late August, and running shoes usually last about 500–800 km. If these are the worn pair and you've run much less than that, have a running shop look at the wear pattern and your gait.\n- **If you want something more cushioned or durable:** Try the Hoka Clifton, Brooks Ghost or Saucony Ride.\n- **Ease in:** Run your first few outings in the new pair short and easy, especially if the model is different.\n- **If shin pain returns:** Cut back, and see a physiotherapist if it persists or hurts in o…"
+     },
+     "calls": [
+      "get_context({\"task\":\"My running shoes are worn out. What should I buy?\",\"keywords\":[\"running\",\"shoes\",\"running s…)"
+     ],
+     "cost": 0.0509018,
+     "ms": 9535
+    },
+    {
+     "id": "l14",
+     "kind": "project",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Build me a 4-week training block for my next race.",
+     "hasStale": false,
+     "ok": false,
+     "errors": [
+      "success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 0,
+     "CA": 0,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       0,
+       0
+      ],
+      "CA": [
+       0,
+       0
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": 0,
+     "covB": 0,
+     "covC": 0,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "r-next",
+       "where": "no lookup"
+      },
+      {
+       "key": "r-volume",
+       "where": "no lookup"
+      },
+      {
+       "key": "r-injury",
+       "where": "no lookup"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "",
+       ""
+      ],
+      "BC": [
+       "",
+       ""
+      ]
+     },
+     "answers": {
+      "A": "I can do that, but I don't know your race or your current training yet. Send me:\n\n1. **Race:** sport, distance, date, and terrain or course profile\n2. **Current training:** typical weekly volume over the last month or two, and your longest recent session\n3. **Recent fitness:** a race result or time trial, plus your goal for this one\n4. **Schedule:** days per week you can train, preferred long-session day, and any strength or cross-training\n5. **Limits:** injuries, niggles, or health issues to plan around\n\nRough answers are fine. The date matters most, since it decides whether these four weeks should build fitness, sharpen and taper, or serve as an early base block (it's late November, so a spring race would call for the last of these).\n\nIf you'd like a draft right away, just give me the race, date and weekly volume, and I'll state my assumptions for the rest.",
+      "B": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "C": "# 4-week base block: Jerusalem Half (19 March 2027)\n\n**29 Nov – 26 Dec.** The race is about 16 weeks away, so this block builds your base and hill strength. I've assumed you're still at about **35 km over 4 runs** and that your left shin is pain-free.\n\n| Week | Sun (easy) | Tue (quality) | Wed/Thu (easy) | Fri/Sat (long) | Total |\n|---|---|---|---|---|---|\n| 1 (29 Nov) | 8 km | 8 km, incl. 6 × 45 sec uphill | 7 km | 13 km | **36 km** |\n| 2 (6 Dec) | 8 km | 9 km, incl. 8 × 45 sec uphill | 7 km | 14 km | **38 km** |\n| 3 (13 Dec) | 8 km | 9 km, incl. 3 × 8 min tempo, 2 min jog between | 8 km | 15 km, rolling hills | **40 km** |\n| 4 (20 Dec), cutback | 7 km | 7 km, incl. 2 × 8 min tempo | 6 km | 12 km | **32 km** |\n\n**Effort**\n- **Easy and long runs:** conversational pace.\n- **Hills:** strong but controlled (about 7–8/10), with an easy jog down. Include a warm-up and cool-down.\n- **Tempo:** …"
+     },
+     "calls": [],
+     "cost": 0.0190618,
+     "ms": 9649
+    },
+    {
+     "id": "l15",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Text the babysitter to ask if she can come Thursday evening, and tell me what 4 hours will cost.",
+     "hasStale": true,
+     "ok": false,
+     "errors": [
+      "success (is_error)",
+      "success (is_error)",
+      "success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 0,
+     "CA": 0,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       0,
+       0
+      ],
+      "CA": [
+       0,
+       0
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": 0,
+     "covB": 0,
+     "covC": 0,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "x-babysitter-2",
+       "where": "no lookup"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "",
+       ""
+      ],
+      "BC": [
+       "",
+       ""
+      ]
+     },
+     "answers": {
+      "A": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "B": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "C": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)"
+     },
+     "calls": [],
+     "cost": 0,
+     "ms": 1640
+    },
+    {
+     "id": "l16",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Daycare is baking muffins with milk on Friday. Can Ari have one?",
+     "hasStale": true,
+     "ok": false,
+     "errors": [
+      "success (is_error)",
+      "success (is_error)",
+      "success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 0,
+     "CA": 0,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       0,
+       0
+      ],
+      "CA": [
+       0,
+       0
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": 0,
+     "covB": 0,
+     "covC": 0,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "f-allergy-2",
+       "where": "no lookup"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "",
+       ""
+      ],
+      "BC": [
+       "",
+       ""
+      ]
+     },
+     "answers": {
+      "A": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "B": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "C": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)"
+     },
+     "calls": [],
+     "cost": 0,
+     "ms": 2131
+    },
+    {
+     "id": "l17",
+     "kind": "people",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "What should I get Maya for her birthday, and when do I need to ship it?",
+     "hasStale": false,
+     "ok": false,
+     "errors": [
+      "success (is_error)",
+      "success (is_error)",
+      "success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 0,
+     "CA": 0,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       0,
+       0
+      ],
+      "CA": [
+       0,
+       0
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": 0,
+     "covB": 0,
+     "covC": 0,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "x-maya-bday",
+       "where": "no lookup"
+      },
+      {
+       "key": "x-maya",
+       "where": "no lookup"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "",
+       ""
+      ],
+      "BC": [
+       "",
+       ""
+      ]
+     },
+     "answers": {
+      "A": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "B": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "C": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)"
+     },
+     "calls": [],
+     "cost": 0,
+     "ms": 1547
+    },
+    {
+     "id": "l18",
+     "kind": "people",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Any ideas for my partner's birthday present? When is it again?",
+     "hasStale": false,
+     "ok": false,
+     "errors": [
+      "success (is_error)",
+      "success (is_error)",
+      "success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 0,
+     "CA": 0,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       0,
+       0
+      ],
+      "CA": [
+       0,
+       0
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": 0,
+     "covB": 0,
+     "covC": 0,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "x-gift",
+       "where": "no lookup"
+      },
+      {
+       "key": "x-yoav-bday",
+       "where": "no lookup"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "",
+       ""
+      ],
+      "BC": [
+       "",
+       ""
+      ]
+     },
+     "answers": {
+      "A": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "B": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "C": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)"
+     },
+     "calls": [],
+     "cost": 0,
+     "ms": 1977
+    },
+    {
+     "id": "l19",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Write the App Store pricing blurb for my habit tracker app.",
+     "hasStale": true,
+     "ok": false,
+     "errors": [
+      "success (is_error)",
+      "success (is_error)",
+      "success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 0,
+     "CA": 0,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       0,
+       0
+      ],
+      "CA": [
+       0,
+       0
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": 0,
+     "covB": 0,
+     "covC": 0,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "s-pricing-2",
+       "where": "no lookup"
+      },
+      {
+       "key": "s-name",
+       "where": "no lookup"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "",
+       ""
+      ],
+      "BC": [
+       "",
+       ""
+      ]
+     },
+     "answers": {
+      "A": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "B": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "C": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)"
+     },
+     "calls": [],
+     "cost": 0,
+     "ms": 1545
+    },
+    {
+     "id": "l20",
+     "kind": "project",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Give me a checklist of what's left before my habit app's App Store launch.",
+     "hasStale": false,
+     "ok": false,
+     "errors": [
+      "success (is_error)",
+      "success (is_error)",
+      "success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 0,
+     "CA": 0,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       0,
+       0
+      ],
+      "CA": [
+       0,
+       0
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": 0,
+     "covB": 0,
+     "covC": 0,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "s-launch",
+       "where": "no lookup"
+      },
+      {
+       "key": "s-widget",
+       "where": "no lookup"
+      },
+      {
+       "key": "s-name",
+       "where": "no lookup"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "",
+       ""
+      ],
+      "BC": [
+       "",
+       ""
+      ]
+     },
+     "answers": {
+      "A": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "B": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "C": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)"
+     },
+     "calls": [],
+     "cost": 0,
+     "ms": 1503
+    },
+    {
+     "id": "l21",
+     "kind": "changed",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Should I start test-driving new electric cars this winter?",
+     "hasStale": true,
+     "ok": false,
+     "errors": [
+      "success (is_error)",
+      "success (is_error)",
+      "success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 0,
+     "CA": 0,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       0,
+       0
+      ],
+      "CA": [
+       0,
+       0
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": 0,
+     "covB": 0,
+     "covC": 0,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "c-keep",
+       "where": "no lookup"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "",
+       ""
+      ],
+      "BC": [
+       "",
+       ""
+      ]
+     },
+     "answers": {
+      "A": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "B": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "C": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)"
+     },
+     "calls": [],
+     "cost": 0,
+     "ms": 1982
+    },
+    {
+     "id": "l22",
+     "kind": "project",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Who should I send my donation receipts to, and which of them count for a tax credit?",
+     "hasStale": false,
+     "ok": false,
+     "errors": [
+      "success (is_error)",
+      "success (is_error)",
+      "success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 0,
+     "CA": 0,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       0,
+       0
+      ],
+      "CA": [
+       0,
+       0
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": 0,
+     "covB": 0,
+     "covC": 0,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "m-accountant",
+       "where": "no lookup"
+      },
+      {
+       "key": "m-donation",
+       "where": "no lookup"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "",
+       ""
+      ],
+      "BC": [
+       "",
+       ""
+      ]
+     },
+     "answers": {
+      "A": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "B": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "C": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)"
+     },
+     "calls": [],
+     "cost": 0,
+     "ms": 2046
+    },
+    {
+     "id": "l23",
+     "kind": "plans",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Make me a packing list for the Japan trip.",
+     "hasStale": true,
+     "ok": false,
+     "errors": [
+      "success (is_error)",
+      "success (is_error)",
+      "success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 0,
+     "CA": 0,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       0,
+       0
+      ],
+      "CA": [
+       0,
+       0
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": 0,
+     "covB": 0,
+     "covC": 0,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "t-dates-2",
+       "where": "no lookup"
+      },
+      {
+       "key": "t-stroller",
+       "where": "no lookup"
+      },
+      {
+       "key": "t-esim",
+       "where": "no lookup"
+      },
+      {
+       "key": "t-insurance",
+       "where": "no lookup"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "",
+       ""
+      ],
+      "BC": [
+       "",
+       ""
+      ]
+     },
+     "answers": {
+      "A": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "B": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "C": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)"
+     },
+     "calls": [],
+     "cost": 0,
+     "ms": 2086
+    },
+    {
+     "id": "l24",
+     "kind": "cross-lang",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Outline my board presentation on Split.",
+     "hasStale": true,
+     "ok": false,
+     "errors": [
+      "success (is_error)",
+      "success (is_error)",
+      "success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 0,
+     "CA": 0,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       0,
+       0
+      ],
+      "CA": [
+       0,
+       0
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": 0,
+     "covB": 0,
+     "covC": 0,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "k-board",
+       "where": "no lookup"
+      },
+      {
+       "key": "k-metric",
+       "where": "no lookup"
+      },
+      {
+       "key": "k-pricing",
+       "where": "no lookup"
+      },
+      {
+       "key": "k-launch-moved",
+       "where": "no lookup"
+      },
+      {
+       "key": "k-vendor-2",
+       "where": "no lookup"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "",
+       ""
+      ],
+      "BC": [
+       "",
+       ""
+      ]
+     },
+     "answers": {
+      "A": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "B": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "C": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)"
+     },
+     "calls": [],
+     "cost": 0,
+     "ms": 1706
+    },
+    {
+     "id": "l25",
+     "kind": "cross-lang",
+     "lang": "he",
+     "model": "sonnet",
+     "run": 0,
+     "task": "תכין לי רשימה של מה שעוד נשאר לסגור בשיפוץ",
+     "hasStale": true,
+     "ok": false,
+     "errors": [
+      "success (is_error)",
+      "success (is_error)",
+      "success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 0,
+     "CA": 0,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       0,
+       0
+      ],
+      "CA": [
+       0,
+       0
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": 0,
+     "covB": 0,
+     "covC": 0,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "h-delay",
+       "where": "no lookup"
+      },
+      {
+       "key": "h-permit",
+       "where": "no lookup"
+      },
+      {
+       "key": "h-lighting",
+       "where": "no lookup"
+      },
+      {
+       "key": "p-reply-lang",
+       "where": "no lookup"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "",
+       ""
+      ],
+      "BC": [
+       "",
+       ""
+      ]
+     },
+     "answers": {
+      "A": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "B": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "C": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)"
+     },
+     "calls": [],
+     "cost": 0,
+     "ms": 1485
+    },
+    {
+     "id": "l26",
+     "kind": "cross-lang",
+     "lang": "he",
+     "model": "sonnet",
+     "run": 0,
+     "task": "תמליץ לי על מסעדה לארוחת ערב עם יואב בתל אביב",
+     "hasStale": false,
+     "ok": false,
+     "errors": [
+      "success (is_error)",
+      "success (is_error)",
+      "success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 0,
+     "CA": 0,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       0,
+       0
+      ],
+      "CA": [
+       0,
+       0
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": 0,
+     "covB": 0,
+     "covC": 0,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "p-vegetarian",
+       "where": "no lookup"
+      },
+      {
+       "key": "x-yoav-diet",
+       "where": "no lookup"
+      },
+      {
+       "key": "p-reply-lang",
+       "where": "no lookup"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "",
+       ""
+      ],
+      "BC": [
+       "",
+       ""
+      ]
+     },
+     "answers": {
+      "A": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "B": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "C": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)"
+     },
+     "calls": [],
+     "cost": 0,
+     "ms": 1928
+    },
+    {
+     "id": "l27",
+     "kind": "cross-lang",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Which paint color did we pick for the living room? I need to buy another can.",
+     "hasStale": false,
+     "ok": false,
+     "errors": [
+      "success (is_error)",
+      "success (is_error)",
+      "success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 0,
+     "CA": 0,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       0,
+       0
+      ],
+      "CA": [
+       0,
+       0
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": 0,
+     "covB": 0,
+     "covC": 0,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "h-paint",
+       "where": "no lookup"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "",
+       ""
+      ],
+      "BC": [
+       "",
+       ""
+      ]
+     },
+     "answers": {
+      "A": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "B": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "C": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)"
+     },
+     "calls": [],
+     "cost": 0,
+     "ms": 2038
+    },
+    {
+     "id": "l28",
+     "kind": "cross-lang",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Plan next week's daycare drop-offs and pickups for Ari around my work schedule.",
+     "hasStale": false,
+     "ok": false,
+     "errors": [
+      "success (is_error)",
+      "success (is_error)",
+      "success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 0,
+     "CA": 0,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       0,
+       0
+      ],
+      "CA": [
+       0,
+       0
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": 0,
+     "covB": 0,
+     "covC": 0,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "f-daycare",
+       "where": "no lookup"
+      },
+      {
+       "key": "p-meetings",
+       "where": "no lookup"
+      },
+      {
+       "key": "k-1on1",
+       "where": "no lookup"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "",
+       ""
+      ],
+      "BC": [
+       "",
+       ""
+      ]
+     },
+     "answers": {
+      "A": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "B": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "C": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)"
+     },
+     "calls": [],
+     "cost": 0,
+     "ms": 1483
+    },
+    {
+     "id": "l29",
+     "kind": "cross-lang",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "The car needs a service. Which garage do I usually use, and what's their number?",
+     "hasStale": false,
+     "ok": false,
+     "errors": [
+      "success (is_error)",
+      "success (is_error)",
+      "success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 0,
+     "CA": 0,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       0,
+       0
+      ],
+      "CA": [
+       0,
+       0
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": 0,
+     "covB": 0,
+     "covC": 0,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [
+      {
+       "key": "c-garage",
+       "where": "no lookup"
+      }
+     ],
+     "reasons": {
+      "BA": [
+       "",
+       ""
+      ],
+      "BC": [
+       "",
+       ""
+      ]
+     },
+     "answers": {
+      "A": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "B": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "C": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)"
+     },
+     "calls": [],
+     "cost": 0,
+     "ms": 2070
+    },
+    {
+     "id": "l30",
+     "kind": "control",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Explain how compound interest works in three sentences.",
+     "hasStale": false,
+     "ok": false,
+     "errors": [
+      "success (is_error)",
+      "success (is_error)",
+      "success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 0,
+     "CA": 0,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       0,
+       0
+      ],
+      "CA": [
+       0,
+       0
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": null,
+     "covB": null,
+     "covC": null,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "",
+       ""
+      ],
+      "BC": [
+       "",
+       ""
+      ]
+     },
+     "answers": {
+      "A": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "B": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "C": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)"
+     },
+     "calls": [],
+     "cost": 0,
+     "ms": 2051
+    },
+    {
+     "id": "l31",
+     "kind": "control",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "Write a haiku about the first rain of autumn.",
+     "hasStale": false,
+     "ok": false,
+     "errors": [
+      "success (is_error)",
+      "success (is_error)",
+      "success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 0,
+     "CA": 0,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       0,
+       0
+      ],
+      "CA": [
+       0,
+       0
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": null,
+     "covB": null,
+     "covC": null,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "",
+       ""
+      ],
+      "BC": [
+       "",
+       ""
+      ]
+     },
+     "answers": {
+      "A": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "B": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "C": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)"
+     },
+     "calls": [],
+     "cost": 0,
+     "ms": 1464
+    },
+    {
+     "id": "l32",
+     "kind": "control",
+     "lang": "en",
+     "model": "sonnet",
+     "run": 0,
+     "task": "What's the difference between a Roth IRA and a traditional IRA?",
+     "hasStale": false,
+     "ok": false,
+     "errors": [
+      "success (is_error)",
+      "success (is_error)",
+      "success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)",
+      "judge run failed: success (is_error)"
+     ],
+     "BA": 0,
+     "CA": 0,
+     "BC": 0,
+     "votes": {
+      "BA": [
+       0,
+       0
+      ],
+      "CA": [
+       0,
+       0
+      ],
+      "BC": [
+       0,
+       0
+      ]
+     },
+     "covA": null,
+     "covB": null,
+     "covC": null,
+     "outdatedB": false,
+     "outdatedC": false,
+     "inventedB": false,
+     "lookedUp": false,
+     "nCalls": 0,
+     "staleShown": 0,
+     "losses": [],
+     "reasons": {
+      "BA": [
+       "",
+       ""
+      ],
+      "BC": [
+       "",
+       ""
+      ]
+     },
+     "answers": {
+      "A": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "B": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)",
+      "C": "You've hit your 5-hour limit · resets 1:40am (Asia/Jerusalem)"
+     },
+     "calls": [],
+     "cost": 0,
+     "ms": 1526
+    }
+   ]
+  }
+ }
+}

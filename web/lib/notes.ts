@@ -6,7 +6,7 @@ import { entryHistory, noteId, type EntryRevision } from "../../src/entry-histor
 import { parseLog, type LogEntry } from "../../src/manage";
 import { entryWording, ensureIndex, newerVersion, retrieve, type Hit } from "../../src/retrieval";
 import { agentDirectory, entryAuthors, type Who } from "./data";
-import { cleanMarkdown, displayTitle, firstLine, isBlankPage, parseProfile } from "./content";
+import { cleanMarkdown, displayTitle, firstLine, isBlankPage } from "./content";
 import { addedRemoved } from "./diff";
 import { entryTitle, noteHref, topicHref } from "./note-links";
 
@@ -57,7 +57,8 @@ export async function topicDirectory(tx: Db, p: Principal) {
      left join chunks c on c.document_id=d.id and not c.superseded where d.shape='inbox' and d.status='active'`);
   const you = synthetic("@you");
   if (profile) {
-    you.count = parseProfile(profile.body).sections.flatMap((section) => section.facts).filter((fact) => !entryWording(fact.text).superseded).length;
+    // Count what the list shows (the profile's notes, current ones only), the same way topic counts work.
+    you.count = parseLog(profile.body).filter((entry) => !entryWording(entry.text).superseded).length;
     you.updatedAt = iso(profile.updated_at);
   }
   const inboxTopic = { ...(all.find((t) => t.slug === "inbox") ?? synthetic("inbox")) };

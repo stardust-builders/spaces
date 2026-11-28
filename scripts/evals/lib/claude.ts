@@ -17,11 +17,18 @@ export interface Turn {
   costUsd: number; durationMs: number; numTurns?: number; usage?: any; attempts: number;
 }
 
-let oauth: string | undefined;
-function token() {
-  oauth ??= process.env.CLAUDE_CODE_OAUTH_TOKEN || readFileSync(join(homedir(), ".secrets/claude_oauth_token"), "utf8").trim();
+let oauth: string | null | undefined;
+/** A long-lived token (env or ~/.secrets/claude_oauth_token); null means "use this machine's Claude Code login". */
+function token(): string | null {
+  if (oauth !== undefined) return oauth;
+  try { oauth = process.env.CLAUDE_CODE_OAUTH_TOKEN || readFileSync(join(homedir(), ".secrets/claude_oauth_token"), "utf8").trim() || null; }
+  catch { oauth = null; }
+  if (!oauth) console.warn("  · no Claude token found: using this machine's Claude Code login (user settings and CLAUDE.md are still excluded)");
   return oauth;
 }
+
+/** Per-session options. mcp:false runs with no MCP servers (lift A/C, judge). */
+export interface SessionOpts { mcp?: boolean; tools?: string[]; systemPrompt?: string; appendSystemPrompt?: string; maxTurns?: number; /** single-turn: don't save the session to disk */ ephemeral?: boolean }
 
 /** A session sandbox: empty cwd + private CLAUDE_CONFIG_DIR (no user CLAUDE.md, memory, settings). Reused across turns. */
 export class Session {
@@ -30,9 +37,10 @@ export class Session {
   cfg = join(this.dir, "config");
   mcp = join(this.dir, "mcp.json");
   sessionId?: string;
-  constructor(public model: string, mcpUrl: string, bearer: string, public rawPath?: string) {
+  constructor(public model: string, mcpUrl: string | null, bearer: string | null, public rawPath?: string, public opts: SessionOpts = {}) {
     mkdirSync(this.cwd); mkdirSync(this.cfg);
-    writeFileSync(this.mcp, JSON.stringify({ mcpServers: { spaces: { type: "http", url: mcpUrl, headers: { Authorization: `Bearer ${bearer}` } } } }), { mode: 0o600 });
+    const servers = mcpUrl && opts.mcp !== false ? { spaces: { type: "http", url: mcpUrl, headers: { Authorization: `Bearer ${bearer}` } } } : {};
+    writeFileSync(this.mcp, JSON.stringify({ mcpServers: servers }), { mode: 0o600 });
   }
   /** Run one user turn (resuming the session after the first); retries once on failure. */
   async send(prompt: string, timeoutMs = 180_000): Promise<Turn> {
@@ -46,14 +54,19 @@ export class Session {
     return last!;
   }
   private once(prompt: string, timeoutMs: number): Promise<Turn> {
+    const o = this.opts;
     const args = ["-p", prompt, "--model", this.model, "--mcp-config", this.mcp, "--strict-mcp-config",
-      "--tools", BUILTINS.join(","), "--output-format", "stream-json", "--verbose", "--max-turns", "8", "--setting-sources", "", "--settings", JSON.stringify({ autoMemoryEnabled: false }),
+      "--tools", (o.tools ?? BUILTINS).join(","), "--output-format", "stream-json", "--verbose", "--max-turns", String(o.maxTurns ?? 8), "--setting-sources", "", "--settings", JSON.stringify({ autoMemoryEnabled: false }),
       "--allowedTools", SPACES_TOOLS.join(","), "--disallowedTools", DISALLOWED.join(","),
+      ...(o.systemPrompt ? ["--system-prompt", o.systemPrompt] : []), ...(o.appendSystemPrompt ? ["--append-system-prompt", o.appendSystemPrompt] : []),
+      ...(o.ephemeral ? ["--no-session-persistence"] : []),
       ...(this.sessionId ? ["--resume", this.sessionId] : [])];
     const env: Record<string, string> = {};
     for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !/^(CLAUDE|ANTHROPIC)/.test(k)) env[k] = v;
-    // No built-in auto-memory: Spaces must be the only memory the agent has.
-    Object.assign(env, { CLAUDE_CODE_OAUTH_TOKEN: token(), CLAUDE_CONFIG_DIR: this.cfg, CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" });
+    // No built-in auto-memory: Spaces must be the only memory the agent has. Without a token, keep the default config
+    // dir (that's where the login lives); --setting-sources "" still keeps the user's settings and CLAUDE.md out.
+    const tok = token();
+    Object.assign(env, { CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" }, tok ? { CLAUDE_CODE_OAUTH_TOKEN: tok, CLAUDE_CONFIG_DIR: this.cfg } : {});
     const t0 = Date.now();
     return new Promise((resolve) => {
       const child = spawn("claude", args, { cwd: this.cwd, env, stdio: ["ignore", "pipe", "pipe"] });

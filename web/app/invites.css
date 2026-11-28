@@ -40,7 +40,7 @@
 .invite-footer strong { font-weight: 600; color: var(--ink); }
 .invite-full { width: 100%; margin-top: 8px; min-height: 48px; }
 .invite-terms { margin-top: 16px; text-align: center; font: 400 12px/1.5 var(--sans); color: var(--mut); }
-.invite-terms a { color: var(--acc); text-decoration: none; }
+.invite-terms a { color: var(--acc); text-decoration: none; display: inline-block; min-width: 44px; text-align: center; padding-block: 14px; margin-block: -14px; } /* 44px tap area, same line spacing */
 .invite-terms a:hover { color: var(--acc-ink); }
 @media (min-width: 768px) {
   .invite-shell { padding: 24px 32px; }
