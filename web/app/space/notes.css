@@ -460,7 +460,7 @@
   .agents-page { padding: calc(44px + var(--safe-t)) 24px 48px; }
   .agents-head h1 { margin-top: 8px; font-size: 36px; }
   .agents-head { flex-direction: column; align-items: stretch; gap: 16px; }
-  .agents-head-pill .dark-pill { width: 100%; justify-content: center; }
+  .agents-head-pill .dark-pill { width: 100%; min-height: 44px; justify-content: center; }
   .agent-list { margin-top: 16px; padding: 0; border: 0; border-radius: 0; background: none; }
   .agent-list > li, .agent-list > li:last-child { gap: 0 12px; min-height: 64px; border-bottom: 1px solid var(--line); }
   .agent-list b { font-size: 15.5px; }
@@ -479,3 +479,8 @@
   .rules-card-m .never-chips span { background: #f1ece3; }
   .rules-card-m .rules-box { margin-top: 12px; padding: 0; border: 0; }
 }
+
+/* Sidebar: Connect an agent is the main action, always one tap away. */
+.main-nav a.nav-connect { color: var(--acc); font-weight: 500; }
+.main-nav a.nav-connect:hover { color: var(--acc-ink); }
+@media (max-width: 767px) { .main-nav a.nav-connect { min-height: 44px; } }

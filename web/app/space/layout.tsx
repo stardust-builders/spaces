@@ -24,7 +24,7 @@ export default async function SpaceLayout({ children }: { children: ReactNode })
   const coverage = setupCoverage(setup, live);
   const name = ctx.session.name?.trim() || ctx.session.email?.split("@")[0] || "You";
   return <Shell account={ctx.p.accountId} spaceName={ctx.spaceName} user={{ name, initial: name[0]!.toUpperCase() }} {...navigation}
-    coverage={coverage.visible ? { label: coverage.label, apps: coverage.blindSpots.map((app) => ({ app, name: APP_NAMES[app], href: "/start?step=5&from=agents" })) } : undefined}>
+    coverage={coverage.visible ? { label: coverage.label, apps: coverage.blindSpots.map((app) => ({ app, name: APP_NAMES[app], href: `/connect?app=${app}` })) } : undefined}>
     <div className="workspace-content">{children}</div>
   </Shell>;
 }

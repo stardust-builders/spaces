@@ -48,14 +48,15 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
 
   const [setup, live] = await Promise.all([getSetup(session.accountId), connectedApps(db(), session.accountId)]);
   const requestedStep = Number(query.step);
-  // 1. Pick the apps you use daily. 5. Paste the one setup prompt into each; rows tick as they connect.
-  // The per-app screens (2–4) stay for "Manual setup".
+  // 1. Pick the apps you use daily. 5. Add Spaces to each from its own row; rows tick as they connect.
+  // The per-app screens (2–4) stay for old links.
   if (!isConnectApp(query.app) || query.app === "instinct" || ![2, 3, 4].includes(requestedStep)) {
     // From inside the space (Agents, Settings, blind-spot links): one screen listing every supported app, no picker.
     // Signup (no `from`) keeps the picker, then the checklist of the apps picked.
-    if (fromAgents && requestedStep !== 1) return <ConnectChecklist apps={DAILY_APPS} other={setup.daily?.other ?? []} connected={live} fromAgents />;
+    const focus = isConnectApp(query.app) ? connectOption(query.app) : undefined;
+    if (fromAgents && requestedStep !== 1) return <ConnectChecklist apps={DAILY_APPS} other={setup.daily?.other ?? []} connected={live} fromAgents focus={focus} />;
     if (requestedStep === 1 || !setup.daily) return <Wizard key="pick" progress={setup} live={live} step={1} />;
-    return <ConnectChecklist apps={setup.daily.apps.filter(isPublicDailyApp)} other={setup.daily.other} connected={live} fromAgents={fromAgents} />;
+    return <ConnectChecklist apps={setup.daily.apps.filter(isPublicDailyApp)} other={setup.daily.other} connected={live} fromAgents={fromAgents} focus={focus} />;
   }
   const requestedApp = isConnectApp(query.app) ? connectOption(query.app) : undefined;
   const app = requestedStep === 1 ? undefined : requestedApp ?? setup.app;

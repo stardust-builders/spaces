@@ -202,7 +202,7 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
         <div className="wizard-actions wizard-continue">
           <button className="btn btn-primary btn-lg" type="button" disabled={pending || !canContinue}
             onClick={() => transition({ action: "select", apps: picked, other_text: otherOn ? otherText : "" }, urlFor(5))}>Continue</button>
-          <small role="status">{canContinue ? "Next, you'll paste one prompt into each." : "Pick at least one agent."}</small>
+          <small role="status">{canContinue ? "Next, you'll add Spaces to each one." : "Pick at least one agent."}</small>
         </div>
       </>}
       {step === 2 && app && <>

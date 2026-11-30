@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 import { APP_NAMES, connectOption, type ConnectApp } from "../../src/connect-apps";
-import { INSTRUCTION_SETTINGS, MCP_URL, SPACE_INSTRUCTION } from "@/lib/config";
+import { MCP_URL } from "@/lib/config";
 import { CHATGPT_LINK, CLAUDE_ACCOUNT_NOTE, CLAUDE_CODE_COMMAND, CLAUDE_LINK, GROK_LINK, LISTING } from "@/lib/connect";
 import { CopyField } from "@/components/ui/client";
 import { Icon } from "@/components/ui/Icon";
-import { IMPORT_PROMPT } from "./import-prompt";
 
 /** What to type into an app's "add app" form. */
 const NAME = "Spaces";
@@ -41,23 +40,6 @@ const SIGN_IN = <Step title="Sign in to Spaces">
   <p>Save the app. When it asks you to sign in, use the email you use for Spaces.</p>
 </Step>;
 
-function Instructions({ app }: { app: ConnectApp }) {
-  const settings = app === "chatgpt" || app === "claude" || app === "grok" ? INSTRUCTION_SETTINGS[app] : null;
-  return <Step title="Add a custom instruction">
-    <p>Add this line to your app’s custom instructions or personalization.</p>
-    {settings && <p>{settings}</p>}
-    <div className="manual-form"><div className="manual-field is-wrap">
-      <CopyField text={SPACE_INSTRUCTION} ariaLabel="Copy custom instruction" />
-    </div></div>
-  </Step>;
-}
-
-/** The last step everywhere: a new space starts with what the app already knows, not empty. */
-const IMPORT = <Step title="Bring what it already knows">
-  <p>Copy this prompt into a new chat. The app shows you what it found and saves only what you approve.</p>
-  <div className="manual-form"><div className="manual-field is-wrap"><CopyField text={IMPORT_PROMPT} ariaLabel="Copy what to say" /></div></div>
-</Step>;
-
 export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectApp; fallbackId?: string }) {
   const app = requestedApp === "instinct" ? "other" : connectOption(requestedApp);
   const claudeFallback = app === "claude" && <details id={fallbackId} className="claude-fallback">
@@ -75,8 +57,6 @@ export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectAp
           <p>Choose <b>Connect</b> and sign in to Spaces.</p>
           {app === "claude" && <small>{CLAUDE_ACCOUNT_NOTE}</small>}
         </Step>
-        <Instructions app={app} />
-        {IMPORT}
       </Steps>
       {claudeFallback}
       <a className="morelink" href="/docs#manual-setup">Need another way?</a>
@@ -89,11 +69,9 @@ export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectAp
         <Steps>
           <Step title="Add Spaces to Claude">
             <OpenApp href={CLAUDE_LINK} label="Add to Claude" primary={false} />
-            <p>On claude.ai, open Settings → Connectors and add Spaces as a custom connector. If asked, choose <b>Sign in now</b>.</p>
+            <p>This opens Claude with Spaces filled in. Choose <b>Add</b>, then <b>Connect</b>, and sign in with the email you use for Spaces.</p>
             <small>{CLAUDE_ACCOUNT_NOTE}</small>
           </Step>
-          <Instructions app={app} />
-          {IMPORT}
         </Steps>
         {claudeFallback}
         <small>On your phone, open Claude in your browser to set up.</small>
@@ -109,8 +87,6 @@ export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectAp
           <Step title="Create it and sign in">
             <p>Tick the box to confirm you trust the app, choose <b>Create</b>, then sign in with the email you use for Spaces.</p>
           </Step>
-          <Instructions app={app} />
-          {IMPORT}
         </Steps>
         <small>If you can’t add an app, your ChatGPT plan or workspace may not allow it.</small>
       </div>;
@@ -125,8 +101,6 @@ export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectAp
           <Step title="Add it and sign in">
             <p>Choose <b>Add plugin</b>, then sign in with the email you use for Spaces.</p>
           </Step>
-          <Instructions app={app} />
-          {IMPORT}
         </Steps>
       </div>;
     default:
@@ -140,8 +114,6 @@ export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectAp
             <Form description extra={<p className="manual-note">If asked: transport <b>Streamable HTTP</b>, authentication <b>OAuth</b>.</p>} />
           </Step>
           {SIGN_IN}
-          <Instructions app={app} />
-          {IMPORT}
         </Steps>
         {claudeFallback}
       <a className="morelink" href="/docs#manual-setup">See more setup options</a>

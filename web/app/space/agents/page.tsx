@@ -12,7 +12,7 @@ import { setupProgress } from "../../../../src/setup-progress";
 import { NEVER_SAVE, RULES_SUMMARY } from "../../../../src/rules";
 
 export const metadata = { title: "Agents · Spaces" };
-const CONNECT = "/start?step=5&from=agents";
+const CONNECT = "/connect";
 
 // Mockup D6 (desktop) / M8 (phone).
 export default async function Agents() {
@@ -49,7 +49,7 @@ export default async function Agents() {
       {blind.map((app) => <li key={app}>
         <span className="agent-tile agent-tile-off">{APP_NAMES[app][0]}</span>
         <span className="grow"><b>{APP_NAMES[app]}</b><small><i className="dot-warn" aria-hidden="true" />Not connected · a blind spot</small></span>
-        <ButtonLink href="/start?step=5&from=agents" variant="primary" size="sm">Connect</ButtonLink>
+        <ButtonLink href={`/connect?app=${app}`} variant="primary" size="sm">Connect</ButtonLink>
       </li>)}
       {unsupported.map((name) => <li key={name}>
         <span className="agent-tile agent-tile-off">{name[0]?.toUpperCase()}</span>

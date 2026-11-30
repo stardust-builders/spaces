@@ -250,59 +250,44 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
     });
   });
 
-  check("the setup prompt and manual setup explain how to add custom instructions", async () => {
+  check("the connect screen gives each app its own steps, then a first-chat message once it connects", async () => {
     const { ctx, page } = await signedIn("demo", "mobile");
     try {
-      await goto(page, "/start?from=agents", { waitUntil: "networkidle" });
+      await goto(page, "/connect", { waitUntil: "networkidle" });
       await captureBoth(page, "connect-list", async (view) => {
         await view.getByRole("heading", { name: "Connect an agent", exact: true }).waitFor();
         const list = view.locator(".checklist-apps");
         await list.getByText("Claude", { exact: true }).waitFor();
         expect(await list.getByText("Instinct", { exact: true }).count()).toBe(0);
+        // Chat apps can't add a connector from a conversation, so there's no copy-paste setup prompt any more.
+        expect(await view.getByLabel("Setup prompt").count()).toBe(0);
+        expect((await lint(view)).overflow).toBe(0);
       });
-      await captureBoth(page, "prompt-copy", async (view) => {
-        const prompt = view.getByLabel("Setup prompt").locator("pre");
-        expect(await prompt.textContent()).toContain("If you can't connect to remote MCP servers, say so in one sentence and stop. Don't offer workarounds.");
-        expect(await prompt.textContent()).toContain("Add the block below to your custom instructions (or memory)");
-        expect(await prompt.textContent()).toContain("ChatGPT. Open Settings → Personalization → Custom instructions. Add Spaces from the + menu in your chat.");
-        await prompt.evaluate((pre) => {
-          const node = pre.firstChild!;
-          const offset = node.textContent!.indexOf("3. Add the block");
-          const range = document.createRange();
-          range.setStart(node, offset);
-          range.setEnd(node, offset + 1);
-          pre.scrollTop += range.getBoundingClientRect().top - pre.getBoundingClientRect().top - 10;
-        });
-      });
-      for (const [app, settings] of [
-        ["chatgpt", "Settings → Personalization → Custom instructions"],
-        ["claude", "Settings → Your Claude"],
-        ["grok", "Settings → Customize → Custom Instructions"],
-      ]) {
-        await goto(page, `/start?step=2&app=${app}&from=agents`, { waitUntil: "networkidle" });
-        const ready = async (view: Page) => {
-          const step = view.locator(".manual-steps > li").filter({ hasText: "Add a custom instruction" });
-          expect(await step.innerText()).toContain(settings);
-          expect(await step.innerText()).toContain("Before answering anything about me, check Spaces (get_context). Save durable facts with remember.");
-          expect((await step.getByRole("button", { name: "Copy custom instruction" }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
-          expect((await lint(view)).overflow).toBe(0);
-        };
-        if (app === "claude") {
-          await captureBoth(page, "manual-setup", ready);
-          await captureBoth(page, "claude-option", async (view) => {
-            await ready(view);
-            await view.getByText("Also works in Claude Code when signed in with the same Claude account.").waitFor();
-            const summary = view.locator(".claude-fallback > summary");
-            const command = view.getByRole("button", { name: "Copy command", exact: true });
-            expect((await summary.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-            expect(await command.isVisible()).toBe(false);
-            await summary.click();
-            await command.waitFor();
-            expect((await lint(view)).overflow).toBe(0);
-            if (view === page) await summary.click();
-          });
-        } else await ready(page);
+      for (const app of ["chatgpt", "claude", "grok"]) {
+        await goto(page, `/connect?app=${app}`, { waitUntil: "networkidle" });
+        const row = page.locator(".connect-row.is-open");
+        await row.waitFor();
+        if (await row.evaluate((el) => el.classList.contains("is-on"))) {
+          expect(await row.innerText()).toContain("Next: paste this into a new");
+          expect((await row.getByRole("button", { name: "Copy message" }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
+        } else {
+          await row.locator(".manual-steps").waitFor();
+          expect(await row.innerText()).not.toContain("Add a custom instruction");
+        }
+        expect((await lint(page)).overflow).toBe(0);
       }
+      await goto(page, "/start?step=2&app=claude&from=agents", { waitUntil: "networkidle" });
+      await captureBoth(page, "claude-option", async (view) => {
+        await view.getByText("Also works in Claude Code when signed in with the same Claude account.").waitFor();
+        const summary = view.locator(".claude-fallback > summary");
+        const command = view.getByRole("button", { name: "Copy command", exact: true });
+        expect((await summary.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+        expect(await command.isVisible()).toBe(false);
+        await summary.click();
+        await command.waitFor();
+        expect((await lint(view)).overflow).toBe(0);
+        if (view === page) await summary.click();
+      });
       await goto(page, "/docs#claude-code-setup", { waitUntil: "networkidle" });
       await page.locator("#claude-code-setup").getByRole("button", { name: "Copy command" }).waitFor();
     } finally { await ctx.close(); }

@@ -136,3 +136,39 @@
   .checklist-check { animation: none; }
   .checklist-apps > li { transition: none; }
 }
+
+/* Connect rows (2026-11-30): each app is a row with its own "Add Spaces" steps, then a first-chat message once connected.
+   Replaces the single copy-paste setup prompt, which chat apps can't act on (they can't add connectors from a chat). */
+.checklist-apps > li.connect-row { display: block; min-height: 0; padding: 0; }
+.connect-row-head { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 12px 10px 10px; }
+.connect-row-head .wizard-unsupported { margin-right: 6px; }
+.connect-row-toggle { flex: none; }
+.connect-row-toggle svg { transition: transform .2s ease; }
+.connect-row-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
+.connect-row.is-open { border-color: var(--line-2); }
+.connect-row.is-on.is-open { border-color: var(--acc-line); }
+.connect-row-body { padding: 6px 16px 18px; border-top: 1px solid var(--line); }
+.connect-row.is-on .connect-row-body { border-top-color: var(--acc-line); }
+.connect-row-body .connect-steps { padding-top: 12px; }
+.connect-row-body .manual-steps { gap: 18px; }
+.connect-first-chat { display: grid; gap: 12px; padding-top: 14px; }
+.connect-first-chat p { margin: 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.5; text-wrap: pretty; }
+.connect-first-chat p b { color: var(--ink); }
+.connect-first-chat small { color: var(--mut); font-size: 13px; }
+.connect-first-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.connect-first-actions .btn { min-height: 44px; }
+.connect-first-text summary, .connect-more summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--acc); font: 500 14px var(--sans); cursor: pointer; list-style: none; }
+.connect-first-text summary::-webkit-details-marker, .connect-more summary::-webkit-details-marker { display: none; }
+.connect-first-text pre { margin: 0; padding: 12px 14px; max-height: 220px; overflow: auto; border-radius: 12px; background: var(--white); border: 1px solid var(--line);
+  white-space: pre-wrap; overflow-wrap: anywhere; font: 400 12px/1.55 var(--mono); color: var(--ink-2); }
+.connect-more { margin-top: 8px; text-align: center; }
+.connect-more[open] summary svg { transform: rotate(180deg); }
+.connect-more .manual-form { margin-top: 6px; gap: 16px; text-align: left; }
+.connect-more .manual-field > span { line-height: 1.45; }
+@media (max-width: 767px) {
+  .connect-row-head { gap: 10px; }
+  .connect-row-body { padding-inline: 12px; }
+  .connect-first-actions .btn { flex: 1 1 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .connect-row-toggle svg { transition: none; } }
+@media (max-width: 767px) { .checklist-apps .checklist-link { min-height: 44px; } }

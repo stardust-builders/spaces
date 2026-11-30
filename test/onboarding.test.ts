@@ -9,7 +9,7 @@ import { connectedApps } from "../src/connect-status.js";
 import { captureEvents, type ProductEvent } from "../src/events.js";
 import { freshDb, newPrincipal } from "./helpers.js";
 
-import { BOOTSTRAP_BLOCK, SETUP_PROMPT } from "../web/lib/config.js";
+import { BOOTSTRAP_BLOCK, FIRST_CHAT_PROMPT, SETUP_PROMPT } from "../web/lib/config.js";
 import { IMPORT_PROMPT } from "../web/lib/import-prompt.js";
 
 it("keeps the bootstrap block and tells users where to paste it in each app", () => {
@@ -21,8 +21,16 @@ it("keeps the bootstrap block and tells users where to paste it in each app", ()
   expect(SETUP_PROMPT).toContain("Grok. Open Settings → Customize → Custom Instructions.");
 });
 
+it("the first-chat prompt only asks for what a chat agent can do after the person connected Spaces", () => {
+  expect(FIRST_CHAT_PROMPT).toContain(BOOTSTRAP_BLOCK);
+  expect(FIRST_CHAT_PROMPT).toContain("Call Spaces get_context");
+  expect(FIRST_CHAT_PROMPT).toContain("turn Spaces on from the + menu");
+  // Chat apps can't add MCP servers from a conversation: connecting happens in each app's settings, not here.
+  expect(FIRST_CHAT_PROMPT).not.toMatch(/Connect the Spaces MCP server|claude mcp add/);
+});
+
 it("keeps the approval steps in the user-pasted web import prompts", () => {
-  for (const prompt of [SETUP_PROMPT, IMPORT_PROMPT]) {
+  for (const prompt of [SETUP_PROMPT, IMPORT_PROMPT, FIRST_CHAT_PROMPT]) {
     expect(prompt).toContain("skip anything already saved in Spaces (check with get_context)");
     expect(prompt).toContain("Show me at most 20 items");
     expect(prompt).toContain("Save only the items I approve with remember");

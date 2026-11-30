@@ -17,7 +17,7 @@ export default async function Settings() {
       </section>
       <section className="simple-section" aria-labelledby="agents-heading">
         <h2 id="agents-heading">Agents</h2>
-        <Link className="btn btn-secondary" href="/start?step=5&from=agents">Connect an app</Link>
+        <Link className="btn btn-secondary" href="/connect">Connect an agent</Link>
         {agents.length ? (
           <ul className="settings-agents">
             {agents.map((agent) => (

@@ -83,6 +83,8 @@ export function Shell({ account, spaceName, user, topics, appCount, hasSkills, c
         <Link href="/space/agents" aria-current={agentsPage ? "page" : undefined}>
           <span>Agents</span>{appCount > 0 && <small className="nav-badge">{appCount}</small>}
         </Link>
+        {/* The main action in Spaces: always one tap away, not only behind Agents or a blind-spot warning. */}
+        <Link className="nav-connect" href="/connect"><Icon name="plus" size={15} /><span>Connect an agent</span></Link>
       </nav>
       <nav className="topic-navigation" aria-label="Topics">
         <h2>Topics</h2>

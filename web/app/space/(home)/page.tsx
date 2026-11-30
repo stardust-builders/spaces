@@ -44,7 +44,10 @@ export default async function SpaceHome() {
         <SearchButton />
         <AccountMenu initial={initial} hasSkills={hasSkills} />
       </span>
-      {onboarding && <span className="space-home-pill"><OnboardPill href="/start?step=1" /></span>}
+      {/* Connecting is the main action, so it stays on Home after onboarding too. */}
+      <span className="space-home-pill">{onboarding
+        ? <OnboardPill href="/start" />
+        : <OnboardPill href="/connect" label="Connect another agent" />}</span>
     </header>
 
     {data.askName && <NamePrompt suggested={suggestedName(ctx.session)} />}
