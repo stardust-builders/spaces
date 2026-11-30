@@ -49,37 +49,41 @@ Hebrew↔English ≥ 0.60, outdated fact shown first ≤ 5%, summary claims back
    confused both the agent and the judge until the lift suite added the identity line real accounts have.
 
 ### Lift results (sonnet answering, Opus judging; after the retrieval fix)
-**Run 1 (`lift-v1`, 32 requests):** with Spaces beat no memory on 86% of requests, but was worse on 10% and on all 3
-controls, and never matched perfect memory. Reading every loss showed that most of it came from how the test was
-set up, not from the product:
-- **Import offer on every answer.** Each request used a brand-new account, so Spaces told the app to offer "Want me to
-  bring what I already know about you into Spaces?", and the agent appended it to every answer, including a haiku.
-  The judge called it an off-topic upsell. In production the offer is capped (account < 30 days, the app has saved
-  nothing, < 3 get_context calls), so it shows in an app's first few conversations, not in everyday use. *Product
-  note:* during those first conversations it is still tacked onto unrelated requests. b86890c since changed the MCP
-  text around imports, so re-check this before acting.
-- **Judge calling true details "invented".** It saw only the facts relevant to the request, so the agent's use of other
-  true notes (coach Itai, 35 km/week, designer Noa) looked made up. The judge now also gets every current fact as
-  background.
-- **Turn cap.** On the Japan packing list, the agent made 6 Spaces calls, hit the test's 8-turn limit and stopped at
-  "I'm writing the packing list now". The cap is now 16. The get_context output had everything it needed, so the
-  extra searches are themselves worth a look.
 
-**Run 2 (`lift-v2`, settled account, judge with background facts):** the subscription's 5-hour limit hit after 11
-requests (l01–l11), so the rest failed and need a rerun. On those 11:
+**Status 2026-11-30: 34 of 96 runs done.** The full run (`lift-full`, 32 requests × 3 runs, 29 Nov 01:47) hit the
+Claude subscription's 5-hour limit after 34 runs (requests l01–l12). The other 62 rerun overnight in two batches
+(30 Nov 23:47 and 1 Dec 04:52), one usage window each. This section is updated once they're in.
 
-| | result |
-|---|---|
-| With Spaces better than no memory | **11 / 11** (no ties, no harm) |
-| Perfect memory better than no memory | 11 / 11 |
-| With Spaces as good as or better than perfect memory | 7 / 11 |
-| Relevant facts used: no memory / Spaces / perfect | 0 / 0.84 / 1.00 |
-| Agent looked Spaces up | 11 / 11 |
+**Interim, 34 clean runs over 12 requests** (people, preferences, changed facts, project; no controls or Hebrew yet):
 
-Where Spaces still lost facts: "Yoav has celiac disease" for the partner-dinner request, and the squad names and beta
-metric for the thank-you email (**not returned**); the Stripe reversal for the Split update (**returned, not used**).
+| | result | bar |
+|---|---|---|
+| With Spaces better than no memory | **33 / 34 (97%)** | ≥ 70% ✓ |
+| With Spaces worse than no memory (harm) | 1 / 34 (3%) | ≤ 3% (at the limit) |
+| Perfect memory better than no memory (ceiling) | 34 / 34 | – |
+| With Spaces as good as or better than perfect memory | 20 / 34 (59%) | – |
+| Relevant facts used: no memory / Spaces / perfect | 0.00 / 0.79 / 1.00 | – |
+| Outdated fact used (requests with a changed fact) | 5% | ≤ 5% ✓ |
+| Agent looked Spaces up | 34 / 34 | – |
 
-Small samples: 11 requests, one run each. Next: rerun all 32, three runs each, outside working hours.
+Where the 21% of missed facts went (17 facts):
+- **Not returned by Spaces (7).** "Yoav has celiac disease" for the partner-dinner request (3 of 3 runs), the Tuesday
+  1:1 time for vendor slots (2 of 3), the squad names and beta metric for the thank-you email. All are notes about a
+  person or a work routine, reached only through a related word ("partner", "vendor call"). This is the next
+  retrieval target.
+- **Returned, not used (10).** Mostly from 3 runs where the agent **stopped before answering**: after get_context plus
+  three extra searches it ended on a status line ("drafting the email now") with no answer. That caused the single
+  harmful run (l11: no answer to the budget question). It's partly how headless Claude Code ends turns, but in every
+  case get_context had already returned the facts, so the extra searches weren't needed. *Worth testing:* tell
+  agents in get_context's output when the answer is already there.
+- The Stripe reversal (k-vendor-2) was returned but not used in 3 of 3 runs. The agent quoted the launch date and
+  skipped the payment-processor change.
+
+Excluding the 3 stalled runs: better 31/31, harm 0, facts used 0.86.
+
+Earlier runs (`lift-v1`, `lift-v2`) found and fixed three test-setup problems: every account looked brand new, so
+the import offer was appended to every answer; the judge didn't know true background facts; and an 8-turn cap. Details
+are in their reports under `scripts/evals/results/`.
 
 ## 2. UX and look
 
