@@ -36,7 +36,7 @@ Both jobs are Vercel crons on the `spaces` project (`vercel.json`). Each needs `
 
 `DATABASE_URL` is the Neon owner, which the Vercel Neon integration manages. Migrations, `npm run admin` and the ops scripts use it. Once `RUNTIME_DATABASE_URL` is set, both apps connect with it instead, as `spaces_runtime` (migration 010). That role can't bypass row-level security, can't run DDL, and can read note content only inside a tenant scope. Without the variable, the apps keep running as the owner.
 
-To switch production (each step needs Michael's approval):
+Production switched on 2026-11-30 (migrations 009 and 010 applied, `RUNTIME_DATABASE_URL` set on both projects). To rotate the runtime password, repeat steps 2–4. Steps for a fresh setup (each needs Michael's approval):
 1. Apply migrations 009 and 010 with the owner URL (`docs/migrations.md`).
 2. In the Neon SQL editor, as the owner, run `alter role spaces_runtime login password '<new random password, 32+ characters>'`. Keep the password out of chat and logs.
 3. Build the URL from the pooled `DATABASE_URL`, swapping in user `spaces_runtime` and the new password. Add it as a sensitive `RUNTIME_DATABASE_URL` (Production) on both `spaces` and `spaces-web`.
@@ -47,7 +47,7 @@ Locally, `PG_SET_ROLE=spaces_runtime` makes the web app's connections run as tha
 
 ## Web sessions
 
-Signing in to the web app creates a `web_sessions` row (migration 009), and the session cookie carries its id. Signing out revokes the row, and deleting the account deletes it, so a copied cookie stops working. To sign one person out everywhere, run `update web_sessions set revoked_at=now() where account_id='<id>' and revoked_at is null` (a production write, so get Michael's approval first). Until 009 is applied, the code falls back to cookie-only sessions, as before.
+Signing in to the web app creates a `web_sessions` row (migration 009), and the session cookie carries its id. Signing out revokes the row, and deleting the account deletes it, so a copied cookie stops working. To sign one person out everywhere, run `update web_sessions set revoked_at=now() where account_id='<id>' and revoked_at is null` (a production write, so get Michael's approval first). 009 is applied in production (2026-11-30).
 
 ## Safe inspect queries
 
