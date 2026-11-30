@@ -181,3 +181,5 @@
   .connect-panel .connect-open { justify-self: stretch; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .connect-row-toggle svg { transition: none; } }
+.connect-quote { margin: 0; padding: 12px 14px; border-left: 3px solid var(--acc-line); border-radius: 0 10px 10px 0; background: var(--white);
+  color: var(--ink); font-size: 14.5px; line-height: 1.5; }

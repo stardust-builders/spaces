@@ -54,9 +54,9 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
     // From inside the space (Agents, Settings, blind-spot links): one screen listing every supported app, no picker.
     // Signup (no `from`) keeps the picker, then the checklist of the apps picked.
     const focus = isConnectApp(query.app) ? connectOption(query.app) : undefined;
-    if (fromAgents && requestedStep !== 1) return <ConnectChecklist apps={DAILY_APPS} other={setup.daily?.other ?? []} connected={live} fromAgents focus={focus} />;
+    if (fromAgents && requestedStep !== 1) return <ConnectChecklist apps={DAILY_APPS} other={setup.daily?.other ?? []} connected={live} fromAgents focus={focus} email={session.email} />;
     if (requestedStep === 1 || !setup.daily) return <Wizard key="pick" progress={setup} live={live} step={1} />;
-    return <ConnectChecklist apps={setup.daily.apps.filter(isPublicDailyApp)} other={setup.daily.other} connected={live} fromAgents={fromAgents} focus={focus} />;
+    return <ConnectChecklist apps={setup.daily.apps.filter(isPublicDailyApp)} other={setup.daily.other} connected={live} fromAgents={fromAgents} focus={focus} email={session.email} />;
   }
   const requestedApp = isConnectApp(query.app) ? connectOption(query.app) : undefined;
   const app = requestedStep === 1 ? undefined : requestedApp ?? setup.app;
