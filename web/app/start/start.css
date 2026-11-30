@@ -163,3 +163,21 @@
   .connect-howto-actions .btn { flex: 1 1 auto; justify-content: center; }
   .checklist-apps .checklist-link { min-height: 44px; }
 }
+/* Connect panels: every app has the same Connect button; it opens that app's own steps, for a phone or a computer. */
+.connect-row-toggle { flex: none; gap: 6px; }
+.connect-row-toggle svg { transition: transform .2s ease; }
+.connect-row-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
+.connect-panel { display: grid; gap: 12px; padding: 4px 18px 20px 66px; }
+.connect-panel .manual-steps { gap: 18px; }
+.connect-panel .connect-open { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 12px; }
+.connect-panel p { margin: 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.5; text-wrap: pretty; }
+.connect-panel-note { color: var(--ink) !important; }
+.connect-panel-alt { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--mut); font: 400 14px var(--sans);
+  text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; cursor: pointer; }
+.connect-panel-fallback { color: var(--mut); font-size: 13px; line-height: 1.5; }
+.connect-panel-fallback code { overflow-wrap: anywhere; font-size: 12px; }
+@media (max-width: 767px) {
+  .connect-panel { padding: 4px 14px 18px; }
+  .connect-panel .connect-open { justify-self: stretch; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .connect-row-toggle svg { transition: none; } }

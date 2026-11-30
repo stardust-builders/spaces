@@ -263,16 +263,16 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
         expect(await view.getByLabel("Setup prompt").count()).toBe(0);
         expect((await lint(view)).overflow).toBe(0);
       });
-      // Each app's own action: Claude and ChatGPT are added in settings, Grok adds Spaces itself from a chat message.
-      const action = { claude: "Add to Claude", chatgpt: "Add to ChatGPT", grok: "Copy message" } as const;
+      // Every app has the same Connect button; it opens that app's own steps (phone or computer version).
       for (const app of ["chatgpt", "claude", "grok"] as const) {
-        await goto(page, `/connect?app=${app}`, { waitUntil: "networkidle" });
+        await goto(page, "/connect", { waitUntil: "networkidle" });
         const row = page.locator(`#connect-${app}`);
         await row.waitFor();
         if (!(await row.evaluate((el) => el.classList.contains("is-on")))) {
-          const button = row.getByRole(app === "grok" ? "button" : "link", { name: action[app] });
-          expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-          await row.getByRole("link", { name: "Step by step" }).waitFor();
+          const connect = row.getByRole("button", { name: `Connect ${app === "chatgpt" ? "ChatGPT" : app === "claude" ? "Claude" : "Grok"}` });
+          expect((await connect.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+          await connect.click();
+          await row.locator(".connect-panel").waitFor();
         }
         expect((await lint(page)).overflow).toBe(0);
       }

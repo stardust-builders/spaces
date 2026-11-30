@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { APP_NAMES, type ConnectApp } from "../../../src/connect-apps";
+import { DEFAULT_WEB_URL } from "../../../src/public-urls";
 import { GROK_PROMPT, MCP_URL } from "@/lib/config";
 import { CHATGPT_LINK, CLAUDE_CODE_SETUP_COMMAND, CLAUDE_LINK, CHAT_LINKS } from "@/lib/connect";
 import { BrandLogo, isBrandApp, SpacesMark } from "@/components/Brand";
@@ -22,32 +23,80 @@ function AppMark({ app }: { app: ConnectApp }) {
   </span>;
 }
 
-/** One clear action per app. Each does what that app allows: Claude has a pre-filled add link, ChatGPT needs the link
- *  pasted into its app form, and Grok can add Spaces itself from a chat message. */
-function HowTo({ app, from }: { app: ConnectApp; from: string }) {
+/** Phones (most of our people) can't follow a desktop deep link: tapping claude.ai or chatgpt.com opens the app at its
+ *  home screen. Decided after mount so the server render is the desktop version. */
+function usePhone() {
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    setPhone(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || matchMedia("(pointer: coarse) and (max-width: 820px)").matches);
+  }, []);
+  return phone;
+}
+
+function Step({ title, children }: { title: string; children?: ReactNode }) {
+  return <li><b className="manual-step-title">{title}</b>{children}</li>;
+}
+
+const ext = (href: string, label: string, primary = true, onClick?: () => void) => <a className={`btn ${primary ? "btn-primary" : "btn-secondary"} connect-open`}
+  href={href} target="_blank" rel="noopener noreferrer" onClick={onClick}>{label}<Icon name="external" size={15} /></a>;
+
+/**
+ * What "Connect" opens for each app: that app's own way to add Spaces, for a phone or a computer.
+ * - Claude: a link that opens Claude's add-connector form with Spaces filled in. The Claude app can't add connectors,
+ *   so on a phone the link is pasted into the browser's address bar (a tapped link would open the app instead).
+ * - ChatGPT: custom MCP apps can only be added on chatgpt.com, so phones are sent to a computer first.
+ * - Grok: Grok adds Spaces itself from a chat message, on any device.
+ */
+function ConnectPanel({ app, phone }: { app: ConnectApp; phone: boolean }) {
   const toast = useToast();
-  const steps = <Link className="connect-row-more" href={`/start?step=2&app=${app}${from}`}>Step by step</Link>;
-  const open = (href: string, label: string, onClick?: () => void) => <a className="btn btn-primary" href={href} target="_blank"
-    rel="noopener noreferrer" onClick={onClick}>{label}<Icon name="external" size={15} /></a>;
-  if (app === "claude") return <div className="connect-howto">
-    <p>Opens Claude with Spaces filled in. Choose <b>Add</b>, then <b>Connect</b>, and sign in.</p>
-    <div className="connect-howto-actions">{open(CLAUDE_LINK, "Add to Claude")}{steps}</div>
+  const [anyway, setAnyway] = useState(false);
+  const signIn = "Choose Connect, then sign in with the email you use for Spaces.";
+
+  if (app === "claude") return phone ? <div className="connect-panel">
+    <p className="connect-panel-note">The Claude app can&apos;t add Spaces yet, so do this once in your browser. After that, Spaces works in the Claude app too.</p>
+    <ol className="manual-steps">
+      <Step title="Copy the setup link"><CopyButton text={CLAUDE_LINK} label="Copy setup link" copiedLabel="Copied" className="btn btn-primary connect-open" /></Step>
+      <Step title="Paste it in your browser"><p>Open Safari or Chrome and paste it in the address bar, not in the Claude app. Sign in to Claude if asked.</p></Step>
+      <Step title="Add and connect"><p>Choose <b>Add</b>. {signIn}</p></Step>
+    </ol>
+  </div> : <div className="connect-panel">
+    <ol className="manual-steps">
+      <Step title="Open Claude">{ext(CLAUDE_LINK, "Add to Claude")}<p>Claude opens with Spaces filled in. Choose <b>Add</b>.</p></Step>
+      <Step title="Connect and sign in"><p>{signIn} It then works in the Claude app on your phone too.</p></Step>
+    </ol>
   </div>;
-  if (app === "chatgpt") return <div className="connect-howto">
-    <p>Copies the Spaces link and opens ChatGPT. Choose <b>+</b>, paste the link, set authentication to <b>OAuth</b>, then <b>Create</b> and sign in.</p>
-    <div className="connect-howto-actions">{open(CHATGPT_LINK, "Add to ChatGPT", () => {
-      navigator.clipboard?.writeText(MCP_URL).then(() => toast("Spaces link copied. Paste it in ChatGPT."), () => {});
-    })}{steps}</div>
+
+  if (app === "chatgpt") {
+    const desktop = <ol className="manual-steps">
+      <Step title="Open ChatGPT">{ext(CHATGPT_LINK, "Open ChatGPT", true, () => {
+        navigator.clipboard?.writeText(MCP_URL).then(() => toast("Spaces link copied. Paste it in ChatGPT."), () => {});
+      })}<p>Go to <b>Plugins</b> and choose <b>+</b>, then <b>Add custom MCP server</b>.</p></Step>
+      <Step title="Fill in the form">
+        <div className="manual-form">
+          <div className="manual-field"><span>Name</span><CopyField text="Spaces" ariaLabel="Copy name" /></div>
+          <div className="manual-field"><span>Server URL</span><CopyField text={MCP_URL} ariaLabel="Copy server URL" /></div>
+        </div>
+        <p className="manual-note">Authentication: <b>OAuth</b></p>
+      </Step>
+      <Step title="Create and sign in"><p>Tick the box to trust the app, choose <b>Create</b>, then sign in with the email you use for Spaces.</p></Step>
+    </ol>;
+    return phone && !anyway ? <div className="connect-panel">
+      <p className="connect-panel-note">ChatGPT only lets you add Spaces on its website, so this takes a computer. Open this page there:</p>
+      <CopyField text={`${DEFAULT_WEB_URL.replace(/^https:\/\//, "")}/connect`} ariaLabel="Copy connect page link" />
+      <button type="button" className="connect-panel-alt" onClick={() => setAnyway(true)}>Try on this phone instead</button>
+    </div> : <div className="connect-panel">{desktop}</div>;
+  }
+
+  if (app === "grok") return <div className="connect-panel">
+    <ol className="manual-steps">
+      <Step title="Copy this message"><CopyButton text={GROK_PROMPT} label="Copy message" copiedLabel="Copied" className="btn btn-primary connect-open" /></Step>
+      <Step title="Paste it in a Grok chat">{ext(CHAT_LINKS.grok, "Open Grok", false)}
+        <p>Grok adds Spaces, also for your other Grok agents, and asks you to sign in.</p></Step>
+    </ol>
+    <small className="connect-panel-fallback">If Grok can&apos;t add it from the chat, add a custom connector at grok.com/connectors with this link: <code>{MCP_URL}</code></small>
   </div>;
-  if (app === "grok") return <div className="connect-howto">
-    <p>Paste this message into a Grok chat. Grok adds Spaces, also for your other Grok agents, and asks you to sign in.</p>
-    <div className="connect-howto-actions">
-      <CopyButton text={GROK_PROMPT} label="Copy message" copiedLabel="Copied. Paste it in Grok" className="btn btn-primary" />
-      <a className="btn btn-secondary" href={CHAT_LINKS.grok} target="_blank" rel="noopener noreferrer">Open Grok<Icon name="external" size={15} /></a>
-      {steps}
-    </div>
-  </div>;
-  return <div className="connect-howto"><p>Add a server named Spaces with the link below, then sign in.</p><div className="connect-howto-actions">{steps}</div></div>;
+
+  return <div className="connect-panel"><p>Add a server named Spaces with this link, then sign in.</p><CopyField text={MCP_URL} ariaLabel="Copy Spaces server URL" /></div>;
 }
 
 /**
@@ -68,7 +117,9 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
   const remaining = apps.filter((a) => !live.includes(a));
   const complete = apps.length > 0 && remaining.length === 0;
   const any = on.length > 0 || (apps.length === 0 && live.length > 0);
-  const from = fromAgents ? "&from=agents" : "";
+  const phone = usePhone();
+  // One panel open at a time; a blind-spot link (?app=) opens that app's.
+  const [open, setOpen] = useState<ConnectApp | null>(() => focus && apps.includes(focus) && !initial.includes(focus) ? focus : null);
 
   // Apps that connected while this page was open get a one-line "what now".
   const seen = useRef(new Set(live));
@@ -169,11 +220,14 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
                 {done ? <small className="is-on">Connected{haul?.byApp[app] ? <>
                   <span className="checklist-sep" aria-hidden="true">·</span>{plural(haul.byApp[app]!, "note")}</> : null}</small> : null}
               </span>
-              {done && <span className="checklist-check" role="img" aria-label="Connected"><Icon name="check" size={16} /></span>}
+              {done ? <span className="checklist-check" role="img" aria-label="Connected"><Icon name="check" size={16} /></span>
+                : <button type="button" className={`btn ${open === app ? "btn-secondary" : "btn-primary"} btn-sm connect-row-toggle`}
+                  aria-expanded={open === app} aria-controls={`connect-${app}-panel`} aria-label={`Connect ${APP_NAMES[app]}`}
+                  onClick={() => setOpen(open === app ? null : app)}>Connect<Icon name="chevronDown" size={14} /></button>}
             </div>
             {done
               ? fresh.includes(app) && <p className="connect-row-next">Start a new {APP_NAMES[app]} chat. It offers once to bring in what it already knows about you.</p>
-              : <HowTo app={app} from={from} />}
+              : open === app && <div id={`connect-${app}-panel`}><ConnectPanel app={app} phone={phone} /></div>}
           </li>;
         })}
         {other.map((name) => <li key={name} className="connect-row">
