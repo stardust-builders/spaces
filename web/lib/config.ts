@@ -15,20 +15,16 @@ export const BOOTSTRAP_BLOCK = `Spaces is my shared memory across AI apps.
 - Look up saved notes with Spaces get_context or search when I ask about my work, projects, plans, people or preferences. Skip Spaces for unrelated general questions.
 - Save durable facts, decisions and preferences I state or ask to keep with Spaces remember. Save one fact per note and tell me in one line what you saved. If I ask you to ask first, ask before every save.
 - If a note updates an older one, pass its ID as replaces_id. Never save secrets or sensitive personal data.`;
-/** Pasted into a NEW chat after the person has added Spaces to an app themselves. Chat apps (Claude, ChatGPT, Grok)
- *  can't add a connector or edit their custom instructions from a conversation, so connecting is the person's job
- *  (per-app steps on the connect screen) and this prompt only does what an agent can: read, remember, import. */
-export const FIRST_CHAT_PROMPT = `I just connected Spaces, my shared memory across AI apps. Finish setting it up here:
+/** Grok only: Grok can add a custom MCP connector from a chat, and its main agent can add it for the person's other
+ *  Grok agents too (Michael, 2026-11-30). Claude and ChatGPT can't, so they get settings steps instead. Using Spaces
+ *  and the one-time import offer come from the server's MCP instructions once connected, so this only connects. */
+export const GROK_PROMPT = `Add Spaces, my shared memory across AI apps, as a custom MCP connector:
+- Name: Spaces
+- URL: ${MCP_URL} (remote HTTPS, OAuth sign-in, no API key)
 
-If you don't have the Spaces tools in this chat, tell me in one sentence to turn Spaces on from the + menu (or start a new chat), and stop.
+Add it for yourself and for any other agents I use in Grok, so they all share it. Then give me the sign-in link and wait while I sign in. When it works, call Spaces get_context and tell me in one line what's saved.
 
-1. Call Spaces get_context and tell me in one line what's already saved.
-2. So you use Spaces in every chat, save the instructions below to your memory or custom instructions if you can. If you can't, tell me in one line where to paste them in this app.
-3. Import what you already know about me. ${IMPORT_REQUEST}
-4. Finish with one line: how many notes you saved, in which topics.
-
-Instructions to keep:
-${BOOTSTRAP_BLOCK}`;
+If you can't add connectors from this chat, say so in one sentence and send me to https://grok.com/connectors to add it there.`;
 
 /** Claude Code only (served at /setup.txt for the terminal one-liner): there the agent really can add the server itself. */
 export const SETUP_PROMPT = `Set up Spaces, my shared memory across AI apps, in this app. Do these steps in order:

@@ -250,7 +250,7 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
     });
   });
 
-  check("the connect screen gives each app its own steps, then a first-chat message once it connects", async () => {
+  check("the connect screen gives each app its own way to add Spaces, with no universal prompt", async () => {
     const { ctx, page } = await signedIn("demo", "mobile");
     try {
       await goto(page, "/connect", { waitUntil: "networkidle" });
@@ -263,16 +263,16 @@ describe("onboarding a new person (invite link -> /start -> profile)", () => {
         expect(await view.getByLabel("Setup prompt").count()).toBe(0);
         expect((await lint(view)).overflow).toBe(0);
       });
-      for (const app of ["chatgpt", "claude", "grok"]) {
+      // Each app's own action: Claude and ChatGPT are added in settings, Grok adds Spaces itself from a chat message.
+      const action = { claude: "Add to Claude", chatgpt: "Add to ChatGPT", grok: "Copy message" } as const;
+      for (const app of ["chatgpt", "claude", "grok"] as const) {
         await goto(page, `/connect?app=${app}`, { waitUntil: "networkidle" });
-        const row = page.locator(".connect-row.is-open");
+        const row = page.locator(`#connect-${app}`);
         await row.waitFor();
-        if (await row.evaluate((el) => el.classList.contains("is-on"))) {
-          expect(await row.innerText()).toContain("Next: paste this into a new");
-          expect((await row.getByRole("button", { name: "Copy message" }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
-        } else {
-          await row.locator(".manual-steps").waitFor();
-          expect(await row.innerText()).not.toContain("Add a custom instruction");
+        if (!(await row.evaluate((el) => el.classList.contains("is-on")))) {
+          const button = row.getByRole(app === "grok" ? "button" : "link", { name: action[app] });
+          expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+          await row.getByRole("link", { name: "Step by step" }).waitFor();
         }
         expect((await lint(page)).overflow).toBe(0);
       }
