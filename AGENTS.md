@@ -29,6 +29,16 @@ README.md covers the tools, env vars and auth. This file holds only what the cod
   plus a cross-tenant test in `test/security.test.ts`.
 - Applying a migration to production is destructive-adjacent: confirm with Michael first.
 
+## KPIs: what "better" means (full definitions: docs/kpis.md)
+- **North star: weekly cross-app users.** Accounts where 2+ different apps called Spaces this week and at least
+  one of them read (`get_context`/`search`). The product promise is "tell one AI once, every AI knows it".
+- **Funnel:** activation (first app connected within 24h, target ≥60%; 33% today) → second app within 7 days
+  (≥50%) → still active in week 4 (≥40%) → reads per save ≥1.5.
+- **Quality bars (evals):** better than no memory ≥70%, harm ≤3%, relevant facts used ≥0.80, agent looks up when it should ≥90%.
+- **Guardrails:** zero cross-tenant leaks, zero note content in logs, errors ≤1%, `get_context` under ~1,500 tokens.
+- Today's bottleneck is **activation**: 6 of 9 beta signups never connected an app. Prioritize it over more polish.
+- When reporting work, say which KPI it moves. Notes saved, signups and pageviews are not KPIs.
+
 ## Product decisions (don't re-litigate)
 - **Hands-off by default.** The server auto-files every note. No user-facing inbox, triage, Review page or approval
   queue, including for future team/shared memory. Viewing and editing notes is an optional advanced feature.
