@@ -144,6 +144,18 @@ export async function lift(o: RunOpts, sp: Spaces): Promise<SuiteResult> {
       "looked up (B)": rate(mem.map((d) => d.lookedUp)), "looked up (controls)": rate(ctl.map((d) => d.lookedUp)),
     };
   };
+  // The four R&D KPIs (docs/kpis.md), on clean runs only. Harm and cost include controls: noise or a lookup on an
+  // unrelated request is a real loss.
+  const kpiRows = o.models.map((model) => {
+    const r = done.filter((d) => d.model === model && d.ok && !d.errors.length), mem = r.filter((d) => d.kind !== "control");
+    return {
+      model, "clean runs": r.length,
+      "1 correct answers (B ≥ C)": rate(mem.map((d) => d.BC >= 0)),
+      "2 harm (B < A)": rate(r.map((d) => d.BA < 0)),
+      "3 added tokens (B − A)": Math.round(mean(r.map((d) => d.spend.B.tokensIn - d.spend.A.tokensIn))),
+      "4 added seconds (B − A)": Math.round(mean(r.map((d) => d.spend.B.sec - d.spend.A.sec)) * 10) / 10,
+    };
+  });
   const byModel = o.models.map((model) => ({ model, ...summarize(done.filter((d) => d.model === model)) }));
   const kinds = [...new Set(done.map((d) => d.kind))];
   const byKind = o.models.flatMap((model) => kinds.map((kind) => {
@@ -160,8 +172,9 @@ export async function lift(o: RunOpts, sp: Spaces): Promise<SuiteResult> {
   const fail = done.filter((d) => !d.ok || d.BA < 0 || (d.kind !== "control" && d.BA === 0) || d.outdatedB || d.errors.length);
   return {
     name: "lift",
-    metrics: { judge: JUDGE_MODEL, runs: RUNS, byModel, byKind, losses: lossRows, spend: spendTable, cost: done.reduce((s, d) => s + d.cost, 0) },
+    metrics: { judge: JUDGE_MODEL, runs: RUNS, kpis: kpiRows, byModel, byKind, losses: lossRows, spend: spendTable, cost: done.reduce((s, d) => s + d.cost, 0) },
     tables: [
+      { title: "R&D KPIs (docs/kpis.md; targets: correct ≥ 0.90, harm ≤ 0.02, added tokens ≤ +5000, added seconds ≤ +3)", rows: kpiRows },
       { title: `Lift by model (judge: ${JUDGE_MODEL}; B = with Spaces, A = no memory, C = perfect memory; controls excluded except "controls worse")`, rows: byModel },
       { title: "Cost per answer by arm (mean over cases where all three arms answered; tokens in = new + cached input, summed over steps; list price)", rows: spendTable },
       { title: "B vs A by kind of request", rows: byKind },

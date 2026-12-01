@@ -5,6 +5,7 @@ Measures how well Spaces works as a shared context layer, **only through public 
 ```bash
 npm run eval                          # offline: retrieval + organization (deterministic, no LLM, ~10s)
 npm run eval:agents                   # + adoption, capture, cross-agent (Claude Code headless)
+npm run eval -- --agents --suite=lift --models=sonnet  # R&D KPIs (docs/kpis.md): first table in the report
 npm run eval -- --agents --suite=adoption --models=haiku --limit=4 --concurrency=4 --label=try
 ```
 

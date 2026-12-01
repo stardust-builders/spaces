@@ -45,6 +45,59 @@ const reports = {
       FROM calls WHERE account_id = $1::uuid AND ts >= now() - interval '14 days'
       GROUP BY tool ORDER BY calls DESC, tool`,
   },
+  // Product KPIs from docs/kpis.md. Real accounts only: $1 is a comma list of excluded emails (ADMIN_EMAILS and
+  // KPI_EXCLUDE_EMAILS from the env file), and accounts used by demo, reviewer or eval clients are dropped.
+  kpis: {
+    product: `
+      WITH real AS (
+        SELECT a.id, a.created_at FROM accounts a
+        WHERE NOT (lower(a.email) = ANY (string_to_array(lower($1), ',')))
+          AND NOT EXISTS (SELECT 1 FROM calls x WHERE x.account_id = a.id
+                AND x.client_name ~* '^(Spaces demo|Spaces scripted|Reviewer sample|rv(-|$))')),
+      c AS (
+        SELECT c.account_id, c.ts, c.tool, c.ok,
+               CASE WHEN c.client_name ILIKE 'claude-code%' THEN 'claude-code'
+                    WHEN c.client_name ILIKE 'Anthropic/%' THEN 'claude'
+                    WHEN c.client_name ILIKE 'codex%' OR c.client_name ILIKE '%(Codex)%' THEN 'codex'
+                    WHEN c.client_name ILIKE 'openai%' THEN 'chatgpt'
+                    WHEN c.client_name ILIKE 'cursor%' THEN 'cursor'
+                    WHEN c.client_name ILIKE '%grok%' THEN 'grok'
+                    ELSE lower(c.client_name) END AS app
+        FROM calls c JOIN real r ON r.id = c.account_id
+        WHERE c.ok AND c.client_name IS NOT NULL),
+      first AS (SELECT account_id, min(ts) AS first_ts FROM c GROUP BY account_id),
+      apps AS (SELECT account_id, app, min(ts) AS first_ts FROM c GROUP BY account_id, app),
+      week AS (SELECT * FROM c WHERE ts >= now() - interval '7 days' AND tool <> 'initialize')
+      SELECT
+        (SELECT count(*) FROM real) AS real_accounts,
+        (SELECT count(*) FROM (SELECT account_id FROM week GROUP BY account_id
+            HAVING count(DISTINCT app) >= 2 AND bool_or(tool IN ('get_context', 'search', 'read'))) n)
+          AS north_star_weekly_cross_app_users,
+        (SELECT count(DISTINCT account_id) FROM week) AS weekly_active_accounts,
+        (SELECT count(*) FROM real WHERE created_at <= now() - interval '24 hours') AS activation_eligible,
+        (SELECT count(*) FROM real r JOIN first f ON f.account_id = r.id
+          WHERE r.created_at <= now() - interval '24 hours' AND f.first_ts <= r.created_at + interval '24 hours')
+          AS activated_within_24h,
+        (SELECT count(*) FROM first) AS ever_activated,
+        (SELECT count(*) FROM first WHERE first_ts <= now() - interval '7 days') AS second_app_eligible,
+        (SELECT count(*) FROM first f WHERE f.first_ts <= now() - interval '7 days'
+            AND (SELECT count(*) FROM apps a WHERE a.account_id = f.account_id
+                  AND a.first_ts <= f.first_ts + interval '7 days') >= 2) AS second_app_within_7d,
+        (SELECT count(*) FROM first WHERE first_ts <= now() - interval '28 days') AS week4_eligible,
+        (SELECT count(*) FROM first f WHERE f.first_ts <= now() - interval '28 days'
+            AND EXISTS (SELECT 1 FROM c WHERE c.account_id = f.account_id AND c.tool <> 'initialize'
+                  AND c.ts >= f.first_ts + interval '21 days' AND c.ts < f.first_ts + interval '28 days'))
+          AS week4_retained,
+        (SELECT count(*) FROM week WHERE tool IN ('get_context', 'search', 'read')) AS reads_7d,
+        (SELECT count(*) FROM week WHERE tool IN ('remember', 'write')) AS saves_7d`,
+    health: `
+      SELECT count(*) AS calls_7d,
+             count(*) FILTER (WHERE NOT ok) AS errors_7d,
+             round(100.0 * count(*) FILTER (WHERE NOT ok) / nullif(count(*), 0), 2) AS error_rate_pct_7d,
+             percentile_disc(0.95) WITHIN GROUP (ORDER BY latency_ms)
+               FILTER (WHERE tool = 'get_context') AS get_context_p95_ms_7d
+      FROM calls WHERE ts >= now() - interval '7 days' AND tool <> 'initialize'`,
+  },
   usage: {
     signups_per_day: `
       SELECT (created_at AT TIME ZONE 'UTC')::date AS day, count(*) AS signups
@@ -125,7 +178,7 @@ async function select(endpoint, connectionString, query, params = []) {
 async function main() {
   const [command, identity, ...extra] = process.argv.slice(2);
   if (!Object.hasOwn(reports, command) || extra.length || (command === 'user' ? !identity : identity !== undefined)) {
-    console.error('Usage: node scripts/ops/inspect.mjs funnel|usage|user <email-or-uuid>');
+    console.error('Usage: node scripts/ops/inspect.mjs funnel|usage|kpis|user <email-or-uuid>');
     return 2;
   }
 
@@ -149,7 +202,9 @@ async function main() {
   const output = {};
   let accountId;
   for (const [section, query] of Object.entries(reports[command])) {
-    const params = command === 'user' ? [section === 'account' ? identity : accountId] : [];
+    const excluded = [env.ADMIN_EMAILS, env.KPI_EXCLUDE_EMAILS].filter(Boolean).join(',').replace(/\s+/g, '');
+    const params = command === 'user' ? [section === 'account' ? identity : accountId]
+      : command === 'kpis' && section === 'product' ? [excluded] : [];
     const result = await select(endpoint, connectionString, query, params);
     if (result.status) {
       console.error(`Inspect query failed (HTTP ${result.status}).`);

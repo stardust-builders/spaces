@@ -1,4 +1,5 @@
 @AGENTS.md
+@docs/kpis.md
 
 ## Claude Code specifics
 - Deploying: use the `/deploy` skill. There's no `VERCEL_TOKEN`, so `scripts/deploy-web.sh` can't run here. Deploy

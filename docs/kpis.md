@@ -1,118 +1,154 @@
 # Spaces KPIs
 
-Adopted 2026-12-01. Two sets: **product KPIs** (do real people rely on Spaces?) and **R&D KPIs**
-(does Spaces make answers better, and at what cost?). Every change should say which KPI it moves.
-Don't trade a guardrail for growth.
+Every agent working on Spaces keeps these in mind. Adopted 2026-12-01; targets are Michael's to change.
 
-The promise: **tell one AI something once, and every other AI you use already knows it, with no upkeep.**
+**The promise:** tell one AI something once, and every other AI you use already knows it, with no upkeep.
 
----
+Each KPI below measures one part of that promise, and no KPI repeats another. Every other number we
+collect is a **diagnostic**: a reason a KPI moved, never a separate target.
 
-## Part 1: Product KPIs (production data)
+## Rules for every agent
 
-Count only real beta accounts. Exclude Michael's, reviewer, demo and eval accounts (clients such as
-`Spaces demo ·`, `Reviewer sample setup`, `rv-*`, `Spaces scripted demo client`).
+1. Before starting work, name the KPI it should move. If it moves none, question the work.
+2. A change ships only if it moves its KPI and keeps every other KPI within target or no worse.
+3. Report results as KPI deltas with the run size (for example "correct answers 72% → 80%, 32 clean runs"),
+   not as tests passed or notes saved.
+4. Fix the biggest gap first. Today that's **activation** (product) and **correct answers** and **added tokens** (R&D).
 
-### North star
+## At a glance
 
-**Weekly cross-app users**: accounts where, in the last 7 days, at least **2 different apps** made
-successful calls and at least one of them **read** (`get_context` or `search`).
-Source: `calls` (account, client_name, tool, ok). Group client names into apps: Claude (`Anthropic/*`,
-`claude-code`), ChatGPT/Codex (`openai-mcp*`, `codex-*`), Cursor, Grok, and so on.
-
-### Funnel (where we lose people)
-
-| KPI | Definition | Target | Baseline 2026-12-01 |
-|---|---|---|---|
-| Activation | Signups whose first app makes a successful call within 24h | ≥ 60% | 3 of 9 ever connected (33%); 6 never made a call |
-| Second app | Activated accounts with a 2nd app calling within 7 days | ≥ 50% | 2 of 3 (one is internal) |
-| Week-4 retention | Activated accounts still making calls in their 4th week | ≥ 40% | too early to measure |
-| Reads per save | (`get_context` + `search`) ÷ (`remember` + `write`) per active account per week | ≥ 1.5 | ~1.1 overall, eval traffic included |
-
-The biggest gap today is **activation**. Connect-flow and onboarding work comes before more
-quality or security polish.
-
-### Product guardrails (never regress)
-
-- **Zero** cross-tenant leaks. `test/security.test.ts` must pass.
-- **Zero** note content in logs. Metadata and hashes only.
-- Production tool error rate ≤ 1% of calls.
-- Hands-off: no feature that needs the user to file, triage or approve notes.
-
-### Not KPIs
-
-Notes saved, topics created, signups without a connected app, and pageviews.
-
----
-
-## Part 2: R&D KPIs (evals, `scripts/evals`)
-
-### First principles
-
-For any request that depends on what the user told some AI before, the ideal Spaces is invisible:
-the answer is **as good as if the AI already knew everything** (perfect memory, arm C), and it costs
-**as little time and tokens as asking with no memory** (arm A). It must also **never make an answer
-worse than no memory**. Everything we measure is either one of those four outcomes or a reason
-behind one of them.
-
-### The four KPIs
-
-| # | KPI | Definition (lift suite: A = no memory, B = Spaces, C = perfect memory) | Target | Latest |
+| # | KPI | Target | Today (2026-12-01) | Measured by |
 |---|---|---|---|---|
-| 1 | **Correct answers** | Memory-dependent requests where the judge rates B at least as good as C | ≥ 90% | ~75% (rerun-b, 33 runs, noisy); facts used 0.79 vs 1.00 |
-| 2 | **Harm** | Requests (unrelated controls included) where B is worse than A | ≤ 2% | 1 of 34 (3%) |
-| 3 | **Added tokens** | Mean input tokens per answer, B − A, controls included | ≤ +5k | +29.4k (31.7k vs 2.3k) |
-| 4 | **Added time** | Mean seconds to a finished answer, B − A, controls included | ≤ +3s | +7s (10s vs 3s) |
+| ★ | Weekly cross-app users | grow every week | 2 | `npm run ops:inspect -- kpis` |
+| P1 | Activation within 24h | ≥ 60% | 3 of 8 (38%) | same |
+| P2 | Second app within 7 days | ≥ 50% | no account old enough yet | same |
+| P3 | Week-4 retention | ≥ 40% | no account old enough yet | same |
+| P4 | Reads per save | ≥ 1.5 | 0.8 (79 reads, 99 saves) | same |
+| R1 | Correct answers | ≥ 90% | 72% (23 of 32) | `npm run eval -- --agents --suite=lift` |
+| R2 | Harm | ≤ 2% | 0% (0 of 32) | same |
+| R3 | Added tokens per answer | ≤ +5k | +7.7k (10.0k vs 2.3k) | same |
+| R4 | Added time per answer | ≤ +3s | +2.2s ✓ | same |
+| G | Guardrails | always hold | holding | `npm test`, `ops:inspect -- kpis` |
 
-Why four and not fewer:
-- **Correct answers** and **harm** are different failures. A miss means Spaces didn't help.
-  Harm means Spaces made the answer worse (stale or invented facts, noise on unrelated requests).
-  Harm destroys trust, so an average must never hide it.
-- **Tokens** and **time** trade against each other. One bigger `get_context` adds tokens but saves
-  steps and seconds; many small searches do the opposite. Cost in dollars is tokens × price, so we
-  don't track it separately.
+R&D baselines come from the 1 Dec lift run (`results/lift-tokens-20261201-1102`, 32 clean runs, Claude Sonnet),
+after the "one `get_context` is usually enough" change. Before that change (73 clean runs, 29–30 Nov),
+the figures were 58% correct, 2.7% harm, +28.7k tokens and +6.8s. Clean means no harness errors. None of the
+clean runs were unrelated controls yet, so harm and cost on controls still need a run.
 
-Run the cost KPIs over all requests, controls included. A lookup on "explain compound interest" is
-pure overhead and must count.
+---
 
-### What each KPI contains (diagnostics, not separate KPIs)
+## Product KPIs: do real people rely on Spaces?
 
-Use these to find *why* a KPI moved. Don't set separate targets for them.
+**How to measure:** `npm run ops:inspect -- kpis` (read-only; see the `prod-inspect` skill for the env file).
+It counts real beta accounts only. It drops accounts whose email is in `ADMIN_EMAILS` or
+`KPI_EXCLUDE_EMAILS` in the env file, and accounts used by demo, reviewer or eval clients.
+"App" means one AI product: Claude chat, Claude Code, ChatGPT, Codex, Cursor or Grok, grouped by
+`calls.client_name`.
 
-```
-1 Correct answers  (B matches perfect memory)
-  ├─ looked it up when it should      adoption: lookup rate on relevant prompts
-  ├─ right notes came back            retrieval: recall, hit@k, MRR, P@5,
-  │                                     reworded, Hebrew↔English, stale-first
-  ├─ notes are true and current       summary claims supported, superseding/conflict handling
-  ├─ AI used what came back           facts used, "returned, not used"
-  └─ it was saved and filed right     capture: fact recall/precision, topic routing,
-                                        duplicates (write path, see below)
-2 Harm  (B worse than no memory)
-  ├─ outdated fact used, invented facts
-  └─ noise or lookups on unrelated requests (controls worse, controls looked up)
-3 Added tokens
-  ├─ get_context payload size (contract: under ~1,500 tokens)
-  ├─ number of steps × context per step
-  └─ dollars per answer
-4 Added time
-  ├─ number of steps (tool calls)
-  └─ server latency (p95 get_context)
-```
+### ★ North star: weekly cross-app users
 
-Old "win rate vs no memory" (≥ 70%, 97% interim) is also contained: it depends mostly on how many
-requests in the dataset need memory. It stays as the public headline on /results, not as an R&D KPI.
+- **What:** accounts where, in the last 7 days, 2 or more apps made successful tool calls and at least one
+  of them read (`get_context` or `search`). Field: `north_star_weekly_cross_app_users`.
+- **Why it matters:** this is the promise itself. A person using Spaces from one app gets nothing that
+  app's built-in memory doesn't already give. Value starts when a second app reads what the first one saved.
+- **Contains:** weekly active accounts, connected apps, and call volume.
+
+### P1 Activation: first app connected within 24h of signup
+
+- **What:** `activated_within_24h` ÷ `activation_eligible` (signups at least 24h old).
+- **Why it matters:** a signup that never connects an app has seen a web page, not Spaces. Today most
+  signups stop here, so it's the biggest leak in the product. Fix it before polishing anything else.
+- **Contains:** onboarding steps completed, the connect-screen click-through.
+
+### P2 Second app within 7 days
+
+- **What:** `second_app_within_7d` ÷ `second_app_eligible` (accounts whose first app connected at least 7 days ago).
+- **Why it matters:** the step from "a memory" to "a shared memory". It's the bridge from activation to the north star.
+
+### P3 Week-4 retention
+
+- **What:** `week4_retained` ÷ `week4_eligible`: activated accounts that made tool calls 21 to 28 days
+  after their first call.
+- **Why it matters:** proves Spaces keeps helping after the novelty wears off. Hands-off memory is only
+  worth something if it's still in use a month later.
+
+### P4 Reads per save
+
+- **What:** `reads_7d` ÷ `saves_7d`, where reads are `get_context`/`search` and saves are `remember`/`write`.
+- **Why it matters:** a saved note is only worth something when an AI reads it back. Many saves with few reads
+  means a write-only archive, or AIs that don't think to look.
+- **Note:** today's 0.8 includes Michael's own testing; check it again once real usage dominates.
+
+---
+
+## R&D KPIs: does Spaces make answers better, at what cost?
+
+**How to measure:** `npm run eval -- --agents --suite=lift --models=sonnet` (about 30 to 60 minutes on a Claude
+subscription). The report opens with an **R&D KPIs** table, and results land in `scripts/evals/results/`.
+Each request is answered three ways: **A** no memory, **B** with Spaces, **C** perfect memory (the relevant
+facts handed over), and an Opus judge compares them. Count clean runs only, and always report how many.
+
+**First principles:** the ideal Spaces is invisible. The answer is as good as C, costs as little as A, and
+is never worse than A. That gives exactly four KPIs, and every other eval number sits inside one of them.
+
+### R1 Correct answers
+
+- **What:** share of memory-dependent requests where the judge rates B at least as good as C.
+- **Why it matters:** this is the value we sell, the AI acting like it already knows you. We compare B to
+  perfect memory rather than to no memory, because "better than nothing" mostly depends on how many test
+  questions need memory at all. The old "win rate vs no memory ≥ 70%" stays as the public headline on
+  /results only.
+- **Contains (diagnostics):** looked it up when it should (adoption), the right notes came back
+  (retrieval recall, hit@k, MRR, reworded, Hebrew↔English, stale-first), notes are true and current
+  (summary claims supported, conflict handling), and the AI used what came back (facts used, "returned,
+  not used").
+
+### R2 Harm
+
+- **What:** share of all requests, unrelated controls included, where the judge rates B worse than A.
+- **Why it matters:** a miss means Spaces didn't help. Harm means Spaces made the answer worse, with a
+  stale fact, an invented fact, or noise on an unrelated request. One harmful answer costs more trust than
+  many good ones earn, so an average must never hide it.
+- **Contains:** outdated facts used, invented facts, controls answered worse, and lookups on unrelated requests.
+
+### R3 Added tokens per answer
+
+- **What:** mean input tokens per answer, B minus A, controls included (cached and uncached tokens both count).
+- **Why it matters:** this is cost for the user (their usage limits) and for us. An answer with Spaces costs
+  about 4 times as many tokens as no memory (13 times before 1 Dec), while perfect memory costs almost nothing
+  extra. So the overhead is how agents look things up, not the memory itself.
+- **Contains:** dollars per answer (tokens × price), `get_context` payload size (contract: under about
+  1,500 tokens), and number of lookup steps × context per step.
+
+### R4 Added time per answer
+
+- **What:** mean seconds to a finished answer, B minus A, controls included.
+- **Why it matters:** this is what the user feels. Memory that makes every answer noticeably slower gets
+  disconnected. It's within target today, so hold it there while improving R1 and R3.
+- **Contains:** number of tool calls (steps) and server latency (`get_context_p95_ms_7d` from the
+  production report).
+- **Why it's separate from tokens:** they trade off. One bigger `get_context` costs more tokens but saves
+  steps and seconds, and many small searches do the reverse.
 
 ### Known gap: the write path
 
-The lift suite seeds the memory from fixtures, so KPI 1 tests reading, not saving. Until lift is
-seeded by real conversations told to a *different* app (the cross-agent setup), also watch
-**capture fact recall** (≥ 0.90; 1.0 on 8 easy cases, 19 Nov). Once lift seeds itself through
-capture, drop it: KPI 1 will then cover the full promise, saved in one app and used correctly in another.
+The lift eval seeds memory from fixtures, so R1 tests reading, not saving. Until lift is seeded by
+conversations told to a *different* app, also watch **capture fact recall** (`--suite=capture`, target
+≥ 0.90; 1.0 on 8 easy cases, 19 Nov). Once lift seeds itself through capture, drop it: R1 will then
+cover the whole promise, saved in one app and used correctly in another.
 
-### Rules for R&D work
+---
 
-- A change ships only if it moves one KPI and leaves the others inside target or no worse.
-- Report KPI deltas on a clean run (no harness errors), with run count, since agent runs are noisy.
-- Today's biggest R&D gap is **cost**: +29k tokens and +7s per answer, from about 5 lookup steps.
-  Correctness is close (facts used 0.79).
+## Guardrails: never trade these away
+
+| Guardrail | Why | How to check |
+|---|---|---|
+| Zero cross-tenant leaks | One leak ends the product | `npm test` (`test/security.test.ts`) |
+| Zero note content in logs | Our privacy promise | code review; `calls`/`tool_calls` store metadata and hashes only |
+| Production error rate ≤ 1% | Failed calls make AIs give up on Spaces | `ops:inspect -- kpis` → `error_rate_pct_7d` (0.89% today) |
+| Hands-off | The product decision: no filing, triage or approval by the user | design review |
+
+## Not KPIs
+
+Notes saved, topics created, signups without a connected app, pageviews, tests passed and eval
+suites run. They're easy to grow without users getting anything, so don't optimize them or report them as progress.

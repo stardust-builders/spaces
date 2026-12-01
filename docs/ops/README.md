@@ -54,6 +54,7 @@ Signing in to the web app creates a `web_sessions` row (migration 009), and the 
 - `npm run ops:inspect -- funnel` shows the 100 newest accounts, setup progress, connected apps, and activity counts.
 - `npm run ops:inspect -- user <email-or-id>` shows one account, agent and token metadata, and 14-day counts by tool.
 - `npm run ops:inspect -- usage` shows 14-day signup and call counts and month-to-date librarian spend in USD.
+- `npm run ops:inspect -- kpis` shows the product KPIs from docs/kpis.md (north star, activation, second app, week-4 retention, reads per save) for real accounts only, plus the 7-day error rate and `get_context` p95 latency. It excludes emails in `ADMIN_EMAILS` or `KPI_EXCLUDE_EMAILS` from the env file, and accounts used by demo, reviewer or eval clients. Output is counts only, with no emails.
 
 The database owner bypasses RLS. Use the allowlisted SELECT reports and never select document or revision bodies. Set `OPS_ENV_FILE` to a gitignored file or use .env.prod.readonly or .secrets/prod.env. The script also accepts `E2E_ENV_FILE` as a fallback before the default files.
 
