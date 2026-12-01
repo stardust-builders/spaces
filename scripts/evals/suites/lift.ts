@@ -32,7 +32,7 @@ export interface Case { id: string; kind: string; lang?: string; task: string; g
 const note = (k: string) => { const n = byKey.get(k); if (!n) throw new Error(`lift: unknown note key ${k}`); return n; };
 export const factLine = (k: string) => { const n = note(k); return `${n.at} · ${n.text}`; };
 
-function memoryPrompt(c: Case) {
+export function memoryPrompt(c: Case) {
   return `${ROLE}\n\n${IDENTITY}\n\nWhat you remember about the user from earlier conversations (newest facts are current):\n${c.gold.map((k) => `- ${factLine(k)}`).join("\n")}`;
 }
 

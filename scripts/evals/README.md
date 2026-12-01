@@ -21,6 +21,7 @@ Output: `results/<label>-<YYYYMMDD-HHMM>/{results.json,report.md}`, copied to `r
 | `suites/offline.ts`, `suites/agents.ts` | Suite logic and metrics |
 | `suites/lift.ts` | `--suite=lift`: answers with no memory (A), Spaces (B) and perfect memory (C), blind-judged. Reports cost per answer by arm: tokens in (new + cached, summed over steps), tokens out, cost, steps, time |
 | `suites/efficiency.ts` | `--suite=efficiency [--sizes=139,500,1000,2000] [--judge]`: tokens per answer with Spaces vs. pasting the whole memory into the prompt, per space size, and where they cross |
+| `suites/task-cost.ts` | `--suite=task-cost [--followups=3]`: tokens to an answer the user accepts. A simulated user who knows their facts corrects each reply until DONE; counts all assistant turns and the messages the user had to type, per arm |
 | `fixtures/large-space.ts` | The persona plus deterministic generated notes up to any size (14 extra topics, ~20% Hebrew, ~60 chars per note like the persona's) |
 | `first-call.ts` | Offline, no LLM: replays agents' recorded first `get_context` calls (`datasets/lift-calls.json`) and scores how many gold facts one call returns. `--size=1000` for a large space |
 | `spend-report.ts` | Cost per answer by arm for any past lift run, rebuilt from its raw transcripts |
