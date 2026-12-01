@@ -281,7 +281,8 @@ export interface Hit {
   score: number; coverage: number; older?: string; embedding?: number[] | null;
 }
 
-export interface RetrieveOpts { keywords?: string[]; limit?: number; shapes?: string[]; topicId?: string; includeArchived?: boolean; minCoverage?: number; includeSystem?: boolean; lexicalOnly?: boolean; indexAlreadyRefreshed?: boolean; entryIds?: string[] }
+export interface RetrieveOpts { keywords?: string[]; /** get_context's long agent queries: a distinctive name qualifies a note on its own, and minCoverage is relative
+ *  to the best match when even that falls short (extra words dilute coverage more as a space grows). */ lenient?: boolean; limit?: number; shapes?: string[]; topicId?: string; includeArchived?: boolean; minCoverage?: number; includeSystem?: boolean; lexicalOnly?: boolean; indexAlreadyRefreshed?: boolean; entryIds?: string[] }
 
 const HALF_LIFE_DAYS = 365;
 // Read per call so an eval can sweep them without a restart (see withEmbeddingSettings).
@@ -355,12 +356,22 @@ async function queryVector(key: string, q: string, kw: string[] | undefined, all
   return v ?? null;
 }
 
+/** Generic words in a topic name: they don't name the subject ("Weekend plans", "Side project app"). */
+export const GENERIC_NAME = new Set(["app", "project", "projects", "plan", "plans", "planning", "note", "notes", "misc", "stuff", "general", "other", "list", "ideas", "idea", "things", "info"].flatMap((w) => terms(w)));
+
+/** Terms of capitalised words (likely names) in a query, skipping its first word, plus capitalised keywords. */
+export function nameTerms(query: string, keywords: string[] = []): string[] {
+  const words = (s: string, skipFirst: boolean) => [...s.matchAll(/[\p{Lu}][\p{L}\d'’-]*/gu)].filter((m) => !(skipFirst && m.index === s.search(/\p{L}/u))).map((m) => m[0]);
+  return [...new Set([...words(query, true), ...keywords.flatMap((k) => words(k, false))].flatMap((w) => terms(w)))];
+}
+
 export function rank(chunks: Hit[], query: string, o: RetrieveOpts, qvec: number[] | null): Hit[] {
   // Query terms grouped per source word (Hebrew prefix variants of one word form one group, scored once).
   const qGroups = [...new Map([...termGroups(query), ...(o.keywords ?? []).flatMap((k) => termGroups(k))].map((g) => [g.join(" "), g])).values()];
   const qTerms = [...new Set(qGroups.flat())];
   if (!qTerms.length && !qvec) return [];
-  const docs = chunks.map((c) => terms(`${c.topic_title ?? ""} ${c.heading ?? ""} ${c.text} ${c.keywords ?? ""}`));
+  // A topic title's generic words ("Weekend plans", "Book notes") would match every note in the topic.
+  const docs = chunks.map((c) => [...terms(c.topic_title ?? "").filter((w) => !GENERIC_NAME.has(w)), ...terms(`${c.heading ?? ""} ${c.text} ${c.keywords ?? ""}`)]);
   const N = docs.length || 1;
   const avg = docs.reduce((s, d) => s + d.length, 0) / N || 1;
   const vocab = new Map<string, number>();
@@ -386,6 +397,10 @@ export function rank(chunks: Hit[], query: string, o: RetrieveOpts, qvec: number
   const absentW = absentWeight();
   const gWeight = qGroups.map((g, gi) => (g.some((q) => expand.get(q)!.length) ? gIdf[gi] : gIdf[gi] * absentW));
   const totalIdf = gWeight.reduce((a, b) => a + b, 0) || 1;
+  // A distinctive name in the request ("Split", "Maya", "Ritma": capitalised, not the task's first word, and in at
+  // most 30% of chunks) is enough on its own: generic words around it ("outline", "board presentation") must not
+  // push the notes about that name below minCoverage.
+  const entities = new Set(!o.lenient ? [] : nameTerms(query, o.keywords).filter((q) => { const n = vocab.get(q) ?? 0; return n > 0 && n <= Math.max(2, N * 0.3); }));
   const now = Date.now();
   const scored = chunks.map((c, i) => {
     const tf = new Map<string, number>(); for (const w of docs[i]) tf.set(w, (tf.get(w) ?? 0) + 1);
@@ -400,7 +415,8 @@ export function rank(chunks: Hit[], query: string, o: RetrieveOpts, qvec: number
       // A fuzzy (prefix/typo) match only partly covers the query word.
       if (best > 0) { bm += best; covered += gIdf[gi] * (match >= 0.8 ? 1 : match); }
     });
-    return { c, bm, coverage: covered / totalIdf, cos: qvec && c.embedding ? dot(qvec, c.embedding) : null };
+    const named = entities.size > 0 && [...entities].some((q) => tf.has(q));
+    return { c, bm, coverage: covered / totalIdf, named, cos: qvec && c.embedding ? dot(qvec, c.embedding) : null };
   });
   // Fuse lexical and semantic ranks (RRF) when embeddings are available; otherwise BM25 alone.
   const fused = new Map<(typeof scored)[number], { f: number; sem: boolean }>();
@@ -413,10 +429,14 @@ export function rank(chunks: Hit[], query: string, o: RetrieveOpts, qvec: number
       const cur = fused.get(x); fused.set(x, { f: (cur?.f ?? 0) + 1 / (20 + r), sem: true });
     });
   }
-  const minCov = o.minCoverage ?? 0.3;
+  let minCov = o.minCoverage ?? 0.3;
+  if (o.lenient && minCov > 0) {
+    const best = Math.max(0, ...scored.filter((x) => x.bm > 0).map((x) => x.coverage));
+    if (best < minCov) minCov = Math.max(0.15, best * 0.85);
+  }
   const hits: Hit[] = [];
   for (const [x, { f, sem }] of fused) {
-    if (x.coverage < minCov && !sem) continue;
+    if (x.coverage < minCov && !sem && !x.named) continue;
     const c = x.c;
     const age = c.entry_date ? (now - Date.parse(c.entry_date)) / 864e5 : 0;
     const recency = c.entry_date ? 0.75 + 0.25 * Math.pow(0.5, Math.max(age, 0) / HALF_LIFE_DAYS) : 1;

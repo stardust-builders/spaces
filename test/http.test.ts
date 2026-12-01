@@ -53,6 +53,9 @@ describe("MCP over Streamable HTTP", () => {
     const c = await connect(tokenA);
     const { tools } = await c.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(["get_context", "remember", "search", "write"]);
+    // Claude Code loads get_context up front instead of behind ToolSearch (one model step less per lookup).
+    expect(tools.find((t) => t.name === "get_context")?._meta).toMatchObject({ "anthropic/alwaysLoad": true });
+    expect(tools.find((t) => t.name === "search")?._meta?.["anthropic/alwaysLoad"]).toBeUndefined();
     for (const { name, title, annotations } of tools) {
       const readOnly = name === "get_context" || name === "search";
       expect(title, name).toMatch(/\S/);

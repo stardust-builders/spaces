@@ -59,6 +59,40 @@ describe("get_context", () => {
   });
 });
 
+describe("get_context: one call is enough", () => {
+  let q: core.Principal;
+  const save = (note: string, topic: string, at: string) => db.transaction((tx) => remember(tx, q, { note, topic, kind: "fact", stance: "confirmed", at }));
+  beforeAll(async () => {
+    q = await newPrincipal(db, "context-one-call");
+    await save("Dana lives in Tel Aviv with her partner Yoav and their son Ari.", "family", "2025-12-01");
+    await save("Yoav has celiac disease, so restaurants must have gluten-free options.", "family", "2026-01-14");
+    await save("Yoav's birthday is July 14.", "family", "2026-06-20");
+    for (const [i, n] of ["Split launch moved to 2026-10-06 after the compliance review.", "Split goes with Stripe for payouts.",
+      "Dana reports to Michal Ben-David (VP Product).", "The Split beta converted 18% of users in week one.", "Board meeting on 2026-11-20 covers Split."].entries())
+      await save(n, "kesef-work", `2026-0${i + 1}-10`);
+    for (let i = 0; i < 6; i++) await save(`Hike number ${i + 1} to Ein Kerem with Ari, picnic by the spring.`, "weekend-plans", `2026-0${i + 1}-03`);
+  });
+
+  it("finds notes about the person a role word refers to", async () => {
+    const md = await getContext(db, q, "restaurant for dinner with my partner", ["restaurant", "dinner", "partner", "food"]);
+    expect(md).toContain("celiac");
+  });
+  it("lists every current note in the topic the task is about, then says what it covered", async () => {
+    const md = await getContext(db, q, "Split launch status update", ["Split", "launch"]);
+    for (const s of ["Michal Ben-David", "18% of users", "Board meeting", "Stripe"]) expect(md).toContain(s);
+    expect(md).toMatch(/\*\*Coverage:\*\* the profile, every current note in `kesef-work`/);
+  });
+  it("a distinctive name is enough even when the rest of the request is generic", async () => {
+    const md = await getContext(db, q, "Outline my board presentation deck on Split", ["Split", "deck", "directors"]);
+    expect(md).toContain("Split launch moved");
+  });
+  it("a generic word in a topic name ('plans') doesn't pull that topic in", async () => {
+    const md = await getContext(db, q, "kitchen renovation housewarming plans");
+    expect(md).not.toContain("Ein Kerem");
+    expect(md).not.toContain("every current note in `weekend-plans`");
+  });
+});
+
 describe("remember", () => {
   const logBody = async (slug: string) => (await db.query("select d.body from documents d join topics t on t.id=d.topic_id where t.slug=$1 and d.shape='log'", [slug]))[0]?.body ?? "";
   it("explicit topic slug: appends a dated proposed line with provenance, no expected_revision", async () => {

@@ -18,11 +18,11 @@ export interface SuiteResult {
 }
 
 // LLM suites call the Claude API and cost money: only with --suite=librarian (add --fake to check the harness for free).
-const OFFLINE = ["retrieval", "organization", "capture-replay"], AGENT = ["adoption", "capture", "cross-agent", "lift"], LLM = ["librarian"];
+const OFFLINE = ["retrieval", "organization", "capture-replay"], AGENT = ["adoption", "capture", "cross-agent", "lift", "efficiency"], LLM = ["librarian"];
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split("=")[1];
 const agents = process.argv.includes("--agents");
 // lift is opt-in (--suite=lift): it runs three agents and six judge calls per request.
-const suites = arg("suite")?.split(",") ?? (agents ? [...OFFLINE, ...AGENT.filter((s) => s !== "lift")] : OFFLINE);
+const suites = arg("suite")?.split(",") ?? (agents ? [...OFFLINE, ...AGENT.filter((s) => s !== "lift" && s !== "efficiency")] : OFFLINE);
 const unknown = suites.filter((s) => ![...OFFLINE, ...AGENT, ...LLM].includes(s));
 if (unknown.length) throw new Error(`unknown suite(s): ${unknown.join(", ")}`);
 
@@ -59,11 +59,12 @@ if (agentSuites.length) {
   const { startSpaces } = await import("./lib/server.js");
   const { adoption, capture, crossAgent } = await import("./suites/agents.js");
   const { lift } = await import("./suites/lift.js");
+  const { efficiency } = await import("./suites/efficiency.js");
   const sp = await startSpaces();
   try {
     for (const s of agentSuites) {
       console.log(`▶ ${s}`);
-      try { results.push(await ({ adoption, capture, "cross-agent": crossAgent, lift } as any)[s](o, sp)); }
+      try { results.push(await ({ adoption, capture, "cross-agent": crossAgent, lift, efficiency } as any)[s](o, sp)); }
       catch (e) { console.error(`suite ${s} crashed`, e); results.push({ name: s, metrics: { error: String(e) }, tables: [], failures: { title: "Suite crashed", items: [String((e as Error).stack ?? e)] }, cases: [] }); }
     }
   } finally { await sp.close(); }

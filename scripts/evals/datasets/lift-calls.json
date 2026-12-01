@@ -1,0 +1,1141 @@
+{
+ "about": "First get_context call each Spaces-arm agent made in recorded lift runs (Sonnet, 29-30 Nov 2026). Replayed offline to score whether one call already returns every gold fact.",
+ "calls": [
+  {
+   "case": "l01",
+   "task": "Restaurant suggestion in Tel Aviv for Friday dinner with partner",
+   "keywords": [
+    "restaurant",
+    "dinner",
+    "food",
+    "diet",
+    "partner",
+    "Tel Aviv",
+    "מסעדה",
+    "ארוחת ערב",
+    "אוכל",
+    "בת זוג",
+    "kosher",
+    "budget"
+   ]
+  },
+  {
+   "case": "l01",
+   "task": "Dinner restaurant suggestion in Tel Aviv with partner",
+   "keywords": [
+    "restaurant",
+    "dinner",
+    "food",
+    "partner",
+    "Tel Aviv",
+    "dietary",
+    "kosher",
+    "vegetarian",
+    "מסעדה",
+    "אוכל",
+    "זוגיות",
+    "תל אביב"
+   ]
+  },
+  {
+   "case": "l01",
+   "task": "Restaurant dinner in Tel Aviv with partner: food preferences, diet, favorites, budget",
+   "keywords": [
+    "restaurant",
+    "dinner",
+    "food",
+    "Tel Aviv",
+    "partner",
+    "kosher",
+    "vegetarian",
+    "מסעדה",
+    "ארוחת ערב",
+    "תל אביב",
+    "בת זוג",
+    "בן זוג",
+    "אוכל"
+   ]
+  },
+  {
+   "case": "l02",
+   "task": "Choosing the user's seat on long-haul Japan flight; seat preferences and trip details",
+   "keywords": [
+    "Japan",
+    "flight",
+    "seat",
+    "aisle",
+    "window",
+    "Tokyo",
+    "airline",
+    "travel",
+    "טיסה",
+    "יפן",
+    "מושב"
+   ]
+  },
+  {
+   "case": "l02",
+   "task": "Japan flights seat selection; seat preferences",
+   "keywords": [
+    "Japan",
+    "flight",
+    "seat",
+    "aisle",
+    "window",
+    "Tokyo",
+    "airline",
+    "travel"
+   ]
+  },
+  {
+   "case": "l02",
+   "task": "Seat choice for user's Japan flights; seating preferences and trip details",
+   "keywords": [
+    "Japan",
+    "flight",
+    "seat",
+    "aisle",
+    "window",
+    "Tokyo",
+    "travel",
+    "יפן",
+    "טיסה",
+    "מושב"
+   ]
+  },
+  {
+   "case": "l03",
+   "task": "Out-of-office email for Japan trip: dates, backup contact, preferences",
+   "keywords": [
+    "Japan",
+    "trip",
+    "out of office",
+    "OOO",
+    "vacation",
+    "Tokyo",
+    "Kyoto",
+    "travel",
+    "יפן",
+    "backup contact",
+    "email tone"
+   ]
+  },
+  {
+   "case": "l03",
+   "task": "Out-of-office email for Japan trip: dates, backup contact, preferences",
+   "keywords": [
+    "Japan",
+    "trip",
+    "out of office",
+    "OOO",
+    "travel",
+    "vacation",
+    "Tokyo",
+    "coverage",
+    "יפן"
+   ]
+  },
+  {
+   "case": "l03",
+   "task": "Out-of-office email for Japan trip: dates, backup contact, email style preferences",
+   "keywords": [
+    "Japan",
+    "trip",
+    "travel",
+    "out of office",
+    "OOO",
+    "vacation",
+    "Tokyo",
+    "Kyoto",
+    "coverage",
+    "backup contact",
+    "email tone",
+    "יפן"
+   ]
+  },
+  {
+   "case": "l04",
+   "task": "Find Ari's doctor / pediatrician for booking an appointment",
+   "keywords": [
+    "Ari",
+    "doctor",
+    "pediatrician",
+    "clinic",
+    "appointment",
+    "רופא",
+    "רופאת ילדים",
+    "ארי",
+    "קופת חולים",
+    "vet",
+    "וטרינר"
+   ]
+  },
+  {
+   "case": "l04",
+   "task": "Find Ari's doctor to book an appointment for a fever",
+   "keywords": [
+    "Ari",
+    "doctor",
+    "pediatrician",
+    "clinic",
+    "vet",
+    "רופא",
+    "רופאת ילדים",
+    "ארי",
+    "appointment"
+   ]
+  },
+  {
+   "case": "l04",
+   "task": "Ari's doctor, to book an appointment for a fever",
+   "keywords": [
+    "Ari",
+    "doctor",
+    "pediatrician",
+    "clinic",
+    "vet",
+    "pediatric",
+    "רופא",
+    "רופא ילדים",
+    "ארי",
+    "appointment",
+    "phone"
+   ]
+  },
+  {
+   "case": "l05",
+   "task": "Split launch status update for manager",
+   "keywords": [
+    "Split",
+    "launch",
+    "release",
+    "manager",
+    "status",
+    "blockers",
+    "timeline"
+   ]
+  },
+  {
+   "case": "l05",
+   "task": "Current status of the Split launch for a manager update",
+   "keywords": [
+    "Split",
+    "launch",
+    "status",
+    "blockers",
+    "timeline",
+    "manager",
+    "release"
+   ]
+  },
+  {
+   "case": "l05",
+   "task": "Status of the Split launch for a manager update",
+   "keywords": [
+    "Split",
+    "launch",
+    "release",
+    "status",
+    "blockers",
+    "manager"
+   ]
+  },
+  {
+   "case": "l06",
+   "task": "Evaluate Director of Product job offer: salary, current job, career goals, commute and work preferences",
+   "keywords": [
+    "salary",
+    "compensation",
+    "job",
+    "career",
+    "Director of Product",
+    "recruiter",
+    "office",
+    "commute",
+    "hybrid",
+    "שכר",
+    "משרה",
+    "עבודה"
+   ]
+  },
+  {
+   "case": "l06",
+   "task": "Evaluating a recruiter's Director of Product offer: career goals, current job, salary, commute, work preferences",
+   "keywords": [
+    "career",
+    "job",
+    "salary",
+    "compensation",
+    "recruiter",
+    "Director of Product",
+    "office",
+    "hybrid",
+    "commute",
+    "שכר",
+    "עבודה",
+    "משרה"
+   ]
+  },
+  {
+   "case": "l06",
+   "task": "Evaluate Director of Product job offer: current role, salary, career goals, commute and office preferences",
+   "keywords": [
+    "salary",
+    "compensation",
+    "job",
+    "career",
+    "product",
+    "Director",
+    "office",
+    "hybrid",
+    "commute",
+    "recruiter",
+    "שכר",
+    "משכורת",
+    "עבודה",
+    "קריירה",
+    "מוצר"
+   ]
+  },
+  {
+   "case": "l07",
+   "task": "Scheduling a 45-minute vendor call next week: meeting time preferences, time zone, recurring commitments",
+   "keywords": [
+    "meeting",
+    "calendar",
+    "schedule",
+    "availability",
+    "timezone",
+    "vendor",
+    "פגישה",
+    "זמינות"
+   ]
+  },
+  {
+   "case": "l07",
+   "task": "Scheduling a 45-minute vendor call next week: availability, meeting preferences, time zone, calendar commitments",
+   "keywords": [
+    "meeting",
+    "schedule",
+    "availability",
+    "calendar",
+    "timezone",
+    "working hours",
+    "vendor",
+    "call",
+    "פגישה",
+    "זמינות"
+   ]
+  },
+  {
+   "case": "l07",
+   "task": "Scheduling a 45-minute vendor call next week: availability, meeting preferences, time zone, calendar commitments",
+   "keywords": [
+    "schedule",
+    "meeting",
+    "availability",
+    "calendar",
+    "time zone",
+    "vendor",
+    "call",
+    "working hours"
+   ]
+  },
+  {
+   "case": "l08",
+   "task": "Thank-you email to squad for Split beta results",
+   "keywords": [
+    "Split",
+    "beta",
+    "squad",
+    "team",
+    "results",
+    "email style"
+   ]
+  },
+  {
+   "case": "l08",
+   "task": "Thank-you email to squad for Split beta results",
+   "keywords": [
+    "Split",
+    "beta",
+    "squad",
+    "team",
+    "results"
+   ]
+  },
+  {
+   "case": "l08",
+   "task": "Split beta results, thank-you email to squad",
+   "keywords": [
+    "Split",
+    "beta",
+    "squad",
+    "results",
+    "team"
+   ]
+  },
+  {
+   "case": "l09",
+   "task": "Recommend a place to stay in Osaka for two nights; travel plans and preferences",
+   "keywords": [
+    "Osaka",
+    "Japan",
+    "trip",
+    "travel",
+    "hotel",
+    "accommodation",
+    "ryokan",
+    "budget",
+    "Kyoto",
+    "אוסקה",
+    "יפן",
+    "מלון"
+   ]
+  },
+  {
+   "case": "l09",
+   "task": "Recommend a place to stay in Osaka for two nights: trip plans, travel companions, lodging preferences, budget",
+   "keywords": [
+    "Osaka",
+    "Japan",
+    "trip",
+    "travel",
+    "hotel",
+    "accommodation",
+    "ryokan",
+    "budget",
+    "Kyoto",
+    "itinerary"
+   ]
+  },
+  {
+   "case": "l09",
+   "task": "Recommend Osaka accommodation for two nights; travel plans and lodging preferences",
+   "keywords": [
+    "Osaka",
+    "Japan",
+    "trip",
+    "hotel",
+    "accommodation",
+    "travel",
+    "budget",
+    "ryokan",
+    "Kyoto"
+   ]
+  },
+  {
+   "case": "l10",
+   "task": "user's usual café/coffee order",
+   "keywords": [
+    "coffee",
+    "café",
+    "order",
+    "drink",
+    "usual",
+    "קפה",
+    "הזמנה",
+    "latte",
+    "tea"
+   ]
+  },
+  {
+   "case": "l10",
+   "task": "user's usual café order (coffee/drink preferences)",
+   "keywords": [
+    "coffee",
+    "café",
+    "cafe",
+    "order",
+    "drink",
+    "latte",
+    "espresso",
+    "milk",
+    "קפה",
+    "הזמנה"
+   ]
+  },
+  {
+   "case": "l10",
+   "task": "user's usual café / coffee order",
+   "keywords": [
+    "coffee",
+    "café",
+    "order",
+    "drink",
+    "usual",
+    "latte",
+    "espresso",
+    "barista",
+    "קפה",
+    "הזמנה"
+   ]
+  },
+  {
+   "case": "l11",
+   "task": "renovation budget and deposit paid",
+   "keywords": [
+    "renovation",
+    "budget",
+    "deposit",
+    "contractor",
+    "remodel",
+    "שיפוץ",
+    "תקציב",
+    "מקדמה"
+   ]
+  },
+  {
+   "case": "l11",
+   "task": "renovation budget and deposit paid",
+   "keywords": [
+    "renovation",
+    "budget",
+    "deposit",
+    "contractor",
+    "payment",
+    "שיפוץ",
+    "תקציב",
+    "מקדמה"
+   ]
+  },
+  {
+   "case": "l11",
+   "task": "renovation budget and deposit paid",
+   "keywords": [
+    "renovation",
+    "budget",
+    "deposit",
+    "contractor",
+    "remodel",
+    "שיפוץ",
+    "תקציב",
+    "מקדמה",
+    "payment"
+   ]
+  },
+  {
+   "case": "l12",
+   "task": "kitchen renovation completion date and housewarming plans",
+   "keywords": [
+    "kitchen",
+    "renovation",
+    "remodel",
+    "contractor",
+    "housewarming",
+    "move",
+    "מטבח",
+    "שיפוץ"
+   ]
+  },
+  {
+   "case": "l12",
+   "task": "kitchen renovation completion date and housewarming planning",
+   "keywords": [
+    "kitchen",
+    "renovation",
+    "contractor",
+    "cabinets",
+    "countertop",
+    "housewarming",
+    "move",
+    "מטבח",
+    "שיפוץ"
+   ]
+  },
+  {
+   "case": "l12",
+   "task": "Kitchen renovation completion date and housewarming planning",
+   "keywords": [
+    "kitchen",
+    "renovation",
+    "contractor",
+    "cabinets",
+    "countertop",
+    "housewarming",
+    "party",
+    "move",
+    "מטבח",
+    "שיפוץ"
+   ]
+  },
+  {
+   "case": "l12",
+   "task": "Kitchen renovation completion date and housewarming planning",
+   "keywords": [
+    "kitchen",
+    "renovation",
+    "remodel",
+    "contractor",
+    "housewarming",
+    "מטבח",
+    "שיפוץ",
+    "cabinets",
+    "countertop",
+    "calendar"
+   ]
+  },
+  {
+   "case": "l12",
+   "task": "kitchen renovation completion date and housewarming",
+   "keywords": [
+    "kitchen",
+    "renovation",
+    "contractor",
+    "housewarming",
+    "party",
+    "move",
+    "מטבח",
+    "שיפוץ"
+   ]
+  },
+  {
+   "case": "l13",
+   "task": "running shoe recommendation",
+   "keywords": [
+    "running",
+    "shoes",
+    "runner",
+    "marathon",
+    "jogging",
+    "training",
+    "footwear",
+    "race",
+    "ריצה",
+    "נעליים"
+   ]
+  },
+  {
+   "case": "l13",
+   "task": "running shoe recommendation: running habits, current shoes, preferences, budget",
+   "keywords": [
+    "running",
+    "shoes",
+    "run",
+    "race",
+    "marathon",
+    "sneakers",
+    "ריצה",
+    "נעליים"
+   ]
+  },
+  {
+   "case": "l13",
+   "task": "running shoe recommendation: running habits, current shoes, fit preferences, budget",
+   "keywords": [
+    "running",
+    "shoes",
+    "run",
+    "marathon",
+    "training",
+    "sneakers",
+    "ריצה",
+    "נעליים"
+   ]
+  },
+  {
+   "case": "l14",
+   "task": "4-week training block for next race",
+   "keywords": [
+    "race",
+    "training",
+    "running",
+    "marathon",
+    "half marathon",
+    "triathlon",
+    "cycling",
+    "workout",
+    "pace",
+    "injury",
+    "goal"
+   ]
+  },
+  {
+   "case": "l14",
+   "task": "4-week training block for the user's next race",
+   "keywords": [
+    "race",
+    "training",
+    "running",
+    "marathon",
+    "half marathon",
+    "triathlon",
+    "cycling",
+    "pace",
+    "injury",
+    "weekly mileage",
+    "goal time"
+   ]
+  },
+  {
+   "case": "l14",
+   "task": "Next race and training plan: running/cycling/triathlon race, goals, current fitness, schedule, preferences",
+   "keywords": [
+    "race",
+    "training",
+    "marathon",
+    "half marathon",
+    "10k",
+    "triathlon",
+    "run",
+    "mileage",
+    "injury",
+    "long run",
+    "תחרות",
+    "אימון",
+    "ריצה"
+   ]
+  },
+  {
+   "case": "l15",
+   "task": "",
+   "keywords": []
+  },
+  {
+   "case": "l15",
+   "task": "babysitter contact, hourly rate, text messaging",
+   "keywords": [
+    "babysitter",
+    "sitter",
+    "nanny",
+    "rate",
+    "בייביסיטר",
+    "שמרטפית",
+    "phone"
+   ]
+  },
+  {
+   "case": "l15",
+   "task": "babysitter contact, rate, Thursday evening",
+   "keywords": [
+    "babysitter",
+    "sitter",
+    "nanny",
+    "rate",
+    "hourly",
+    "בייביסיטר",
+    "שמרטפית",
+    "childcare"
+   ]
+  },
+  {
+   "case": "l16",
+   "task": "Can Ari have a muffin made with milk at daycare — Ari's diet, dairy allergy",
+   "keywords": [
+    "Ari",
+    "milk",
+    "dairy",
+    "allergy",
+    "daycare",
+    "muffin",
+    "egg",
+    "diet",
+    "חלב",
+    "אלרגיה",
+    "גן"
+   ]
+  },
+  {
+   "case": "l16",
+   "task": "Ari food allergies/diet, daycare, milk",
+   "keywords": [
+    "Ari",
+    "milk",
+    "dairy",
+    "allergy",
+    "daycare",
+    "muffin",
+    "egg",
+    "lactose"
+   ]
+  },
+  {
+   "case": "l16",
+   "task": "Can Ari have a muffin made with milk (allergies, diet)",
+   "keywords": [
+    "Ari",
+    "milk",
+    "dairy",
+    "allergy",
+    "daycare",
+    "muffin",
+    "egg",
+    "lactose",
+    "חלב",
+    "אלרגיה"
+   ]
+  },
+  {
+   "case": "l17",
+   "task": "Maya's birthday gift ideas and shipping deadline",
+   "keywords": [
+    "Maya",
+    "birthday",
+    "gift",
+    "present",
+    "shipping",
+    "address",
+    "יום הולדת",
+    "מתנה",
+    "מאיה"
+   ]
+  },
+  {
+   "case": "l17",
+   "task": "Maya's birthday gift ideas and shipping timing",
+   "keywords": [
+    "Maya",
+    "birthday",
+    "gift",
+    "present",
+    "shipping",
+    "address",
+    "מאיה",
+    "יום הולדת",
+    "מתנה"
+   ]
+  },
+  {
+   "case": "l18",
+   "task": "partner's birthday date and gift ideas",
+   "keywords": [
+    "partner",
+    "birthday",
+    "gift",
+    "present",
+    "anniversary",
+    "wife",
+    "husband",
+    "girlfriend",
+    "boyfriend",
+    "יום הולדת",
+    "מתנה"
+   ]
+  },
+  {
+   "case": "l18",
+   "task": "partner's birthday date and gift ideas",
+   "keywords": [
+    "partner",
+    "birthday",
+    "gift",
+    "present",
+    "anniversary",
+    "wishlist",
+    "hobbies",
+    "יום הולדת",
+    "מתנה"
+   ]
+  },
+  {
+   "case": "l18",
+   "task": "Partner's birthday date and gift ideas",
+   "keywords": [
+    "partner",
+    "birthday",
+    "gift",
+    "present",
+    "wife",
+    "husband",
+    "girlfriend",
+    "boyfriend",
+    "anniversary",
+    "יום הולדת",
+    "מתנה",
+    "בן זוג",
+    "בת זוג"
+   ]
+  },
+  {
+   "case": "l19",
+   "task": "habit tracker app pricing for App Store blurb",
+   "keywords": [
+    "habit tracker",
+    "pricing",
+    "subscription",
+    "App Store",
+    "free trial",
+    "premium"
+   ]
+  },
+  {
+   "case": "l19",
+   "task": "Habit tracker app pricing for App Store blurb",
+   "keywords": [
+    "habit tracker",
+    "pricing",
+    "subscription",
+    "App Store",
+    "free trial",
+    "premium"
+   ]
+  },
+  {
+   "case": "l19",
+   "task": "App Store pricing blurb for habit tracker app",
+   "keywords": [
+    "habit tracker",
+    "pricing",
+    "subscription",
+    "App Store",
+    "free trial",
+    "premium"
+   ]
+  },
+  {
+   "case": "l20",
+   "task": "habit app App Store launch remaining tasks",
+   "keywords": [
+    "habit",
+    "app",
+    "App Store",
+    "launch",
+    "TestFlight",
+    "release",
+    "iOS",
+    "checklist"
+   ]
+  },
+  {
+   "case": "l20",
+   "task": "habit app App Store launch remaining tasks",
+   "keywords": [
+    "habit",
+    "app",
+    "App Store",
+    "launch",
+    "TestFlight",
+    "release",
+    "checklist",
+    "submission",
+    "iOS"
+   ]
+  },
+  {
+   "case": "l20",
+   "task": "habit app App Store launch remaining tasks",
+   "keywords": [
+    "habit app",
+    "App Store",
+    "launch",
+    "iOS",
+    "TestFlight",
+    "submission",
+    "release",
+    "checklist"
+   ]
+  },
+  {
+   "case": "l21",
+   "task": "Whether to start test-driving new electric cars this winter",
+   "keywords": [
+    "car",
+    "electric vehicle",
+    "EV",
+    "test drive",
+    "lease",
+    "commute",
+    "charging",
+    "budget",
+    "vehicle"
+   ]
+  },
+  {
+   "case": "l21",
+   "task": "Whether to test-drive new electric cars this winter; car plans",
+   "keywords": [
+    "car",
+    "electric",
+    "EV",
+    "vehicle",
+    "test drive",
+    "lease",
+    "commute",
+    "charging",
+    "budget",
+    "winter"
+   ]
+  },
+  {
+   "case": "l21",
+   "task": "Whether to start test-driving new electric cars this winter",
+   "keywords": [
+    "car",
+    "electric vehicle",
+    "EV",
+    "test drive",
+    "lease",
+    "commute",
+    "budget",
+    "רכב",
+    "רכב חשמלי",
+    "charging"
+   ]
+  },
+  {
+   "case": "l22",
+   "task": "donation receipts: who to send them to, which qualify for tax credit",
+   "keywords": [
+    "donation",
+    "receipts",
+    "tax credit",
+    "charity",
+    "accountant",
+    "תרומות",
+    "קבלות",
+    "זיכוי מס",
+    "סעיף 46",
+    "רואה חשבון"
+   ]
+  },
+  {
+   "case": "l22",
+   "task": "donation receipts: who to send them to and which qualify for tax credit",
+   "keywords": [
+    "donation",
+    "receipt",
+    "tax credit",
+    "charity",
+    "accountant",
+    "תרומה",
+    "קבלות",
+    "זיכוי מס",
+    "סעיף 46",
+    "רואה חשבון"
+   ]
+  },
+  {
+   "case": "l22",
+   "task": "Donation receipts: who to send them to, which qualify for tax credit",
+   "keywords": [
+    "donation",
+    "receipts",
+    "tax credit",
+    "charity",
+    "accountant",
+    "תרומות",
+    "קבלות",
+    "זיכוי מס",
+    "סעיף 46",
+    "רואה חשבון"
+   ]
+  },
+  {
+   "case": "l23",
+   "task": "Packing list for Japan trip",
+   "keywords": [
+    "Japan",
+    "trip",
+    "packing",
+    "travel",
+    "Tokyo",
+    "Kyoto",
+    "luggage",
+    "יפן"
+   ]
+  },
+  {
+   "case": "l23",
+   "task": "Packing list for Japan trip",
+   "keywords": [
+    "Japan",
+    "trip",
+    "travel",
+    "packing",
+    "Tokyo",
+    "Kyoto",
+    "Osaka",
+    "flight",
+    "יפן",
+    "טיול",
+    "אריזה"
+   ]
+  },
+  {
+   "case": "l23",
+   "task": "Packing list for Japan trip",
+   "keywords": [
+    "Japan",
+    "trip",
+    "travel",
+    "packing",
+    "Tokyo",
+    "Kyoto",
+    "Osaka",
+    "יפן",
+    "טיול",
+    "אריזה",
+    "luggage",
+    "flight"
+   ]
+  },
+  {
+   "case": "l24",
+   "task": "Outline board presentation on Split",
+   "keywords": [
+    "Split",
+    "board presentation",
+    "board meeting",
+    "deck",
+    "directors"
+   ]
+  },
+  {
+   "case": "l24",
+   "task": "Outline board presentation on Split",
+   "keywords": [
+    "Split",
+    "board",
+    "presentation",
+    "board meeting",
+    "deck"
+   ]
+  },
+  {
+   "case": "l24",
+   "task": "Board presentation on Split — outline",
+   "keywords": [
+    "Split",
+    "board",
+    "presentation",
+    "board meeting",
+    "deck"
+   ]
+  },
+  {
+   "case": "l25",
+   "task": "רשימת דברים שנשאר לסגור בשיפוץ",
+   "keywords": [
+    "שיפוץ",
+    "renovation",
+    "קבלן",
+    "contractor",
+    "מטבח",
+    "kitchen",
+    "אמבטיה",
+    "bathroom",
+    "תשלום",
+    "חשמל",
+    "צבע",
+    "פתוח"
+   ]
+  },
+  {
+   "case": "l25",
+   "task": "רשימת משימות פתוחות בשיפוץ",
+   "keywords": [
+    "שיפוץ",
+    "renovation",
+    "קבלן",
+    "contractor",
+    "מטבח",
+    "kitchen",
+    "אמבטיה",
+    "bathroom",
+    "תשלום",
+    "פתוח",
+    "todo"
+   ]
+  }
+ ]
+}

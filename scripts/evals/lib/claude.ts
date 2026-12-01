@@ -78,7 +78,7 @@ export class Session {
         clearTimeout(timer);
         if (this.rawPath) { mkdirSync(dirname(this.rawPath), { recursive: true }); appendFileSync(this.rawPath, `{"type":"eval_prompt","prompt":${JSON.stringify(prompt)}}\n${out}`); }
         const turn = parseStream(out);
-        turn.durationMs = Date.now() - t0;
+        turn.durationMs ||= Date.now() - t0; // the CLI's own duration when it reports one (excludes process start-up)
         if (signal === "SIGKILL") { turn.ok = false; turn.error = `timeout ${timeoutMs}ms`; }
         else if (code !== 0 && !turn.result) { turn.ok = false; turn.error = `exit ${code}: ${err.slice(0, 300)}`; }
         resolve(turn);
@@ -118,6 +118,7 @@ export function parseStream(out: string): Turn {
       if (!t.ok) t.error = `${o.subtype}${o.is_error ? " (is_error)" : ""}`;
       t.result = o.result ?? "";
       t.costUsd = o.total_cost_usd ?? 0;
+      t.durationMs = o.duration_ms ?? 0;
       t.numTurns = o.num_turns;
       t.usage = o.usage;
     }

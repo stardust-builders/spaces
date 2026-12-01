@@ -6,7 +6,7 @@ export const RULES_INTRO = "Spaces is the user's personal memory, shared by all 
 export const INSTRUCTIONS_LEAD = "Spaces is the user's shared memory. When the user asks about their own work, projects, plans, people or preferences, look up saved notes with get_context or search. Save durable facts, decisions and preferences the user states or asks to keep with remember, and tell them in one line what was saved. If the user asks you to ask first, ask before every save. Skip Spaces for unrelated general questions. Never save secrets or sensitive personal data.";
 
 export const RULES = [
-  "Use get_context for profile essentials, topics and relevant notes. Search can find more matches or retrieve full notes by ID.",
+  "Call get_context once per request: it returns the profile and the notes for the task and says what it covered. Search only for a specific detail it didn't cover, or to retrieve full notes by ID.",
   "Save one self-contained fact per note, with names and dates. Use an existing topic slug when it fits, or a new short kebab-case slug. Use the profile topic for personal preferences and also_topics for up to two other existing topics.",
   "When an update supersedes a saved note, use replaces_id to keep the old note in history. Superseded notes are out of date and proposed notes are inferred. The user's current statement takes precedence.",
   "Leave out passwords, access codes, ID or account numbers, health details and other sensitive personal data. Skip small talk and passing moods.",

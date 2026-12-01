@@ -86,8 +86,8 @@ export const GENERIC_INSTRUCTIONS = [INSTRUCTIONS_LEAD, "", "Details:", ...RULES
 
 /** Each description starts with its purpose for clients that show only the first ~80 characters. */
 export const DESCRIPTIONS = {
-  get_context: "Use when the user asks about their own saved projects, plans, people or preferences. Returns compact Markdown with profile essentials, topics and relevant notes with IDs. An empty task returns an overview with recent notes.",
-  search: "Use to find the user's saved notes and documents or retrieve them in full. Searches by words with typo tolerance and optional extra keywords. An empty query lists documents. The ids parameter returns full notes or documents by note ID, document ID or path. Unknown IDs return not_found.",
+  get_context: "Use when the user asks about their own saved projects, plans, people or preferences. One call is usually enough: it returns the profile, the best matches and every current note in the topics the task is about, with IDs, and ends with a Coverage line saying what it covered. An empty task returns an overview with recent notes.",
+  search: "Use to find the user's saved notes that get_context didn't cover, or to retrieve them in full. Searches by words with typo tolerance and optional extra keywords. An empty query lists documents. The ids parameter returns full notes or documents by note ID, document ID or path. Unknown IDs return not_found.",
   remember: "Saves a note the user stated or asked to keep. Use one fact per call and supply a topic. Never save secrets or sensitive personal data. An update using replaces_id or replaces may mark an older note superseded. History is kept and the older note can be restored in the web app.",
   write: "Use for edits to Spaces documents or topics that the user requests. Creates topics or documents, appends dated entries, replaces sections or document content, and updates fields such as archive status and topic visibility. Document updates require expected_revision and return a conflict if it is stale.",
 } as const;
@@ -125,6 +125,8 @@ function registerTools(server: McpServer, tool: (name: string, handler: ToolHand
       keywords: z.array(z.string().max(80)).max(16).optional().describe("Optional: key names/terms plus synonyms and translations (Hebrew↔English etc.) — improves recall across languages and wording"),
     },
     annotations: readOnly,
+    // Claude Code otherwise hides MCP tools behind ToolSearch, which costs every lookup an extra model step.
+    _meta: { "anthropic/alwaysLoad": true },
   }, tool("get_context", (tx, p, a) => getContext(tx, p, a.task, a.keywords)));
 
   server.registerTool("search", {

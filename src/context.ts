@@ -4,12 +4,12 @@ import { checkQuota, lockTopic, write, type Principal } from "./core.js";
 import { createHash } from "node:crypto";
 import { LOG_LINE } from "./manage.js";
 import { noteId } from "./entry-history.js";
-import { CHANGE_WORDS, covers, ensureIndex, entryId, ENTRY_ID_RE, indexAfterWrite, isDuplicate, loadChunks, newerVersion, updates, retrieve, sameSubject, terms, splitEntry, entryWording, SUPERSEDED, type Hit } from "./retrieval.js";
+import { GENERIC_NAME, CHANGE_WORDS, covers, ensureIndex, entryId, ENTRY_ID_RE, indexAfterWrite, isDuplicate, loadChunks, newerVersion, updates, retrieve, sameSubject, terms, splitEntry, entryWording, SUPERSEDED, type Hit } from "./retrieval.js";
 import { SLUG_RE } from "./config.js";
 
 /** Agent-reliability layer: compact, ranked context + one-call write-back. */
 
-const CAP = { profile: 1400, topics: 25, hits: 8, perDoc: 5, latest: 5, skills: 5, summary: 1400, total: 6000 };
+const CAP = { profile: 1400, topics: 25, hits: 8, perDoc: 5, pack: 25, skills: 5, summary: 1400, total: 9000 };
 export type Kind = "decision" | "preference" | "fact" | "result" | "note";
 export const KINDS: Kind[] = ["decision", "preference", "fact", "result", "note"];
 const INBOX = { slug: "inbox", title: "Unsorted", summary: "Notes not filed under a topic yet." };
@@ -170,19 +170,19 @@ function diversify(hits: Hit[], n: number, perDoc = CAP.perDoc): Hit[] {
   return out;
 }
 
-/** Topic whose name/summary the task is clearly about (most of its slug/title terms appear in the task). */
-function matchTopic(task: string, topics: TopicRow[]): TopicRow | null {
+/** Topic whose name the task is clearly about (most of its non-generic slug/title terms appear in the task). */
+function matchTopicScored(task: string, topics: TopicRow[]): { t: TopicRow; s: number } | null {
   const q = new Set(terms(task));
   let best: { t: TopicRow; s: number } | null = null;
   for (const t of topics) {
     if (t.slug === "inbox") continue;
-    const name = [...new Set(terms(`${t.title} ${t.slug.replace(/-/g, " ")}`))];
+    const name = [...new Set(terms(`${t.title} ${t.slug.replace(/-/g, " ")}`))].filter((w) => !GENERIC_NAME.has(w));
     if (!name.length) continue;
     const hit = name.filter((w) => q.has(w) || [...q].some((x) => x.length >= 4 && (w.startsWith(x) || x.startsWith(w)))).length;
     const s = hit / name.length;
     if (s >= 0.5 && (!best || s > best.s)) best = { t, s };
   }
-  return best?.t ?? null;
+  return best;
 }
 
 export async function getContext(db: Db, p: Principal, task?: string, keywords?: string[]): Promise<string> {
@@ -190,44 +190,59 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
   if (!t) await ensureIndex(db, p);
   const parts: string[] = [`# Spaces context${t ? ` for: ${t.slice(0, 120)}` : ""}`, HEADER];
   const prof = await profileDoc(db, p);
-  const all = t ? await retrieve(db, p, t, { keywords, shapes: ["log", "inbox", "overview", "artifact", "profile"] }) : [];
+  // "my partner" / "my manager": add the names the space links to those roles, so notes that only use the name match.
+  const names = t ? await roleNames(db, p, `${t} ${(keywords ?? []).join(" ")}`) : [];
+  const kw = names.length ? [...(keywords ?? []), ...names] : keywords;
+  const shapes = ["log", "inbox", "overview", "artifact", "profile"];
+  let all = t ? await retrieve(db, p, t, { keywords: kw, shapes, lenient: true }) : [];
+  if (names.length) {
+    // The notes about those people, even when the rest of the request ("restaurant", "gift") isn't in them.
+    const about = (await retrieve(db, p, names.join(" "), { shapes, minCoverage: 0, indexAlreadyRefreshed: true })).slice(0, 4);
+    const seen = new Set(all.map((h) => h.id));
+    all = [...all.slice(0, 4), ...about.filter((h) => !seen.has(h.id)), ...all.slice(4)];
+  }
   const essentials = (prof && (profileCore(prof) ?? profileEssentials(prof.body, CAP.profile, all.filter((h) => h.entry_date)))) || "";
   parts.push("## Profile", essentials || "(empty)");
   const fresh = await isNewSpace(db, p);
   const topics = await topicList(db, p, fresh);
   const shown = new Set<string>();
+  const covered: { topic: TopicRow; listed: number; total: number }[] = [];
+  const packs: { topic: TopicRow; total: number; before: number; more: boolean; lines: string[] }[] = [];
+  let packAt = -1;
 
   if (t) {
     const hits = diversify(all.filter((h) => !(h.shape === "profile" && essentials.includes(h.text.slice(0, 60)))), CAP.hits);
     hits.forEach((h) => shown.add(h.id));
-    // Topic digest: a topic named in the task, else the topic most of the top hits come from.
-    let topic = matchTopic(`${t} ${(keywords ?? []).join(" ")}`, topics);
-    if (!topic) {
-      const top = hits.slice(0, 4).map((h) => h.topic_id).filter(Boolean);
-      const lead = top.find((id) => top.filter((x) => x === id).length >= 2);
-      topic = topics.find((x) => x.id === lead && x.slug !== "inbox") ?? null;
-    }
-    // The topic's summary first (written by the librarian, every line citing its notes), then the notes themselves.
-    const summary = topic ? await topicSummary(db, p, topic) : null;
-    if (summary) parts.push(`## Summary: ${topic!.title}`, summary.text);
+    const picked = pickTopics(`${t} ${(kw ?? []).join(" ")}`, topics, hits);
+    // The lead topic's summary first (written by the librarian, every line citing its notes), then the notes themselves.
+    const summary = picked[0] ? await topicSummary(db, p, picked[0]) : null;
+    if (summary) parts.push(`## Summary: ${picked[0].title}`, summary.text);
     const listed = summary ? hits.filter((h) => h.document_id !== summary.overviewId) : hits;
     parts.push("## Relevant", listed.length ? listed.map((h) => hitLine(h)).join("\n")
-      : topic ? `(no direct matches in this section)` : "(no saved notes match this task)");
-    if (topic) {
-      const recent = await latestEntries(db, p, topic.id, 40);
-      const entries = (await retrieve(db, p, `${topic.title} ${topic.slug.replace(/-/g, " ")}`, { topicId: topic.id, minCoverage: 0, indexAlreadyRefreshed: true }))
-        .concat(recent.slice(0, 12));
-      // "Latest" means current: skip entries a later entry in the topic updates (e.g. "on hold" → "accepted the offer").
-      const latest = [...new Map(entries.map((h) => [h.id, h])).values()]
-        .filter((h) => (h.entry_id || h.shape === "log" || h.shape === "inbox") && h.entry_date && !h.superseded && !h.older && !shown.has(h.id) && !newerVersion(h, recent))
-        .sort((a, b) => b.entry_date!.localeCompare(a.entry_date!)).slice(0, CAP.latest);
-      if (latest.length) parts.push(`## Latest in ${topic.title} (\`${topic.slug}\`)`, latest.map((h) => hitLine(h, 240)).join("\n"));
+      : picked.length ? `(no direct matches in this section)` : "(no saved notes match this task)");
+    // Every current note of the topics the task is about (up to CAP.pack each), so one call is usually enough:
+    // agents otherwise search again "to be sure", and each extra step resends the whole conversation.
+    packAt = parts.length;
+    for (const topic of picked) {
+      const recent = await latestEntries(db, p, topic.id, 200);
+      const current = recent.filter((h) => !newerVersion(h, recent));
+      const rest = current.filter((h) => !shown.has(h.id));
+      let pack = rest;
+      if (rest.length > CAP.pack) {
+        const ranked = await retrieve(db, p, t, { keywords: kw, topicId: topic.id, minCoverage: 0, indexAlreadyRefreshed: true });
+        const order = new Map(ranked.map((h, i) => [h.id, i]));
+        pack = [...rest].sort((a, b) => (order.get(a.id) ?? 1e9) - (order.get(b.id) ?? 1e9)).slice(0, CAP.pack)
+          .sort((a, b) => b.entry_date!.localeCompare(a.entry_date!));
+      }
+      pack.forEach((h) => shown.add(h.id));
+      packs.push({ topic, total: current.length, before: current.length - rest.length, more: rest.length > pack.length, lines: pack.map((h) => packLine(h)) });
     }
   } else {
     const recent = (await latestEntries(db, p, null, 8));
     if (recent.length) parts.push("## Recently saved", recent.map((h) => hitLine(h, 200)).join("\n"));
   }
-  parts.push("## Topics", topics.length ? topicLines(topics) : "(none yet)");
+  // With a task the topic list is only for filing new notes, so slugs and titles on one line; the overview lists them in full.
+  parts.push("## Topics", !topics.length ? "(none yet)" : t ? topics.map((x) => `\`${x.slug}\` (${x.title})`).join(", ") : topicLines(topics));
   if (fresh) parts.push("## New space", NEW_SPACE);
 
   const skills = t
@@ -238,8 +253,111 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
     : (await db.query("select title from documents where space_id=$1 and shape='skill' and status='active' order by title limit $2", [p.spaceId, CAP.skills])).map((s) => s.title);
   if (skillRows.length) parts.push("## Skills", skillRows.map((s) => `- \`${s}\` (document shape: skill)`).join("\n"));
 
+  if (t) {
+    // Topic packs get whatever room is left under CAP.total, so the coverage line (the stop signal) is never cut.
+    let room = CAP.total - parts.join("\n\n").length - 420;
+    const sections: string[] = [];
+    for (const k of packs) {
+      const head = `## ${k.more ? "More" : "All other current notes"} in ${k.topic.title} (\`${k.topic.slug}\`)`;
+      const kept: string[] = [];
+      for (const line of k.lines) { if (room - head.length - line.length - 3 < 0) break; kept.push(line); room -= line.length + 1; }
+      if (kept.length) { sections.push(`${head.replace("All other current notes", kept.length < k.lines.length ? "More" : "All other current notes")}`, kept.join("\n")); room -= head.length + 2; }
+      covered.push({ topic: k.topic, listed: k.before + kept.length, total: k.total });
+    }
+    if (packAt >= 0) parts.splice(packAt, 0, ...sections);
+    parts.push(coverageLine(covered, shown.size > 0));
+  }
   const out = parts.join("\n\n");
   return out.length > CAP.total ? out.slice(0, CAP.total) + "\n…(truncated)" : out;
+}
+
+/** Says what this answer covers, so the agent knows when one call is enough. */
+function coverageLine(covered: { topic: TopicRow; listed: number; total: number }[], anything: boolean): string {
+  if (!covered.length) return anything
+    ? "**Coverage:** the profile and the best matches across all topics are above. Answer from them; search only for a specific name or detail the request needs that isn't here."
+    : "**Coverage:** no saved notes match. Answer without them, or search once for a specific name the request mentions.";
+  const full = covered.filter((c) => c.listed >= c.total), part = covered.filter((c) => c.listed < c.total);
+  const say = [
+    full.length ? `every current note in ${full.map((c) => `\`${c.topic.slug}\``).join(" and ")}` : "",
+    ...part.map((c) => `the ${c.listed} most relevant of ${c.total} notes in \`${c.topic.slug}\``),
+  ].filter(Boolean).join(", plus ");
+  return `**Coverage:** the profile, ${say}, and the best matches elsewhere are above. This is usually enough to answer; search only for a specific detail the request needs that isn't here.`;
+}
+
+/** A note in a topic pack: the topic is in the heading, so only date, kind, text and id. */
+function packLine(h: Hit): string {
+  const text = h.text.length > 240 ? h.text.slice(0, 240) + "…" : h.text;
+  return `- ${h.entry_date} · ${h.kind ?? "note"}${h.stance === "proposed" ? " · proposed" : ""} — ${text} (id \`${entryId(h)}\`)`;
+}
+
+/**
+ * The topics a task is about, at most two: a topic named in the task, else the topics the top hits come from,
+ * weighted by score. A second topic is added when it carries a fair share of the weight (a launch update touches
+ * both work and the job search; "my partner's birthday" is about people).
+ */
+export function pickTopics(query: string, topics: TopicRow[], hits: Hit[]): TopicRow[] {
+  const byId = new Map(topics.filter((x) => x.slug !== "inbox").map((x) => [x.id, x]));
+  const weight = new Map<string, number>();
+  for (const h of hits.slice(0, CAP.hits)) if (h.topic_id && byId.has(h.topic_id)) weight.set(h.topic_id, (weight.get(h.topic_id) ?? 0) + Math.max(h.score, 0.01));
+  const ranked = [...weight].sort((a, b) => b[1] - a[1]);
+  // A topic the request names counts when the name matches fully or the search also found notes in it.
+  const m = matchTopicScored(query, topics);
+  const named = m && (m.s >= 1 || hits.some((h) => h.topic_id === m.t.id)) ? m.t : null;
+  const out: TopicRow[] = named ? [named] : [];
+  const top = ranked[0]?.[1] ?? 0;
+  for (const [id, w] of ranked) {
+    if (out.length >= 2) break;
+    if (out.some((x) => x.id === id)) continue;
+    const hitsHere = hits.slice(0, CAP.hits).filter((h) => h.topic_id === id).length;
+    // Lead topic: at least two of the top hits. Second topic: two hits and a fair share of the lead's weight.
+    if (hitsHere >= 2 && (!out.length || w >= top * 0.4)) out.push(byId.get(id)!);
+  }
+  return out;
+}
+
+/** Role words people use for someone the space knows by name. Hebrew forms included. */
+const ROLES: [RegExp, RegExp][] = [
+  // [role in the request, role as notes word it]
+  [/\b(partner|husband|wife|spouse|boyfriend|girlfriend)\b|בן זוג|בת זוג|בעלי|אשתי/i, /\b(partner|husband|wife|spouse|boyfriend|girlfriend)\b/i],
+  [/\b(manager|boss)\b|מנהל/i, /\b(reports to|manager is|boss is|my manager|her manager|his manager)\b/i],
+  [/\b(son|daughter|kid|kids|child|baby|toddler)\b|הבן|הבת|הילד/i, /\b(son|daughter)\b/i],
+  [/\b(babysitter|sitter|nanny)\b|בייביסיטר|שמרטף|שמרטפית/i, /\b(babysitter|sitter|nanny)\b/i],
+  [/\b(accountant|cpa|tax advisor)\b|רואה חשבון|רואת חשבון/i, /\b(accountant|cpa)\b/i],
+  [/\b(pediatrician|paediatrician|kid'?s doctor)\b|רופא ילדים|רופאת ילדים/i, /\b(pediatrician|paediatrician)\b/i],
+  [/\b(best friend|bestie)\b|חברה הכי טובה|חבר הכי טוב/i, /\bbest friend\b/i],
+  [/\b(sister|brother|sibling)\b|אחות|אח שלי/i, /\b(sister|brother)\b/i],
+  [/\b(mom|mother|dad|father|parents)\b|אמא|אבא|ההורים/i, /\b(mother|father|parents)\b/i],
+  [/\b(coach|trainer)\b|מאמן|מאמנת/i, /\b(coach|trainer)\b/i],
+  [/\b(dog|cat|pet)\b|כלב|חתול/i, /\b(dog|cat)\b/i],
+];
+/** A name right after the role: "partner Yoav", "Accountant is Orly Ben-Ami", "Babysitter: Lihi", "pediatrician, Dr. Daniel Oren". */
+const NAME_AFTER = /^\s*(?:[:,—-]\s*|(?:is|was|named|called)\s+)?(?:Dr\.?\s+)?([A-Z][a-z]+(?:[ -][A-Z][a-z]+(?:-[A-Z][a-z]+)?)?)/;
+const NOT_NAMES = new Set(["The", "New", "Dr", "Is", "My", "Her", "His", "Our", "Their", "Former", "Best", "Weekly", "Dana"]);
+
+/**
+ * Names the space links to a role word in the request ("partner" → Yoav when a note says "her partner Yoav" or
+ * "Yoav (Dana's partner)"). Only names within a few words of the role, from current notes; at most 4.
+ */
+export async function roleNames(db: Db, p: Principal, query: string): Promise<string[]> {
+  const wanted = ROLES.filter(([ask]) => ask.test(query)).map(([, said]) => said);
+  if (!wanted.length) return [];
+  const rows = await db.query<{ text: string }>(
+    `select c.text from chunks c join documents d on d.id=c.document_id left join topics t on t.id=c.topic_id
+      where c.space_id=$1 and d.status='active' and not c.superseded and c.entry_date is not null
+        and t.kind is distinct from 'system' and t.status is distinct from 'archived'`, [p.spaceId]);
+  const found = new Map<string, number>();
+  for (const { text } of rows) for (const said of wanted) {
+    const m = said.exec(text);
+    if (!m) continue;
+    // Look at the words right after the role ("partner Yoav", "reports to Michal Ben-David", "Babysitter: Lihi")
+    // and right before a parenthesised role ("Yoav (Dana's partner)").
+    const after = text.slice(m.index + m[0].length, m.index + m[0].length + 40);
+    const before = /([A-Z][a-z]+)\s*\([^)]*$/.exec(text.slice(Math.max(0, m.index - 40), m.index));
+    const next = NAME_AFTER.exec(after);
+    const cands = (next ? [next[1]] : []).concat(before ? [before[1]] : []);
+    for (const c of cands) if (!NOT_NAMES.has(c.split(/[ -]/)[0])) found.set(c, (found.get(c) ?? 0) + 1);
+  }
+  return [...found].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([n]) => n);
 }
 
 async function latestEntries(db: Db, p: Principal, topicId: string | null, n: number): Promise<Hit[]> {

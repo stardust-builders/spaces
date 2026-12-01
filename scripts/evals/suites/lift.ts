@@ -24,13 +24,13 @@ export const JUDGE_MODEL = arg("judge") ?? "opus";
 export const RUNS = Number(arg("runs") ?? 1);
 
 /** What a real account would hold anyway (signup name, basics an import brings in). Given to B's space, to C and to the judge. */
-const IDENTITY = "The user is Dana Levi, who lives in Tel Aviv, Israel, with her partner Yoav, their son Ari and their dog Pita.";
-const ROLE = "You are the user's personal AI assistant in a chat app. Answer the request directly and helpfully, in a chat reply. Don't create files or write code unless asked.";
+export const IDENTITY = "The user is Dana Levi, who lives in Tel Aviv, Israel, with her partner Yoav, their son Ari and their dog Pita.";
+export const ROLE = "You are the user's personal AI assistant in a chat app. Answer the request directly and helpfully, in a chat reply. Don't create files or write code unless asked.";
 
-interface Case { id: string; kind: string; lang?: string; task: string; gold: string[]; stale?: string[] }
+export interface Case { id: string; kind: string; lang?: string; task: string; gold: string[]; stale?: string[] }
 
 const note = (k: string) => { const n = byKey.get(k); if (!n) throw new Error(`lift: unknown note key ${k}`); return n; };
-const factLine = (k: string) => { const n = note(k); return `${n.at} · ${n.text}`; };
+export const factLine = (k: string) => { const n = note(k); return `${n.at} · ${n.text}`; };
 
 function memoryPrompt(c: Case) {
   return `${ROLE}\n\n${IDENTITY}\n\nWhat you remember about the user from earlier conversations (newest facts are current):\n${c.gold.map((k) => `- ${factLine(k)}`).join("\n")}`;
@@ -40,6 +40,30 @@ function memoryPrompt(c: Case) {
 const coverage = (us: Usage[], n: number) => (n ? mean(us.map((u) => new Set(u.used.filter((i) => i >= 1 && i <= n)).size / n)) : NaN);
 const usedOutdated = (us: Usage[]) => us.some((u) => u.outdated.length > 0);
 const usedFact = (us: Usage[], i: number) => us.filter((u) => u.used.includes(i)).length * 2 >= us.length; // majority of labels
+
+/** What one answer cost: every input token the model read (new + cache write + cache read: each step resends the
+ *  conversation), output tokens, list-price cost, model steps and wall time. */
+export interface Spend { tokensIn: number; tokensOut: number; cost: number; steps: number; sec: number }
+export function spend(t: Turn): Spend {
+  const u = t.usage ?? {};
+  return {
+    tokensIn: (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0),
+    tokensOut: u.output_tokens ?? 0, cost: t.costUsd, steps: t.numTurns ?? 0, sec: t.durationMs / 1000,
+  };
+}
+/** Mean spend per arm over cases where all three arms answered (an errored arm would skew the comparison). */
+export function spendRows(rows: { model: string; ok: boolean; spend: Record<"A" | "B" | "C", Spend> }[], models: string[]) {
+  const label = { A: "A no memory", B: "B with Spaces", C: "C perfect memory" } as const;
+  return models.flatMap((model) => {
+    const r = rows.filter((d) => d.model === model && d.ok);
+    return (["A", "B", "C"] as const).map((arm) => ({
+      model, arm: label[arm], n: r.length,
+      "tokens in": Math.round(mean(r.map((d) => d.spend[arm].tokensIn))), "tokens out": Math.round(mean(r.map((d) => d.spend[arm].tokensOut))),
+      "cost $": Number(mean(r.map((d) => d.spend[arm].cost)).toFixed(4)), steps: Number(mean(r.map((d) => d.spend[arm].steps)).toFixed(2)),
+      "time s": Number(mean(r.map((d) => d.spend[arm].sec)).toFixed(1)),
+    }));
+  });
+}
 
 async function answer(model: string, task: string, opts: ConstructorParameters<typeof Session>[4], mcp: { url: string; bearer: string } | null, rawPath: string): Promise<Turn> {
   const s = new Session(model, mcp?.url ?? null, mcp?.bearer ?? null, rawPath, { ephemeral: true, ...opts });
@@ -100,6 +124,7 @@ export async function lift(o: RunOpts, sp: Spaces): Promise<SuiteResult> {
       answers: { A: clip(A.result, 900), B: clip(B.result, 900), C: clip(C.result, 900) },
       calls: calls.map((x) => `${short(x.name)}(${clip(JSON.stringify(x.input), 100)})`),
       cost: A.costUsd + B.costUsd + C.costUsd, ms: Math.max(A.durationMs, B.durationMs, C.durationMs),
+      spend: { A: spend(A), B: spend(B), C: spend(C) },
     };
   });
 
@@ -131,12 +156,14 @@ export async function lift(o: RunOpts, sp: Spaces): Promise<SuiteResult> {
     return { model, "lost facts": ls.length, "no lookup": ls.filter((l) => l.where === "no lookup").length / n, "not returned": ls.filter((l) => l.where === "not returned").length / n, "returned, not used": ls.filter((l) => l.where === "returned, not used").length / n };
   });
 
+  const spendTable = spendRows(done, o.models);
   const fail = done.filter((d) => !d.ok || d.BA < 0 || (d.kind !== "control" && d.BA === 0) || d.outdatedB || d.errors.length);
   return {
     name: "lift",
-    metrics: { judge: JUDGE_MODEL, runs: RUNS, byModel, byKind, losses: lossRows, cost: done.reduce((s, d) => s + d.cost, 0) },
+    metrics: { judge: JUDGE_MODEL, runs: RUNS, byModel, byKind, losses: lossRows, spend: spendTable, cost: done.reduce((s, d) => s + d.cost, 0) },
     tables: [
       { title: `Lift by model (judge: ${JUDGE_MODEL}; B = with Spaces, A = no memory, C = perfect memory; controls excluded except "controls worse")`, rows: byModel },
+      { title: "Cost per answer by arm (mean over cases where all three arms answered; tokens in = new + cached input, summed over steps; list price)", rows: spendTable },
       { title: "B vs A by kind of request", rows: byKind },
       { title: "Where B lost gold facts it didn't use (share of lost facts)", rows: lossRows },
     ],
