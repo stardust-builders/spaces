@@ -34,9 +34,16 @@ README.md covers the tools, env vars and auth. This file holds only what the cod
   one of them read (`get_context`/`search`). The product promise is "tell one AI once, every AI knows it".
 - **Funnel:** activation (first app connected within 24h, target ≥60%; 33% today) → second app within 7 days
   (≥50%) → still active in week 4 (≥40%) → reads per save ≥1.5.
-- **Quality bars (evals):** better than no memory ≥70%, harm ≤3%, relevant facts used ≥0.80, agent looks up when it should ≥90%.
-- **Guardrails:** zero cross-tenant leaks, zero note content in logs, errors ≤1%, `get_context` under ~1,500 tokens.
-- Today's bottleneck is **activation**: 6 of 9 beta signups never connected an app. Prioritize it over more polish.
+- **Product guardrails:** zero cross-tenant leaks, zero note content in logs, production errors ≤1%.
+- **R&D KPIs (lift evals; A = no memory, B = Spaces, C = perfect memory).** Goal: answers as good as perfect
+  memory, as cheap and fast as no memory, never worse than no memory.
+  1. Correct answers: B at least as good as C, ≥90% (~75% today).
+  2. Harm: B worse than A, ≤2%, unrelated controls included (3% today).
+  3. Added tokens per answer, B − A: ≤ +5k (+29k today).
+  4. Added time per answer, B − A: ≤ +3s (+7s today).
+  Retrieval recall, lookup rate, stale-first, facts used, payload size, steps and dollars are diagnostics inside
+  these four, so don't set separate targets for them. Until lift seeds memory through capture, also watch capture fact recall ≥0.90.
+- Today's bottlenecks: **activation** (6 of 9 beta signups never connected an app) and **R&D cost** (about 5 lookup steps per answer).
 - When reporting work, say which KPI it moves. Notes saved, signups and pageviews are not KPIs.
 
 ## Product decisions (don't re-litigate)
