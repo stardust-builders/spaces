@@ -66,7 +66,12 @@ Get Michael's approval before production writes or charges. Keep secrets out of 
 
 1. Run `npm test`, `npm run typecheck`, `cd web && npx tsc --noEmit`, `cd web && npx next build`, and `npm run ops:check -- --local` (skip live probes so an already-down site does not block a recovery deploy).
 2. If there are migrations, get Michael's approval and apply them before deploying code.
-3. Deploy both projects with the `/deploy` skill and run `npm run ops:health`.
+3. Follow the `/deploy` skill and run `npm run ops:health`. When GitHub releases are enabled, **Production release** runs after successful `master` checks. It stages, checks, and promotes each affected project, then verifies each live domain points to the promoted commit.
+4. When the release flags a migration, obtain approval and apply it using the migration runbook. Then run **Production release** manually on `master` with **stage only** unchecked and **migration_commit** set to the full SHA. The workflow uses changes since the serving commit, so a later push still sees the pending migration.
+
+To enable GitHub releases, create a `production` Actions environment restricted to `master` and store a dedicated project-team Vercel access token as `VERCEL_TOKEN`. Leave Vercel Git auto-deploy disabled and run the workflow manually with **stage only** checked. That tests protected staged deployments using Vercel CLI Automation Bypass without moving production domains. Once it passes, set the repository variable `VERCEL_RELEASE_ENABLED` to `true`.
+
+While the repository variable is off, use the Vercel MCP fallback. Create a deployment on each affected project with `target: production` and a GitHub source pinned to the verified `master` SHA. Check the deployed SHA and run the live health checks above. After enabling the GitHub release, use the MCP fallback only with the workflow disabled to avoid releasing twice.
 4. When the suite is present, run `npm run e2e:prod` and `npm run e2e:cleanup` per `e2e/README.md`.
 5. Roll back if live checks fail. Report the SHA and what you checked.
 

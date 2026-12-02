@@ -13,3 +13,6 @@ scripts/evals/results/*/raw/
 # E2E: raw run results stay local; the curated summary is committed
 e2e/results/*
 !e2e/results/SUMMARY.md
+
+# Vercel CLI project settings and pulled environments
+.vercel/

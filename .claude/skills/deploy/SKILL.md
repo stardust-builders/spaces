@@ -1,6 +1,6 @@
 ---
 name: deploy
-description: Ship Spaces to production. Verifies, pushes master, deploys the MCP server and web app to Vercel through the Vercel MCP, and checks the live sites. Use when work is finished, or when asked to deploy, ship or make something live.
+description: Ship Spaces to production. Verifies, pushes master, deploys the MCP server and web app to Vercel through the GitHub production release workflow, and checks the live sites. Use when work is finished, or when asked to deploy, ship or make something live.
 ---
 Read `docs/ops/README.md` first. Keep all stardust.builders hosts, OAuth audiences, and WorkOS callbacks active.
 
@@ -11,11 +11,11 @@ On the MCP server project, `write` is enabled by default. Set `SPACES_WRITE_TOOL
    least-privilege database role (`RUNTIME_DATABASE_URL`) follows `docs/ops/README.md` → Database roles. Migrations go
    **before** the code. Follow `docs/migrations.md` and `docs/ops/README.md`.
 3. Commit to `master` (fast-forward any branch) and run `git push origin master`. Note the full SHA from `git rev-parse HEAD`.
-4. Deploy both projects with Vercel MCP `create_deployment`, teamId `team_DTWQH9jTcdOZnxn3QBBwPhiS`, `target: "production"`,
-   `gitSource: {type: "github", org: "michaelimas1", repo: "spaces", ref: "master", sha: <SHA>}`:
-   - MCP server: name `spaces`, project `prj_807mzItUaPwoEEK0hCvfdtuKOnkO` (deploy it if `src/`, `api/` or `migrations/` changed)
-   - Web: name `spaces-web`, project `prj_AP107knEEczRbkQtscgojMFGeVwv` (deploy it if `web/` **or** `src/` changed)
-5. Poll `get_deployment` until READY. On ERROR, read the build logs, fix, and go back to step 1.
+4. When GitHub releases are enabled, watch **Production release** after **Spaces checks** passes on `master`. It compares each serving revision with the new commit and stages only affected Vercel projects. Changes under `src/` affect both.
+   - If migrations are required, get approval and apply them first. Then run **Production release** manually from `master`, uncheck **stage only**, and enter the full verified SHA in **migration_commit**.
+   - While GitHub releases are disabled, use the existing Vercel MCP fallback in the [operations guide](../../../docs/ops/README.md#release-checklist).
+   - The fallback uses team `team_DTWQH9jTcdOZnxn3QBBwPhiS`, project `spaces` (`prj_807mzItUaPwoEEK0hCvfdtuKOnkO`), and project `spaces-web` (`prj_AP107knEEczRbkQtscgojMFGeVwv`).
+5. Confirm the GitHub run summary shows the expected targets live at the intended SHA. Inspect any failed target before proceeding.
 6. Check live:
    - Run `npm run ops:health` to check the production MCP health endpoints and website.
    - `curl -s https://mcp.spacesmem.com/health` returns `{"ok":true,"db":"up"}`

@@ -13,3 +13,9 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - name: Verify the web application
+        run: |
+          npm ci --prefix web
+          npm run build --prefix web
+          (cd web && npx tsc --noEmit)
+      - run: npm run ops:check -- --local

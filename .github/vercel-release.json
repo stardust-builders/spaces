@@ -1,0 +1,39 @@
+{
+  "branch": "master",
+  "checks": "check.yml",
+  "team": "team_DTWQH9jTcdOZnxn3QBBwPhiS",
+  "targets": [
+    {
+      "host": "mcp.spacesmem.com",
+      "project": "prj_807mzItUaPwoEEK0hCvfdtuKOnkO",
+      "path": "/health",
+      "health": true,
+      "paths": [
+        "src/",
+        "api/",
+        "migrations/",
+        "scripts/evals/datasets/",
+        "package.json",
+        "package-lock.json",
+        "tsconfig.json",
+        "vercel.json"
+      ]
+    },
+    {
+      "host": "spacesmem.com",
+      "project": "prj_AP107knEEczRbkQtscgojMFGeVwv",
+      "path": "/",
+      "marker": "Spaces",
+      "paths": [
+        "src/",
+        "web/",
+        "legal/",
+        "migrations/",
+        "package.json",
+        "package-lock.json",
+        "tsconfig.json"
+      ]
+    }
+  ],
+  "migrationPath": "migrations/"
+}
