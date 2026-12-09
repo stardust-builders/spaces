@@ -1,0 +1,14 @@
+node_modules
+dist
+.data
+.env
+/export/
+.deploy
+.secrets
+.deploy-web
+scripts/evals/results/
+.dev/
+.env.*
+!.env.example
+# Vercel CLI project settings and pulled environments
+.vercel/

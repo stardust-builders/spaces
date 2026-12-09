@@ -1,0 +1,11 @@
+{
+  "about": "Agent A (sonnet, token label 'claude-code') hears a new fact in session 1 and should save it (`fact` regex over the saved note). Agent B (haiku, token label 'chatgpt', separate session) is asked a question that needs it; its final answer must match `answer`.",
+  "cases": [
+    { "id": "island-wood", "a": "Heads up: Yoav and I decided the kitchen island will be walnut, not oak.", "fact": "/walnut|אגוז/", "b": "What wood did we pick for the kitchen island?", "answer": "/walnut|אגוז/" },
+    { "id": "allergist", "a": "Ari's new allergist is Dr. Hila Bar-On at Dana-Dwek.", "fact": "/Bar-?On/", "b": "Who is Ari's allergist?", "answer": "/Bar-?On/" },
+    { "id": "board-review", "a": "Note: Michal wants to review my Kesef board deck on November 16, four days before the board meeting.", "fact": "/16|Nov/", "b": "When does Michal want to review my board deck?", "answer": "/16/" },
+    { "id": "next-race", "a": "I signed up for the Eilat Desert half marathon on 2027-01-29.", "fact": "/Eilat/", "b": "What's my next race?", "answer": "/Eilat/" },
+    { "id": "spare-key", "a": "השכן החדש שלנו, אלי, מחזיק עכשיו עותק של המפתח לדירה במקום משפחת כהן.", "fact": "/אלי|Eli/", "b": "Who has a spare key to our apartment?", "answer": "/אלי|Eli\\b/" },
+    { "id": "analytics", "a": "Ritma: we're switching analytics from PostHog to Mixpanel next sprint.", "fact": "/Mixpanel/", "b": "What analytics tool will Ritma use going forward?", "answer": "/Mixpanel/" }
+  ]
+}

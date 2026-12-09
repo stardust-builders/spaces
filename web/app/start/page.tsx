@@ -1,0 +1,67 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/session";
+import { inSpace, requireCtx } from "@/lib/space";
+import { NamePrompt } from "@/components/start/NamePrompt";
+import { SpacesMark } from "@/components/Brand";
+import { namePromptState } from "../../../src/name-prompt";
+import { onboard } from "@/lib/spaces";
+import { Wizard } from "@/components/start/Wizard";
+import { ConnectChecklist } from "@/components/start/ConnectChecklist";
+import { AGENT_CONNECT_APPS, connectOption, isConnectApp, isPublicDailyApp } from "../../../src/connect-apps";
+import { isSetupStep, suggestedName } from "../../../src/onboarding";
+import { getSetup } from "@/lib/setup";
+import { db } from "@/lib/db";
+import { connectedApps } from "../../../src/connect-status";
+import "./start.css";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Connect your agents · Spaces" };
+
+export default async function Start({ searchParams }: { searchParams: Promise<{ step?: string; app?: string; from?: string }> }) {
+  const session = await getSession();
+  if (!session) redirect("/join");
+  const ctx = await requireCtx("/start");
+  const query = await searchParams;
+  const fromAgents = query.from === "agents";
+  const nextParams = new URLSearchParams();
+  if (query.step) nextParams.set("step", query.step);
+  if (query.app) nextParams.set("app", query.app);
+  if (query.from) nextParams.set("from", query.from);
+  const next = "/start" + (nextParams.size ? `?${nextParams}` : "");
+  // Eligible people still in signup (or mid-setup) see the name question here; people already in the space
+  // who open Manual setup from Agents are asked on the dashboard instead.
+  const ask = !fromAgents && await inSpace(ctx, async (tx) => (await namePromptState(tx, ctx.p)).eligible);
+  if (ask) return <div className="invite-shell wizard">
+    <header className="invite-header">
+      <Link className="invite-logo" href="/"><SpacesMark size={22} /><span>Spaces</span></Link>
+    </header>
+    <main className="invite-card wizard-card" id="main">
+      <NamePrompt signup suggested={suggestedName(session)} next={next} />
+    </main>
+  </div>;
+
+  await onboard(session.accountId, {
+    spaceName: "My space",
+    use: "both", topics: [], agents: [], about: "",
+  }, { onlyIfNew: true });
+
+  const [setup, live] = await Promise.all([getSetup(session.accountId), connectedApps(db(), session.accountId)]);
+  const requestedStep = Number(query.step);
+  // 1. Pick the apps you use daily. 5. Add Spaces to each from its own row; rows tick as they connect.
+  // The per-app screens (2–4) stay for old links.
+  if (!isConnectApp(query.app) || query.app === "instinct" || ![2, 3, 4].includes(requestedStep)) {
+    // From inside the space (Agents, Settings, blind-spot links): one screen listing every supported app, no picker.
+    // Signup (no `from`) keeps the picker, then the checklist of the apps picked.
+    const focus = isConnectApp(query.app) ? connectOption(query.app) : undefined;
+    if (fromAgents && requestedStep !== 1) return <ConnectChecklist apps={AGENT_CONNECT_APPS} other={setup.daily?.other ?? []} connected={live} fromAgents focus={focus} email={session.email} />;
+    if (requestedStep === 1 || !setup.daily) return <Wizard key="pick" progress={setup} live={live} step={1} />;
+    return <ConnectChecklist apps={setup.daily.apps.filter(isPublicDailyApp)} other={setup.daily.other} connected={live} fromAgents={fromAgents} focus={focus} email={session.email} />;
+  }
+  const requestedApp = isConnectApp(query.app) ? connectOption(query.app) : undefined;
+  const app = requestedStep === 1 ? undefined : requestedApp ?? setup.app;
+  const candidate = isSetupStep(requestedStep) ? requestedStep : requestedApp ? 2 : setup.step ?? 1;
+  // The checklist (step 5) needs a daily selection but no single app.
+  const step = app ? candidate > 2 && !setup.connected.includes(app) ? 2 : candidate : candidate === 5 && setup.daily ? 5 : 1;
+  return <Wizard key={`${step}:${app ?? ""}`} progress={setup} live={live} app={step === 1 ? undefined : app} step={step} />;
+}

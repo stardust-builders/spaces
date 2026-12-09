@@ -1,0 +1,43 @@
+{
+  "name": "spaces",
+  "version": "1.0.0",
+  "description": "Shared memory for AI apps through MCP.",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "admin": "tsx scripts/admin.ts",
+    "migrate": "tsx scripts/admin.ts migrate",
+    "bundle": "esbuild api/index.ts --bundle --platform=node --format=esm --target=node20 --minify --external:@electric-sql/pglite --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" --outfile=.deploy/api/index.mjs",
+    "smoke:remote": "tsx scripts/remote-smoke.ts",
+    "eval": "tsx scripts/evals/run.ts",
+    "eval:agents": "tsx scripts/evals/run.ts --agents"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "@electric-sql/pglite": "^0.5.16",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@vercel/functions": "^3.11.4",
+    "@vercel/oidc": "^5.0.0",
+    "jose": "^6.2.17",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite-socket": "^0.2.19",
+    "@huggingface/transformers": "^4.3.2",
+    "@neondatabase/serverless": "^1.2.1",
+    "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  },
+  "private": true
+}

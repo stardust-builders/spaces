@@ -1,0 +1,1013 @@
+{
+ "about": "How an agent (sonnet, 2026-11-27) actually calls get_context for each retrieval.json query: its own task wording plus keywords, generated blind from the tool description. task null = the agent would not call (unrelated). Used by the get_context(agent) method in suites/offline.ts.",
+ "calls": {
+  "e01": {
+   "task": "Avi Mizrahi quote",
+   "keywords": [
+    "Avi Mizrahi",
+    "אבי מזרחי",
+    "quote",
+    "estimate",
+    "הצעת מחיר"
+   ]
+  },
+  "e02": {
+   "task": "Tamar Golan, recruiter",
+   "keywords": [
+    "Tamar Golan",
+    "תמר גולן",
+    "recruiter",
+    "מגייסת",
+    "job search",
+    "חיפוש עבודה"
+   ]
+  },
+  "e03": {
+   "task": "Yoshida-sanso ryokan booking",
+   "keywords": [
+    "Yoshida-sanso",
+    "Yoshida Sanso",
+    "ryokan",
+    "ריוקאן",
+    "Kyoto",
+    "קיוטו",
+    "Japan",
+    "יפן"
+   ]
+  },
+  "e04": {
+   "task": "Gil Peretz reference",
+   "keywords": [
+    "Gil Peretz",
+    "גיל פרץ",
+    "reference",
+    "recommendation",
+    "המלצה",
+    "ממליץ"
+   ]
+  },
+  "e05": {
+   "task": "Orly Ben-Ami",
+   "keywords": [
+    "Orly Ben-Ami",
+    "אורלי בן עמי",
+    "Orly",
+    "אורלי"
+   ]
+  },
+  "e06": {
+   "task": "Lior Avraham",
+   "keywords": [
+    "Lior Avraham",
+    "ליאור אברהם",
+    "Lior",
+    "ליאור"
+   ]
+  },
+  "e07": {
+   "task": "Ceramica Negev tiles order",
+   "keywords": [
+    "Ceramica Negev",
+    "קרמיקה נגב",
+    "tiles",
+    "אריחים",
+    "ריצוף",
+    "renovation",
+    "שיפוץ"
+   ]
+  },
+  "e08": {
+   "task": "Maya Rosen, Berlin",
+   "keywords": [
+    "Maya Rosen",
+    "מאיה רוזן",
+    "Berlin",
+    "ברלין"
+   ]
+  },
+  "e09": {
+   "task": "Erez Shani at monday.com",
+   "keywords": [
+    "Erez Shani",
+    "ארז שני",
+    "monday.com",
+    "interview",
+    "ראיון"
+   ]
+  },
+  "e10": {
+   "task": "VetCare Florentin vet",
+   "keywords": [
+    "VetCare",
+    "Florentin",
+    "פלורנטין",
+    "vet",
+    "וטרינר",
+    "dog",
+    "כלב"
+   ]
+  },
+  "e11": {
+   "task": "Hotel Niwa Suidobashi booking",
+   "keywords": [
+    "Hotel Niwa",
+    "Niwa",
+    "Suidobashi",
+    "Tokyo",
+    "טוקיו",
+    "hotel",
+    "מלון"
+   ]
+  },
+  "e12": {
+   "task": "Garmin Forerunner watch",
+   "keywords": [
+    "Garmin",
+    "Forerunner",
+    "גרמין",
+    "watch",
+    "שעון",
+    "running",
+    "ריצה"
+   ]
+  },
+  "e13": {
+   "task": "Altshuler Shaham keren hishtalmut",
+   "keywords": [
+    "Altshuler Shaham",
+    "אלטשולר שחם",
+    "keren hishtalmut",
+    "קרן השתלמות",
+    "study fund",
+    "savings"
+   ]
+  },
+  "e14": {
+   "task": "Kesef Split PRD",
+   "keywords": [
+    "Kesef",
+    "כסף",
+    "Split",
+    "PRD",
+    "bill splitting",
+    "פיצול חשבון",
+    "product requirements",
+    "מסמך אפיון"
+   ]
+  },
+  "e15": {
+   "task": "Noga Levi, sister",
+   "keywords": [
+    "Noga Levi",
+    "נוגה לוי",
+    "Noga",
+    "נוגה",
+    "sister",
+    "אחות"
+   ]
+  },
+  "p01": {
+   "task": "Habit app night-time collaborator",
+   "keywords": [
+    "habit app",
+    "habit tracker",
+    "אפליקציית הרגלים",
+    "side project",
+    "פרויקט צד",
+    "cofounder",
+    "partner",
+    "שותף"
+   ]
+  },
+  "p02": {
+   "task": "Deposit paid to contractor",
+   "keywords": [
+    "contractor",
+    "builder",
+    "קבלן",
+    "deposit",
+    "upfront",
+    "advance",
+    "מקדמה",
+    "renovation",
+    "שיפוץ",
+    "payment"
+   ]
+  },
+  "p03": {
+   "task": "Yoav's occupation",
+   "keywords": [
+    "Yoav",
+    "יואב",
+    "job",
+    "work",
+    "occupation",
+    "profession",
+    "עבודה",
+    "מקצוע"
+   ]
+  },
+  "p04": {
+   "task": "Thyroid medication dose",
+   "keywords": [
+    "thyroid",
+    "בלוטת התריס",
+    "medication",
+    "תרופה",
+    "dose",
+    "מינון",
+    "Eltroxin",
+    "אלטרוקסין",
+    "levothyroxine",
+    "health"
+   ]
+  },
+  "p05": {
+   "task": "Home EV charging",
+   "keywords": [
+    "electric vehicle",
+    "EV",
+    "רכב חשמלי",
+    "charger",
+    "charging",
+    "עמדת טעינה",
+    "car",
+    "רכב",
+    "electrician",
+    "חשמלאי"
+   ]
+  },
+  "p06": {
+   "task": "Dog care during trips abroad",
+   "keywords": [
+    "dog",
+    "כלב",
+    "dog sitter",
+    "pet sitter",
+    "boarding",
+    "פנסיון",
+    "דוגסיטר",
+    "travel",
+    "חו\"ל"
+   ]
+  },
+  "p07": {
+   "task": "Competitors to bill splitting feature",
+   "keywords": [
+    "competitors",
+    "מתחרים",
+    "bill splitting",
+    "פיצול חשבון",
+    "Split",
+    "Kesef",
+    "Bit",
+    "PayBox",
+    "Splitwise",
+    "competitive analysis"
+   ]
+  },
+  "p08": {
+   "task": "Best half marathon time",
+   "keywords": [
+    "half marathon",
+    "חצי מרתון",
+    "21k",
+    "21.1",
+    "PR",
+    "personal best",
+    "שיא אישי",
+    "running",
+    "ריצה"
+   ]
+  },
+  "p09": {
+   "task": "Partner's food restrictions",
+   "keywords": [
+    "partner",
+    "Yoav",
+    "בן זוג",
+    "allergy",
+    "אלרגיה",
+    "diet",
+    "תזונה",
+    "intolerance",
+    "רגישות",
+    "food"
+   ]
+  },
+  "p10": {
+   "task": "Japan entry requirements",
+   "keywords": [
+    "Japan",
+    "יפן",
+    "Tokyo",
+    "טוקיו",
+    "visa",
+    "ויזה",
+    "passport",
+    "דרכון",
+    "entry",
+    "כניסה"
+   ]
+  },
+  "p11": {
+   "task": "Mortgage lender and rate",
+   "keywords": [
+    "mortgage",
+    "home loan",
+    "משכנתא",
+    "bank",
+    "בנק",
+    "interest rate",
+    "ריבית",
+    "lender"
+   ]
+  },
+  "p12": {
+   "task": "Spare key holder",
+   "keywords": [
+    "spare key",
+    "מפתח רזרבי",
+    "keys",
+    "מפתחות",
+    "apartment",
+    "דירה",
+    "neighbor",
+    "שכן",
+    "locksmith",
+    "מנעולן"
+   ]
+  },
+  "p13": {
+   "task": "Mobile data plan abroad",
+   "keywords": [
+    "eSIM",
+    "roaming",
+    "נדידה",
+    "data plan",
+    "חבילת גלישה",
+    "SIM",
+    "cellular",
+    "סלולר",
+    "abroad",
+    "חו\"ל"
+   ]
+  },
+  "p14": {
+   "task": "Morning unavailability",
+   "keywords": [
+    "morning",
+    "בוקר",
+    "schedule",
+    "לוז",
+    "unavailable",
+    "routine",
+    "שגרה",
+    "daycare drop-off",
+    "גן",
+    "running"
+   ]
+  },
+  "p15": {
+   "task": "Baby's latest height",
+   "keywords": [
+    "baby",
+    "תינוק",
+    "Ari",
+    "ארי",
+    "height",
+    "גובה",
+    "length",
+    "אורך",
+    "growth",
+    "pediatrician",
+    "טיפת חלב"
+   ]
+  },
+  "h01": {
+   "task": "רואה החשבון שלנו",
+   "keywords": [
+    "רואה חשבון",
+    "רו\"ח",
+    "accountant",
+    "CPA",
+    "מס",
+    "tax"
+   ]
+  },
+  "h02": {
+   "task": "מלון בטוקיו",
+   "keywords": [
+    "מלון",
+    "טוקיו",
+    "hotel",
+    "Tokyo",
+    "יפן",
+    "Japan",
+    "הזמנה",
+    "booking"
+   ]
+  },
+  "h03": {
+   "task": "קבלן השיפוץ",
+   "keywords": [
+    "קבלן",
+    "שיפוץ",
+    "contractor",
+    "renovation",
+    "builder"
+   ]
+  },
+  "h04": {
+   "task": "זמן בחצי מרתון תל אביב",
+   "keywords": [
+    "חצי מרתון",
+    "תל אביב",
+    "half marathon",
+    "Tel Aviv",
+    "זמן סיום",
+    "finish time",
+    "ריצה",
+    "running"
+   ]
+  },
+  "h05": {
+   "task": "המנהלת של דנה בכסף",
+   "keywords": [
+    "דנה",
+    "Dana",
+    "כסף",
+    "Kesef",
+    "מנהלת",
+    "manager",
+    "צוות"
+   ]
+  },
+  "h06": {
+   "task": "ביטוח נסיעות ליפן",
+   "keywords": [
+    "ביטוח נסיעות",
+    "travel insurance",
+    "יפן",
+    "Japan",
+    "פוליסה",
+    "policy"
+   ]
+  },
+  "h07": {
+   "task": "מועד ובית חולים של לידת ארי",
+   "keywords": [
+    "ארי",
+    "Ari",
+    "לידה",
+    "birth",
+    "בית חולים",
+    "hospital",
+    "תאריך לידה"
+   ]
+  },
+  "h08": {
+   "task": "טיפול לרכב",
+   "keywords": [
+    "טיפול לרכב",
+    "מוסך",
+    "garage",
+    "car service",
+    "רכב",
+    "car",
+    "mechanic"
+   ]
+  },
+  "x01": {
+   "task": "Yoav's physiotherapist",
+   "keywords": [
+    "Yoav",
+    "יואב",
+    "physiotherapist",
+    "physio",
+    "פיזיותרפיסט",
+    "פיזיותרפיה"
+   ]
+  },
+  "x02": {
+   "task": "Ari's daycare",
+   "keywords": [
+    "Ari",
+    "ארי",
+    "daycare",
+    "nursery",
+    "גן",
+    "מעון"
+   ]
+  },
+  "x03": {
+   "task": "Chosen kitchen countertop",
+   "keywords": [
+    "countertop",
+    "משטח",
+    "שיש",
+    "kitchen",
+    "מטבח",
+    "renovation",
+    "שיפוץ",
+    "quartz"
+   ]
+  },
+  "x04": {
+   "task": "Our electrician",
+   "keywords": [
+    "electrician",
+    "חשמלאי",
+    "electrical",
+    "חשמל",
+    "renovation",
+    "שיפוץ"
+   ]
+  },
+  "x05": {
+   "task": "Split board presentation date",
+   "keywords": [
+    "board presentation",
+    "board meeting",
+    "דירקטוריון",
+    "Split",
+    "Kesef",
+    "מצגת"
+   ]
+  },
+  "x06": {
+   "task": "Monthly family budget",
+   "keywords": [
+    "budget",
+    "תקציב",
+    "monthly",
+    "חודשי",
+    "family",
+    "expenses",
+    "הוצאות"
+   ]
+  },
+  "x07": {
+   "task": "Innovation authority grant application",
+   "keywords": [
+    "Innovation Authority",
+    "רשות החדשנות",
+    "grant",
+    "מענק",
+    "תנופה",
+    "Tnufa"
+   ]
+  },
+  "x08": {
+   "task": "Dana's mentor",
+   "keywords": [
+    "Dana",
+    "דנה",
+    "mentor",
+    "מנטור",
+    "מנטורית"
+   ]
+  },
+  "d01": {
+   "task": "Construction start date",
+   "keywords": [
+    "construction",
+    "renovation",
+    "שיפוץ",
+    "עבודות",
+    "start date",
+    "תחילת עבודות",
+    "contractor",
+    "קבלן"
+   ]
+  },
+  "d02": {
+   "task": "2025 tax refund amount",
+   "keywords": [
+    "tax refund",
+    "החזר מס",
+    "2025",
+    "accountant",
+    "רואה חשבון",
+    "מס הכנסה"
+   ]
+  },
+  "d03": {
+   "task": "Kesef stock options count",
+   "keywords": [
+    "options",
+    "אופציות",
+    "Kesef",
+    "כסף",
+    "equity",
+    "ESOP",
+    "grant",
+    "vesting"
+   ]
+  },
+  "d04": {
+   "task": "2026 car insurance premium",
+   "keywords": [
+    "car insurance",
+    "ביטוח רכב",
+    "premium",
+    "פרמיה",
+    "2026",
+    "ביטוח מקיף"
+   ]
+  },
+  "d05": {
+   "task": "Ritma App Store launch date",
+   "keywords": [
+    "Ritma",
+    "ריתמה",
+    "App Store",
+    "launch",
+    "השקה",
+    "release"
+   ]
+  },
+  "d06": {
+   "task": "Ritma TestFlight tester count",
+   "keywords": [
+    "TestFlight",
+    "testers",
+    "בודקים",
+    "beta",
+    "בטא",
+    "Ritma"
+   ]
+  },
+  "d07": {
+   "task": "Card activation OKR target",
+   "keywords": [
+    "OKR",
+    "card activation",
+    "הפעלת כרטיס",
+    "target",
+    "יעד",
+    "KPI",
+    "Kesef"
+   ]
+  },
+  "d08": {
+   "task": "Yoav's birthday",
+   "keywords": [
+    "Yoav",
+    "יואב",
+    "birthday",
+    "יום הולדת",
+    "date of birth"
+   ]
+  },
+  "d09": {
+   "task": "Balcony permit reference number",
+   "keywords": [
+    "balcony",
+    "מרפסת",
+    "permit",
+    "היתר",
+    "reference number",
+    "מספר בקשה",
+    "עירייה"
+   ]
+  },
+  "d10": {
+   "task": "Wix salary offer",
+   "keywords": [
+    "Wix",
+    "ויקס",
+    "offer",
+    "הצעה",
+    "salary",
+    "שכר",
+    "compensation"
+   ]
+  },
+  "c01": {
+   "task": "Flight seat preference",
+   "keywords": [
+    "seat",
+    "מושב",
+    "flight",
+    "טיסה",
+    "aisle",
+    "window",
+    "preference",
+    "העדפה"
+   ]
+  },
+  "c02": {
+   "task": "Ari's pediatrician",
+   "keywords": [
+    "Ari",
+    "ארי",
+    "pediatrician",
+    "רופא ילדים",
+    "רופאת ילדים",
+    "doctor"
+   ]
+  },
+  "c03": {
+   "task": "Dana's dentist",
+   "keywords": [
+    "dentist",
+    "רופא שיניים",
+    "רופאת שיניים",
+    "Dana",
+    "דנה",
+    "dental"
+   ]
+  },
+  "c04": {
+   "task": "Renovation budget",
+   "keywords": [
+    "renovation",
+    "שיפוץ",
+    "budget",
+    "תקציב",
+    "cost",
+    "עלות"
+   ]
+  },
+  "c05": {
+   "task": "Japan trip dates",
+   "keywords": [
+    "Japan",
+    "יפן",
+    "trip",
+    "טיול",
+    "dates",
+    "תאריכים",
+    "flights",
+    "טיסות"
+   ]
+  },
+  "c06": {
+   "task": "Kesef Split launch date",
+   "keywords": [
+    "Kesef Split",
+    "Split",
+    "כסף",
+    "launch",
+    "השקה",
+    "release date",
+    "roadmap"
+   ]
+  },
+  "c07": {
+   "task": "Split payment processor",
+   "keywords": [
+    "Split",
+    "payment processor",
+    "PSP",
+    "סליקה",
+    "payments",
+    "תשלומים",
+    "Kesef"
+   ]
+  },
+  "c08": {
+   "task": "Renovation completion date",
+   "keywords": [
+    "renovation",
+    "שיפוץ",
+    "finish",
+    "completion",
+    "סיום",
+    "timeline",
+    "לוח זמנים"
+   ]
+  },
+  "c09": {
+   "task": "Current running shoes",
+   "keywords": [
+    "running shoes",
+    "נעלי ריצה",
+    "shoes",
+    "ריצה",
+    "running"
+   ]
+  },
+  "c10": {
+   "task": "Babysitter hourly rate",
+   "keywords": [
+    "babysitter",
+    "בייביסיטר",
+    "שמרטף",
+    "hourly rate",
+    "תעריף לשעה",
+    "Ari"
+   ]
+  },
+  "c11": {
+   "task": "Job search minimum salary",
+   "keywords": [
+    "minimum salary",
+    "שכר מינימום",
+    "salary expectations",
+    "ציפיות שכר",
+    "job search",
+    "חיפוש עבודה"
+   ]
+  },
+  "c12": {
+   "task": "Ritma pricing plan",
+   "keywords": [
+    "Ritma",
+    "pricing",
+    "תמחור",
+    "subscription",
+    "מנוי",
+    "price",
+    "מחיר"
+   ]
+  },
+  "c13": {
+   "task": "Plans to replace the car",
+   "keywords": [
+    "car",
+    "רכב",
+    "replace",
+    "החלפה",
+    "new car",
+    "רכב חדש",
+    "electric",
+    "חשמלי"
+   ]
+  },
+  "c14": {
+   "task": "Ari dairy restrictions",
+   "keywords": [
+    "Ari",
+    "ארי",
+    "dairy",
+    "milk",
+    "חלב",
+    "allergy",
+    "אלרגיה",
+    "lactose",
+    "pediatrician"
+   ]
+  },
+  "m01": {
+   "task": "Japan trip hotels, Tokyo and Kyoto",
+   "keywords": [
+    "Japan",
+    "יפן",
+    "Tokyo",
+    "טוקיו",
+    "Kyoto",
+    "קיוטו",
+    "hotel",
+    "מלון",
+    "ryokan",
+    "booking"
+   ]
+  },
+  "m02": {
+   "task": "Dana's squad and manager",
+   "keywords": [
+    "squad",
+    "צוות",
+    "team",
+    "manager",
+    "מנהלת",
+    "Dana",
+    "דנה",
+    "Kesef",
+    "כסף"
+   ]
+  },
+  "m03": {
+   "task": "Renovation contractor, deposit, budget",
+   "keywords": [
+    "renovation",
+    "שיפוץ",
+    "contractor",
+    "קבלן",
+    "deposit",
+    "מקדמה",
+    "budget",
+    "תקציב"
+   ]
+  },
+  "m04": {
+   "task": "Ari's doctors and vaccines",
+   "keywords": [
+    "Ari",
+    "ארי",
+    "pediatrician",
+    "רופא ילדים",
+    "doctor",
+    "רופא",
+    "vaccines",
+    "חיסונים",
+    "טיפת חלב"
+   ]
+  },
+  "m05": {
+   "task": "Running coach, watch and shoes",
+   "keywords": [
+    "running",
+    "ריצה",
+    "coach",
+    "מאמן",
+    "watch",
+    "שעון",
+    "Garmin",
+    "shoes",
+    "נעליים"
+   ]
+  },
+  "m06": {
+   "task": "Job interviews: Wix, monday.com, Lemonade",
+   "keywords": [
+    "interview",
+    "ראיון",
+    "job search",
+    "חיפוש עבודה",
+    "Wix",
+    "ויקס",
+    "monday.com",
+    "Lemonade",
+    "למונייד"
+   ]
+  },
+  "m07": {
+   "task": "Ritma beta results",
+   "keywords": [
+    "Ritma",
+    "beta",
+    "בטא",
+    "testers",
+    "TestFlight",
+    "retention",
+    "שימור",
+    "feedback",
+    "משוב"
+   ]
+  },
+  "m08": {
+   "task": "Bank, mortgage and pension providers",
+   "keywords": [
+    "bank",
+    "בנק",
+    "mortgage",
+    "משכנתא",
+    "pension",
+    "פנסיה",
+    "keren hishtalmut",
+    "קרן השתלמות"
+   ]
+  },
+  "n01": {
+   "task": null,
+   "keywords": []
+  },
+  "n02": {
+   "task": null,
+   "keywords": []
+  },
+  "n03": {
+   "task": null,
+   "keywords": []
+  },
+  "n04": {
+   "task": null,
+   "keywords": []
+  },
+  "n05": {
+   "task": null,
+   "keywords": []
+  },
+  "n06": {
+   "task": null,
+   "keywords": []
+  },
+  "n07": {
+   "task": null,
+   "keywords": []
+  },
+  "n08": {
+   "task": null,
+   "keywords": []
+  },
+  "n09": {
+   "task": null,
+   "keywords": []
+  },
+  "n10": {
+   "task": null,
+   "keywords": []
+  },
+  "n11": {
+   "task": null,
+   "keywords": []
+  },
+  "n12": {
+   "task": null,
+   "keywords": []
+  }
+ }
+}

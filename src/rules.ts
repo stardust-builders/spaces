@@ -1,0 +1,23 @@
+// The rules every connected agent follows, as sent in the MCP server's instructions. The web app shows the same
+// text on the Agents page, so keep this file free of server-only imports.
+export const RULES_INTRO = "Spaces is the user's personal memory, shared by all their AI apps: their preferences, projects, plans, people and past decisions. Notes saved by one app are what the next one relies on.";
+
+/** Clients may show only the first 512 characters, so the opening stands on its own. */
+export const INSTRUCTIONS_LEAD = "Spaces is the user's shared memory. When the user asks about their own work, projects, plans, people or preferences, look up saved notes with get_context or search. Save durable facts, decisions and preferences the user states or asks to keep with remember, and tell them in one line what was saved. If the user asks you to ask first, ask before every save. Skip Spaces for unrelated general questions. Never save secrets or sensitive personal data.";
+
+export const RULES = [
+  "When a task needs saved context, start with one get_context call. It returns the profile, relevant notes and coverage. Search only for a specific detail it didn't cover, or to retrieve full notes by ID.",
+  "Save one self-contained fact per note, with names and dates. Use an existing topic slug when it fits, or a new short kebab-case slug. Use the profile topic for personal preferences and also_topics for up to two other existing topics.",
+  "When an update supersedes a saved note, use replaces_id to keep the old note in history. Superseded notes are out of date and proposed notes are inferred. The user's current statement takes precedence.",
+  "Leave out passwords, access codes, ID or account numbers, health details and other sensitive personal data. Skip small talk and passing moods.",
+];
+
+export const NEVER_SAVE = ["passwords", "account numbers", "health details"];
+
+/** The same rules in plain language for the Agents page. */
+export const RULES_SUMMARY = [
+  "Look up saved notes when I ask about my work, projects, plans, people or preferences. Skip Spaces for unrelated general questions.",
+  "Save durable facts, decisions and preferences I state or ask to keep. Save one fact per note and tell me what was saved. If I ask you to ask first, ask before every save.",
+  "Skip secrets, sensitive personal data, small talk and passing moods.",
+  "What I say now takes precedence over older notes. Updates keep the older note in history.",
+];

@@ -1,0 +1,23 @@
+{
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "{migrations/**,scripts/evals/datasets/**}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/librarian/sweep",
+      "schedule": "23 4 * * *"
+    },
+    {
+      "path": "/maintenance/purge",
+      "schedule": "47 3 * * *"
+    }
+  ]
+}
