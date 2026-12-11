@@ -73,7 +73,7 @@ export default function Docs() {
             <ul>
               <li><strong>Claude:</strong> In Customize → Connectors, add a custom web connector and paste the server URL.</li>
               <li><strong>ChatGPT:</strong> In Plugins, choose + → Add custom MCP server. Paste the URL, select OAuth, and choose Create as a plugin. In an older workspace, use Settings → Apps → Create and choose Scan Tools. Workspace permissions and plan determine availability.</li>
-              <li><strong>Gemini (preview).</strong> Open <a href="https://gemini.google.com/customize/connectors">Gemini Connectors</a> and choose Create custom app. Add the server URL and sign in to Spaces, then select Spaces with @ in a chat. Gemini asks for confirmation before saving. <a href="https://support.google.com/gemini/answer/17209137">Check Google’s availability requirements</a>.</li>
+              <li><strong>Gemini.</strong> Open <a href="https://gemini.google.com/customize/connectors">Gemini Connectors</a> and choose Create custom app. Add the server URL and sign in to Spaces, then select Spaces with @ in a chat. Gemini asks for confirmation before saving by default. <a href="https://support.google.com/gemini/answer/17209137">Check Google’s availability requirements</a>.</li>
               <li><strong>Cursor:</strong> Add the server URL in Cursor Settings → Tools &amp; MCP.</li>
               <li><strong>VS Code:</strong> <a href={VSCODE_LINK}>Add to VS Code</a> and sign in.</li>
               <li>Apps that only accept headers can use an <Link href="/space/settings/keys">access key</Link> with <code>Authorization: Bearer spc_…</code>.</li>

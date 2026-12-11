@@ -26,7 +26,7 @@ const APP_MATCHES: [Exclude<ConnectApp, "other">, RegExp][] = [
 /** Public connect options. Stored app IDs may also refer to legacy options. */
 export const DAILY_APPS = ["claude", "chatgpt", "grok"] as const satisfies readonly ConnectApp[];
 
-/** Optional previews appear in Agents, outside the hands-off signup checklist. */
+/** Agents also offers Gemini, which prompts for approval by default. */
 export const AGENT_CONNECT_APPS = [...DAILY_APPS, "gemini"] as const satisfies readonly ConnectApp[];
 
 export function isPublicDailyApp(app: ConnectApp): app is (typeof DAILY_APPS)[number] {

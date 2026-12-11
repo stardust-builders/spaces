@@ -186,3 +186,12 @@
 
 .connect-prompt-preview summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--acc); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .connect-prompt-preview[open] p { margin-top: 0; }
+
+/* Optional steps (custom instruction, import): collapsed by default under the essential connect steps. */
+.connect-optional { border-top: 1px solid var(--line); padding-top: 4px; }
+.connect-optional > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--acc); font: 600 14px var(--sans); cursor: pointer; list-style: none; }
+.connect-optional > summary::-webkit-details-marker { display: none; }
+.connect-optional > summary::before { content: "+"; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--acc-line); font-weight: 500; }
+.connect-optional[open] > summary::before { content: "–"; }
+.connect-optional > summary svg { display: none; }
+.connect-optional > .manual-steps { margin-top: 8px; }

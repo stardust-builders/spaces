@@ -225,13 +225,13 @@ it("uses the authenticated name for signup defaults and omits Name when it is em
 });
 
 it("suggests only the WorkOS first name and rejects the email handle", () => {
-  const email = "michaelimas98@example.com";
+  const email = "jdoe98@example.com";
   expect(suggestedName({ name: "Ada Lovelace", email })).toBe("Ada");
   expect(suggestedName({ name: "Ada Lovelace", firstName: " Ada ", email })).toBe("Ada");
   expect(suggestedName({ name: "Lovelace", firstName: null, email })).toBe("");
   expect(suggestedName({ name: null, email })).toBe("");
-  expect(suggestedName({ name: "MICHAELIMAS98", email })).toBe("");
-  expect(isEmailHandle(" MICHAELIMAS98 ", email)).toBe(true);
+  expect(suggestedName({ name: "JDOE98", email })).toBe("");
+  expect(isEmailHandle(" JDOE98 ", email)).toBe(true);
   expect(isEmailHandle("Michael", email)).toBe(false);
   expect(onboardingIdentity("  Sam \t Rivera ", email).name).toBe("Sam Rivera");
   expect(onboardingIdentity("x".repeat(90), email).name).toHaveLength(80);
@@ -329,6 +329,6 @@ it("lets someone called Ada use ada@…, but still flags a legacy mailbox Name l
   expect(onboardingIdentity("Ada", "ada@example.com").name).toBe("Ada");
   expect(isEmailHandle("Ada", "ada@example.com")).toBe(false);
   expect(isEmailHandle("ada@example.com", "ada@example.com")).toBe(true);
-  expect(isEmailHandle("michaelimas98", "michaelimas98@gmail.com")).toBe(true);
+  expect(isEmailHandle("jdoe98", "jdoe98@example.com")).toBe(true);
   expect(isLegacyProfileHandle("Ada", "ada@example.com")).toBe(true);
 });

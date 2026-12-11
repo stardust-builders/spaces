@@ -6,7 +6,7 @@ import { RenameAgent } from "@/components/space/Forms";
 import { OnboardPill } from "@/components/space/HomeClient";
 import { db } from "@/lib/db";
 import { getSetup } from "@/lib/setup";
-import { APP_NAMES } from "../../../../src/connect-apps";
+import { APP_NAMES, matchApp } from "../../../../src/connect-apps";
 import { connectedApps } from "../../../../src/connect-status";
 import { setupProgress } from "../../../../src/setup-progress";
 import { NEVER_SAVE, RULES_SUMMARY } from "../../../../src/rules";
@@ -22,7 +22,7 @@ export default async function Agents() {
   ]);
   // Daily apps from onboarding that haven't connected yet (blind spots), and typed apps Spaces doesn't support.
   const blind = setupProgress(setup, live).remaining;
-  const unsupported = setup.daily?.other ?? [];
+  const unsupported = (setup.daily?.other ?? []).filter((name) => matchApp(name) !== "gemini");
   const pillLabel = agents.length ? "Connect another agent" : "Connect your agent";
   const chips = <div className="never-chips">{NEVER_SAVE.map((x) => <span key={x}>Never save {x}</span>)}</div>;
 

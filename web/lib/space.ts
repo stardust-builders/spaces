@@ -10,13 +10,17 @@ import { getSession, type Session } from "./session";
 
 export interface Ctx { session: Session; p: Principal; spaceName: string }
 
+export async function webPrincipal(accountId: string): Promise<Principal | null> {
+  const [space] = await db().query("select id from spaces where account_id=$1 order by created_at limit 1", [accountId]);
+  return space ? { accountId, spaceId: space.id, actorAccountId: accountId, agentClientId: "web" } : null;
+}
+
 /** Session -> principal for web edits (agent "web"). Redirects to sign-in when signed out. */
 export async function requireCtx(next = "/space", opts?: { persistName?: boolean }): Promise<Ctx> {
   const session = await getSession();
   if (!session) redirect(`/auth/login?next=${encodeURIComponent(next)}`);
-  const [sp] = await db().query("select id from spaces where account_id=$1 order by created_at limit 1", [session.accountId]);
-  if (!sp) redirect("/auth/logout");
-  const p = { accountId: session.accountId, spaceId: sp.id, actorAccountId: session.accountId, agentClientId: "web" };
+  const p = await webPrincipal(session.accountId);
+  if (!p) redirect("/auth/logout");
   const spaceName = await scoped(db(), p, async (tx) => {
     const [account] = await tx.query<{ email: string | null; display_name: string | null }>(
       "select email, display_name from accounts where id=$1", [p.accountId]);

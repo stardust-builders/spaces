@@ -99,10 +99,10 @@ export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectAp
           </Step>
           <Step title="Add Spaces and sign in">
             <Field label="MCP server URL" text={MCP_URL} wrap />
-            <p>Paste the link and choose <b>Next</b>. Review Google’s connection prompts and sign in with your Spaces email.</p>
+            <p>Paste the link and choose <b>Next</b>. Review the connection prompts and sign in with your Spaces email. When Gemini asks you to name the app, enter <b>Spaces</b> and choose <b>Connect</b>.</p>
           </Step>
           <Step title="Try a memory in chat">
-            <p>Type <b>@</b>, select Spaces, and ask “What’s saved in my space?” Gemini asks you to confirm each save.</p>
+            <p>Type <b>@</b>, select Spaces, and ask “What’s saved in my space?” Gemini asks for confirmation before saving by default.</p>
           </Step>
         </Steps>
         <small>Google offers custom apps in English for adults in the US with a personal Google Account and Gemini History on.</small>

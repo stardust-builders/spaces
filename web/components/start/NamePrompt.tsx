@@ -2,7 +2,8 @@ import { submitNamePrompt } from "./name-actions";
 
 export function NamePrompt({ suggested, signup = false, next }: { suggested: string; signup?: boolean; next?: string }) {
   const title = <label htmlFor="ai-name">What should your AI call you?</label>;
-  return <form className="name-prompt" action={submitNamePrompt.bind(null, signup)}>
+  // The signup form stays valid in a tab that was opened before a deploy.
+  return <form className="name-prompt" method={signup ? "post" : undefined} action={signup ? "/api/onboard/name" : submitNamePrompt.bind(null, false)}>
     {signup ? <h1>{title}</h1> : <h2>{title}</h2>}
     {signup && next ? <input type="hidden" name="next" value={next} /> : null}
     <input className="input" id="ai-name" name="name" defaultValue={suggested} maxLength={80} autoComplete="nickname" />

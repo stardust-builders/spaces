@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { APP_NAMES, type ConnectApp } from "../../../src/connect-apps";
+import { APP_NAMES, matchApp, type ConnectApp } from "../../../src/connect-apps";
 
 import { ConnectSteps } from "@/lib/connect-steps";
 import { GROK_PROMPT, MCP_URL, SPACE_INSTRUCTION } from "@/lib/config";
-import { CHATGPT_LINK, CLAUDE_CODE_SETUP_COMMAND, CLAUDE_LINK, CHAT_LINKS } from "@/lib/connect";
+import { CHATGPT_LINK, CLAUDE_CODE_SETUP_COMMAND, CLAUDE_LINK, CHAT_LINKS, GROK_BUILD_LINK } from "@/lib/connect";
 import { FIRST_IMPORT, FIRST_RECALL } from "@/lib/import-prompt";
 import { BrandLogo, isBrandApp, SpacesMark } from "@/components/Brand";
 import { M } from "@/components/Marks";
@@ -42,6 +42,15 @@ function Step({ title, children }: { title: string; children?: ReactNode }) {
 const ext = (href: string, label: string, primary = true, onClick?: () => void) => <a className={`btn ${primary ? "btn-primary" : "btn-secondary"} connect-open`}
   href={href} target="_blank" rel="noopener noreferrer" onClick={onClick}>{label}<Icon name="external" size={15} /></a>;
 
+/** The extra steps after connecting (custom instruction, import). Closed by default so the panel shows only the 2–3
+ *  steps needed to connect. */
+function OptionalSteps({ children }: { children: ReactNode }) {
+  return <details className="connect-optional">
+    <summary>Optional<Icon name="chevronDown" size={14} /></summary>
+    <ol className="manual-steps">{children}</ol>
+  </details>;
+}
+
 /**
  * What "Connect" opens for each app: that app's own way to add Spaces, for a phone or a computer.
  * - Claude: a link that opens Claude's add-connector form with Spaces filled in. The Claude app can't add connectors,
@@ -73,19 +82,18 @@ function ConnectPanel({ app, phone, email, connected, imported }: { app: Connect
     <details className="connect-prompt-preview"><summary>Read the prompt</summary><p>{FIRST_IMPORT}</p></details>
   </Step>;
   if (app === "gemini") return <div className="connect-panel">
-    {connected ? <p>In a Gemini chat, type <b>@</b>, select Spaces, and ask “What’s saved in my space?” Gemini asks you to confirm each save.</p>
+    {connected ? <p>In a Gemini chat, type <b>@</b>, select Spaces, and ask “What’s saved in my space?” Gemini asks for confirmation before saving by default.</p>
       : <ConnectSteps app={app} />}
   </div>;
 
   if (connected) return <div className="connect-panel">
-    <ol className="manual-steps">
-      {instruction}
-      {importStep}
-      {imported && <Step title="Try it in a fresh chat">
+    {imported && <ol className="manual-steps">
+      <Step title="Try it in a fresh chat">
         <p>Ask any connected app for a suggestion based on what you’ve saved.</p>
         <CopyButton text={FIRST_RECALL} label="Copy question" className="btn btn-secondary connect-open" />
-      </Step>}
-    </ol>
+      </Step>
+    </ol>}
+    <OptionalSteps>{instruction}{importStep}</OptionalSteps>
   </div>;
 
   if (app === "claude") return <div className="connect-panel">
@@ -96,9 +104,8 @@ function ConnectPanel({ app, phone, email, connected, imported }: { app: Connect
         <Step title="Open it in your browser"><p>{browser} Sign in to Claude if asked. Claude opens with Spaces filled in. Choose <b>Add</b>.</p></Step>
       </> : <Step title="Add Spaces to Claude">{ext(CLAUDE_LINK, "Add to Claude")}<p>Claude opens with Spaces filled in. Choose <b>Add</b>.</p></Step>}
       {signIn(<>Choose <b>Connect</b>.</>)}
-      {instruction}
-      {importStep}
     </ol>
+    <OptionalSteps>{instruction}{importStep}</OptionalSteps>
   </div>;
 
   if (app === "chatgpt") return <div className="connect-panel">
@@ -118,9 +125,9 @@ function ConnectPanel({ app, phone, email, connected, imported }: { app: Connect
         <p className="manual-note">Authentication: <b>OAuth</b>. Tick the box to trust the app.</p>
       </Step>
       {signIn(<>Choose <b>Create</b>.</>)}
-      {instruction}
-      {importStep}
     </ol>
+    <small className="connect-panel-fallback">Also works in Codex.</small>
+    <OptionalSteps>{instruction}{importStep}</OptionalSteps>
   </div>;
 
   if (app === "grok") return <div className="connect-panel">
@@ -129,13 +136,18 @@ function ConnectPanel({ app, phone, email, connected, imported }: { app: Connect
       <Step title="Send it to the main Grok">{ext(CHAT_LINKS.grok, "Open Grok", false)}
         <p>Start a new chat with Grok itself, not one of your custom agents. Grok adds Spaces for itself and your other Grok agents.</p></Step>
       {signIn(<>Grok replies with a sign-in link. Open it.</>)}
-      {instruction}
-      {importStep}
     </ol>
+    <small className="connect-panel-fallback">Also works in Grok Bot and the Grok Build CLI.</small>
+    <a className="btn btn-secondary btn-sm connect-open" href={GROK_BUILD_LINK}>Add to the Grok Build editor</a>
+    <OptionalSteps>{instruction}{importStep}</OptionalSteps>
     <small className="connect-panel-fallback">If Grok can&apos;t add it from the chat, add a custom connector at grok.com/connectors with this link: <code>{MCP_URL}</code></small>
   </div>;
 
-  return <div className="connect-panel"><p>Add a server named Spaces with this link, then sign in.</p><CopyField text={MCP_URL} ariaLabel="Copy Spaces server URL" /></div>;
+  return <div className="connect-panel">
+    <p>Add a server named Spaces with this link, then sign in.</p>
+    <CopyField text={MCP_URL} ariaLabel="Copy Spaces server URL" />
+    <OptionalSteps>{instruction}{importStep}</OptionalSteps>
+  </div>;
 }
 
 /** Where each app keeps its custom instructions (phone browser and desktop alike). */
@@ -259,7 +271,6 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
               <span className="checklist-tile"><AppMark app={app} /></span>
               <span className="grow">
                 <b>{APP_NAMES[app]}</b>
-                {app === "gemini" && !done && <small>Preview</small>}
                 {done ? <small className="is-on">Connected{haul?.byApp[app] ? <>
                   <span className="checklist-sep" aria-hidden="true">·</span>{plural(haul.byApp[app]!, "note")}</> : null}</small> : null}
               </span>
@@ -270,9 +281,9 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
             {open === app && <div id={`connect-${app}-panel`}><ConnectPanel app={app} phone={phone} email={email} connected={done} imported={!!haul?.byApp[app]} /></div>}
           </li>;
         })}
-        {other.map((name) => <li key={name} className="connect-row">
+        {other.filter((name) => !fromAgents || matchApp(name) !== "gemini").map((name) => <li key={name} className="connect-row">
           <div className="connect-row-head">
-            <span className="checklist-tile"><AppMark app="other" /></span><span className="grow"><b>{name}</b></span><small className="wizard-unsupported">Not supported yet</small>
+            <span className="checklist-tile"><AppMark app="other" /></span><span className="grow"><b>{name}</b></span>{matchApp(name) === "gemini" ? <Link className="btn btn-secondary btn-sm" href="/connect?app=gemini">Connect separately</Link> : <small className="wizard-unsupported">Not supported yet</small>}
           </div>
         </li>)}
       </ul>

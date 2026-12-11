@@ -27,10 +27,10 @@ once in the browser. Find the user's app below, do what you can yourself, and gi
 - Grok Build (CLI): grok mcp add --transport http spaces ${MCP_URL}. Grok Build also reads ~/.claude.json, so
   don't add Spaces twice.
 
-## Gemini (preview)
+## Gemini
 - Open Gemini Connectors in a browser at ${GEMINI_CONNECTORS_LINK}. Choose Create custom app (or Add a custom app).
-- Paste ${MCP_URL}, choose Next, review Google's connection prompts, and sign in with the user's Spaces email.
-- Type @ and choose Spaces in a chat to use it. Gemini requires confirmation for saves through custom apps.
+- Paste ${MCP_URL}, choose Next, review Google's connection prompts, and sign in with the user's Spaces email. Name the app Spaces and choose Connect.
+- Type @ and choose Spaces in a chat to use it. Gemini asks for confirmation before saving by default.
 - Google limits custom apps to eligible US personal accounts. See ${GEMINI_HELP}.
 
 ## Any other app
