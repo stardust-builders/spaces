@@ -1,3 +1,4 @@
+import { rejectSensitive } from "./sensitive.js";
 import { moveEntryBetweenDocs, moveArtifact } from "./manage.js";
 import type { Db } from "./db.js";
 import { checkQuota, lockTopic, write, type Principal } from "./core.js";
@@ -563,35 +564,6 @@ async function alsoTopics(db: Db, p: Principal, wanted: string[] | undefined, ow
   return out;
 }
 
-/** A card number: 13–19 digits (spaces or dashes allowed) that pass the Luhn check. */
-function hasCardNumber(text: string): boolean {
-  for (const m of text.matchAll(/\b\d(?:[ -]?\d){12,18}\b/g)) {
-    const digits = m[0].replace(/\D/g, "");
-    let sum = 0;
-    for (let i = 0; i < digits.length; i++) {
-      let d = Number(digits[digits.length - 1 - i]);
-      if (i % 2) { d *= 2; if (d > 9) d -= 9; }
-      sum += d;
-    }
-    if (sum % 10 === 0) return true;
-  }
-  return false;
-}
-
-const SECRET = [
-  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
-  /\b(?:sk-[A-Za-z0-9_-]{20,}|sk_(?:live|test)_\w{16,}|gh[pousr]_\w{30,}|github_pat_\w{20,}|xox[abpr]-[\w-]{10,}|AKIA[0-9A-Z]{16}|AIza[\w-]{35}|spc_\w{16,})/,
-  /\beyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}/,
-  /\b(?:password|passcode|passwd|pin(?: code)?)\s*(?:is|:|=)\s*\S+/i,
-  /(?:סיסמה|סיסמא)\s*(?:היא|:|=)\s*\S+/,
-  /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,7}\b/,
-  /\b\d{3}-\d{2}-\d{4}\b/,
-];
-
-/** A safety net under the agent rules: notes holding a password, key, card, IBAN or social security number are refused.
- *  It matters most for imports, where an app saves many notes at once from what it already knows. */
-export const looksSecret = (text: string) => hasCardNumber(text) || SECRET.some((re) => re.test(text));
-
 /** Server-side placement + dedupe + supersede + conflict-free append. Caller provides the transaction. */
 export function remember(db: Db, p: Principal, input: RememberInput) {
   return db.transaction((tx) => rememberInTransaction(tx, p, input));
@@ -601,7 +573,8 @@ async function rememberInTransaction(db: Db, p: Principal, input: RememberInput)
   const note = (input.note ?? "").replace(/\s+/g, " ").trim().replace(SUPERSEDED, "");
   if (!note) return { error: "invalid_input", message: "note is required" };
   if (note.length > 2000) return { error: "limit", message: "note too long (max 2000 chars); save long outputs with write as an artifact" };
-  if (looksSecret(note)) return { error: "sensitive", message: "Not saved: this looks like a password, key, card or account number, and Spaces never stores those. Save the fact without the secret, or skip it." };
+  const sensitive = await rejectSensitive(db, p, [note, input.topic, input.keywords, input.also_topics]);
+  if (sensitive) return sensitive;
   const kind: Kind = KINDS.includes(input.kind as Kind) ? (input.kind as Kind) : "note";
   const stance = input.stance === "confirmed" ? "confirmed" : "proposed";
   const kw = (Array.isArray(input.keywords) ? input.keywords : (input.keywords ?? "").split(/[,;]/)).map((k) => String(k).replace(/[()\n]/g, " ").trim()).filter(Boolean).slice(0, 12);

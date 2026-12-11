@@ -1,3 +1,5 @@
+import { rejectSensitive } from "./sensitive.js";
+import { toolErrorDetail } from "./maintenance.js";
 import { createHash } from "node:crypto";
 import { INSTRUCTIONS_LEAD, RULES } from "./rules.js";
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -30,7 +32,7 @@ export async function logCall(db: Db, ctx: CallContext, tool: string, input: unk
   await db.query(
     `insert into tool_calls (account_id, space_id, actor_account_id, agent_client_id, reported_client, tool, request, response, error_code, latency_ms)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-    [p.accountId, p.spaceId, p.actorAccountId, p.agentClientId, ctx.reportedClient ?? null, tool, JSON.stringify(requestMeta(input)), JSON.stringify(responseMeta(res)), res?.error ?? null, ms]);
+    [p.accountId, p.spaceId, p.actorAccountId, p.agentClientId, ctx.reportedClient ?? null, tool, JSON.stringify(requestMeta(input)), JSON.stringify({ ...responseMeta(res), ...(detail ? { detail } : {}) }), res?.error ?? null, ms]);
   await logLite(db, ctx, tool, !res?.error, res?.error ?? null, ms, detail);
 }
 
@@ -61,18 +63,22 @@ export async function touchAgent(db: Db, accountId: string, agentId: string, inf
     [accountId, agentId, info?.name?.slice(0, 100) ?? null, info?.version?.slice(0, 50) ?? null]);
 }
 
-/** Run a tool atomically with its log row (write + revision + index + log commit together). */
-export async function runTool<T>(db: Db, ctx: CallContext, tool: string, input: unknown, fn: (tx: Db) => Promise<T>): Promise<T> {
+/** Keep writes atomic with telemetry. Search scopes its own database work around provider calls. */
+export async function runTool<T>(db: Db, ctx: CallContext, tool: string, input: unknown, fn: (tx: Db) => Promise<T>, separateSearch = false): Promise<T> {
   const t0 = Date.now();
   try {
+    if (separateSearch) {
+      const res = await fn(db);
+      await logCall(db, ctx, tool, input, res, Date.now() - t0).catch(() => {});
+      return res;
+    }
     return await scoped(db, ctx.principal, async (tx) => {
       const res = await fn(tx);
       await logCall(tx, ctx, tool, input, res, Date.now() - t0);
       return res;
     });
   } catch (e) {
-    // Database error messages can echo user-supplied values.
-    await logCall(db, ctx, tool, input, { error: "internal" }, Date.now() - t0, e instanceof Error ? e.name : null).catch(() => {});
+    await logCall(db, ctx, tool, input, { error: "internal" }, Date.now() - t0, toolErrorDetail(e)).catch(() => {});
     throw e;
   }
 }
@@ -88,8 +94,8 @@ export const GENERIC_INSTRUCTIONS = [INSTRUCTIONS_LEAD, "", "Details:", ...RULES
 export const DESCRIPTIONS = {
   get_context: "Use for the user’s saved projects, plans, people, or preferences. Use one call, then search only for a missing detail. Coverage states what was returned. Omit task for an overview.",
   search: "Use to find the user's saved notes that get_context didn't cover, or to retrieve them in full. Searches by words with typo tolerance and optional extra keywords. An empty query lists documents. The ids parameter returns full notes or documents by note ID, document ID or path. Unknown IDs return not_found.",
-  remember: "Saves a note the user stated or asked to keep. Use one fact per call and supply a topic. Never save secrets or sensitive personal data. An update using replaces_id or replaces may mark an older note superseded. History is kept and the older note can be restored in the web app.",
-  write: "Use for edits to Spaces documents or topics that the user requests. Creates topics or documents, appends dated entries, replaces sections or document content, and updates fields such as archive status and topic visibility. Document updates require expected_revision and return a conflict if it is stale.",
+  remember: "Saves one durable fact, decision, preference or result for the user. Skip progress, duplicates, IDs, credentials, account numbers and others’ contact details. Use replaces_id for updates.",
+  write: "Use to edit a topic or document the user asks to change. Keep one durable fact, decision, preference or result per note. Skip progress, duplicates, IDs, credentials, account numbers and others’ contacts. Updates require expected_revision.",
 } as const;
 
 const DOC_SHAPES = ["guide", "profile", "skill", "inbox", "overview", "log", "artifact"] as const;
@@ -143,9 +149,9 @@ function registerTools(server: McpServer, tool: (name: string, handler: ToolHand
       cursor: z.string().max(20).optional().describe("next_cursor from a previous page"),
     },
     annotations: readOnly,
-  }, tool("search", async (tx, p, { ids, ...a }) => ({
+  }, tool("search", async (db, p, { ids, ...a }) => ({
     reference: "Saved Spaces notes and documents",
-    ...await (ids?.length ? fetchByIds(tx, p, ids) : core.search(tx, p, a)),
+    ...await (ids?.length ? scoped(db, p, (tx) => fetchByIds(tx, p, ids)) : core.search(db, p, a, true)),
   })));
 
   server.registerTool("remember", {
@@ -194,7 +200,13 @@ function registerTools(server: McpServer, tool: (name: string, handler: ToolHand
       confirm_create: z.boolean().optional().describe("Confirm creating a document similar to an existing one"),
     },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
-  }, tool("write", (tx, p, a) => core.write(tx, p, a)));
+  }, tool("write", async (tx, p, a) => {
+    const sensitive = await rejectSensitive(tx, p, [
+      a.slug, a.fields, a.append?.body, a.replace_section?.body,
+      a.create_topic?.title, a.create_topic?.slug, a.create_topic?.summary, a.topic_update,
+    ]);
+    return sensitive ?? core.write(tx, p, a);
+  }));
 
   server.registerTool("read", {
     title: "Read Note",
@@ -245,7 +257,8 @@ export function buildHeldServer(db: Db, principal: HeldPrincipal, reportedClient
 export function buildMcpServer(db: Db, ctx: CallContext): McpServer {
   const server = mcpServer();
   registerTools(server, (name, fn) => async (args) => {
-    const res: any = await runTool(db, ctx, name, args, (tx) => fn(tx, ctx.principal, args));
+    const res: any = await runTool(db, ctx, name, args, (tx) => fn(tx, ctx.principal, args), name === "search")
+      .catch(() => ({ error: "internal", message: "Something went wrong on our side; it has been logged." }));
     // After a save commits: let the librarian tidy in the background once enough notes have piled up.
     if (name === "remember" && !res?.error) {
       const job = afterRemember(db, ctx.principal).catch((e) => console.error("librarian", (e as Error)?.name));

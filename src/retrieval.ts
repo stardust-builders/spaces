@@ -1,4 +1,5 @@
 import type { Db } from "./db.js";
+import { scoped } from "./scope.js";
 import { createHash } from "node:crypto";
 import { embedder, embeddingSetting } from "./embed.js";
 
@@ -225,17 +226,19 @@ async function rebuildIndex(db: Db, s: Scope, documentIds?: string[]): Promise<n
   return stale.length;
 }
 
-async function prepareIndex(db: Db, s: Scope, documentIds?: string[]) {
+async function prepareIndex(db: Db, s: Scope, documentIds?: string[], scopeReads = false) {
+  const read = <T>(fn: (tx: Db) => Promise<T>) => scopeReads ? scoped(db, s, fn) : fn(db);
+  const transaction = <T>(fn: (tx: Db) => Promise<T>) => scopeReads ? scoped(db, s, fn) : db.transaction(fn);
   const key = scopeKey(s);
-  const pending = canEmbed(key) ? await db.query<{ id: string; document_id: string; input: string }>(
+  const pending = canEmbed(key) ? await read((tx) => tx.query<{ id: string; document_id: string; input: string }>(
     `select c.id::text, c.document_id,
             coalesce(c.heading, d.title) || ': ' || c.text || coalesce(' (' || nullif(c.keywords, '') || ')', '') input
        from documents d join chunks c on c.document_id=d.id
       where d.space_id=$1 and d.account_id=$2 and ($3::uuid[] is null or d.id=any($3::uuid[]))
         and d.indexed_revision=d.revision and not d.entry_indexed and c.embedding is null and not ${staleIndex}
-      order by d.id, c.id limit 256`, [s.spaceId, s.accountId, documentIds ?? null]) : [];
+      order by d.id, c.id limit 256`, [s.spaceId, s.accountId, documentIds ?? null])) : [];
   const vectors = pending.length ? await embedTexts(key, pending.map((c) => c.input), "passage") : null;
-  return () => db.transaction(async (tx) => {
+  return () => transaction(async (tx) => {
     const refreshed = await rebuildIndex(tx, s, documentIds);
     if (!vectors) return refreshed;
     // Chunk IDs change on rebuild, so a concurrent edit cannot receive vectors from an older snapshot.
@@ -270,7 +273,9 @@ async function embedTexts(key: string, texts: string[], role: "query" | "passage
   try {
     const e = await embedder();
     const vectors = await e?.embed(texts, role);
-    if (vectors?.length === texts.length && vectors.every((vector) => vector?.length)) return vectors;
+    const dimensions = vectors?.[0]?.length;
+    if (dimensions && vectors.length === texts.length && vectors.every((vector) =>
+      Array.isArray(vector) && vector.length === dimensions && vector.every((n) => Number.isFinite(n) && Number.isFinite(Math.fround(n))))) return vectors.map((vector) => vector.map(Math.fround));
   } catch {
     // Keep lexical search available during provider failures.
   }
@@ -292,7 +297,7 @@ export interface Hit {
 }
 
 export interface RetrieveOpts { keywords?: string[]; /** get_context's long agent queries: a distinctive name qualifies a note on its own, and minCoverage is relative
- *  to the best match when even that falls short (extra words dilute coverage more as a space grows). */ lenient?: boolean; limit?: number; shapes?: string[]; topicId?: string; includeArchived?: boolean; minCoverage?: number; includeSystem?: boolean; lexicalOnly?: boolean; indexAlreadyRefreshed?: boolean; entryIds?: string[] }
+ *  to the best match when even that falls short (extra words dilute coverage more as a space grows). */ lenient?: boolean; limit?: number; shapes?: string[]; topicId?: string; includeArchived?: boolean; minCoverage?: number; includeSystem?: boolean; lexicalOnly?: boolean; indexAlreadyRefreshed?: boolean; entryIds?: string[]; scopeReads?: boolean }
 
 const HALF_LIFE_DAYS = 365;
 // Read per call so an eval can sweep them without a restart (see withEmbeddingSettings).
@@ -339,12 +344,13 @@ export async function loadChunks(db: Db, s: Scope, o: RetrieveOpts): Promise<Hit
 /** BM25 (+ optional embedding RRF) over chunks; returns hits sorted by score with version chaining applied. */
 export async function retrieve(db: Db, s: Scope, query: string, o: RetrieveOpts = {}): Promise<Hit[]> {
   const includeSystem = o.includeSystem ?? /\b(?:spaces|getting[ -]started)\b/i.test([query, ...(o.keywords ?? [])].join(" "));
-  const apply = o.lexicalOnly || o.indexAlreadyRefreshed ? null : await prepareIndex(db, s);
+  const apply = o.lexicalOnly || o.indexAlreadyRefreshed ? null : await prepareIndex(db, s, undefined, o.scopeReads);
   // A failed passage embedding sets the cooldown before query embedding is attempted.
   // Follow-up lookups in the same context can use cached query vectors while index locks are held.
   const vector = o.lexicalOnly ? null : await queryVector(scopeKey(s), query, o.keywords, !o.indexAlreadyRefreshed);
   await apply?.();
-  const chunks = await loadChunks(db, s, { ...o, includeSystem });
+  const load = (tx: Db) => loadChunks(tx, s, { ...o, includeSystem });
+  const chunks = await (o.scopeReads ? scoped(db, s, load) : load(db));
   return rank(chunks, query, o, vector);
 }
 
@@ -426,7 +432,7 @@ export function rank(chunks: Hit[], query: string, o: RetrieveOpts, qvec: number
       if (best > 0) { bm += best; covered += gIdf[gi] * (match >= 0.8 ? 1 : match); }
     });
     const named = entities.size > 0 && [...entities].some((q) => tf.has(q));
-    return { c, bm, coverage: covered / totalIdf, named, cos: qvec && c.embedding ? dot(qvec, c.embedding) : null };
+    return { c, bm, coverage: covered / totalIdf, named, cos: qvec && c.embedding?.length === qvec.length ? dot(qvec, c.embedding) : null };
   });
   // Fuse lexical and semantic ranks (RRF) when embeddings are available; otherwise BM25 alone.
   const fused = new Map<(typeof scored)[number], { f: number; sem: boolean }>();

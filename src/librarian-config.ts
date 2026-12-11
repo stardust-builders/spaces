@@ -21,6 +21,9 @@ export const LIBRARIAN = {
   get maxTopics() { return num("LIBRARIAN_MAX_TOPICS", 6); },
   maxUnsorted: 40,
   maxNotesPerTopic: 60,
+  summaryChars: 10_000,
+  gatewayOutputTokens: 16_000,
+  gatewayTimeoutMs: 90_000,
   newTopicMin: 3,
 };
 

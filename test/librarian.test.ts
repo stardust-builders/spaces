@@ -3,7 +3,7 @@ import { scoped, type Db } from "../src/db.js";
 import type { Principal } from "../src/core.js";
 import { ensureInbox, getContext, remember } from "../src/context.js";
 import { retrieve } from "../src/retrieval.js";
-import { afterRemember, costUsd, gatewayModel, librarianConfig, PROFILE_SYSTEM, REFILE_SYSTEM, REVIEW_SYSTEM, sweep, tidy, type LibrarianModel, type Usage } from "../src/librarian.js";
+import { afterRemember, costUsd, gatewayModel, LIBRARIAN, LibrarianError, librarianConfig, PROFILE_SYSTEM, REFILE_SYSTEM, REVIEW_SYSTEM, sweep, tidy, type LibrarianModel, type Usage } from "../src/librarian.js";
 import { freshDb, newPrincipal } from "./helpers.js";
 
 const dbs: Db[] = [];
@@ -56,6 +56,45 @@ const topicNotes = async (db: Db, p: Principal, slug: string) => scoped(db, p, (
   .then((r) => (r[0]?.body as string | undefined) ?? "");
 
 describe("librarian", () => {
+  it("bounds a 47-entry log and gives priority to its latest entries", async () => {
+    const { db, p, as } = await setup();
+    await save(db, p, "First interview scheduled.", "job-search");
+    const body = Array.from({ length: 47 }, (_, i) =>
+      `- 2026-12-01 · confirmed · fact — Interview ${i + 1}: ${"preparation details ".repeat(22)}`).join("\n");
+    await as((tx) => tx.query("update documents set body=$2, revision=revision+1 where space_id=$1 and path='/topics/job-search/log'", [p.spaceId, body]));
+    expect(body.length).toBeGreaterThan(22_000);
+    const { model, calls } = fakeModel({ summary: (notes, user) => {
+      if (user.length > LIBRARIAN.summaryChars) throw new LibrarianError("max_tokens");
+      return { current: [{ text: "Latest interview details reviewed.", sources: [notes[0].id] }] };
+    } });
+    expect(await tidy(db, p, "manual", model)).toMatchObject({ summarized: 1 });
+    const call = calls.find((c) => c.kind === "summary");
+    expect(call?.user).toContain("Interview 47:");
+    expect(call?.user).not.toContain("Interview 1:");
+  });
+
+  it.each(["max_tokens", "TimeoutError"])("records a partial run after %s and summarizes later topics", async (failure) => {
+    const { db, p, as } = await setup();
+    await save(db, p, "Chose matte quartz.", "kitchen");
+    await save(db, p, "Signed the cabinet contract.", "kitchen");
+    await save(db, p, "Had a screening interview.", "job-search");
+    await save(db, p, "Completed the skills assessment.", "job-search");
+    await as((tx) => tx.query("update topics set updated_at=now()+interval '1 day' where slug='job-search'"));
+    const { model, calls } = fakeModel({ summary: (notes, user) => {
+      if (user.includes("(job-search)")) {
+        if (failure === "TimeoutError") throw new DOMException("Timed out", failure);
+        throw Object.assign(new LibrarianError(failure), { usage: { input: 100, output: 16000, cacheRead: 0, cacheWrite: 0 } });
+      }
+      return { current: [{ text: "Chose matte quartz.", sources: [notes[0].id] }] };
+    } });
+    expect(await tidy(db, p, "manual", model)).toMatchObject({ summarized: 1, reason: `partial (summary:${failure})` });
+    expect(calls.filter((c) => c.kind === "summary").map((c) => c.user.split("\n")[0]))
+      .toEqual(["Topic: Job Search (job-search)", "Topic: Kitchen (kitchen)"]);
+    const [run] = await as((tx) => tx.query("select status, error, output_tokens from librarian_runs"));
+    expect(run).toMatchObject({ status: "ok", error: `partial (summary:${failure})` });
+    if (failure === "max_tokens") expect(run.output_tokens).toBeGreaterThan(16000);
+  });
+
   it("is off unless switched on and credentials exist; LIBRARIAN=off beats the admin page", async () => {
     const { db, p } = await setup();
     for (const k of ["LIBRARIAN", "ANTHROPIC_API_KEY", "AI_GATEWAY_API_KEY", "VERCEL_OIDC_TOKEN", "VERCEL", "LIBRARIAN_MODEL"]) delete process.env[k];
@@ -115,7 +154,7 @@ describe("librarian", () => {
     } finally { globalThis.fetch = realFetch; }
     expect(sent[0].url).toBe("https://ai-gateway.vercel.sh/v1/chat/completions");
     expect(sent[0].headers.authorization).toBe("Bearer gw-test-key");
-    expect(sent[0].body).toMatchObject({ model: "zai/glm-5.3-flash", response_format: { type: "json_schema" },
+    expect(sent[0].body).toMatchObject({ model: "zai/glm-5.3-flash", max_tokens: LIBRARIAN.gatewayOutputTokens, response_format: { type: "json_schema" },
       providerOptions: { gateway: { zeroDataRetention: true, disallowPromptTraining: true } } });
     const [run] = await as((tx) => tx.query("select input_tokens, cache_read_tokens, output_tokens, cost_usd::float cost, cost_reported from librarian_runs"));
     expect(run).toEqual({ input_tokens: 1000, cache_read_tokens: 200, output_tokens: 80, cost: 0.00042, cost_reported: true });

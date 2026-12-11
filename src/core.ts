@@ -77,18 +77,21 @@ export async function bootstrap(db: Db, p: Principal) {
 
 export interface SearchInput { any?: boolean; query?: string; keywords?: string[]; shape?: string; topic_id?: string; include_archived?: boolean; limit?: number; cursor?: string }
 
-export async function search(db: Db, p: Principal, input: SearchInput) {
-  const q = (input.query ?? "").trim();
+export async function search(db: Db, p: Principal, input: SearchInput, scopeReads = false) {
+  const q = (input.query ?? "").replace(/\0/g, " ").trim();
+  if (input.topic_id && !isUuid(input.topic_id)) return { error: "invalid_input", message: "topic_id must be a topic UUID", results: [] };
+  const read = <T>(fn: (tx: Db) => Promise<T>) => scopeReads ? scoped(db, p, fn) : fn(db);
   const limit = Math.min(Math.max(input.limit ?? LIMITS.searchDefault, 1), LIMITS.searchMax);
   const offset = Math.max(parseInt(input.cursor ?? "0", 10) || 0, 0);
+  if (!Number.isSafeInteger(offset)) return { error: "invalid_input", message: "cursor must be a next_cursor from search", results: [] };
   if (q && !input.include_archived) {
     // Entry-level ranking (see retrieval.ts); results stay one per document, snippet = best matching entry/section.
-    const hits = await retrieve(db, p, q, { shapes: input.shape ? [input.shape] : undefined, topicId: input.topic_id, keywords: input.keywords, minCoverage: input.any ? 0.3 : 0.5 });
+    const hits = await retrieve(db, p, q, { shapes: input.shape ? [input.shape] : undefined, topicId: input.topic_id || undefined, keywords: input.keywords, scopeReads, minCoverage: input.any ? 0.3 : 0.5 });
     const best = new Map<string, Hit>();
     for (const h of hits) if (!best.has(h.document_id) && !(h.older && best.size)) best.set(h.document_id, h);
     const docs = [...best.values()];
     const page = docs.slice(offset, offset + limit);
-    const topics = new Map((await db.query("select id, title from topics where space_id=$1", [p.spaceId])).map((t) => [t.id, t.title]));
+    const topics = new Map((await read((tx) => tx.query("select id, title from topics where space_id=$1", [p.spaceId]))).map((t) => [t.id, t.title]));
     return {
       results: page.map((h) => ({
         id: h.document_id, title: h.doc_title, path: h.path, shape: h.shape, revision: h.doc_revision, updated_at: h.updated_at,
@@ -115,11 +118,11 @@ export async function search(db: Db, p: Principal, input: SearchInput) {
     order = "rank desc, d.updated_at desc";
   }
   params.push(limit + 1, offset);
-  const rows = await db.query(
+  const rows = await read((tx) => tx.query(
     `select d.id, d.title, d.path, d.shape, d.revision, d.updated_at, d.body, t.id as topic_id, t.title as topic_title, ${rank} as rank
        from documents d left join topics t on t.id=d.topic_id
       where ${where.join(" and ")} order by ${order} limit $${params.length - 1} offset $${params.length}`,
-    params);
+    params));
   const page = rows.slice(0, limit);
   return {
     results: page.map((r) => ({
@@ -172,7 +175,7 @@ export async function read(db: Db, p: Principal, input: { id: string }) {
     };
   }
   const path = id.startsWith("/");
-  if (!path && !isUuid(id)) return err("not_found");
+  if (id.includes("\0") || (!path && !isUuid(id))) return err("not_found");
   const [d] = await db.query(
     `select d.*, t.id as t_id, t.title as t_title, t.slug as t_slug, t.status as t_status, t.visibility as t_visibility
        from documents d left join topics t on t.id=d.topic_id where d.${path ? "path" : "id"}=$1 and d.space_id=$2 and d.account_id=$3`,

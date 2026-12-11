@@ -41,3 +41,13 @@ export function safeErrorDetail(e: unknown): string {
     : `${err?.name ?? "Error"}: ${String(err?.message ?? e).slice(0, 200)}`;
   return `${head}${frames ? ` | ${frames}` : ""}`.slice(0, 500);
 }
+
+/** Tool diagnostics keep only data-independent message text. Drivers and providers can echo input in other errors. */
+export function toolErrorDetail(error: unknown): string {
+  if (!(error instanceof Error)) return "Error: operation failed";
+  const { code } = error as Error & { code?: unknown };
+  const name = /^[A-Za-z][A-Za-z0-9]*Error$/.test(error.name) || error.name === "Error" ? error.name : "Error";
+  const message = error.message.match(/^(?:deadlock detected|canceling statement due to (?:statement|lock) timeout|invalid input syntax for type (?:uuid|bigint|integer)|value out of range|terminating connection due to administrator command|Connection terminated unexpectedly|timeout exceeded when trying to connect|The operation was aborted due to timeout|fetch failed|Maximum call stack size exceeded)(?=$|[:\n])/i)?.[0];
+  const sqlState = typeof code === "string" && /^[0-9A-Z]{5}$/.test(code) ? ` [${code}]` : "";
+  return `${name}${sqlState}: ${message ?? "operation failed (message omitted)"}`.slice(0, 200);
+}

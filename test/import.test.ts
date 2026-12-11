@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { scoped, type Db } from "../src/db.js";
-import { looksSecret, remember } from "../src/context.js";
+import { remember } from "../src/context.js";
+import { looksSecret } from "../src/sensitive.js";
 import { setupHaul } from "../src/onboarding.js";
 import { freshDb, newPrincipal } from "./helpers.js";
 
