@@ -29,7 +29,7 @@ function MemoryDemo() {
 }
 
 export function Hero({ signedIn }: { signedIn: boolean }) {
-  const cta = <Link className="lp-cta" href={signedIn ? "/space" : "/join"}>{signedIn ? "Open my space" : "Join with invite code"} <span aria-hidden="true">→</span></Link>;
+  const cta = <Link className="lp-cta" href={signedIn ? "/space" : access().cta.href}>{signedIn ? "Open my space" : access().cta.label} <span aria-hidden="true">→</span></Link>;
   const apps = <div className="lp-apps">
     <div className="lp-works">Works with the apps you already use</div>
     <ul aria-label="Supported apps">

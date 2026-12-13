@@ -17,7 +17,6 @@ const COMPARISON = [
 ];
 
 const STEPS = [
-  { title: "Join with your invite code.", text: "Sign in with Google or an email and password. Your code works once and is just for you." },
   { title: "Connect your AI apps.", text: "Add Spaces to Claude, ChatGPT, Grok and more. We walk you through it, one app at a time." },
   { title: "Talk as usual.", text: "Your apps save what matters and check Spaces when it helps. Open Spaces anytime to read and tidy your notes." },
 ];
@@ -62,7 +61,7 @@ export function Steps() {
       <div className="home-wrap">
         <h2 id="how-title">Set up in about three minutes.</h2>
         <ol className="home-steps" role="list">
-          {STEPS.map(({ title, text }, i) => (
+          {[access().firstStep, ...STEPS].map(({ title, text }, i) => (
             <li key={title}><span aria-hidden="true">{i + 1}</span><h3>{title}</h3><p>{text}</p></li>
           ))}
         </ol>

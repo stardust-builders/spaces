@@ -8,6 +8,7 @@ import { isConnectApp } from "../../../src/connect-apps";
 import { formatCode, normalizeCode } from "../../../src/invites";
 import { checkInvite, submitInvite } from "./actions";
 import { activate } from "../activate/actions";
+import { inviteOnly } from "../../../src/identity";
 
 export const metadata = { title: "You're invited to Spaces", robots: { index: false }, referrer: "same-origin" };
 
@@ -17,6 +18,8 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ f
   if (session) redirect(await isAccountOnboarded(session.accountId).catch(() => true) ? "/space" : "/start");
   const [{ from, code, app, auth_error }, pending] = await Promise.all([searchParams, getPending()]);
   const raw = takeParam(code)?.slice(0, 64) ?? "";
+  // Early access: no code needed, so a plain /join goes straight to sign-up. Links with a code still redeem it.
+  if (!raw && !pending && !inviteOnly()) redirect("/auth/login?signup=1");
   const normalized = normalizeCode(raw);
   const input = normalized ? formatCode(normalized) : raw;
   const feedback = raw ? await checkInviteForIp(raw) : null;
