@@ -733,12 +733,13 @@ async function rememberInTransaction(db: Db, p: Principal, input: RememberInput)
   // Related older notes on the same subject (possible updates the agent can confirm with `replaces`).
   const related = superseded ? [] : near.filter((h) => h.entry_date && !h.superseded && h.topic_id === topicId && sameSubject(note, h.text)).slice(0, 3)
     .map((h) => ({ entry_id: entryId(h), date: h.entry_date, text: h.text.slice(0, 160) }));
+  // Activity notes are saved most working turns, and every save reply stays in the conversation: keep it to what the agent
+  // needs (the id for next time's replaces_id) and a nudge to answer rather than end on "saved".
+  if (kind === "activity") return { status: merged ? "updated" : "saved", kind, entry_id: id, next: "Saved. If you haven't answered the user yet, answer now; otherwise end your turn without repeating yourself." };
   return {
     status: merged ? "updated" : "saved", where: target.where, ...(target.topic ? { topic: target.topic.slug } : {}), kind, stance, entry_id: id, id: d.id, revision,
     created_topic: createdTopic, ...(superseded ? { superseded } : {}),
     ...(merged ? { message: "This updates your earlier note on the same subject, so that one is now marked superseded (no second copy)." } : {}),
-    // Agents that save before answering sometimes end the turn on "saved", leaving the user without an answer.
-    ...(kind === "activity" ? { next: "Activity saved. If you haven't yet, now give the user your full answer to their request; don't just confirm the save." } : {}),
     ...(related.length ? { related } : {}),
     ...(also.length ? { also_topics: also } : {}),
     ...(notes.length ? { notes } : {}),
