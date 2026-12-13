@@ -10,6 +10,7 @@ import { RevealDocSection } from "@/components/start/RevealDocSection";
 export const metadata = {
   title: "Spaces help",
   description: "Connect your AI apps to Spaces, see what they save, and manage your notes.",
+  alternates: { canonical: "/docs" },
 };
 
 const APPS = [...DAILY_APPS, "other"] as const;
