@@ -48,7 +48,7 @@ export { dayKey };
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export function bytes(n: number): string {
-  // Decimal units, so the 20,000,000-byte beta quota reads "20 MB".
+  // Decimal units, so the 10,000,000-byte quota reads "10 MB".
   if (n < 1000) return `${n} B`;
   if (n < 1_000_000) return `${(n / 1000).toFixed(n < 10_000 ? 1 : 0)} KB`;
   const mb = n / 1_000_000;

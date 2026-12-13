@@ -448,9 +448,9 @@ export async function checkQuota(db: Db, p: Principal, o: { newDoc?: boolean; ne
        from spaces s where s.id=$1`, [p.spaceId]);
   if (!q) return null;
   if (Number(q.bytes) >= QUOTAS.spaceBytes)
-    return err("quota_exceeded", `This space is full (${Math.round(QUOTAS.spaceBytes / 1e6)} MB of history in the beta). Ask the user to delete old topics or export and prune in the Spaces web app.`);
-  if (o.newDoc && q.docs >= QUOTAS.documents) return err("quota_exceeded", `This space has reached ${QUOTAS.documents} documents (beta limit).`);
-  if (o.newTopic && q.topics >= QUOTAS.topics) return err("quota_exceeded", `This space has reached ${QUOTAS.topics} topics (beta limit).`);
+    return err("quota_exceeded", `This space is full (${Math.round(QUOTAS.spaceBytes / 1e6)} MB of history). Ask the user to delete old topics or export and prune in the Spaces web app.`);
+  if (o.newDoc && q.docs >= QUOTAS.documents) return err("quota_exceeded", `This space has reached ${QUOTAS.documents} documents (the current limit).`);
+  if (o.newTopic && q.topics >= QUOTAS.topics) return err("quota_exceeded", `This space has reached ${QUOTAS.topics} topics (the current limit).`);
   return null;
 }
 

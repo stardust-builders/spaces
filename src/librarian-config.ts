@@ -15,9 +15,9 @@ export const LIBRARIAN = {
   get effort() { return (process.env.LIBRARIAN_EFFORT || "low") as Effort; },
   /** New notes since the last run that trigger an activity run. */
   get minNotes() { return num("LIBRARIAN_MIN_NOTES", 10); },
-  get monthlyUsd() { return num("LIBRARIAN_MONTHLY_USD", 5); },
-  get spaceDailyUsd() { return num("LIBRARIAN_SPACE_DAILY_USD", 0.5); },
-  get spaceMonthlyUsd() { return num("LIBRARIAN_SPACE_MONTHLY_USD", 2); },
+  get monthlyUsd() { return num("LIBRARIAN_MONTHLY_USD", 25); },
+  get spaceDailyUsd() { return num("LIBRARIAN_SPACE_DAILY_USD", 0.1); },
+  get spaceMonthlyUsd() { return num("LIBRARIAN_SPACE_MONTHLY_USD", 0.5); },
   get maxTopics() { return num("LIBRARIAN_MAX_TOPICS", 6); },
   maxUnsorted: 40,
   maxNotesPerTopic: 60,
