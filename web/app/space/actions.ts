@@ -25,7 +25,9 @@ function result(res: any, ok: string): Result {
   refresh();
   if (res && typeof res === "object" && "error" in res && res.error) {
     const msg = res.error === "conflict" ? "This changed in the meantime. The page now shows the latest version; try again."
-      : res.error === "not_found" ? "That item no longer exists." : res.message ?? "Couldn't save. Try again.";
+      : res.error === "not_found" ? "That item no longer exists."
+      : res.error === "quota_exceeded" ? "Your space is full. Delete old topics or documents to free up space (export first if you want a copy), then try again."
+      : res.message ?? "Couldn't save. Try again.";
     return { ok: false, message: msg };
   }
   return { ok: true, message: ok };
@@ -87,7 +89,7 @@ export async function discardDoc(f: FormData): Promise<Result> {
     const [d] = await tx.query("select id, revision, shape from documents where id=$1", [s(f, "id")]);
     if (!d) return { error: "not_found" };
     if (d.revision !== n(f, "rev")) return { error: "conflict" };
-    return d.revision <= 1 ? m.deleteDocument(tx, c.p, d.id) : m.restoreRevision(tx, c.p, { id: d.id, revision: d.revision - 1 });
+    return d.revision <= 1 ? m.deleteDocument(tx, c.p, d.id) : m.restoreRevision(tx, c.p, { id: d.id, revision: d.revision - 1 }, { discard: true });
   });
   return result(res, "Discarded");
 }

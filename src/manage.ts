@@ -4,7 +4,7 @@
  * Web edits are recorded with agent id "web" and stance "confirmed" (the user did it).
  */
 import type { Db } from "./db.js";
-import type { Principal, Stance } from "./core.js";
+import { checkQuota, type Principal, type Stance } from "./core.js";
 import { buildPath, LIMITS } from "./config.js";
 import { indexAfterWrite } from "./retrieval.js";
 
@@ -38,8 +38,14 @@ export async function newRevision(db: Db, p: Principal, d: any, body: string, ki
   return { id: d.id, revision };
 }
 
-/** Publish web edits with best-effort indexing in the same transaction. */
-async function editRevision(db: Db, p: Principal, d: any, body: string, kind: string, stance?: Stance, status?: string) {
+/** Publish web edits with best-effort indexing in the same transaction.
+ *  Every revision stores a full body, so it grows the space's bytes: enforce the byte quota unless the change
+ *  only removes or hides content (deleting an entry, archiving, discarding a proposed change). */
+async function editRevision(db: Db, p: Principal, d: any, body: string, kind: string, stance?: Stance, status?: string, { quota = true } = {}) {
+  if (quota) {
+    const full = await checkQuota(db, p);
+    if (full) return full;
+  }
   const revised = await newRevision(db, p, d, body, kind, stance, status);
   await indexAfterWrite(db, p, [revised.id]);
   return revised;
@@ -61,7 +67,7 @@ export async function updateEntry(db: Db, p: Principal, input: { id: string; exp
     if (text.length > 2000) return err("limit", "entry too long (max 2000 chars)");
     lines[i] = `- ${m[1]} · confirmed · ${m[3]} — ${text}`;
   }
-  return editRevision(db, p, d, lines.join("\n"), `${input.action}_entry`);
+  return editRevision(db, p, d, lines.join("\n"), `${input.action}_entry`, undefined, undefined, { quota: input.action !== "delete" });
 }
 
 /** Mark the current revision as confirmed by the user (no content change). */
@@ -82,20 +88,21 @@ export async function editDocument(db: Db, p: Principal, input: { id: string; ex
   return editRevision(db, p, d, input.body, "replace");
 }
 
-/** Restore an older revision's body as a new confirmed revision. */
-export async function restoreRevision(db: Db, p: Principal, input: { id: string; revision: number }) {
+/** Restore an older revision's body as a new confirmed revision. `discard` (rolling back a proposed change) skips
+ *  the byte quota so a full space can still reject what an agent wrote. */
+export async function restoreRevision(db: Db, p: Principal, input: { id: string; revision: number }, { discard = false } = {}) {
   const d = await lockDoc(db, p, input.id);
   if (!d) return err("not_found");
   const [r] = await db.query("select body from revisions where document_id=$1 and revision=$2", [d.id, input.revision]);
   if (!r) return err("not_found", "revision not found");
-  return editRevision(db, p, d, r.body, "restore", "confirmed", "active");
+  return editRevision(db, p, d, r.body, "restore", "confirmed", "active", { quota: !discard });
 }
 
 export async function setDocumentStatus(db: Db, p: Principal, input: { id: string; status: "active" | "archived" }) {
   const d = await lockDoc(db, p, input.id);
   if (!d) return err("not_found");
   if (["guide", "profile"].includes(d.shape)) return err("forbidden", "the guide and profile can't be archived");
-  return editRevision(db, p, d, d.body, "meta", "confirmed", input.status);
+  return editRevision(db, p, d, d.body, "meta", "confirmed", input.status, { quota: input.status !== "archived" });
 }
 
 /** Permanently delete a document and its whole history. */
@@ -183,6 +190,8 @@ export async function moveEntryBetweenDocs(db: Db, p: Principal, input: { id: st
   if (target.body.split("\n").includes(input.line)) return err("conflict", "That topic already has this note.");
   const body = appendLogLine(target.body, target.shape, input.line);
   if (Buffer.byteLength(body) > LIMITS.bodyBytes) return err("limit", "This topic is full.");
+  const full = await checkQuota(db, p);
+  if (full) return full;
   lines.splice(index, 1);
   await newRevision(db, p, source, lines.join("\n"), "move_out");
   const moved = await newRevision(db, p, target, body, "move_in");
@@ -209,7 +218,9 @@ export async function moveArtifact(db: Db, p: Principal, input: { id: string; to
   const path = buildPath("artifact", d.slug, topic.slug);
   const [other] = await db.query("select id from documents where space_id=$1 and path=$2", [p.spaceId, path]);
   if (other) return err("conflict", "That topic already has a document with this name.");
+  const full = await checkQuota(db, p); // before moving: a rejected revision must not leave the path changed
+  if (full) return full;
   await db.query("update documents set topic_id=$1, path=$2 where id=$3", [topic.id, path, d.id]);
   await db.query("update topics set updated_at=now() where id=$1", [d.topic_id]);
-  return editRevision(db, p, { ...d, topic_id: topic.id }, d.body, "move");
+  return editRevision(db, p, { ...d, topic_id: topic.id }, d.body, "move", undefined, undefined, { quota: false });
 }
