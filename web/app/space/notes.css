@@ -54,7 +54,6 @@
 .note-list-empty { padding: 16px; color: var(--mut); font-size: 14px; }
 .note-list-disclosure { border-bottom: 1px solid var(--line); }
 .note-list-disclosure summary { padding: 0 16px; min-height: 44px; align-content: center; cursor: pointer; color: var(--mut); font-size: 13px; }
-.topic-rename-trigger > button { display: none; }
 
 .note-pane { min-width: 0; }
 .note-placeholder { display: grid; min-height: 70dvh; align-content: center; justify-items: center; gap: 12px; color: var(--mut); }

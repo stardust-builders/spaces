@@ -41,7 +41,6 @@ export function TopicForm({ topic, triggerClass }: { topic?: Topic; triggerClass
 
 export function TopicActions({ topic }: { topic: Topic }) {
   const router = useRouter();
-  const rename = useRef<HTMLDivElement>(null);
   const [hide, setHide] = useState(false);
   const id = topic.id;
   if (!id || topic.slug === "inbox") return null;
@@ -55,7 +54,6 @@ export function TopicActions({ topic }: { topic: Topic }) {
       danger={false} onDone={() => router.push("/space/t/inbox")} />
   </>;
   const items: (OverflowItem | "sep")[] = [
-    { label: "Rename", icon: "edit", onSelect: () => rename.current?.querySelector("button")?.click() },
     ...(topic.status !== "paused" ? [statusOption("paused", "Pause", "clock")] : []),
     ...(topic.status !== "done" ? [statusOption("done", "Mark done", "check")] : []),
     ...(topic.status !== "active" ? [statusOption("active", "Mark active", "refresh")] : []),
@@ -64,7 +62,7 @@ export function TopicActions({ topic }: { topic: Topic }) {
       confirm: { title: `Archive “${topic.title}”?`, body: "It moves out of your topic list. You can reopen it from a saved link.", confirmLabel: "Archive topic" },
     }] : []),
   ];
-  return <><OverflowActions label="Topic actions" items={items} /><div ref={rename} className="topic-rename-trigger"><TopicForm topic={topic} /></div></>;
+  return <><TopicForm topic={topic} /><OverflowActions label="Topic actions" items={items} /></>;
 }
 
 export function HideStarter({ topic }: { topic: Topic }) {
