@@ -6,6 +6,8 @@ import type { InviteFeedback } from "@/lib/invite-state";
 import { InviteShell } from "@/components/invites/InviteShell";
 import { InviteForm } from "@/components/invites/InviteForm";
 import { activate } from "./actions";
+import { atSignupCap, inviteOnly } from "../../../src/identity";
+import { db } from "@/lib/db";
 import { connectedApp } from "../../../src/connect-apps";
 import { SignInChoices } from "@/components/invites/SignInChoices";
 
@@ -30,6 +32,8 @@ export default async function Activate({ searchParams }: { searchParams: Promise
   }
 
   const pending = await getPending();
+  // Open signup with room left: a held sign-in from the invite-only days just signs in again and gets a space.
+  if (pending && !inviteOnly() && !(await atSignupCap(db()).catch(() => true))) redirect("/auth/login");
   if (!pending) return (
     <InviteShell>
       <h1>Sign in to continue</h1>

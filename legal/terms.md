@@ -1,6 +1,6 @@
 # Terms of Service
 
-Effective 22 November 2026
+Effective 13 December 2026
 
 ## Your agreement with Spaces
 
@@ -8,13 +8,13 @@ These terms apply to your use of the [Spaces website](https://spacesmem.com), yo
 
 You must be at least 16 and able to enter into a contract under the law that applies to you. If you use Spaces on behalf of an organization, you confirm that you have authority to accept these terms for it. The [Privacy Policy](https://spacesmem.com/privacy) explains how we handle personal data and how you can exercise your privacy rights.
 
-## The free beta
+## Free early access
 
 Spaces gives you a shared place to keep notes, topics, a profile, and skills for the AI apps you choose to connect. You can review and edit your content in the web app and use the Model Context Protocol (MCP) to let supported apps work with it.
 
-Spaces is a free, invite-only beta and we collect no payments. We will update these terms and the Privacy Policy and notify users before introducing a paid plan. If we later offer a paid plan, you can decide whether to subscribe after seeing the price and plan terms.
+Spaces is free during early access and we collect no payments. We will update these terms and the Privacy Policy and notify users before introducing a paid plan. If we later offer a paid plan, you can decide whether to subscribe after seeing the price and plan terms.
 
-During the beta we may change features, limit usage, or end the service as we learn what works. For example, we may adjust how much content an account can store or how often an app can make requests. Use the export feature to keep your own copy of important notes.
+During early access we may change features, limit usage, or end the service as we learn what works. For example, we may adjust how much content an account can store or how often an app can make requests. Use the export feature to keep your own copy of important notes.
 
 ## Your account and connections
 
@@ -49,13 +49,13 @@ We own or license the Spaces software, design, and branding. You may use them as
 
 You can stop using Spaces at any time. You can delete your account in **Settings → Account** or request deletion by email. Download a Markdown export from **Settings → Export** first if you want a copy. Once your content is permanently deleted from the active service, you may lose access to earlier versions as well as the current notes. The Privacy Policy explains our deletion and backup timelines.
 
-We may suspend access while we investigate a serious security or abuse issue, or end access for a material breach of these terms. We may also suspend or end access if the law requires it or if we discontinue the beta. Where practical and lawful, we will give you notice and a reasonable chance to export your data before access ends. We may act immediately when needed to protect users, meet a legal obligation, or keep the service secure.
+We may suspend access while we investigate a serious security or abuse issue, or end access for a material breach of these terms. We may also suspend or end access if the law requires it or if we discontinue the service. Where practical and lawful, we will give you notice and a reasonable chance to export your data before access ends. We may act immediately when needed to protect users, meet a legal obligation, or keep the service secure.
 
 ## Availability and liability
 
-We provide the beta “as is” and “as available.” To the extent the law allows, we make no warranties about uptime, accuracy, fitness for a particular purpose, or uninterrupted access. An app may be unavailable, misunderstand a note, or make an incorrect edit. Check important information in the web app before relying on it.
+We provide Spaces “as is” and “as available.” To the extent the law allows, we make no warranties about uptime, accuracy, fitness for a particular purpose, or uninterrupted access. An app may be unavailable, misunderstand a note, or make an incorrect edit. Check important information in the web app before relying on it.
 
-To the extent permitted by law, we are not liable for indirect or consequential losses arising from your use of Spaces, such as lost profits or lost business. Our total liability for claims arising from the service or these terms is capped at USD 50 during the free beta. This cap and the other limits apply only where permitted by law. You retain all mandatory consumer rights and any remedies that the law says cannot be excluded, including remedies for fraud where applicable.
+To the extent permitted by law, we are not liable for indirect or consequential losses arising from your use of Spaces, such as lost profits or lost business. Our total liability for claims arising from the service or these terms is capped at USD 50 while Spaces is free. This cap and the other limits apply only where permitted by law. You retain all mandatory consumer rights and any remedies that the law says cannot be excluded, including remedies for fraud where applicable.
 
 ## Changes to these terms
 

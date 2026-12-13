@@ -8,7 +8,7 @@ One shared memory for all your AI apps.
 
 Tell ChatGPT about your project today, and Claude already knows it tomorrow. No upkeep.
 
-[![Invite-only beta](https://img.shields.io/badge/status-invite--only_beta-8b7cf6?style=flat-square)](https://spacesmem.com)
+[![Early access](https://img.shields.io/badge/status-early_access-8b7cf6?style=flat-square)](https://spacesmem.com)
 [![MCP](https://img.shields.io/badge/MCP-remote_server-1f1d2e?style=flat-square)](#-get-started)
 [![ChatGPT](https://img.shields.io/badge/ChatGPT-1f1d2e?style=flat-square&logo=openai&logoColor=white)](#-get-started)
 [![Claude](https://img.shields.io/badge/Claude-1f1d2e?style=flat-square&logo=anthropic&logoColor=white)](#-get-started)
@@ -54,12 +54,12 @@ Every release is tested three ways: no memory, Spaces, and perfect memory. Space
 ## 🚀 Get started
 
 **All you need:**
-- 🎟️ An invite code (or a spot on the waitlist)
+- 🆓 A free Spaces account
 - 🤖 Any AI app that supports MCP connectors
 
-### Use the hosted beta
+### Use the hosted service
 
-Go to [spacesmem.com](https://spacesmem.com), join with your invite code, and connect your apps.
+Go to [spacesmem.com](https://spacesmem.com), create a free account, and connect your apps.
 
 ### Connect an MCP client
 

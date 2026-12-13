@@ -218,3 +218,17 @@ describe("export", () => {
     expect(files["/skills/maintaining-context/SKILL.md"]).toMatch(/^---\nname: maintaining-context/);
   });
 });
+
+describe("create_topic parent", () => {
+  it("rejects a parent topic from another space and accepts one from its own", async () => {
+    const foreign: any = await core.write(db, other, { stance: "confirmed", shape: "overview",
+      create_topic: { title: "Intruder topic", slug: "intruder-topic", confirm: true }, fields: { title: "Intruder topic", body: "# Intruder" } });
+    const mk = (slug: string, parent_id: string) => core.write(db, p, { stance: "confirmed", shape: "overview", confirm_create: true,
+      create_topic: { title: slug, slug, parent_id, confirm: true }, fields: { title: slug, body: "# " + slug } } as any);
+    expect(await mk("child-of-foreign", foreign.topic_id)).toMatchObject({ error: "invalid_input" });
+    expect(await mk("child-of-garbage", "not-a-uuid")).toMatchObject({ error: "invalid_input" });
+    const ok: any = await mk("child-of-own", topicId);
+    expect(ok.error).toBeUndefined();
+    expect(ok.topic_id).toBeTruthy();
+  });
+});

@@ -4,7 +4,7 @@ The technical reference for Spaces: MCP tools, local setup, environment variable
 
 Hosted remote MCP server that gives all of your AI agents (ChatGPT, Claude Code, Grok Bot, …) one shared, versioned Markdown context space: a profile, skills (`SKILL.md`), an inbox, and topics with an overview, an append-only log and artifacts.
 
-Spaces is in invite-only beta. The web app is at [spacesmem.com](https://spacesmem.com), and the hosted MCP endpoint is `https://mcp.spacesmem.com/mcp`. The hosted service uses Vercel, Neon and WorkOS AuthKit.
+Spaces is in free early access (open signup). The web app is at [spacesmem.com](https://spacesmem.com), and the hosted MCP endpoint is `https://mcp.spacesmem.com/mcp`. The hosted service uses Vercel, Neon and WorkOS AuthKit.
 
 ## Tools (v0.3)
 

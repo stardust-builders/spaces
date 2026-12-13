@@ -306,6 +306,9 @@ async function create(db: Db, p: Principal, input: WriteInput) {
       if (ct.confirm !== true) return err("confirm_required", "creating a topic needs create_topic.confirm=true (explicit user signal)");
       if (!SLUG_RE.test(ct.slug ?? "")) return err("invalid_path", "create_topic.slug must be lowercase words joined by '-'");
       if (ct.visibility && !["private", "published"].includes(ct.visibility)) return err("invalid_input", "bad visibility");
+      // A parent must be a topic in this space: an unchecked id could point at another tenant's topic (or fail the uuid cast).
+      if (ct.parent_id && !(await db.query("select 1 from topics where id::text=$1 and space_id=$2", [ct.parent_id, p.spaceId]))[0])
+        return err("invalid_input", "create_topic.parent_id must be a topic in this space");
       await lockTopic(db, p, ct.slug);
       const existingTopic = async () => {
         const [existing] = await db.query("select t.id, d.id as overview_id, d.path, d.revision from topics t left join documents d on d.topic_id=t.id and d.shape='overview' where t.space_id=$1 and t.slug=$2", [p.spaceId, ct.slug]);

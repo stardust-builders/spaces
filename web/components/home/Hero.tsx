@@ -29,7 +29,10 @@ function MemoryDemo() {
 }
 
 export function Hero({ signedIn }: { signedIn: boolean }) {
-  const cta = <Link className="lp-cta" href={signedIn ? "/space" : access().cta.href}>{signedIn ? "Open my space" : access().cta.label} <span aria-hidden="true">→</span></Link>;
+  // Sign-up leaves the site (AuthKit), so it's a plain link: a Next <Link> would prefetch it and hit a CORS error.
+  const cta = signedIn
+    ? <Link className="lp-cta" href="/space">Open my space <span aria-hidden="true">→</span></Link>
+    : <a className="lp-cta" href={access().cta.href}>{access().cta.label} <span aria-hidden="true">→</span></a>;
   const apps = <div className="lp-apps">
     <div className="lp-works">Works with the apps you already use</div>
     <ul aria-label="Supported apps">
