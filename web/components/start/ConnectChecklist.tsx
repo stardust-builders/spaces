@@ -7,7 +7,7 @@ import { APP_NAMES, matchApp, type ConnectApp } from "../../../src/connect-apps"
 
 import { ConnectSteps } from "@/lib/connect-steps";
 import { GROK_PROMPT, MCP_URL, SPACE_INSTRUCTION } from "@/lib/config";
-import { CHATGPT_LINK, CLAUDE_CODE_SETUP_COMMAND, CLAUDE_LINK, CHAT_LINKS, GROK_BUILD_LINK } from "@/lib/connect";
+import { CHATGPT_LINK, CLAUDE_CODE_SETUP_COMMAND, CLAUDE_LINK, CHAT_LINKS, GROK_BUILD_LINK, LISTING } from "@/lib/connect";
 import { FIRST_IMPORT, FIRST_RECALL } from "@/lib/import-prompt";
 import { BrandLogo, isBrandApp, SpacesMark } from "@/components/Brand";
 import { M } from "@/components/Marks";
@@ -55,12 +55,11 @@ function OptionalSteps({ children }: { children: ReactNode }) {
  * What "Connect" opens for each app: that app's own way to add Spaces, for a phone or a computer.
  * - Claude: a link that opens Claude's add-connector form with Spaces filled in. The Claude app can't add connectors,
  *   so on a phone the link is pasted into the browser's address bar (a tapped link would open the app instead).
- * - ChatGPT: custom MCP apps can only be added on chatgpt.com, so phones paste its link into the browser too.
+ * - ChatGPT: a button that opens the public Spaces listing in ChatGPT, on any device.
  * - Grok: the main Grok adds Spaces itself from a chat message, on any device, also for the person's other Grok agents.
  * Every app hands off to Spaces sign-in, then offers the custom instruction and the import prompt.
  */
 function ConnectPanel({ app, phone, email, connected, imported }: { app: ConnectApp; phone: boolean; email?: string | null; connected: boolean; imported: boolean }) {
-  const toast = useToast();
   const name = APP_NAMES[app];
   const browser = <>Open Safari or Chrome and paste it in the address bar, <b>not</b> in the {name} app.</>;
   const appNote = <p className="connect-panel-note">The {name} app can&apos;t add Spaces, so do this once in your phone&apos;s browser. After that, Spaces works in the {name} app too.</p>;
@@ -109,24 +108,12 @@ function ConnectPanel({ app, phone, email, connected, imported }: { app: Connect
   </div>;
 
   if (app === "chatgpt") return <div className="connect-panel">
-    {phone && appNote}
     <ol className="manual-steps">
-      {phone ? <>
-        <Step title="Copy the ChatGPT link"><CopyButton text={CHATGPT_LINK} label="Copy ChatGPT link" copiedLabel="Copied" className="btn btn-primary connect-open" /></Step>
-        <Step title="Open it in your browser"><p>{browser} Sign in to ChatGPT if asked, then choose <b>+</b> and <b>Add custom MCP server</b>.</p></Step>
-      </> : <Step title="Open ChatGPT">{ext(CHATGPT_LINK, "Open ChatGPT", true, () => {
-        navigator.clipboard?.writeText(MCP_URL).then(() => toast("Spaces link copied. Paste it in ChatGPT."), () => {});
-      })}<p>In <b>Plugins</b>, choose <b>+</b>, then <b>Add custom MCP server</b>.</p></Step>}
-      <Step title="Fill in the form">
-        <div className="manual-form">
-          <div className="manual-field"><span>Name</span><CopyField text="Spaces" ariaLabel="Copy name" /></div>
-          <div className="manual-field is-wrap"><span>Server URL</span><CopyField text={MCP_URL} ariaLabel="Copy server URL" /></div>
-        </div>
-        <p className="manual-note">Authentication: <b>OAuth</b>. Tick the box to trust the app.</p>
-      </Step>
-      {signIn(<>Choose <b>Create</b>.</>)}
+      <Step title="Add Spaces to ChatGPT">{ext(LISTING.chatgpt ?? CHATGPT_LINK, "Add to ChatGPT")}<p>ChatGPT opens the Spaces listing.</p></Step>
+      {signIn(<>Choose <b>Connect</b>.</>)}
     </ol>
     <small className="connect-panel-fallback">Also works in Codex.</small>
+    <a className="morelink" href="/docs#manual-setup">Need another way?</a>
     <OptionalSteps>{instruction}{importStep}</OptionalSteps>
   </div>;
 

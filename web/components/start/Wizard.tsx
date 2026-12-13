@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { APP_NAMES, DAILY_APPS, connectOption, isConnectApp, isPublicDailyApp, type ConnectApp } from "../../../src/connect-apps";
 import { parseOtherApps, setupProgress, type SetupProgress, type SetupStep } from "../../../src/setup-progress";
 import { ConnectSteps } from "@/lib/connect-steps";
-import { CLAUDE_ACCOUNT_NOTE, CHAT_LINKS, CLAUDE_LINK, CHATGPT_LINK, GROK_LINK } from "@/lib/connect";
+import { CLAUDE_ACCOUNT_NOTE, CHAT_LINKS, CLAUDE_LINK, CHATGPT_LINK, GROK_LINK, LISTING } from "@/lib/connect";
 import { MCP_URL } from "@/lib/config";
 import { CopyButton } from "@/components/ui/client";
 import { M } from "@/components/Marks";
@@ -34,8 +34,10 @@ async function saveProgress(update: ProgressUpdate): Promise<SetupProgress> {
 
 // Runs inside the tap on an app: opens that app's add-Spaces page (and copies the link it will ask for) so the friend needs no second tap.
 function launch(app: ConnectApp) {
-  const web: Partial<Record<ConnectApp, string>> = { claude: CLAUDE_LINK, chatgpt: CHATGPT_LINK, grok: GROK_LINK };
-  if (app !== "claude" && app !== "other") void navigator.clipboard?.writeText(MCP_URL).catch(() => {});
+  const web: Partial<Record<ConnectApp, string>> = { claude: CLAUDE_LINK, chatgpt: LISTING.chatgpt ?? CHATGPT_LINK, grok: GROK_LINK };
+  // The ChatGPT listing needs no pasted URL; the manual route does.
+  const listed = app === "chatgpt" && LISTING.chatgpt;
+  if (app !== "claude" && app !== "other" && !listed) void navigator.clipboard?.writeText(MCP_URL).catch(() => {});
   if (web[app]) window.open(web[app], "_blank", "noopener,noreferrer");
 }
 

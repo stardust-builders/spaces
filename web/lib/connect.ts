@@ -1,9 +1,14 @@
 import { MCP_URL, WEB_URL } from "./config";
 
-// Set these when the directory listings are published. Until then, open the app's setup page.
-export const LISTING: { claude: string | null; chatgpt: string | null } = { claude: null, chatgpt: null };
+// Public directory listings: a one-click "Add to <app>" button opens them. Set Claude's when Anthropic approves it; until then
+// the app's own setup page opens.
+export const LISTING: { claude: string | null; chatgpt: string | null } = {
+  claude: null,
+  chatgpt: "https://chatgpt.com/plugins/plugin_asdk_app_6b03313866e88191a0f56dab0ca35207",
+};
 
 export const CLAUDE_LINK = `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Spaces&connectorUrl=${encodeURIComponent(MCP_URL)}`;
+/** ChatGPT's plugins page, where the manual (custom connector) setup starts. The one-click button opens LISTING.chatgpt instead. */
 export const CHATGPT_LINK = "https://chatgpt.com/plugins";
 export const GEMINI_LINK = "https://gemini.google.com/";
 export const GEMINI_CONNECTORS_LINK = "https://gemini.google.com/customize/connectors";
