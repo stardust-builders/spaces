@@ -138,6 +138,14 @@ describe("OAuth (AuthKit) auth", () => {
     expect(id).toMatchObject({ kind: "account", accountId: expect.not.stringMatching(existingAccount) });
   });
 
+  it("does not link an OAuth token whose email_verified claim is false", async () => {
+    const token = await sign({ sub: "user_unverified_jwt", email: "Michael@example.com", email_verified: false });
+    expect((await mcpList(token)).status).toBe(200);
+    const [acc] = await db.query("select id from accounts where external_id='user_unverified_jwt'");
+    expect(acc.id).not.toBe(existingAccount);
+    expect(await db.query("select sub from account_identities where sub='user_unverified_jwt'")).toEqual([]);
+  });
+
   it("tells a person held at the signup cap that signups are full and they're on the waitlist", async () => {
     vi.stubEnv("INVITE_ONLY", "0");
     vi.stubEnv("SIGNUP_CAP", "0");
