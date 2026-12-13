@@ -88,6 +88,28 @@ describe("runtime role (spaces_runtime)", () => {
     }
   });
 
+  it("holds new signups on the waitlist once the account cap is reached", async () => {
+    const prev = [process.env.INVITE_ONLY, process.env.SIGNUP_CAP, process.env.ADMIN_EMAILS];
+    Object.assign(process.env, { INVITE_ONLY: "0", ADMIN_EMAILS: "admin@example.com" });
+    try {
+      const counted = (await owner.query("select count(*)::int n from accounts where email is null or email !~ '^e2e\\+[a-z0-9-]+@spacesmem\\.test$'"))[0].n;
+      await owner.query("insert into accounts (email) values ('e2e+capcheck-x@spacesmem.test')");
+      process.env.SIGNUP_CAP = String(counted + 1);
+      expect(await resolveAccount(db, { sub: "user_cap1", email: "cap1@example.com" }, { source: "web" })).toMatchObject({ kind: "account" });
+      expect(await resolveAccount(db, { sub: "user_cap2", email: "cap2@example.com" }, { source: "web" })).toMatchObject({ kind: "held" });
+      // Known people and admins still get in at the cap, and an invite code lets a waiting person in.
+      expect(await resolveAccount(db, { sub: "user_cap1", email: "cap1@example.com" }, { source: "web" })).toMatchObject({ kind: "account" });
+      expect(await resolveAccount(db, { sub: "user_cap_admin", email: "admin@example.com" }, { source: "web" })).toMatchObject({ kind: "account" });
+      const [code] = await generateCodes(db, { createdBy: (await resolveAccount(db, { sub: "user_cap_admin", email: "admin@example.com" }) as { accountId: string }).accountId });
+      expect(await resolveAccount(db, { sub: "user_cap2", email: "cap2@example.com" }, { invite: code, source: "web" })).toMatchObject({ kind: "account" });
+      // Raising the cap lets the next person straight in.
+      process.env.SIGNUP_CAP = String(counted + 10);
+      expect(await resolveAccount(db, { sub: "user_cap3", email: "cap3@example.com" }, { source: "mcp:x" })).toMatchObject({ kind: "account" });
+    } finally {
+      ["INVITE_ONLY", "SIGNUP_CAP", "ADMIN_EMAILS"].forEach((k, i) => { if (prev[i] === undefined) delete process.env[k]; else process.env[k] = prev[i]; });
+    }
+  });
+
   it("can't read or write note content outside a tenant scope", async () => {
     const p = await newPrincipal(db, "victim");
     expect((await owner.query("select count(*)::int n from documents where account_id=$1", [p.accountId]))[0].n).toBeGreaterThan(0);

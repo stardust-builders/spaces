@@ -61,6 +61,7 @@ Other admin commands: `revoke-token <token>`, `export <accountId> <dir>` (writes
 | `PUBLIC_BASE_URL` | MCP origin, default `https://mcp.spacesmem.com`. The OAuth resource is `<base>/mcp`. Set this to your tunnel URL for local OAuth testing. |
 | `PUBLIC_WEB_URL` | Web origin used in MCP activation messages and CLI invite links. Defaults to `https://spacesmem.com`. |
 | `INVITE_ONLY` | Set to `1` to require an invite for new accounts or `0` to allow open signup. Defaults to `1` in production. Set the same value on both services. |
+| `SIGNUP_CAP` | With `INVITE_ONLY=0`, the most accounts open signup creates (throwaway e2e accounts don't count). Past it, new people join the waitlist, and an invite code still lets them in. Unset means no cap. Set the same value on both services. |
 | `INVITE_BYPASS_EMAILS` | Comma-separated verified reviewer emails that can join without a code. Set it on both services. |
 | `ADMIN_EMAILS` | Comma-separated admin emails for the web admin pages and the CLI issuer. When unset, no email receives admin access. |
 | `OAUTH_EXTRA_AUDIENCES` | Additional comma-separated full JWT audiences (`https://host/mcp`). All four production MCP resources (mcp.spacesmem.com, spaces.stardust.builders, mcp.stardust.builders, spaces-phi-nine.vercel.app) are accepted automatically when a production origin is configured. |

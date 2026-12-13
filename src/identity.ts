@@ -52,6 +52,27 @@ async function hold(db: Db, sub: string, email: string | null, source: string, f
   };
 }
 
+/** Invite-only signup: on by default in production. With it off, `SIGNUP_CAP` still bounds open signup. */
+export const inviteOnly = () => (process.env.INVITE_ONLY ?? (process.env.NODE_ENV === "production" ? "1" : "0")) === "1";
+
+/** Maximum number of accounts for open signup (`SIGNUP_CAP`, unset = no cap). Past it, new people join the waitlist,
+ *  and an invite code still lets them in. Throwaway e2e accounts don't count, so a test run can't block a real signup. */
+export function signupCap(): number | null {
+  const n = Number(process.env.SIGNUP_CAP);
+  return Number.isInteger(n) && n >= 0 && process.env.SIGNUP_CAP?.trim() ? n : null;
+}
+
+export async function countedAccounts(db: Db): Promise<number> {
+  const [r] = await db.query<{ n: number }>(
+    "select count(*)::int n from accounts where email is null or email !~ '^e2e\\+[a-z0-9-]+@spacesmem\\.test$'");
+  return Number(r?.n ?? 0);
+}
+
+export async function atSignupCap(db: Db): Promise<boolean> {
+  const cap = signupCap();
+  return cap !== null && await countedAccounts(db) >= cap;
+}
+
 /** Serialize first logins so a web and app login cannot provision twice or leave a stale waitlist row. */
 async function lockIdentity(tx: Db, sub: string, verifiedEmail: string | null) {
   await tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", ["identity:sub:" + sub]);
@@ -66,10 +87,9 @@ export async function resolveAccount(db: Db, id: Identity, opts: ResolveOptions 
   const known = await knownAccount(db, id.sub);
   if (known) return { kind: "account", accountId: known };
 
-  const inviteOnly = (process.env.INVITE_ONLY ?? (process.env.NODE_ENV === "production" ? "1" : "0")) === "1";
   // Admins always get in, so an admin who deleted their account can sign back in and still reach /admin.
   const bypass = verifiedEmail && [...adminEmails(), ...emailList(process.env.INVITE_BYPASS_EMAILS)].includes(verifiedEmail);
-  const gated = inviteOnly && !bypass;
+  const gated = !bypass && (inviteOnly() || await atSignupCap(db));
   try {
     return await db.transaction(async (tx) => {
       await lockIdentity(tx, id.sub, verifiedEmail);

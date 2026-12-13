@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BrandLogo, SpacesMark, type BrandApp } from "@/components/Brand";
 import { DemoFit } from "./DemoFit";
+import { access } from "@/lib/access";
 
 // Mockup D0/M0.
 const APPS: [string, BrandApp][] = [["ChatGPT", "chatgpt"], ["Claude", "claude"], ["Gemini", "gemini"], ["Grok", "grok-bot"]];
@@ -43,7 +44,7 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
       </header>
       <main id="main" className="lp-main">
         <div className="lp-copy">
-          <div className="lp-badge"><span aria-hidden="true" />Invite-only beta</div>
+          <div className="lp-badge"><span aria-hidden="true" />{access().badge}</div>
           <h1>Say it once.<br /><i>Every AI remembers.</i></h1>
           <p className="lp-lede">One shared memory for all your AI agents.</p>
           <div className="lp-cta-d">{cta}</div>

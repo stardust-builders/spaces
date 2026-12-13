@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
+import { access } from "@/lib/access";
 
 const BENEFITS = [
   { icon: "agents", title: "Works across apps.", text: "Claude, ChatGPT, Grok and others read and write the same notes. Switch apps without starting over." },
@@ -76,7 +77,7 @@ export function Privacy() {
       <div className="home-wrap home-privacy">
         <div>
           <h2 id="privacy-title">Private by default.</h2>
-          <p className="home-lede">Spaces is a small, invite-only beta run by Michael Imas. Here&apos;s the short version of our <Link href="/privacy">privacy policy</Link>.</p>
+          <p className="home-lede">Spaces is {access().about}, run by Michael Imas. Here&apos;s the short version of our <Link href="/privacy">privacy policy</Link>.</p>
         </div>
         <ul role="list">
           {AGREEMENTS.map((text) => <li key={text}><Icon name="check" size={18} /><span>{text}</span></li>)}
