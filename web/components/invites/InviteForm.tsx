@@ -32,7 +32,7 @@ function signInHref(invite: string, app: string | undefined, method?: string) {
   return "/auth/login?" + params + (method === "google" ? "&method=google" : "");
 }
 
-export function InviteForm({ mode, initial, action, check, fromLink = false, signInFailed = false, redeem, app }: {
+export function InviteForm({ mode, initial, action, check, fromLink = false, signInFailed = false, redeem, app, full = false }: {
   mode: "join" | "activate";
   initial: { input: string; feedback: InviteFeedback | null };
   action: InviteAction;
@@ -42,6 +42,8 @@ export function InviteForm({ mode, initial, action, check, fromLink = false, sig
   /** Already signed in but waiting for a code: the form redeems the code directly, in one tap. */
   redeem?: InviteAction;
   app?: string;
+  /** Open signup that reached its cap (not invite-only): say signups are full, the code is the way in now. */
+  full?: boolean;
 }) {
   const [typed, setInput] = useState<string | null>(null);
   const [blurred, setBlurred] = useState<InviteFormState | null>(null);
@@ -105,7 +107,10 @@ export function InviteForm({ mode, initial, action, check, fromLink = false, sig
       {mode === "join" && fromLink && feedback?.status === "ok" && feedback.inviter && <p className="invite-chip">{feedback.inviter} invited you</p>}
       <h1>{mode === "join" ? "Join Spaces" : "Almost there"}</h1>
       <p className="invite-intro">
-        {mode === "activate" ? "Spaces is invite-only for now. Enter your code to open your space."
+        {mode === "activate" ? (full ? "Signups are full right now, and you’re on the waitlist. Have an invite code? Enter it to open your space now."
+          : "Spaces is invite-only for now. Enter your code to open your space.")
+          : full ? (redeem ? "Signups are full right now, and you’re on the waitlist. Have an invite code? Use it to open your space now."
+            : "Signups are full right now. Have an invite code? It still gets you in.")
           : redeem ? "Use your invite to open your space." : "One shared memory for all your AI agents."}
       </p>
       {signInFailed && <p className="invite-feedback is-error invite-retry" role="alert">Sign-in didn’t finish. You can try again below.</p>}

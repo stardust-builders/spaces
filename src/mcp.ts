@@ -7,6 +7,7 @@ import { z } from "zod";
 import { scoped, type Db } from "./db.js";
 import type { HeldPrincipal } from "./auth.js";
 import { publicWebUrl } from "./invites.js";
+import { inviteOnly } from "./identity.js";
 import * as core from "./core.js";
 import { ROOT_GUIDE } from "./seed.js";
 import { ACTIVITY, KINDS, getContext, remember } from "./context.js";
@@ -247,7 +248,10 @@ function mcpServer() {
   return new McpServer({ ...SERVER_INFO, websiteUrl: web, icons: [{ src: `${web}/logo.png`, mimeType: "image/png" }] }, { instructions: GENERIC_INSTRUCTIONS });
 }
 
-export function activationMessage() {
+/** What a held (not yet activated) account sees. Held while signup is open means the signup cap was reached. */
+export function activationMessage(invitesOnly = inviteOnly()) {
+  if (!invitesOnly) return "Spaces signups are full right now, and this account is on the waitlist. You'll get in as soon as a spot opens up. " +
+    "Have an invite code? You can activate now at " + publicWebUrl() + "/activate.";
   return "Spaces is invite-only, and this account isn't activated yet. Activation is available through the invite link or with an invite code at " +
     publicWebUrl() + "/activate.";
 }

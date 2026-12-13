@@ -42,6 +42,8 @@ export default async function Activate({ searchParams }: { searchParams: Promise
     </InviteShell>
   );
 
+  // Past this point with open signup means the signup cap is reached: the person is on the waitlist.
+  const full = !inviteOnly();
   const reason = takeParam(params.reason);
   let feedback: InviteFeedback | null = null;
   if (reason === "used" || reason === "invalid" || reason === "rate_limited") feedback = { status: reason };
@@ -49,9 +51,10 @@ export default async function Activate({ searchParams }: { searchParams: Promise
 
   return (
     <InviteShell account={pending.email}>
-      <InviteForm mode="activate" initial={{ input: "", feedback }} action={activate} />
+      <InviteForm mode="activate" initial={{ input: "", feedback }} action={activate} full={full} />
       <p className="invite-footer"><strong>No code yet?</strong> {pending.email
         ? "You’re on the waitlist. We’ll email you when a spot opens up."
+        : full ? "You’re on the waitlist. Sign in again later to check for a spot."
         : "Ask someone who uses Spaces to invite you."}</p>
     </InviteShell>
   );

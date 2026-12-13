@@ -138,6 +138,33 @@ describe("OAuth (AuthKit) auth", () => {
     expect(id).toMatchObject({ kind: "account", accountId: expect.not.stringMatching(existingAccount) });
   });
 
+  it("tells a person held at the signup cap that signups are full and they're on the waitlist", async () => {
+    vi.stubEnv("INVITE_ONLY", "0");
+    vi.stubEnv("SIGNUP_CAP", "0");
+    vi.stubEnv("INVITE_BYPASS_EMAILS", "");
+    vi.stubEnv("ADMIN_EMAILS", "");
+    vi.stubEnv("PUBLIC_WEB_URL", "https://web.example/");
+    try {
+      const identity = { sub: "user_capped", email: "capped@example.com", client_id: "client_capped" };
+      const token = await sign(identity);
+      await rpc(token, "initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "claude-ai", version: "1" } });
+      expect(await db.query("select source from waitlist where sub=$1", [identity.sub])).toEqual([{ source: "mcp:client_capped" }]);
+      const { result } = await (await rpc(token, "tools/call", { name: "get_context", arguments: {} })).json();
+      expect(result.isError).toBe(true);
+      const text: string = result.content[0].text;
+      expect(text).toContain("signups are full right now");
+      expect(text).toContain("on the waitlist");
+      expect(text).toContain("invite code");
+      expect(text).toContain("https://web.example/activate");
+      expect(text).not.toContain("invite-only");
+      const otherRoute = await handle(new Request(cfg.baseUrl + "/export", { headers: { authorization: "Bearer " + token } }));
+      expect(otherRoute.status).toBe(403);
+      expect((await otherRoute.json()).message).toContain("signups are full right now");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("offers identical tools while held and accepts the existing JWT after activation", async () => {
     vi.stubEnv("INVITE_ONLY", "1");
     vi.stubEnv("INVITE_BYPASS_EMAILS", "");

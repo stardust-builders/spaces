@@ -32,7 +32,8 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ f
     <InviteShell account={pending ? pending.email : undefined} signOutTo={raw ? `/join?code=${encodeURIComponent(input)}` : "/join"}>
       {!raw && /\p{L}/u.test(name) && <p className="invite-chip">{name} invited you</p>}
       <InviteForm key={input} mode="join" signInFailed={Boolean(auth_error)} initial={{ input, feedback }} check={checkInvite} action={submitInvite}
-        fromLink={Boolean(raw)} app={isConnectApp(takeParam(app)) ? takeParam(app) : undefined} redeem={pending ? activate : undefined} />
+        fromLink={Boolean(raw)} app={isConnectApp(takeParam(app)) ? takeParam(app) : undefined} redeem={pending ? activate : undefined}
+        full={!inviteOnly()} />
     </InviteShell>
   );
 }
