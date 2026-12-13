@@ -223,11 +223,33 @@ export async function pendingNotes(tx: Db, p: Principal): Promise<number> {
   return r?.n ?? 0;
 }
 
-/** Month-to-date spend across all spaces (owner connection: the cap is global). */
-async function monthSpend(db: Db): Promise<number> {
-  const [r] = await db.query<{ usd: string }>("select coalesce(sum(cost_usd),0) usd from librarian_runs where started_at >= date_trunc('month', now())");
+let ledgerReady = false;
+/** Month-to-date spend across all spaces (owner/runtime connection: the cap is global), including in-flight
+ *  reservations on running rows and, once migration 011 is applied, runs deleted with their account.
+ *  `exceptRun` leaves one run out (its own spend is tracked in memory). */
+async function monthSpend(db: Db, exceptRun = -1): Promise<number> {
+  if (!ledgerReady) {
+    const [l] = await db.query<{ ok: boolean }>("select to_regclass('public.librarian_spend_ledger') is not null ok");
+    ledgerReady = !!l?.ok;
+  }
+  const [r] = await db.query<{ usd: string }>(
+    `select coalesce((select sum(cost_usd) from librarian_runs where started_at >= date_trunc('month', now()) and id <> $1), 0)
+          ${ledgerReady ? "+ coalesce((select cost_usd from librarian_spend_ledger where month = date_trunc('month', now())::date), 0)" : ""} usd`,
+    [exceptRun]);
   return Number(r?.usd ?? 0);
 }
+
+const CAP_LABEL: Record<string, string> = {
+  monthly_budget: "monthly budget reached", space_daily_budget: "space daily budget reached", space_monthly_budget: "space monthly budget reached",
+};
+/** One log line per blocked run, so caps show up in the platform logs. Ids and amounts only. */
+function capReached(reason: string, p: Principal, spent: number, cap: number) {
+  console.warn(`[librarian] ${CAP_LABEL[reason] ?? reason}: space=${p.spaceId} spent=$${spent.toFixed(4)} cap=$${cap.toFixed(2)}`);
+}
+
+/** Advisory lock keys: one per space (start a run), one for the overall budget (reserve before each model call). */
+const spaceLock = (tx: Db, p: Principal) => tx.query("select pg_advisory_xact_lock(hashtext($1))", [`spaces:librarian:space:${p.spaceId}`]);
+const budgetLock = (tx: Db) => tx.query("select pg_advisory_xact_lock(hashtext('spaces:librarian:budget'))");
 
 /** This space's spend today and this month (UTC). */
 async function spaceSpend(tx: Db, p: Principal): Promise<{ day: number; month: number }> {
@@ -252,32 +274,54 @@ export async function tidy(db: Db, principal: Principal, trigger: Trigger, model
   const cfg = await librarianConfig(db);
   if (!model && (!cfg.enabled || !mayServeUsers(cfg.model))) return { ran: false, reason: "off" };
   const p = asLibrarian(principal);
-  const gate = await scoped(db, p, async (tx) => {
-    const pending = await pendingNotes(tx, p);
-    if (trigger === "activity" && pending < cfg.minNotes) return { skip: "not_enough_new_notes", spent: null };
-    if (trigger === "sweep" && pending < 1) return { skip: "nothing_new", spent: null };
-    const [busy] = await tx.query("select 1 from librarian_runs where space_id=$1 and status='running' and started_at > now() - interval '10 minutes'", [p.spaceId]);
-    if (busy) return { skip: "already_running", spent: null };
-    const spent = await spaceSpend(tx, p);
-    if (spent.day >= cfg.spaceDailyUsd) return { skip: "space_daily_budget", spent };
-    if (spent.month >= cfg.spaceMonthlyUsd) return { skip: "space_monthly_budget", spent };
-    return { skip: null, spent };
-  });
-  if (gate.skip) return { ran: false, reason: gate.skip };
-  const monthStart = await monthSpend(db);
-  if (monthStart >= cfg.monthlyUsd) return { ran: false, reason: "monthly_budget" };
-
   const m = model ?? modelFor(cfg.model);
-  const [run] = await scoped(db, p, (tx) => tx.query<{ id: number }>(
-    "insert into librarian_runs (account_id, space_id, trigger, model) values ($1,$2,$3,$4) returning id", [p.accountId, p.spaceId, trigger, m.name]));
+  // Checked twice: cheaply before the overall budget, then again under the space's advisory lock in the transaction
+  // that claims the space with a 'running' row, so two concurrent triggers can't both start a run.
+  const gate = (claim: boolean) => scoped(db, p, async (tx) => {
+    if (claim) await spaceLock(tx, p);
+    const pending = await pendingNotes(tx, p);
+    if (trigger === "activity" && pending < cfg.minNotes) return { skip: "not_enough_new_notes" } as const;
+    if (trigger === "sweep" && pending < 1) return { skip: "nothing_new" } as const;
+    const [busy] = await tx.query("select 1 from librarian_runs where space_id=$1 and status='running' and started_at > now() - interval '10 minutes'", [p.spaceId]);
+    if (busy) return { skip: "already_running" } as const;
+    const spent = await spaceSpend(tx, p);
+    if (spent.day >= cfg.spaceDailyUsd) { capReached("space_daily_budget", p, spent.day, cfg.spaceDailyUsd); return { skip: "space_daily_budget" } as const; }
+    if (spent.month >= cfg.spaceMonthlyUsd) { capReached("space_monthly_budget", p, spent.month, cfg.spaceMonthlyUsd); return { skip: "space_monthly_budget" } as const; }
+    if (!claim) return { skip: null, spent, run: null } as const;
+    const [row] = await tx.query<{ id: number }>(
+      "insert into librarian_runs (account_id, space_id, trigger, model) values ($1,$2,$3,$4) returning id", [p.accountId, p.spaceId, trigger, m.name]);
+    return { skip: null, spent, run: row } as const;
+  });
+  const check = await gate(false);
+  if (check.skip) return { ran: false, reason: check.skip };
+  const monthStart = await monthSpend(db);
+  if (monthStart >= cfg.monthlyUsd) { capReached("monthly_budget", p, monthStart, cfg.monthlyUsd); return { ran: false, reason: "monthly_budget" }; }
+  const claimed = await gate(true);
+  if (claimed.skip) return { ran: false, reason: claimed.skip };
+  const run = claimed.run!;
   const totals = { calls: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0, reported: true, refiled: 0, summarized: 0, superseded: 0, topicsCreated: 0,
     reviewed: false, merged: 0, finished: 0, archived: 0, profile: false };
-  const spentBefore = gate.spent!;
+  const spentBefore = claimed.spent;
+  const stop = (reason: string, spent: number, cap: number) => { capReached(reason, p, spent, cap); return new LibrarianError(reason); };
+  /** Overall budget, shared by concurrent runs in all spaces: under one advisory lock, refuse when the month's spend
+   *  (other runs' booked costs and in-flight reservations, plus this run) and this call's worst-case estimate would go
+   *  over the cap; otherwise reserve the estimate on this run's row until the call is settled. */
+  const reserve = (estimate: number) => db.transaction(async (tx) => {
+    await budgetLock(tx);
+    const spent = (await monthSpend(tx, run.id)) + totals.cost;
+    if (spent + estimate > cfg.monthlyUsd) return spent;
+    await tx.query("update librarian_runs set cost_usd=$2 where id=$1", [run.id, (totals.cost + estimate).toFixed(6)]);
+    return null;
+  });
+  const settle = () => db.query("update librarian_runs set cost_usd=$2 where id=$1", [run.id, totals.cost.toFixed(6)]);
   /** One budgeted model call: refuses when it would start over any cap, and books what it used either way. */
   const call = async (system: string, user: string, schema: Record<string, unknown>) => {
-    if (monthStart + totals.cost >= cfg.monthlyUsd) throw new LibrarianError("monthly_budget");
-    if (spentBefore.day + totals.cost >= cfg.spaceDailyUsd) throw new LibrarianError("space_daily_budget");
-    if (spentBefore.month + totals.cost >= cfg.spaceMonthlyUsd) throw new LibrarianError("space_monthly_budget");
+    if (spentBefore.day + totals.cost >= cfg.spaceDailyUsd) throw stop("space_daily_budget", spentBefore.day + totals.cost, cfg.spaceDailyUsd);
+    if (spentBefore.month + totals.cost >= cfg.spaceMonthlyUsd) throw stop("space_monthly_budget", spentBefore.month + totals.cost, cfg.spaceMonthlyUsd);
+    // Worst case: every prompt character a token, the whole output budget used. Unknown models are priced high.
+    const estimate = costUsd(m.name, { input: system.length + user.length, output: LIBRARIAN.gatewayOutputTokens, cacheRead: 0, cacheWrite: 0 });
+    const over = await reserve(estimate);
+    if (over !== null) throw stop("monthly_budget", over, cfg.monthlyUsd);
     totals.calls++;
     try {
       const { data, usage } = await m.json(system, user, schema);
@@ -286,6 +330,8 @@ export async function tidy(db: Db, principal: Principal, trigger: Trigger, model
     } catch (e: any) {
       if (e?.usage) book(e.usage);
       throw e;
+    } finally {
+      await settle();
     }
   };
   const book = (u: Usage) => {
