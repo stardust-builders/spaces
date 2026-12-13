@@ -3,7 +3,7 @@ import { APP_NAMES, DAILY_APPS } from "../../../src/connect-apps";
 import { ConnectSteps } from "@/lib/connect-steps";
 import { CopyField } from "@/components/ui/client";
 import { INSTRUCTION_SETTINGS, MCP_URL, SPACE_INSTRUCTION } from "@/lib/config";
-import { VSCODE_LINK } from "@/lib/connect";
+import { CHATGPT_LINK, LISTING, VSCODE_LINK } from "@/lib/connect";
 import { RevealDocSection } from "@/components/start/RevealDocSection";
 
 export const metadata = {
@@ -72,7 +72,7 @@ export default function Docs() {
             <CopyField text={MCP_URL} label="Copy address" ariaLabel="Copy the Spaces MCP server URL" />
             <ul>
               <li><strong>Claude:</strong> In Customize → Connectors, add a custom web connector and paste the server URL.</li>
-              <li><strong>ChatGPT:</strong> In Plugins, choose + → Add custom MCP server. Paste the URL, select OAuth, and choose Create as a plugin. In an older workspace, use Settings → Apps → Create and choose Scan Tools. Workspace permissions and plan determine availability.</li>
+              <li><strong>ChatGPT:</strong> The easiest way is <a href={LISTING.chatgpt ?? CHATGPT_LINK}>Add to ChatGPT</a>. To add it by hand, open <a href={CHATGPT_LINK}>Plugins</a> in ChatGPT, choose + → Add custom MCP server, name it Spaces and paste the URL above. Select OAuth, tick the box to trust the app, and choose Create. In an older workspace, use Settings → Apps → Create and choose Scan Tools. Some plans and workspaces only allow custom apps with developer mode on, or not at all.</li>
               <li><strong>Gemini.</strong> Open <a href="https://gemini.google.com/customize/connectors">Gemini Connectors</a> and choose Create custom app. Add the server URL and sign in to Spaces, then select Spaces with @ in a chat. Gemini asks for confirmation before saving by default. <a href="https://support.google.com/gemini/answer/17209137">Check Google’s availability requirements</a>.</li>
               <li><strong>Cursor:</strong> Add the server URL in Cursor Settings → Tools &amp; MCP.</li>
               <li><strong>VS Code:</strong> <a href={VSCODE_LINK}>Add to VS Code</a> and sign in.</li>

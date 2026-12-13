@@ -77,18 +77,12 @@ export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectAp
         <small>On your phone, open Claude in your browser to set up.</small>
       </div>;
     case "chatgpt":
+      // Only reached while LISTING.chatgpt is unset. The manual steps live in /docs#manual-setup.
       return <div className="connect-steps">
         <Steps>
-          <Step title="Open Plugins in ChatGPT"><OpenApp href={CHATGPT_LINK} label="Open ChatGPT" primary={false} /></Step>
-          <Step title="Add a new app">
-            <p>Choose <b>+</b>, then copy each field into the form.</p>
-            <Form url="MCP server URL" description extra={<p className="manual-note">Authentication: <b>OAuth</b></p>} />
-          </Step>
-          <Step title="Create it and sign in">
-            <p>Tick the box to confirm you trust the app, choose <b>Create</b>, then sign in with the email you use for Spaces.</p>
-          </Step>
+          <Step title="Open ChatGPT"><OpenApp href={CHATGPT_LINK} label="Open ChatGPT" primary={false} /></Step>
         </Steps>
-        <small>If you can’t add an app, your ChatGPT plan or workspace may not allow it.</small>
+        <a className="morelink" href="/docs#manual-setup">See manual setup steps</a>
       </div>;
     case "gemini":
       return <div className="connect-steps">
