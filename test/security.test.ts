@@ -153,4 +153,11 @@ describe("HTTP limits", () => {
     expect(r.headers.get("content-type")).toMatch(/^text\/plain\b/);
     expect(body.equals(Buffer.from("Rs5X1vkMNN1dp5hCy78WgDk6CxHoLE0Lf7YrklIai9g"))).toBe(true);
   });
+  it("serves the Muse domain challenge as exact text/plain", async () => {
+    const handle = createHandler(db, new BearerTokenAuthenticator(db));
+    const r = await handle(new Request("http://x/.well-known/muse-challenge/cf4e42759f308bb72ed683520952eb26e36af723672411bb74aacbda88999902"));
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-type")).toMatch(/^text\/plain\b/);
+    expect(await r.text()).toBe("muse-challenge=cf4e42759f308bb72ed683520952eb26e36af723672411bb74aacbda88999902");
+  });
 });

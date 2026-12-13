@@ -50,6 +50,14 @@ export function createHandler(db: Db, auth: Authenticator, oauth: OAuthConfig | 
         headers: { "content-type": "text/plain", "access-control-allow-origin": "*" },
       });
     }
+    // Muse directory domain verification: exact plain-text challenge, no auth.
+    if (url.pathname === "/.well-known/muse-challenge/cf4e42759f308bb72ed683520952eb26e36af723672411bb74aacbda88999902") {
+      if (req.method !== "GET" && req.method !== "HEAD") return json({ error: "method_not_allowed" }, 405);
+      return new Response("muse-challenge=cf4e42759f308bb72ed683520952eb26e36af723672411bb74aacbda88999902", {
+        status: 200,
+        headers: { "content-type": "text/plain" },
+      });
+    }
     if (url.pathname === "/.well-known/google-connected-apps") {
       const tokens = process.env.GOOGLE_CONNECTED_APPS_VERIFICATION_TOKENS?.split(",").map((token) => token.trim()).filter(Boolean);
       if (!tokens?.length) return json({ error: "not_found" }, 404);
