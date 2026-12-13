@@ -9,7 +9,7 @@ import type { HeldPrincipal } from "./auth.js";
 import { publicWebUrl } from "./invites.js";
 import * as core from "./core.js";
 import { ROOT_GUIDE } from "./seed.js";
-import { KINDS, getContext, remember } from "./context.js";
+import { ACTIVITY, KINDS, getContext, remember } from "./context.js";
 import { waitUntil } from "@vercel/functions";
 import { afterRemember } from "./librarian.js";
 
@@ -91,6 +91,14 @@ const asResult = (res: any) => ({
 export const GENERIC_INSTRUCTIONS = [INSTRUCTIONS_LEAD, "", "Details:", ...RULES.map((rule) => `- ${rule}`)].join("\n");
 
 /** Each description starts with its purpose for clients that show only the first ~80 characters. */
+/** A list of short terms, advertised as one comma-separated string. Some clients (Claude Code with Sonnet, Dec 2026)
+ *  emit array arguments as invalid JSON about half the time, and the client then rejects the call before it reaches
+ *  us, costing the agent a retry step. Arrays are still accepted from clients that send them. */
+const termList = (max: number, describe: string) =>
+  z.preprocess((v) => (Array.isArray(v) ? v.join(", ") : v), z.string().max(max * 81)).optional().describe(describe);
+export const splitTerms = (s: string | undefined, max: number): string[] | undefined =>
+  s === undefined ? undefined : s.split(/[,;\n]/).map((x) => x.trim().slice(0, 80)).filter(Boolean).slice(0, max);
+
 export const DESCRIPTIONS = {
   get_context: "Use for the user’s saved projects, plans, people, or preferences. Use one call, then search only for a missing detail. Coverage states what was returned. Omit task for an overview.",
   search: "Use to find the user's saved notes that get_context didn't cover, or to retrieve them in full. Searches by words with typo tolerance and optional extra keywords. An empty query lists documents. The ids parameter returns full notes or documents by note ID, document ID or path. Unknown IDs return not_found.",
@@ -128,12 +136,12 @@ function registerTools(server: McpServer, tool: (name: string, handler: ToolHand
     description: DESCRIPTIONS.get_context,
     inputSchema: {
       task: z.string().max(1000).optional().describe("A short description of the context needed"),
-      keywords: z.array(z.string().max(80)).max(16).optional().describe("Key names, terms, synonyms, and translations (for example Hebrew↔English)"),
+      keywords: termList(16, "Comma-separated key names, terms, synonyms and translations (for example Hebrew↔English)"),
     },
     annotations: readOnly,
     // Claude Code otherwise hides MCP tools behind ToolSearch, which costs every lookup an extra model step.
     _meta: { "anthropic/alwaysLoad": true },
-  }, tool("get_context", (tx, p, a) => getContext(tx, p, a.task, a.keywords)));
+  }, tool("get_context", (tx, p, a) => getContext(tx, p, a.task, splitTerms(a.keywords, 16))));
 
   server.registerTool("search", {
     title: "Search Notes",
@@ -141,7 +149,7 @@ function registerTools(server: McpServer, tool: (name: string, handler: ToolHand
     inputSchema: {
       query: z.string().max(500).optional().describe("Search text; empty to list documents"),
       ids: z.array(z.string().max(512)).min(1).max(20).optional().describe("Fetch these in full instead of searching: note ids (n_…), document ids or /topics/… paths"),
-      keywords: z.array(z.string().max(80)).max(16).optional().describe("Optional extra terms: synonyms, translations"),
+      keywords: termList(16, "Optional extra terms, comma-separated: synonyms, translations"),
       shape: z.enum(DOC_SHAPES).optional().describe("Only documents of this kind"),
       topic_id: z.string().max(100).optional().describe("Only documents in this topic (topic id)"),
       include_archived: z.boolean().optional().describe("Also list archived documents"),
@@ -151,7 +159,7 @@ function registerTools(server: McpServer, tool: (name: string, handler: ToolHand
     annotations: readOnly,
   }, tool("search", async (db, p, { ids, ...a }) => ({
     reference: "Saved Spaces notes and documents",
-    ...await (ids?.length ? scoped(db, p, (tx) => fetchByIds(tx, p, ids)) : core.search(db, p, a, true)),
+    ...await (ids?.length ? scoped(db, p, (tx) => fetchByIds(tx, p, ids)) : core.search(db, p, { ...a, keywords: splitTerms(a.keywords, 16) }, true)),
   })));
 
   server.registerTool("remember", {
@@ -160,14 +168,16 @@ function registerTools(server: McpServer, tool: (name: string, handler: ToolHand
     inputSchema: {
       note: z.string().max(2000).describe("The fact/decision/preference/result, self-contained, 1-3 sentences"),
       topic: z.string().min(1).max(80).describe("Where it belongs: a topic slug from get_context's Topics list, a new lowercase-kebab slug for a new subject (e.g. 'kitchen-renovation'), or 'profile' for a preference about the user"),
-      kind: z.enum(KINDS as [string, ...string[]]).optional().describe("decision | preference | fact | result | note (default)"),
+      kind: z.enum(KINDS as [string, ...string[]]).optional().describe(KINDS.join(" | ") + " (default: note)"),
       stance: z.enum(["proposed", "confirmed"]).optional().describe("'confirmed' if the user stated/approved it; default 'proposed' (your inference)"),
       replaces_id: z.string().max(40).optional().describe("Id (n_…) of the older note this one updates or contradicts, from get_context or search"),
       replaces: z.string().max(300).optional().describe("Fallback when you have no id: a few words of the older note this one updates"),
-      keywords: z.array(z.string().max(80)).max(12).optional().describe("Optional search terms: synonyms, translations (Hebrew↔English etc.), names"),
+      keywords: termList(12, "Optional search terms, comma-separated: synonyms, translations (Hebrew↔English etc.), names"),
       also_topics: z.array(z.string().max(80)).max(2).optional().describe("Optional: up to 2 other existing topic slugs this note is also about (e.g. a dinner that is both 'family' and 'job-search'). Saved once, found from each."),
     },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+    // Activity prototype: saving happens every working turn, so skip Claude Code's ToolSearch step for remember too.
+    ...(ACTIVITY ? { _meta: { "anthropic/alwaysLoad": true } } : {}),
   }, tool("remember", (tx, p, { at: _at, ...a }) => remember(tx, p, a)));
 
   if (writeToolEnabled()) server.registerTool("write", {

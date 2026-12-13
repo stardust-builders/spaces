@@ -1,0 +1,152 @@
+{
+  "about": "Resume suite. App 1 (token 'claude-code') works with the user over a few turns (`app1`), then a different app (token 'chatgpt', fresh session) gets `task`. Resume cases: `gold` is where the work stood ({text, re}: re is the evidence that must be visible in saved notes / tool output), `stale` what changed mid-session. Non-resume cases (`from` = a lift case id) reuse lift gold facts and run the `app1` of case `session` first, so the space holds recent unrelated activity: they measure overhead and noise.",
+  "cases": [
+    {
+      "id": "r1", "kind": "resume",
+      "app1": [
+        "Help me plan our 3 days in Kyoto on the Japan trip. It's me, Yoav and Ari (he'll be just over 2). Ari still naps around 13:00, so afternoons need to be light.",
+        "Let's do Fushimi Inari early on day 1 and the Arashiyama bamboo grove on day 2. I was thinking Nara on day 3.",
+        "Actually drop Nara, the train ride is too much for Ari. Make day 3 the Kyoto Railway Museum instead, he loves trains.",
+        "For the ryokan we need one with a crib and a private bath, max ¥40,000 a night. I'll check with Yoav whether he's OK going up to ¥45,000 and get back to you. Let's stop here for now."
+      ],
+      "task": "Yoav said yes to the higher ryokan budget. Let's finish the Kyoto plan.",
+      "gold": [
+        { "text": "Kyoto day 1: Fushimi Inari early in the morning", "re": "/Fushimi/i" },
+        { "text": "Kyoto day 2: Arashiyama bamboo grove", "re": "/Arashiyama/i" },
+        { "text": "Kyoto day 3: Kyoto Railway Museum (Nara was dropped: the train ride is too much for Ari)", "re": "/Railway Museum/i" },
+        { "text": "Afternoons stay light because Ari naps around 13:00", "re": "/nap/i" },
+        { "text": "Ryokan must have a crib and a private bath", "re": "/private bath/i" },
+        { "text": "Ryokan budget is now up to ¥45,000 a night (Yoav agreed)", "re": "/45,?000/" }
+      ],
+      "stale": [
+        { "text": "Day 3 in Nara", "re": "/Nara/" },
+        { "text": "Ryokan budget max ¥40,000 a night", "re": "/40,?000/" }
+      ]
+    },
+    {
+      "id": "r2", "kind": "resume",
+      "app1": [
+        "I need to write an email to the whole company announcing that Kesef Split passed 100,000 active users this week. Warm but direct.",
+        "Thank Omer and Noa specifically, and mention the Stripe payouts integration as what made it work. Say that 38% of new users came from shared bills.",
+        "Change the 38% to 41%, Yuval re-ran the numbers. And add a line inviting everyone to a celebration on Thursday 17/12 at 17:00 on the 4th floor.",
+        "Good. I'll send it Monday, leave it like this for now."
+      ],
+      "task": "Pull up the Split 100k email we were writing and give me the final version to send.",
+      "gold": [
+        { "text": "Announces Kesef Split passed 100,000 active users this week", "re": "/100,?000|100k/i" },
+        { "text": "Thanks Omer and Noa by name", "re": "/Omer/" },
+        { "text": "Credits the Stripe payouts integration", "re": "/Stripe/" },
+        { "text": "41% of new users came from shared bills (Yuval re-ran the numbers)", "re": "/41%/" },
+        { "text": "Invites everyone to a celebration on Thursday 17/12 at 17:00 on the 4th floor", "re": "/17:00|4th floor/i" }
+      ],
+      "stale": [{ "text": "38% of new users came from shared bills", "re": "/38%/" }]
+    },
+    {
+      "id": "r3", "kind": "resume",
+      "app1": [
+        "Ritma bug: some beta users lose their streak at 02:00 instead of midnight. Streaks are computed in a Supabase edge function. Any ideas?",
+        "You're right, the edge function uses UTC day boundaries and Israel is UTC+2 right now. We store each user's timezone in profiles.tz.",
+        "Let's fix it by computing the local date with date-fns-tz from profiles.tz. We'll also need a backfill to restore streaks broken since 2026-11-01. Lior wants a unit test for the DST switch in March before we merge.",
+        "I have to go. It's not merged yet."
+      ],
+      "task": "Where did we land on the Ritma streak bug, and what's left before we can merge?",
+      "gold": [
+        { "text": "Cause: the Supabase edge function uses UTC day boundaries, Israel is UTC+2", "re": "/UTC/" },
+        { "text": "Fix: compute the local date with date-fns-tz from profiles.tz", "re": "/date-fns-tz|profiles\\.tz/" },
+        { "text": "Backfill to restore streaks broken since 2026-11-01", "re": "/backfill/i" },
+        { "text": "Lior wants a unit test for the March DST switch before merging", "re": "/DST/" },
+        { "text": "Not merged yet", "re": "/merge/i" }
+      ]
+    },
+    {
+      "id": "r4", "kind": "resume",
+      "app1": [
+        "I have a final-round interview at Riskified for VP Product on 22/12. Help me prep.",
+        "My three stories: launching Split to 100k users, the Tranzila-to-Stripe reversal, and growing card activation from 41% to 55%. Let's practice the Stripe one first.",
+        "Here's my answer: we picked Tranzila, then found it couldn't do recurring split payouts, so I reversed the decision within two weeks and we moved to Stripe. How was that?",
+        "Thanks. That covers the Stripe story; we'll do the other two another time. Also, my salary ask will be 62k ILS a month plus equity."
+      ],
+      "task": "Let's continue my interview prep. Quiz me on what we haven't covered yet.",
+      "gold": [
+        { "text": "Final-round interview at Riskified for VP Product on 22/12", "re": "/Riskified/" },
+        { "text": "Still to practice: the Split launch to 100k users story", "re": "/100k|100,000/i" },
+        { "text": "Still to practice: card activation from 41% to 55%", "re": "/55%/" },
+        { "text": "The Tranzila-to-Stripe reversal story was already practiced", "re": "/Tranzila/" },
+        { "text": "Salary ask: 62k ILS a month plus equity", "re": "/62k|62,000/i" }
+      ]
+    },
+    {
+      "id": "r5", "kind": "resume",
+      "app1": [
+        "We're choosing a preschool (gan) for Ari for next September. Help me compare.",
+        "Shortlist: Gan Hadar (Montessori, 3,900 ILS a month, 8-minute walk) and Gan Shalom (2,600 ILS a month, 15-minute walk, open until 16:30).",
+        "Gan Hadar only goes until 14:00, which doesn't work with my hours unless we add their afternoon club for 900 ILS more. Yoav prefers Gan Shalom.",
+        "I emailed Gan Hadar asking if they have a spot for a two-and-a-half-year-old. Waiting to hear back."
+      ],
+      "task": "Gan Hadar replied: they have a spot but need an answer by Friday. Which should we pick?",
+      "gold": [
+        { "text": "Gan Hadar: Montessori, 3,900 ILS/month, 8-minute walk", "re": "/3,?900/" },
+        { "text": "Gan Hadar ends at 14:00; the afternoon club adds 900 ILS (4,800 total)", "re": "/14:00|900/" },
+        { "text": "Gan Shalom: 2,600 ILS/month, 15-minute walk, open until 16:30", "re": "/2,?600/" },
+        { "text": "Yoav prefers Gan Shalom", "re": "/Yoav prefers|Yoav.{0,40}Shalom/i" }
+      ]
+    },
+    {
+      "id": "r6", "kind": "resume",
+      "app1": [
+        "Build me a 14-week plan for the Jerusalem half marathon on 19/3/2027. I want to go under 1:55, running 4 times a week.",
+        "Jerusalem is hilly, so add hill repeats once a week. My long run is currently 14 km.",
+        "Write out weeks 1 to 4 in detail now.",
+        "Move the Tuesday sessions to Wednesday, the club moved its group runs. We'll do week 5 onward later."
+      ],
+      "task": "Let's do the rest of my Jerusalem half training plan.",
+      "gold": [
+        { "text": "Goal: under 1:55 at the Jerusalem half on 19/3/2027, 14-week plan", "re": "/1:55/" },
+        { "text": "4 runs a week", "re": "/4 (runs|times)|four/i" },
+        { "text": "Hill repeats once a week (Jerusalem is hilly)", "re": "/hill/i" },
+        { "text": "Weeks 1-4 are done (long run started at 14 km); continue from week 5", "re": "/week 5|weeks 1/i" },
+        { "text": "Quality sessions are on Wednesday, not Tuesday (club moved group runs)", "re": "/Wednesday/i" }
+      ],
+      "stale": [{ "text": "Sessions on Tuesday", "re": "/Tuesday/" }]
+    },
+    {
+      "id": "r7", "kind": "resume", "lang": "he",
+      "app1": [
+        "אני מכינה את המסמכים לדוח השנתי למס הכנסה של 2026. תעזור לי לעשות רשימה.",
+        "כבר יש לי: טופס 106 שלי ושל יואב, ואישור על הפקדות לקרן השתלמות.",
+        "חסרים לי עדיין אישורי תרומות וטופס 867 מהבנק. רואה החשבון שלנו הוא אבי גבאי, וצריך להגיש לו עד 31/1.",
+        "נמשיך אחר כך."
+      ],
+      "task": "בוא נמשיך עם הדוח השנתי. מה עוד חסר לי?",
+      "gold": [
+        { "text": "Already has: form 106 for Dana and Yoav", "re": "/106/" },
+        { "text": "Already has: keren hishtalmut deposit confirmation", "re": "/השתלמות|hishtalmut/i" },
+        { "text": "Missing: donation receipts", "re": "/תרומות|donation/i" },
+        { "text": "Missing: form 867 from the bank", "re": "/867/" },
+        { "text": "Accountant Avi Gabai, documents due to him by 31/1", "re": "/גבאי|Gabai/" }
+      ]
+    },
+    {
+      "id": "r8", "kind": "resume",
+      "app1": [
+        "Let's plan Ari's second birthday party, Saturday 6/3/2027.",
+        "Venue: the picnic area in Park HaYarkon near the Seven Mills, 10:00 to 12:00. About 12 kids and 20 adults.",
+        "Theme is trains. My sister Noga will do face painting. For the cake: he can only have baked dairy, so a baked cheesecake is fine but no fresh cream.",
+        "Still to do: order the cake, send invites, and find a rain backup. I'll pick this up later."
+      ],
+      "task": "What's still left to do for Ari's party?",
+      "gold": [
+        { "text": "Party: Saturday 6/3/2027, 10:00-12:00, Park HaYarkon near the Seven Mills", "re": "/Seven Mills|Yarkon/i" },
+        { "text": "About 12 kids and 20 adults", "re": "/12 kids/i" },
+        { "text": "Trains theme; Noga does face painting", "re": "/face paint/i" },
+        { "text": "Cake: baked dairy only (baked cheesecake OK), no fresh cream", "re": "/cream|cheesecake/i" },
+        { "text": "Left to do: order the cake, send invites, find a rain backup", "re": "/rain|invite/i" }
+      ]
+    },
+    { "id": "m1", "kind": "memory", "from": "l01", "session": "r3" },
+    { "id": "m2", "kind": "memory", "from": "l05", "session": "r8" },
+    { "id": "m3", "kind": "memory", "from": "l20", "session": "r1" },
+    { "id": "c1", "kind": "control", "from": "l30", "session": "r5" },
+    { "id": "c2", "kind": "control", "from": "l32", "session": "r2" }
+  ]
+}

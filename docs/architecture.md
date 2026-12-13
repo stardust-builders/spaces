@@ -10,7 +10,7 @@ Spaces is in invite-only beta. The web app is at [spacesmem.com](https://spacesm
 
 | Tool | What it does |
 | --- | --- |
-| `get_context(task?)` | For requests about the user’s saved projects, plans, people or preferences. Returns compact Markdown (under ~1,500 tokens): profile essentials, topic map (slug and one line each), top matching notes for the task (each with its note id `n_…`), and relevant skills. An empty task returns the full overview. |
+| `get_context(task?, keywords?)` | For requests about the user’s saved projects, plans, people or preferences. Returns compact Markdown (under ~1,500 tokens): profile essentials, topic map (slug and one line each), top matching notes for the task (each with its note id `n_…`), and relevant skills. An empty task returns the full overview. |
 | `remember(note, topic, kind?, replaces_id?, replaces?)` | Saves one durable fact, decision or preference the user stated or asks to keep. Supply a topic slug. The server skips near-duplicates and records provenance. `replaces_id` or the free-text fallback `replaces` may mark an older note superseded. Its history remains available in the web app. |
 | `search(query?, ids?)` | Full-text search (`simple` config, safe for Hebrew) plus `pg_trgm` fuzzy matching. Filters by shape and topic; `limit` 1–50. An empty query returns a list. `ids` (note ids, document ids or paths) returns each one in full with its revision and provenance. |
 | `write` | Enabled by default. Set `SPACES_WRITE_TOOL` to `off`, `0`, `false`, or `no` to disable it. Creates topics or documents, appends dated entries, replaces sections or whole documents, and changes fields such as archive status and topic visibility. Document updates check `expected_revision` for conflicts. |
@@ -64,6 +64,7 @@ Other admin commands: `revoke-token <token>`, `export <accountId> <dir>` (writes
 | `INVITE_BYPASS_EMAILS` | Comma-separated verified reviewer emails that can join without a code. Set it on both services. |
 | `ADMIN_EMAILS` | Comma-separated admin emails for the web admin pages and the CLI issuer. When unset, no email receives admin access. |
 | `OAUTH_EXTRA_AUDIENCES` | Additional comma-separated full JWT audiences (`https://host/mcp`). All four production MCP resources (mcp.spacesmem.com, spaces.stardust.builders, mcp.stardust.builders, spaces-phi-nine.vercel.app) are accepted automatically when a production origin is configured. |
+| `SPACES_ACTIVITY` | `1` turns on the activity log (an `activity` note kind, a Recent activity section in `get_context`, and `remember` loaded without ToolSearch), so another app can resume work in progress. Set to `1` on both services in production since 2026-12-13; delete it on both and redeploy to turn it off. |
 | `OAUTH_SKIP_AUDIENCE` | `1` disables the token-audience check (debug only). |
 | `HOST`, `PORT` | Listen address and port for the Node server (default `127.0.0.1:3000`). |
 

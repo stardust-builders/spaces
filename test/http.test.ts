@@ -113,6 +113,11 @@ describe("MCP over Streamable HTTP", () => {
       expect(save.isError).not.toBe(true);
       const recall = await claude.callTool({ name: "get_context", arguments: { task: "dahlias", keywords: ["dahlias"] } });
       expect(JSON.stringify(recall.content)).toContain(note);
+      // Keywords are advertised as one comma-separated string (some clients emit arrays as invalid JSON); arrays still work.
+      const viaString = await claude.callTool({ name: "get_context", arguments: { task: "dahlias", keywords: "dahlias, balcony" } });
+      expect(JSON.stringify(viaString.content)).toContain(note);
+      const { tools } = await claude.listTools();
+      expect((tools.find((t) => t.name === "get_context")!.inputSchema.properties as any).keywords.type).toBe("string");
     } finally {
       await gemini.close();
       await claude.close();

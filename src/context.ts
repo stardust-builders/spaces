@@ -10,9 +10,12 @@ import { SLUG_RE } from "./config.js";
 
 /** Agent-reliability layer: compact, ranked context + one-call write-back. */
 
-const CAP = { profile: 1400, topics: 25, hits: 8, perDoc: 5, pack: 25, skills: 5, summary: 1400, taskTotal: 6000, overviewTotal: 9000 };
-export type Kind = "decision" | "preference" | "fact" | "result" | "note";
-export const KINDS: Kind[] = ["decision", "preference", "fact", "result", "note"];
+const CAP = { activity: 300, activityFull: 2000, profile: 1400, topics: 25, hits: 8, perDoc: 5, pack: 25, skills: 5, summary: 1400, taskTotal: 6000, overviewTotal: 9000 };
+export type Kind = "decision" | "preference" | "fact" | "result" | "note" | "activity";
+/** Prototype (off by default): agents keep an activity note on ongoing work, and get_context shows recent ones, so
+ *  another app can resume it. Evaluated with `npm run eval -- --suite=resume`; not enabled in production. */
+export const ACTIVITY = process.env.SPACES_ACTIVITY === "1";
+export const KINDS: Kind[] = ["decision", "preference", "fact", "result", "note", ...(ACTIVITY ? ["activity" as const] : [])];
 const INBOX = { slug: "inbox", title: "Unsorted", summary: "Notes not filed under a topic yet." };
 const HEADER = "Saved notes. The user’s current statement wins, then newer notes. Older or superseded notes are outdated. Proposed notes are inferred.";
 
@@ -224,16 +227,18 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
   }
   const essentials = (prof && (profileCore(prof) ?? profileEssentials(prof.body, CAP.profile, all.filter((h) => h.entry_date)))) || "";
   parts.push("## Profile", essentials || "(empty)");
+  const activity = ACTIVITY ? await recentActivity(db, p) : [];
+  if (activity.length) parts.push("## Recent activity (work in progress, newest first)", activity.map((h, i) => hitLine(h, i ? CAP.activity : CAP.activityFull)).join("\n"));
   const fresh = await isNewSpace(db, p);
   const topics = await topicList(db, p, fresh);
-  const shown = new Set<string>();
+  const shown = new Set<string>(activity.map((h) => h.id));
   const wanted = new Set(terms([t, ...(kw ?? [])].join(" ")));
   const packs: { topic: TopicRow; current: Hit[]; hits: Hit[]; more: boolean }[] = [];
   let hasExcerpts = false;
   let packAt = -1;
 
   if (t) {
-    const hits = diversify(all.filter((h) => !(h.shape === "profile" && essentials.includes(h.text.slice(0, 60)))), CAP.hits);
+    const hits = diversify(all.filter((h) => !shown.has(h.id) && !(h.shape === "profile" && essentials.includes(h.text.slice(0, 60)))), CAP.hits);
     const picked = pickTopics(`${t} ${(kw ?? []).join(" ")}`, topics, hits);
     // The lead topic's summary first (written by the librarian, every line citing its notes), then the notes themselves.
     const summary = picked[0] ? await topicSummary(db, p, picked[0]) : null;
@@ -408,6 +413,17 @@ async function latestEntries(db: Db, p: Principal, topicId: string | null, n: nu
       where c.space_id=$1 and d.status='active' and c.entry_date is not null and not c.superseded and c.shape in ('log','inbox')
         and t.kind is distinct from 'system' and t.status is distinct from 'archived'
         and ($2::uuid is null or c.topic_id=$2 or $2 = any(c.also_topic_ids)) order by c.entry_date desc, c.id desc limit $3`, [p.spaceId, topicId, n]);
+}
+
+/** Activity notes from the last few days that nothing has replaced yet: where ongoing work stands. */
+async function recentActivity(db: Db, p: Principal): Promise<Hit[]> {
+  return db.query<Hit>(
+    `select c.id::text, c.document_id, d.title doc_title, d.path, c.shape, d.revision doc_revision, d.updated_at, c.topic_id, t.slug topic_slug, t.title topic_title,
+            c.ordinal, c.heading, c.kind, c.stance, to_char(c.entry_date,'YYYY-MM-DD') entry_date, c.superseded, c.text, c.keywords, 0 score, 0 coverage
+       from chunks c join documents d on d.id=c.document_id left join topics t on t.id=c.topic_id
+      where c.space_id=$1 and d.status='active' and c.kind='activity' and not c.superseded and c.shape in ('log','inbox')
+        and c.entry_date >= current_date - 3 and t.status is distinct from 'archived'
+      order by c.entry_date desc, d.updated_at desc, c.ordinal desc limit 4`, [p.spaceId]);
 }
 
 // ---------- remember ----------
@@ -721,6 +737,8 @@ async function rememberInTransaction(db: Db, p: Principal, input: RememberInput)
     status: merged ? "updated" : "saved", where: target.where, ...(target.topic ? { topic: target.topic.slug } : {}), kind, stance, entry_id: id, id: d.id, revision,
     created_topic: createdTopic, ...(superseded ? { superseded } : {}),
     ...(merged ? { message: "This updates your earlier note on the same subject, so that one is now marked superseded (no second copy)." } : {}),
+    // Agents that save before answering sometimes end the turn on "saved", leaving the user without an answer.
+    ...(kind === "activity" ? { next: "Activity saved. If you haven't yet, now give the user your full answer to their request; don't just confirm the save." } : {}),
     ...(related.length ? { related } : {}),
     ...(also.length ? { also_topics: also } : {}),
     ...(notes.length ? { notes } : {}),

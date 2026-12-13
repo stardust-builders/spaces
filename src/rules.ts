@@ -12,6 +12,10 @@ export const RULES = [
   "Leave out IDs, passwords, tokens, account numbers, other people’s contact details, health details and other sensitive personal data. Skip small talk and passing moods.",
 ];
 
+// Prototype (SPACES_ACTIVITY=1, off in production): keep an activity note on ongoing work so another app can resume it.
+const ACTIVITY_ON = typeof process !== "undefined" && process.env?.SPACES_ACTIVITY === "1";
+if (ACTIVITY_ON) RULES.push("Keep an activity note on ongoing work (planning, drafting, coding, research) so the user can continue it in another app. In every turn where the work changes (a decision, a revision, a finished step, a new open question), write your full reply to the user first, then call remember with kind 'activity' in that same turn. The note is in addition to your reply, never a replacement for it. Write the full current state, not just the change: what it is, decisions and their latest values, draft text the user will want back, what's done, what's open and the next step. Pass replaces_id of your previous activity note for that work. When the user wants to continue or asks where things stand, call get_context: its Recent activity section shows work in progress from their other apps.");
+
 export const NEVER_SAVE = ["passwords", "account numbers", "health details"];
 
 /** The same rules in plain language for the Agents page. */

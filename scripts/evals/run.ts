@@ -18,11 +18,11 @@ export interface SuiteResult {
 }
 
 // LLM suites call the Claude API and cost money: only with --suite=librarian (add --fake to check the harness for free).
-const OFFLINE = ["retrieval", "organization", "capture-replay"], AGENT = ["adoption", "capture", "cross-agent", "lift", "efficiency", "task-cost"], LLM = ["librarian"];
+const OFFLINE = ["retrieval", "organization", "capture-replay"], AGENT = ["adoption", "capture", "cross-agent", "lift", "efficiency", "task-cost", "resume"], LLM = ["librarian"];
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split("=")[1];
 const agents = process.argv.includes("--agents");
 // lift is opt-in (--suite=lift): it runs three agents and six judge calls per request.
-const suites = arg("suite")?.split(",") ?? (agents ? [...OFFLINE, ...AGENT.filter((s) => s !== "lift" && s !== "efficiency" && s !== "task-cost")] : OFFLINE);
+const suites = arg("suite")?.split(",") ?? (agents ? [...OFFLINE, ...AGENT.filter((s) => s !== "lift" && s !== "efficiency" && s !== "task-cost" && s !== "resume")] : OFFLINE);
 const unknown = suites.filter((s) => ![...OFFLINE, ...AGENT, ...LLM].includes(s));
 if (unknown.length) throw new Error(`unknown suite(s): ${unknown.join(", ")}`);
 
@@ -61,11 +61,12 @@ if (agentSuites.length) {
   const { lift } = await import("./suites/lift.js");
   const { efficiency } = await import("./suites/efficiency.js");
   const { taskCost } = await import("./suites/task-cost.js");
+  const { resume } = await import("./suites/resume.js");
   const sp = await startSpaces();
   try {
     for (const s of agentSuites) {
       console.log(`▶ ${s}`);
-      try { results.push(await ({ adoption, capture, "cross-agent": crossAgent, lift, efficiency, "task-cost": taskCost } as any)[s](o, sp)); }
+      try { results.push(await ({ adoption, capture, "cross-agent": crossAgent, lift, efficiency, "task-cost": taskCost, resume } as any)[s](o, sp)); }
       catch (e) { console.error(`suite ${s} crashed`, e); results.push({ name: s, metrics: { error: String(e) }, tables: [], failures: { title: "Suite crashed", items: [String((e as Error).stack ?? e)] }, cases: [] }); }
     }
   } finally { await sp.close(); }

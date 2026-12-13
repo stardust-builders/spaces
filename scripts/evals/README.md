@@ -22,6 +22,8 @@ Output: `results/<label>-<YYYYMMDD-HHMM>/{results.json,report.md}`, copied to `r
 | `datasets/cross-agent.json` | 6 A-tells / B-asks handoffs |
 | `suites/offline.ts`, `suites/agents.ts` | Suite logic and metrics |
 | `suites/lift.ts` | `--suite=lift`: answers with no memory (A), Spaces (B) and perfect memory (C), blind-judged. Reports cost per answer by arm: tokens in (new + cached, summed over steps), tokens out, cost, steps, time |
+| `suites/resume.ts` | `--suite=resume [--runs=3]`: one app works with the user for a few turns, then another app gets "let's continue" (B), against no memory (A) and the same app continuing (C). Run it with and without `SPACES_ACTIVITY=1` to compare. Reports work state saved, quality, and tokens and time on both sides |
+| `datasets/resume.json` | 8 resume conversations (1 Hebrew) plus 5 memory/control requests that run after an unrelated session |
 | `suites/efficiency.ts` | `--suite=efficiency [--sizes=139,500,1000,2000] [--judge]`: tokens per answer with Spaces vs. pasting the whole memory into the prompt, per space size, and where they cross |
 | `suites/task-cost.ts` | `--suite=task-cost [--followups=3]`: tokens to an answer the user accepts. A simulated user who knows their facts corrects each reply until DONE; counts all assistant turns and the messages the user had to type, per arm |
 | `fixtures/large-space.ts` | The persona plus deterministic generated notes up to any size (14 extra topics, ~20% Hebrew, ~60 chars per note like the persona's) |
