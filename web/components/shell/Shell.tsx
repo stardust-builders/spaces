@@ -47,6 +47,10 @@ export function Shell({ account, spaceName, user, topics, appCount, hasSkills, c
   const active = topics.filter((t) => !["@you", "inbox"].includes(t.slug) && t.kind === "user" && t.status === "active");
   const finished = topics.filter((t) => !["@you", "inbox"].includes(t.slug) && t.kind === "user" && ["done", "paused"].includes(t.status));
   const openSearch = () => search.current?.dispatchEvent(new Event("spaces-search"));
+  // Phone: Home, Apps and You are tab roots (the tab bar gets you back), Settings sits under You, the rest under Home.
+  const back = root || selected || agentsPage && path === "/space/agents" || path === "/space/you" ? null
+    : path.startsWith("/space/settings") ? { href: "/space/you", label: "You" }
+    : path.startsWith("/space/agents/") ? { href: "/space/agents", label: "Apps" } : { href: "/space", label: "Home" };
 
   useEffect(() => {
     const topic = topics.find((t) => t.slug === selected);
@@ -81,7 +85,7 @@ export function Shell({ account, spaceName, user, topics, appCount, hasSkills, c
       <nav className="main-nav" aria-label="Main">
         <Link href="/space" aria-current={root ? "page" : undefined}><span>Home</span></Link>
         <Link href="/space/agents" aria-current={agentsPage ? "page" : undefined}>
-          <span>Agents</span>{appCount > 0 && <small className="nav-badge">{appCount}</small>}
+          <span>Apps</span>{appCount > 0 && <small className="nav-badge">{appCount}</small>}
         </Link>
         {/* The main action in Spaces: always one tap away, not only behind Agents or a blind-spot warning. */}
         <Link className="nav-connect" href="/connect"><Icon name="plus" size={15} /><span>Connect an agent</span></Link>
@@ -111,13 +115,14 @@ export function Shell({ account, spaceName, user, topics, appCount, hasSkills, c
       </footer>
     </aside>
     <main id="main" className="workspace-main" tabIndex={-1}>
-      {!root && !selected && <Link className="m-back" href="/space">‹ Home</Link>}
+      {back && <Link className="m-back" href={back.href}>‹ {back.label}</Link>}
       {coverage && <div className="coverage-banner" role="status">
         <span className="coverage-label"><span className="coverage-ring" aria-hidden="true" />{coverage.label}</span>
         {coverage.apps.map((a) => <Link key={a.app} href={a.href} aria-label={`Connect ${a.name}`}>Connect {a.name}</Link>)}
       </div>}
       {children}
     </main>
+    <TabBar path={path} />
     <SearchDialog account={account} dialog={search} />
   </div>;
 }
@@ -127,4 +132,18 @@ function SidebarCoverage({ coverage }: { coverage: NonNullable<ShellProps["cover
     <p><span className="coverage-ring" aria-hidden="true" />{coverage.label}</p>
     <div>{coverage.apps.map((a) => <Link key={a.app} href={a.href}>Connect {a.name}</Link>)}</div>
   </div>;
+}
+
+/** Phone navigation (hidden from 768px up, where the sidebar takes over). You covers About you and Settings. */
+function TabBar({ path }: { path: string }) {
+  const tab = path === "/space" ? "home" : path.startsWith("/space/agents") ? "apps"
+    : path === "/space/you" || path.startsWith("/space/t/%40you") || path.startsWith("/space/t/@you") || path.startsWith("/space/settings") ? "you" : null;
+  const item = (id: string, href: string, label: string, icon: ReactNode) =>
+    <Link href={href} aria-current={tab === id ? "page" : undefined}>{icon}<span>{label}</span></Link>;
+  const svg = (children: ReactNode) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">{children}</svg>;
+  return <nav className="tabbar" aria-label="Main">
+    {item("home", "/space", "Home", svg(<><path d="M4 10.5 12 4l8 6.5V20H4z" /><path d="M10 20v-6h4v6" /></>))}
+    {item("apps", "/space/agents", "Apps", svg(<><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><path d="M16.5 13.5v6M13.5 16.5h6" /></>))}
+    {item("you", "/space/you", "You", svg(<><circle cx="12" cy="8.5" r="4" /><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5" /></>))}
+  </nav>;
 }

@@ -1,78 +1,85 @@
+import Link from "next/link";
 import { requireCtx, inSpace } from "@/lib/space";
-import { listAgents } from "@/lib/data";
-import { ago } from "@/lib/format";
-import { AgentIcon, ButtonLink } from "@/components/ui";
-import { RenameAgent } from "@/components/space/Forms";
-import { OnboardPill } from "@/components/space/HomeClient";
+import { agoShort } from "@/lib/format";
+import { listApps } from "@/lib/apps";
+import { AgentIcon, Icon } from "@/components/ui";
 import { db } from "@/lib/db";
 import { getSetup } from "@/lib/setup";
 import { APP_NAMES, matchApp } from "../../../../src/connect-apps";
 import { connectedApps } from "../../../../src/connect-status";
 import { setupProgress } from "../../../../src/setup-progress";
-import { NEVER_SAVE, RULES_SUMMARY } from "../../../../src/rules";
+import { RULES_SUMMARY } from "../../../../src/rules";
+import "../apps.css";
 
-export const metadata = { title: "Agents · Spaces" };
-const CONNECT = "/connect";
+const ago = (d: string) => { const s = agoShort(d); return /^\d/.test(s) ? `${s} ago` : s === "now" ? "just now" : s; };
+export const metadata = { title: "Apps · Spaces" };
 
-// Mockup D6 (desktop) / M8 (phone).
-export default async function Agents() {
+const Chev = () => <svg className="apps-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>;
+const n = (x: number, one: string, many = `${one}s`) => `${x} ${x === 1 ? one : many}`;
+
+export default async function Apps() {
   const c = await requireCtx();
-  const [agents, setup, live] = await Promise.all([
-    inSpace(c, (tx) => listAgents(tx)), getSetup(c.session.accountId), connectedApps(db(), c.session.accountId),
+  const [apps, setup, live] = await Promise.all([
+    inSpace(c, (tx) => listApps(tx)), getSetup(c.session.accountId), connectedApps(db(), c.session.accountId),
   ]);
   // Daily apps from onboarding that haven't connected yet (blind spots), and typed apps Spaces doesn't support.
   const blind = setupProgress(setup, live).remaining;
   const unsupported = (setup.daily?.other ?? []).filter((name) => matchApp(name) !== "gemini");
-  const pillLabel = agents.length ? "Connect another agent" : "Connect your agent";
-  const chips = <div className="never-chips">{NEVER_SAVE.map((x) => <span key={x}>Never save {x}</span>)}</div>;
 
-  return <div className="agents-page">
-    <header className="agents-head">
-      <h1>Agents</h1>
-      <span className="agents-head-pill"><OnboardPill size="sm" label={pillLabel} href={CONNECT} /></span>
+  return <div className="apps-page">
+    <header className="apps-head">
+      <h1>Apps</h1>
+      <p>Each app reads and saves to the same memory. What one learns, the others know.</p>
     </header>
 
-    {!agents.length && !blind.length ? <p className="agents-empty">No agents connected yet. Connect one and it shows up here after its first request.</p>
-    : <ul className="agent-list">
-      {agents.map((a) => <li key={a.id}>
-        <span className="agent-tile"><AgentIcon kind={a.kind} px={19} /></span>
-        <span className="grow">
-          <b>{a.name}</b>
-          <small><i className={a.healthy ? "dot-on" : "dot-off"} aria-hidden="true" />{a.healthy ? "Active" : "Idle"} · {ago(a.lastSeen)}</small>
-        </span>
-        <details className="agent-rename">
-          <summary>Rename</summary>
-          <RenameAgent id={a.id} name={a.name} />
-          {a.clientName && <p className="mut sm">Reports itself as {a.clientName}{a.clientVersion ? ` ${a.clientVersion}` : ""}</p>}
-        </details>
-      </li>)}
-      {blind.map((app) => <li key={app}>
-        <span className="agent-tile agent-tile-off">{APP_NAMES[app][0]}</span>
-        <span className="grow"><b>{APP_NAMES[app]}</b><small><i className="dot-warn" aria-hidden="true" />Not connected · a blind spot</small></span>
-        <ButtonLink href={`/connect?app=${app}`} variant="primary" size="sm">Connect</ButtonLink>
-      </li>)}
-      {unsupported.map((name) => <li key={name}>
-        <span className="agent-tile agent-tile-off">{name[0]?.toUpperCase()}</span>
-        <span className="grow"><b>{name}</b><small>You told us you use this</small></span>
-        <span className="agent-unsupported">Not supported yet</span>
-      </li>)}
-    </ul>}
+    {apps.length ? <section className="apps-sec">
+      <h2 className="apps-lbl">Connected</h2>
+      <div className="apps-card">
+        {apps.map((a) => {
+          const parts = [a.surface, a.agents.length > 1 && a.key !== "claude" ? `${a.agents.length} connections` : null].filter(Boolean);
+          return <Link key={a.key} href={`/space/agents/${a.key}`} className="apps-row">
+            <span className="apps-tile"><AgentIcon kind={a.kind} px={22} /></span>
+            <span className="apps-main">
+              <b>{a.name}</b>
+              {a.active
+                ? <small><i className="apps-dot" aria-hidden="true" />{[...parts, ago(a.lastSeen)].join(" · ")}</small>
+                : <small className="apps-warn"><i className="apps-dot apps-dot-warn" aria-hidden="true" />Quiet for {n(Math.max(a.quietDays, 7), "day")}</small>}
+              <small>{a.active ? `${n(a.reads7, "read")}, ${n(a.saves7, "save")} this week` : "Still connected. Nothing read this week."}</small>
+            </span>
+            <Chev />
+          </Link>;
+        })}
+      </div>
+      <p className="apps-note">Tap an app to rename a connection.</p>
+    </section> : <p className="apps-empty">No apps connected yet.</p>}
 
-    <section className="rules-section" aria-labelledby="rules-title">
-      <h2 id="rules-title">Rules</h2>
-      <p>How every agent reads and saves. Agents get these each time they connect.</p>
-      <div className="rules-box">{RULES_SUMMARY.map((rule) => <div key={rule}>{rule}</div>)}</div>
-      {chips}
+    <section className="apps-sec">
+      <h2 className="apps-lbl">Add an app</h2>
+      <div className="apps-card">
+        {blind.map((app) => <div key={app} className="apps-row">
+          <span className="apps-tile"><AgentIcon kind={app} px={22} /></span>
+          <span className="apps-main"><b>{APP_NAMES[app]}</b><small>You said you use it daily</small></span>
+          <Link href={`/connect?app=${app}`} className="apps-pill">Connect</Link>
+        </div>)}
+        {unsupported.map((name) => <div key={name} className="apps-row">
+          <span className="apps-tile apps-tile-off">{name[0]?.toUpperCase()}</span>
+          <span className="apps-main"><b>{name}</b><small>Not supported yet</small></span>
+        </div>)}
+        <Link href="/connect" className="apps-row apps-row-more">
+          <span className="apps-plus"><Icon name="plus" size={18} strokeWidth={2} /></span>
+          <span className="apps-main"><b>Another app</b></span>
+          <Chev />
+        </Link>
+      </div>
     </section>
 
-    <details className="rules-card-m">
+    <details className="apps-rules">
       <summary>
-        <span className="rules-card-top"><b>Rules</b></span>
-        <span className="rules-card-desc">How every agent reads and saves. Agents get these each time they connect.</span>
-        {chips}
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+        <span className="apps-main"><b>How apps read and save</b>They never save passwords, health details or account numbers.</span>
+        <Chev />
       </summary>
-      <div className="rules-box">{RULES_SUMMARY.map((rule) => <div key={rule}>{rule}</div>)}</div>
+      <div className="apps-rules-body">{RULES_SUMMARY.map((rule) => <p key={rule}>{rule}</p>)}</div>
     </details>
-
   </div>;
 }

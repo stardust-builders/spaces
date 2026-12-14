@@ -169,14 +169,14 @@
 .workspace-content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .workspace-content > .page { width: 100%; }
 /* Pages without their own wrapper (review, activity, skills…) get the design's page padding. */
-.workspace-content:not(:has(> .notes-workspace, > .page, > .space-home, > .agents-page, > .rv-page, > .simple-page)) { width: 100%; max-width: 808px; padding: 44px 64px 96px; }
+.workspace-content:not(:has(> .notes-workspace, > .page, > .space-home, > .agents-page, > .rv-page, > .simple-page, > .apps-page, > .you-page, > .settings-page)) { width: 100%; max-width: 808px; padding: 44px 64px 96px; }
 /* Settings and its subpages share the page frame (title at the same place as every other page). */
 .simple-page { width: 100%; max-width: 808px; padding: 44px 64px 96px; }
 @media (max-width: 1279px) and (min-width: 768px) {
-  .workspace-content:not(:has(> .notes-workspace, > .page, > .space-home, > .agents-page, > .rv-page, > .simple-page)), .simple-page { padding: 32px 32px 96px; }
+  .workspace-content:not(:has(> .notes-workspace, > .page, > .space-home, > .agents-page, > .rv-page, > .simple-page, > .apps-page, > .you-page, > .settings-page)), .simple-page { padding: 32px 32px 96px; }
 }
 /* Phones: 24px margins and the title 44px down, like Agents (M8). */
-@media (max-width: 767px) { .workspace-content:not(:has(> .notes-workspace, > .page, > .space-home, > .agents-page, > .rv-page, > .simple-page)), .simple-page { padding: calc(44px + var(--safe-t)) 24px 32px; } }
+@media (max-width: 767px) { .workspace-content:not(:has(> .notes-workspace, > .page, > .space-home, > .agents-page, > .rv-page, > .simple-page, > .apps-page, > .you-page, > .settings-page)), .simple-page { padding: calc(44px + var(--safe-t)) 24px 32px; } }
 
 .note-row-meta .agent-ic.k-you, .note-byline .agent-ic.k-you, .note-details .agent-ic.k-you, .note-search .agent-ic.k-you { color: var(--ink-2); }
 .note-filters a { justify-content: center; min-width: 44px; }
@@ -455,7 +455,7 @@
   .rv-confirm { flex: 1; }
 
   /* Agents */
-  .m-back { display: flex; align-items: center; min-height: 44px; margin: var(--safe-t) 24px -44px; position: relative; z-index: 1; width: max-content; color: var(--ink); font: 500 15px var(--sans); text-decoration: none; }
+  .m-back { display: flex; align-items: center; min-height: 44px; min-width: 44px; margin: var(--safe-t) 24px -44px; position: relative; z-index: 1; width: max-content; color: var(--ink); font: 500 15px var(--sans); text-decoration: none; }
   .agents-page { padding: calc(44px + var(--safe-t)) 24px 48px; }
   .agents-head h1 { margin-top: 8px; font-size: 36px; }
   .agents-head { flex-direction: column; align-items: stretch; gap: 16px; }
@@ -483,3 +483,12 @@
 .main-nav a.nav-connect { color: var(--acc); font-weight: 500; }
 .main-nav a.nav-connect:hover { color: var(--acc-ink); }
 @media (max-width: 767px) { .main-nav a.nav-connect { min-height: 44px; } }
+
+/* Phone tab bar (Shell): Home / Apps / You. Fixed to the bottom; pages keep 84px + safe area clear of it. */
+.tabbar { display: none; }
+@media (max-width: 767px) {
+  .tabbar { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; padding: 8px 24px calc(10px + var(--safe-b)); background: rgba(246,243,238,.94); -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px); border-top: 1px solid var(--line); }
+  .tabbar a { width: 72px; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 400 12px/1 var(--sans); color: var(--mut); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+  .tabbar a[aria-current=page] { color: var(--ink); font-weight: 500; }
+  .notes-shell { padding-bottom: calc(76px + var(--safe-b)); }
+}

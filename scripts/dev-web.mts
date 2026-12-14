@@ -228,6 +228,10 @@ must(await call(AG.claude, ago(11, 2), "write", { stance: "confirmed", shape: "s
 must(await call(AG.chatgpt, ago(6, 3), "write", { stance: "proposed", shape: "skill", slug: "compare-quotes",
   fields: { title: "compare-quotes", body: "---\nname: compare-quotes\ndescription: Turn several quotes (contractors, insurers, flights) into a decision table with a recommendation.\n---\n\n# Compare quotes\n\n- Columns: provider, price, duration, warranty, risks\n- Normalise currency to EUR\n- End with a one-line recommendation and the deciding factor\n" } }), "skill quotes");
 
+// Work in progress (production runs with SPACES_ACTIVITY=1; start the harness with it to see Home's "In progress" tag).
+if (process.env.SPACES_ACTIVITY === "1") must(await call(AG.claude, ago(0, 2), "remember", { kind: "activity", topic: "side-project",
+  note: "Pantry app: shared grocery lists designed (two people edit one list in real time). Next: build the sync prototype, then test with Sam." }), "activity pantry");
+
 // Day-to-day reads (fill activity + call stats) and a few failures.
 let seed = 7;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);

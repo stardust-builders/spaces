@@ -8,6 +8,7 @@ npm ci --prefix web
 npx tsx scripts/dev-web.mts --with-web   # DB on 127.0.0.1:5433 + next dev on http://localhost:3100
 PGPORT_DEV=5444 WEB_PORT_DEV=3144 npx tsx scripts/dev-web.mts --with-web   # a second harness on other ports
 npx tsx scripts/dev-web.mts              # DB only; prints the `next dev` command line to run yourself
+SPACES_ACTIVITY=1 npx tsx scripts/dev-web.mts --with-web   # like production: activity notes on (Home's "In progress" tag)
 ```
 
 What it does:

@@ -21,7 +21,11 @@ function requestMeta(input: unknown) {
   return { sha: createHash("sha256").update(body).digest("hex"), len: Buffer.byteLength(body) };
 }
 
+/** Note ids a read returned (ids only, never content), so Home can show when one app used another app's notes. */
+const NOTE_ID = /\bn_[0-9a-f]{10}\b/g;
+
 function responseMeta(res: any) {
+  if (typeof res === "string") { const ids = [...new Set(res.match(NOTE_ID) ?? [])].slice(0, 100); return ids.length ? { ids, count: ids.length } : {}; }
   if (res?.error) return { error: res.error, id: res.id, current_revision: res.current_revision, candidates: res.candidates?.map((c: any) => c.id) };
   if (res?.results) return { ids: res.results.map((r: any) => r.id), count: res.results.length };
   if (res?.topics) return { topics: res.topics.length, skills: res.skills.length };

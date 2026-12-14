@@ -4,26 +4,11 @@ import Link from "next/link";
 import { PillStack } from "@/components/Brand";
 import { OPEN_SEARCH } from "@/components/shell/Shell";
 import { Icon } from "@/components/ui/Icon";
-import { Menu, signOut } from "@/components/ui/client";
 
 export function SearchButton() {
   return <button type="button" className="round-btn" aria-label="Search" onClick={() => window.dispatchEvent(new Event(OPEN_SEARCH))}>
     <Icon name="search" size={19} />
   </button>;
-}
-
-/** Phone Home: the avatar opens everything that isn't a topic (there's no tab bar). */
-export function AccountMenu({ initial, hasSkills }: { initial: string; hasSkills: boolean }) {
-  return <Menu label="Account" triggerClass="round-btn round-btn-me" trigger={initial} items={[
-    { label: "Connect an agent", icon: "plus", href: "/connect" },
-    { label: "Agents", icon: "agents", href: "/space/agents" },
-    { label: "Recent activity", icon: "activity", href: "/space/activity" },
-    ...(hasSkills ? [{ label: "Skills", icon: "skills", href: "/space/skills" }] : []),
-    { label: "Settings", icon: "settings", href: "/space/settings" },
-    { label: "Help", icon: "info", href: "/docs" },
-    { sep: true as const },
-    { label: "Sign out", icon: "logout", onSelect: () => signOut() },
-  ]} />;
 }
 
 /** "Connect your agent": opens the connect screen. (It used to copy a setup prompt, but chat apps can't add Spaces
