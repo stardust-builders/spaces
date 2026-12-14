@@ -107,7 +107,7 @@ export const splitTerms = (s: string | undefined, max: number): string[] | undef
 export const DESCRIPTIONS = {
   get_context: "Use for the user’s saved projects, plans, people, or preferences. Use one call, then search only for a missing detail. Coverage states what was returned. Omit task for an overview.",
   search: "Use to find the user's saved notes that get_context didn't cover, or to retrieve them in full. Searches by words with typo tolerance and optional extra keywords. An empty query lists documents. The ids parameter returns full notes or documents by note ID, document ID or path. Unknown IDs return not_found.",
-  remember: "Saves one durable fact, decision, preference or result for the user. Skip progress, duplicates, IDs, credentials, account numbers and others’ contact details. Use replaces_id for updates.",
+  remember: "Saves one durable fact, decision or preference about the user that another app will need later. Skip progress, changelogs, duplicates, IDs, app settings and routines, credentials, account numbers and others’ contact details. Use replaces_id for updates.",
   write: "Use to edit a topic or document the user asks to change. Keep one durable fact, decision, preference or result per note. Skip progress, duplicates, IDs, credentials, account numbers and others’ contacts. Updates require expected_revision.",
 } as const;
 

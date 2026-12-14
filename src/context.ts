@@ -581,6 +581,9 @@ async function alsoTopics(db: Db, p: Principal, wanted: string[] | undefined, ow
   return out;
 }
 
+/** Text that is never memory, whatever the app thought: placeholders and test pings. */
+const NOT_MEMORY = /^(?:test(?:ing)?(?: note)?|placeholder|todo|tbd|n\/a|none|asdf+|foo|bar|hello|hi|\.+|-+)[\s.!?]*$/i;
+
 /** Server-side placement + dedupe + supersede + conflict-free append. Caller provides the transaction. */
 export function remember(db: Db, p: Principal, input: RememberInput) {
   return db.transaction((tx) => rememberInTransaction(tx, p, input));
@@ -589,6 +592,7 @@ export function remember(db: Db, p: Principal, input: RememberInput) {
 async function rememberInTransaction(db: Db, p: Principal, input: RememberInput) {
   const note = (input.note ?? "").replace(/\s+/g, " ").trim().replace(SUPERSEDED, "");
   if (!note) return { error: "invalid_input", message: "note is required" };
+  if (NOT_MEMORY.test(note)) return { status: "skipped", message: "Not saved: placeholder or test text isn't memory." };
   if (note.length > 2000) return { error: "limit", message: "note too long (max 2000 chars); save long outputs with write as an artifact" };
   const sensitive = await rejectSensitive(db, p, [note, input.topic, input.keywords, input.also_topics]);
   if (sensitive) return sensitive;

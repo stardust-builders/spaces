@@ -59,7 +59,7 @@ These Getting Started notes are written for you and for your AI apps. They step 
 - **Plans and people:** "Dana's birthday dinner is on March 3 at her parents' place."
 - **Results:** "Sent the cover letter to the Porto studio on November 20."
 
-A note captures one fact in a self-contained sentence with names and specific dates where relevant.`,
+The test: would another app give a worse answer next week without it? A note captures one fact in a self-contained sentence with names and specific dates where relevant.`,
     },
     {
       slug: "topics",
@@ -82,7 +82,7 @@ Preferences about the user go to About you. If an app isn't sure where a note be
 - medical or health details, or other sensitive personal information
 - private details about other people that they wouldn't want shared
 
-Small talk, passing moods and details the user wants left out are also outside its scope.`,
+Small talk, passing moods and details the user wants left out are also outside its scope. So are progress updates, records of what was shipped or deployed, IDs and file paths, one-time approvals, and app settings or routines: those live in the app that runs them.`,
     },
   ],
 };

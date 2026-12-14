@@ -3,7 +3,7 @@ import { scoped, type Db } from "../src/db.js";
 import type { Principal } from "../src/core.js";
 import { ensureInbox, getContext, remember } from "../src/context.js";
 import { retrieve } from "../src/retrieval.js";
-import { afterRemember, costUsd, gatewayModel, LIBRARIAN, LibrarianError, librarianConfig, PROFILE_SYSTEM, REFILE_SYSTEM, REVIEW_SYSTEM, sweep, tidy, type LibrarianModel, type Usage } from "../src/librarian.js";
+import { afterRemember, costUsd, gatewayModel, LIBRARIAN, LibrarianError, librarianConfig, PROFILE_SYSTEM, PRUNE_SYSTEM, REFILE_SYSTEM, REVIEW_SYSTEM, sweep, tidy, type LibrarianModel, type Usage } from "../src/librarian.js";
 import { freshDb, newPrincipal } from "./helpers.js";
 
 const dbs: Db[] = [];
@@ -17,16 +17,17 @@ const parseNotes = (user: string): Note[] =>
   [...user.matchAll(/^\[(n_[0-9a-f]{10})\] (\S+) · \w+ — (.*)$/gm)].map((m) => ({ id: m[1], date: m[2], text: m[3] }));
 
 /** Scripted model: `refile` and `summary` turn the notes it was shown into a reply; usage is fixed per call. */
-function fakeModel(o: { refile?: (n: Note[]) => any; summary?: (n: Note[], user: string) => any; review?: (user: string) => any; profile?: (user: string) => any; usage?: Usage } = {}) {
+function fakeModel(o: { prune?: (n: Note[], user: string) => any; refile?: (n: Note[]) => any; summary?: (n: Note[], user: string) => any; review?: (user: string) => any; profile?: (user: string) => any; usage?: Usage } = {}) {
   const calls: { kind: string; user: string }[] = [];
   const usage = o.usage ?? { input: 2000, output: 300, cacheRead: 0, cacheWrite: 0 };
   const model: LibrarianModel = {
     name: "claude-haiku-5-5",
     async json(system, user) {
-      const kind = system === REFILE_SYSTEM ? "refile" : system === REVIEW_SYSTEM ? "review" : system === PROFILE_SYSTEM ? "profile" : "summary";
+      const kind = system === PRUNE_SYSTEM ? "prune" : system === REFILE_SYSTEM ? "refile" : system === REVIEW_SYSTEM ? "review" : system === PROFILE_SYSTEM ? "profile" : "summary";
       calls.push({ kind, user });
       const notes = parseNotes(user);
-      const data = kind === "refile" ? (o.refile?.(notes) ?? { moves: [] })
+      const data = kind === "prune" ? (o.prune?.(notes, user) ?? { drop: [] })
+        : kind === "refile" ? (o.refile?.(notes) ?? { moves: [] })
         : kind === "review" ? (o.review?.(user) ?? { merges: [], done: [] })
         : kind === "profile" ? (o.profile?.(user) ?? { core: [], outdated: [] })
         : (o.summary?.(notes, user) ?? { summary: "", current: [], open_questions: [], outdated: [] });
@@ -150,14 +151,14 @@ describe("librarian", () => {
     try {
       const r = await tidy(db, p, "manual", gatewayModel("zai/glm-5.3-flash"));
       expect(r).toMatchObject({ ran: true, summarized: 1 });
-      expect(r.costUsd).toBeCloseTo(0.00042, 6);
+      expect(r.costUsd).toBeCloseTo(0.00084, 6); // prune + summary
     } finally { globalThis.fetch = realFetch; }
     expect(sent[0].url).toBe("https://ai-gateway.vercel.sh/v1/chat/completions");
     expect(sent[0].headers.authorization).toBe("Bearer gw-test-key");
     expect(sent[0].body).toMatchObject({ model: "zai/glm-5.3-flash", max_tokens: LIBRARIAN.gatewayOutputTokens, response_format: { type: "json_schema" },
       providerOptions: { gateway: { zeroDataRetention: true, disallowPromptTraining: true } } });
     const [run] = await as((tx) => tx.query("select input_tokens, cache_read_tokens, output_tokens, cost_usd::float cost, cost_reported from librarian_runs"));
-    expect(run).toEqual({ input_tokens: 1000, cache_read_tokens: 200, output_tokens: 80, cost: 0.00042, cost_reported: true });
+    expect(run).toEqual({ input_tokens: 2000, cache_read_tokens: 400, output_tokens: 160, cost: 0.00084, cost_reported: true });
   });
 
   it("reports a gateway error by status only", async () => {
@@ -196,6 +197,43 @@ describe("librarian", () => {
     expect(await tidy(db, p, "sweep", model)).toMatchObject({ ran: false, reason: "nothing_new" });
   });
 
+  it("prunes notes that aren't memory, keeps history, and reviews old notes only on a manual run", async () => {
+    const { db, p, as } = await setup();
+    await save(db, p, "Decided to launch the beta with 20 users.", "launch");
+    await save(db, p, "Merged PR #22 and deployed commit 3fa3012; the runner needs a reinstall.", "launch");
+    await save(db, p, "Launch email drafted in full; next step is review.", "launch");
+    // A superseded activity note (activity notes are off in this test process, so write the line directly).
+    await as((tx) => tx.query("update documents d set body = body || $1 from topics t where t.id=d.topic_id and t.slug='launch' and d.shape='log'",
+      ["- 2026-12-10 · proposed · activity — Drafting the launch email, first half done. (superseded 2026-12-11)\n"]));
+    const { model, calls } = fakeModel({ prune: (notes) => ({ drop: notes.filter((n) => /Merged PR/.test(n.text)).map((n) => ({ id: n.id, reason: "changelog" })) }) });
+    const r = await tidy(db, p, "manual", model);
+    expect(r.pruned).toBe(2); // the changelog note, and the superseded activity note without a model call
+    const pruneCalls = calls.filter((c) => c.kind === "prune");
+    expect(pruneCalls).toHaveLength(1);
+    expect(pruneCalls[0].user).not.toContain("Drafting the launch email");
+    const log = await topicNotes(db, p, "launch");
+    expect(log).toContain("Decided to launch the beta");
+    expect(log).toContain("Launch email drafted in full");
+    expect(log).not.toContain("Merged PR");
+    expect(log).not.toContain("Drafting the launch email");
+    const [rev] = await as((tx) => tx.query("select r.body, r.agent_client_id from revisions r join documents d on d.id=r.document_id where r.change_kind='prune'"));
+    expect(rev.agent_client_id).toBe("librarian");
+    const [before] = await as((tx) => tx.query("select body from revisions where change_kind<>'prune' and body like '%Merged PR%' limit 1"));
+    expect(before).toBeTruthy(); // history keeps the removed line
+
+    // An old note is not re-reviewed on an automatic run: only notes dated on or after the watermark are.
+    await save(db, p, "Prefers launch emails under 120 words.", "launch", "2026-01-05");
+    const again = fakeModel();
+    await tidy(db, p, "sweep", again.model);
+    for (const c of again.calls.filter((c) => c.kind === "prune")) expect(c.user).not.toContain("under 120 words");
+  });
+
+  it("does not save placeholder or test text", async () => {
+    const { db, p } = await setup();
+    for (const note of ["placeholder", "Test", "testing...", "TODO"]) expect(await save(db, p, note, "launch")).toMatchObject({ status: "skipped" });
+    expect(await save(db, p, "Test drive of the Model Y is on May 4.", "car")).toMatchObject({ status: "saved" });
+  });
+
   it("files unsorted notes into existing topics, and opens a new topic only when 3+ notes agree", async () => {
     const { db, p } = await setup();
     await save(db, p, "Chose quartz countertops from Caesarstone.", "kitchen-renovation");
@@ -215,7 +253,7 @@ describe("librarian", () => {
     });
     const r = await tidy(db, p, "manual", model);
     expect(r).toMatchObject({ ran: true, refiled: 4, topicsCreated: 1 });
-    expect(calls[0].kind).toBe("refile");
+    expect(calls.filter((c) => c.kind !== "prune")[0].kind).toBe("refile");
     expect(await topicNotes(db, p, "kitchen-renovation")).toContain("Cabinet installer booked");
     const garden = await topicNotes(db, p, "garden");
     for (const s of ["Tomatoes", "Drip irrigation", "mulch"]) expect(garden).toContain(s);

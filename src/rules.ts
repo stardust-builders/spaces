@@ -3,11 +3,11 @@
 export const RULES_INTRO = "Spaces is the user's personal memory, shared by all their AI apps: their preferences, projects, plans, people and past decisions. Notes saved by one app are what the next one relies on.";
 
 /** Clients may show only the first 512 characters, so the opening stands on its own. */
-export const INSTRUCTIONS_LEAD = "Spaces is the user's shared memory. When the user asks about their own work, projects, plans, people or preferences, look up saved notes with get_context or search. Save durable facts, decisions, preferences and results the user states or asks to keep with remember, and tell them in one line what was saved. If the user asks you to ask first, ask before every save. Skip Spaces for unrelated general questions. Never save secrets or sensitive personal data.";
+export const INSTRUCTIONS_LEAD = "Spaces is the user's shared memory. When the user asks about their own work, projects, plans, people or preferences, look up saved notes with get_context or search. Save with remember only what another app would need later: facts, decisions and preferences the user states or asks to keep, and tell them in one line what was saved. If the user asks you to ask first, ask before every save. Skip Spaces for unrelated general questions. Never save secrets or sensitive personal data.";
 
 export const RULES = [
   "When a task needs saved context, start with one get_context call. It returns the profile, relevant notes and coverage. Search only for a specific detail it didn't cover, or to retrieve full notes by ID.",
-  "Save one durable fact, decision, preference or result per note. Skip duplicates, status updates, progress and items you are waiting for. Use an existing topic slug when it fits, or a new short kebab-case slug. Use the profile topic for personal preferences and also_topics for up to two other existing topics.",
+  "Save a note only if a different app would answer worse next week without it. One durable fact, decision or preference per note. Skip duplicates, progress, status updates, records of what was merged, shipped or deployed, commit or PR numbers and file paths, one-time approvals, app settings, routines and scheduled tasks (they live in the app that runs them), details already in the project's own files, and your own guesses. Use an existing topic slug when it fits, or a new short kebab-case slug. Use the profile topic only for preferences that matter in most conversations, and also_topics for up to two other existing topics.",
   "When an update supersedes a saved note, use replaces_id to keep the old note in history. Superseded notes are out of date and proposed notes are inferred. The user's current statement takes precedence.",
   "Leave out IDs, passwords, tokens, account numbers, other people’s contact details, health details and other sensitive personal data. Skip small talk and passing moods.",
 ];
@@ -21,7 +21,8 @@ export const NEVER_SAVE = ["passwords", "account numbers", "health details"];
 /** The same rules in plain language for the Agents page. */
 export const RULES_SUMMARY = [
   "Look up saved notes when I ask about my work, projects, plans, people or preferences. Skip Spaces for unrelated general questions.",
-  "Save durable facts, decisions, preferences and results I state or ask to keep. Save one fact per note and tell me what was saved. If I ask you to ask first, ask before every save.",
+  "Save only what another app will need later: facts, decisions and preferences I state or ask to keep. Save one fact per note and tell me what was saved. If I ask you to ask first, ask before every save.",
+  "Skip progress, changelogs, IDs, one-time approvals, and app settings or routines (they stay in the app that runs them).",
   "Skip secrets, sensitive personal data, small talk and passing moods.",
   "What I say now takes precedence over older notes. Updates keep the older note in history.",
 ];
