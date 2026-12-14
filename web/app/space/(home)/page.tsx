@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireCtx, inSpace } from "@/lib/space";
 import { agentDirectory, isOnboarded, recentChanges } from "@/lib/data";
 import { listApps } from "@/lib/apps";
-import { crossAppLine, crossAppUse, topicsInProgress } from "@/lib/home";
+import { appName, crossAppLine, crossAppUse, topicsInProgress } from "@/lib/home";
 import { topicDirectory } from "@/lib/notes";
 import { topicHref } from "@/lib/note-links";
 import { getSetup } from "@/lib/setup";
@@ -16,7 +16,7 @@ import "../home-space.css";
 
 export const metadata = { title: "Your space · Spaces" };
 
-const TOPICS_SHOWN = 5;
+const TOPICS_SHOWN = 4;
 const chevron = <svg className="sh-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>;
 /** Agents add "(keywords: …)" for search; people shouldn't see it. */
 const clean = (s: string) => s.replace(/\s*\(keywords?:[^)]*\)\s*$/i, "").trim();
@@ -50,12 +50,11 @@ export default async function SpaceHome() {
   // Things apps learned, not Spaces' own housekeeping (summaries, filing).
   // Work in progress (activity notes) isn't something learned; it surfaces as the topic's In progress tag instead.
   const known = data.recent.filter((c) => c.snippet && c.who.kind !== "spaces" && c.entryKind !== "activity");
-  const learned = known.slice(0, 3);
-  /** An in-progress topic shows its latest note instead of a count, so you see where it stands. */
-  const latestIn = (slug: string) => { const c = known.find((k) => k.topicSlug === slug); return c ? clean(c.snippet!) : null; };
+  // The newest thing learned leads the page; the next two follow under Recently learned.
+  const [hero, ...rest] = known.slice(0, 3);
   const latest = apps[0];
   const topicTitle = new Map(data.topics.map((t) => [t.slug, t.title]));
-  const place = (c: (typeof learned)[number]) => c.topicSlug === "profile" ? "About you" : (c.topicSlug && topicTitle.get(c.topicSlug)) || c.target || "Your space";
+  const place = (c: (typeof known)[number]) => c.topicSlug === "profile" ? "About you" : (c.topicSlug && topicTitle.get(c.topicSlug)) || c.target || "Your space";
   const initial = (ctx.session.name?.trim() || ctx.session.email || "Y")[0]!.toUpperCase();
 
   return <div className="space-home sh">
@@ -70,45 +69,48 @@ export default async function SpaceHome() {
     {onboarding && !latest && <div className="sh-pill"><OnboardPill href="/start" /></div>}
     {data.askName && <NamePrompt suggested={suggestedName(ctx.session)} />}
 
-    {latest ? <Link className="sh-apps" href="/space/agents">
-      <span className="sh-apps-row">
+    {latest ? <section className="sh-hero">
+      <Link className="sh-hero-apps" href="/space/agents">
         <span className="sh-stack" aria-hidden="true">{apps.slice(0, 4).map((a) => <span key={a.key}><AgentIcon kind={a.kind} px={15} /></span>)}</span>
         <span className="grow">
           <b>{apps.length === 1 ? "1 app connected" : `${apps.length} apps in sync`}</b>
-          <small><i className={latest.active ? "on" : "off"} aria-hidden="true" />{latest.name} · {since(latest.lastSeen)}</small>
+          <small><i className={latest.active ? "on" : "off"} aria-hidden="true" />{hero ? `${appName(hero.who.kind, hero.who.name)} saved ${since(hero.at)}` : `${latest.name} · ${since(latest.lastSeen)}`}</small>
         </span>
         {chevron}
-      </span>
-      {use && <span className="sh-proof">
+      </Link>
+      {hero && <Link className="sh-hero-latest" href={hero.href}>
+        <span className="sh-hero-lab">Just learned</span>
+        <span className="sh-hero-q">{clean(hero.snippet!)}</span>
+        <small>{appName(hero.who.kind, hero.who.name)} · {place(hero)} · {agoShort(hero.at)}</small>
+      </Link>}
+      {use && <p className="sh-proof">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 7h10l-3-3M17 17H7l3 3" /></svg>
         {crossAppLine(use)}
-      </span>}
-    </Link> : !onboarding && <div className="sh-pill"><OnboardPill href="/connect" /></div>}
+      </p>}
+    </section> : !onboarding && <div className="sh-pill"><OnboardPill href="/connect" /></div>}
 
-    {topics.length > 0 && <section className="sh-section sh-topics" aria-labelledby="home-topics">
+    {topics.length > 0 && <section className="sh-section" aria-labelledby="home-topics">
       <div className="sh-label-row"><h2 id="home-topics" className="sh-label">Topics</h2><Link href="/space/topics">All {allTopics}</Link></div>
-      <ul className="sh-card">
-        {topics.slice(0, TOPICS_SHOWN).map((t) => <li key={t.slug}><Link href={topicHref(t.slug)}>
-          <span className="grow">
-            <b>{t.title}{inProgress.has(t.slug) && <span className="sh-tag">In progress</span>}</b>
-            <small>{(inProgress.has(t.slug) && latestIn(t.slug)) || notesLabel(t.count)}</small>
-          </span>
-          {t.updatedAt && <small className="sh-when">{agoShort(t.updatedAt)}</small>}
+      <ul className="sh-tiles">
+        {topics.slice(0, TOPICS_SHOWN).map((t, i) => <li key={t.slug}><Link href={topicHref(t.slug)} className={`sh-tile sh-tint-${i}`}>
+          {inProgress.has(t.slug) && <span className="sh-tag">In progress</span>}
+          <b>{t.title}</b>
+          <small>{notesLabel(t.count)}{t.updatedAt ? ` · ${agoShort(t.updatedAt)}` : ""}</small>
         </Link></li>)}
       </ul>
     </section>}
 
-    <section className="sh-section" aria-labelledby="home-recent">
-      <div className="sh-label-row"><h2 id="home-recent" className="sh-label">Recently learned</h2>{learned.length > 0 && <Link href="/space/activity">All activity</Link>}</div>
-      {learned.length ? <ul className="sh-learned">
-        {learned.map((c) => <li key={c.key}>
+    {(rest.length > 0 || !hero) && <section className="sh-section" aria-labelledby="home-recent">
+      <div className="sh-label-row"><h2 id="home-recent" className="sh-label">Recently learned</h2>{rest.length > 0 && <Link href="/space/activity">All activity</Link>}</div>
+      {rest.length ? <ul className="sh-learned">
+        {rest.map((c) => <li key={c.key}>
           <span className="sh-learned-ic"><AgentIcon kind={c.who.kind} px={14} /></span>
           <span className="grow">
             <Link href={c.href}>{clean(c.snippet!)}</Link>
-            <small>{c.who.name} · {place(c)} · {agoShort(c.at)}</small>
+            <small>{appName(c.who.kind, c.who.name)} · {place(c)} · {agoShort(c.at)}</small>
           </span>
         </li>)}
       </ul> : <p className="sh-empty">Nothing yet. When an app saves something, it shows up here.</p>}
-    </section>
+    </section>}
   </div>;
 }

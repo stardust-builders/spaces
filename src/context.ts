@@ -1,4 +1,5 @@
 import { rejectSensitive } from "./sensitive.js";
+import { titleFromSlug } from "./topic-title.js";
 import { moveEntryBetweenDocs, moveArtifact } from "./manage.js";
 import type { Db } from "./db.js";
 import { checkQuota, lockTopic, write, type Principal } from "./core.js";
@@ -634,7 +635,7 @@ async function rememberInTransaction(db: Db, p: Principal, input: RememberInput)
       if (prof) target = { docId: prof.id, where: "/profile" };
     } else if (!t) {
       if (!SLUG_RE.test(slug) || slug.length > 60) return { error: "invalid_topic", message: "topic must be a lowercase kebab-case slug (e.g. 'kitchen-renovation'), max 60 chars" };
-      const title = slug.split("-").map((w: string) => w[0].toUpperCase() + w.slice(1)).join(" ");
+      const title = titleFromSlug(slug);
       t = (await similarTopic(db, p, slug)) ?? undefined;
       if (t) notes.push(`topic '${slug}' not found; used similar existing topic '${t.slug}'`);
       else {

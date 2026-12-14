@@ -1,4 +1,5 @@
 import "server-only";
+import { displayTopicTitle } from "../../src/topic-title";
 import type { Db } from "../../src/db";
 import { agentLabel } from "../../src/agents";
 import { parseLog, LOG_LINE, type LogEntry } from "../../src/manage";
@@ -171,6 +172,7 @@ export async function recentChanges(tx: Db, who: WhoFn, opts: { limit?: number; 
   const out: Change[] = [];
   for (const r of rows) {
     const w = who(r.agent_client_id);
+    if (r.topic && r.slug) r.topic = displayTopicTitle(r.topic, r.slug);
     const place = r.shape === "profile" ? "your profile" : r.slug === "inbox" || r.shape === "inbox" ? "Unsorted" : r.topic ?? displayTitle(r.title, r.body);
     const href = r.shape === "profile" ? "/space/profile" : r.slug && ["overview", "log"].includes(r.shape) ? `/space/topics/${r.slug}` : `/space/doc/${r.document_id}`;
     const base = { at: new Date(r.created_at).toISOString(), who: w, stance: r.stance, href, topicSlug: r.slug ?? (r.shape === "profile" ? "profile" : null) };

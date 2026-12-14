@@ -87,3 +87,9 @@ export function crossAppLine(use: CrossAppUse): string {
   const readers = use.readers.length > 2 ? `${use.readers.slice(0, -1).join(", ")} and ${use.readers.at(-1)}` : use.readers.join(" and ");
   return `${readers} used ${use.notes === 1 ? "one" : use.notes} of ${use.saver}'s notes this week`;
 }
+
+/** The app's name for a writer ("Cursor", not a connection's own name like "Cursor (laptop)"). Claude Code stays itself. */
+export function appName(kind: AgentKind, fallback: string): string {
+  return kind === "claude-code" ? "Claude Code" : kind in APP ? APP[kind as keyof typeof APP].name : fallback;
+}
+

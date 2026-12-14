@@ -1,4 +1,5 @@
 import "server-only";
+import { displayTopicTitle } from "../../src/topic-title";
 import type { Db } from "../../src/db";
 import type { Principal } from "../../src/core";
 import { isUuid } from "../../src/core";
@@ -51,7 +52,7 @@ export async function topicDirectory(tx: Db, p: Principal) {
             (select count(*) from chunks c where c.topic_id=t.id and c.entry_id is not null and not c.superseded)::int
             + (select count(*) from documents d where d.topic_id=t.id and d.shape='artifact' and d.status='active')::int as count
        from topics t order by t.updated_at desc, t.title`);
-  const all: Topic[] = rows.map((t) => ({ ...t, updatedAt: iso(t.updated_at), title: t.slug === "inbox" ? "Unsorted" : t.title }));
+  const all: Topic[] = rows.map((t) => ({ ...t, updatedAt: iso(t.updated_at), title: t.slug === "inbox" ? "Unsorted" : displayTopicTitle(t.title, t.slug) }));
   const [profile] = await tx.query<{ body: string; updated_at: Instant }>("select body, updated_at from documents where shape='profile' and status='active'");
   const [inbox] = await tx.query<{ count: number; updated_at: Instant | null }>(
     `select count(c.entry_id)::int count, max(d.updated_at) updated_at from documents d
@@ -87,7 +88,7 @@ async function topicDocs(tx: Db, slug: string) {
 function rowForDoc(doc: NoteDoc, who: Who): NoteCard {
   const slug = docFolder(doc);
   return {
-    id: doc.id, slug, topic: slug === "@you" ? "About you" : slug === "inbox" ? "Unsorted" : doc.topic_title ?? (slug === "skills" ? "Skills" : "Your space"),
+    id: doc.id, slug, topic: slug === "@you" ? "About you" : slug === "inbox" ? "Unsorted" : (doc.topic_title && displayTopicTitle(doc.topic_title, slug)) ?? (slug === "skills" ? "Skills" : "Your space"),
     href: noteHref(slug, doc.id), title: doc.shape === "overview" ? "About this topic" : doc.shape === "profile" ? "About you" : displayTitle(doc.title, doc.body),
     snippet: firstLine(doc.body), at: iso(doc.updated_at),
     shape: doc.shape, proposed: doc.stance === "proposed", superseded: false, deleted: doc.status === "archived", who,

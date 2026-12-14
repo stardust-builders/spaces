@@ -24,6 +24,7 @@
  *
  * Model calls never run inside a database transaction.
  */
+import { titleFromSlug } from "./topic-title.js";
 import Anthropic from "@anthropic-ai/sdk";
 import { getVercelOidcToken } from "@vercel/oidc";
 import type { Db } from "./db.js";
@@ -476,7 +477,7 @@ async function refile(db: Db, p: Principal, call: Call): Promise<{ refiled: numb
       let topic: TopicRef | undefined = existing.get(mv.slug) ?? made.get(mv.slug);
       if (!topic) {
         if ((votes.get(mv.slug) ?? 0) < LIBRARIAN.newTopicMin || !SLUG_RE.test(mv.slug) || mv.slug.length > 60) continue;
-        const title = (mv.title || mv.slug.split("-").map((w: string) => w[0].toUpperCase() + w.slice(1)).join(" ")).slice(0, 80);
+        const title = (mv.title || titleFromSlug(mv.slug)).slice(0, 80);
         const res: any = await write(tx, p, { stance: "proposed", shape: "overview", confirm_create: true,
           create_topic: { title, slug: mv.slug, summary: "", confirm: true }, fields: { title, body: `# ${title}\n` } });
         if (res.error) continue;
