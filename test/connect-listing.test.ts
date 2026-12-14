@@ -5,7 +5,7 @@ import { MCP_URL } from "../web/lib/config.js";
 
 // The public listings (checked 2026-12-14: the ChatGPT one renders "Spaces – Shared AI Context" without a login).
 const CHATGPT_LISTING = "https://chatgpt.com/plugins/plugin_asdk_app_6b03313866e88191a0f56dab0ca35207";
-const CLAUDE_LISTING = "https://claude.ai/plugins/id/plugin_018LvkhVJhYfQmjrgyZYq8PN";
+const CLAUDE_LISTING = "https://claude.ai/directory/connectors/spaces-shared-ai-context";
 
 it("Claude and ChatGPT both connect through their official listings", () => {
   expect(LISTING.chatgpt).toBe(CHATGPT_LISTING);
