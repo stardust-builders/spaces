@@ -165,7 +165,7 @@ describe("remember", () => {
     const r: any = await remember(db, p, { note: "Spaces v0.2 shipped.", topic: "spaces-mvp", kind: "result" });
     expect(r).toMatchObject({ status: "saved", where: "/topics/spaces-mvp/log", created_topic: true });
     const [t] = await db.query("select title, visibility from topics where slug='spaces-mvp'");
-    expect(t).toEqual({ title: "Spaces Mvp", visibility: "private" });
+    expect(t).toEqual({ title: "Spaces MVP", visibility: "private" });
     expect(await db.query("select path from documents d join topics t on t.id=d.topic_id where t.slug='spaces-mvp' order by path")).toEqual([{ path: "/topics/spaces-mvp/log" }, { path: "/topics/spaces-mvp/overview" }]);
     const again: any = await remember(db, p, { note: "Second note for the MVP topic.", topic: "spaces-mvp" });
     expect(again.created_topic).toBe(false);

@@ -89,7 +89,7 @@ describe("librarian", () => {
     } });
     expect(await tidy(db, p, "manual", model)).toMatchObject({ summarized: 1, reason: `partial (summary:${failure})` });
     expect(calls.filter((c) => c.kind === "summary").map((c) => c.user.split("\n")[0]))
-      .toEqual(["Topic: Job Search (job-search)", "Topic: Kitchen (kitchen)"]);
+      .toEqual(["Topic: Job search (job-search)", "Topic: Kitchen (kitchen)"]);
     const [run] = await as((tx) => tx.query("select status, error, output_tokens from librarian_runs"));
     expect(run).toMatchObject({ status: "ok", error: `partial (summary:${failure})` });
     if (failure === "max_tokens") expect(run.output_tokens).toBeGreaterThan(16000);
@@ -255,7 +255,7 @@ describe("librarian", () => {
 
     // get_context shows the summary first, labeled, when the task is about the topic.
     const ctx = await as((tx) => getContext(tx, p, "kitchen renovation plans"));
-    expect(ctx).toContain("## Summary: Kitchen Renovation");
+    expect(ctx).toContain("## Summary: Kitchen renovation");
     expect(ctx.indexOf("Quartz countertops from Caesarstone.")).toBeLessThan(ctx.indexOf("## Relevant"));
 
     // Unchanged topic: the next run sends nothing to the model.
