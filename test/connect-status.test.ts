@@ -1,3 +1,4 @@
+import { BearerTokenAuthenticator, issueToken } from "../src/auth.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { connectedApp, isConnectApp } from "../src/connect-apps.js";
 import { connectedApps, hasConnectedApp } from "../src/connect-status.js";
@@ -44,6 +45,11 @@ describe("app connection detection", () => {
 
   it("counts only current, successful activity from a real app", async () => {
     const principal = await newPrincipal(db, "grok-test");
+    const token = await issueToken(db, principal.accountId, "grok-test");
+    const authenticator = new BearerTokenAuthenticator(db);
+    expect(await authenticator.authenticate(new Request("https://example.test/mcp", {
+      headers: { authorization: `Bearer ${token}` },
+    }))).toMatchObject({ accountId: principal.accountId });
     const since = new Date(Date.now() - 1000).toISOString();
     await db.query(
       "insert into calls (account_id, agent_id, tool, ok, ts) values ($1, $2, 'initialize', true, now() - interval '1 day')",

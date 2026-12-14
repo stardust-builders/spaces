@@ -1,5 +1,6 @@
 import "server-only";
 import { displayTopicTitle } from "../../src/topic-title";
+import { agentHasAccess } from "../../src/app-access";
 import type { Db } from "../../src/db";
 import { agentLabel } from "../../src/agents";
 import { parseLog, LOG_LINE, type LogEntry } from "../../src/manage";
@@ -23,17 +24,17 @@ export async function agentDirectory(tx: Db): Promise<WhoFn> {
   };
 }
 
-export interface AgentRow { id: string; name: string; kind: AgentKind; clientName: string | null; clientVersion: string | null; lastSeen: string; firstSeen: string | null; calls7: number; writes: number; healthy: boolean }
+export interface AgentRow { id: string; name: string; kind: AgentKind; clientName: string | null; clientVersion: string | null; lastSeen: string; firstSeen: string | null; calls7: number; writes: number; healthy: boolean; connected: boolean }
 export async function listAgents(tx: Db): Promise<AgentRow[]> {
   const rows = await tx.query(
-    `select a.agent_id, a.client_name, a.client_version, a.display_name, a.last_seen, a.first_seen,
+    `select a.agent_id, a.client_name, a.client_version, a.display_name, a.last_seen, a.first_seen, ${agentHasAccess} as connected,
             (select count(*) from calls k where k.account_id=a.account_id and k.agent_id=a.agent_id and k.ts > now() - interval '7 days')::int calls7,
             (select count(*) from revisions r where r.agent_client_id=a.agent_id)::int writes
        from agents a where a.agent_id not like 'web%' and a.agent_id not in ('system','spaces') order by a.last_seen desc`);
   return rows.map((a: any) => ({
     id: a.agent_id, name: agentLabel(a.agent_id, a.client_name, a.display_name), kind: agentKind(a.agent_id, a.client_name),
     clientName: a.client_name, clientVersion: a.client_version, lastSeen: new Date(a.last_seen).toISOString(), firstSeen: a.first_seen ? new Date(a.first_seen).toISOString() : null,
-    calls7: a.calls7, writes: a.writes, healthy: Date.now() - new Date(a.last_seen).getTime() < 7 * 86400e3,
+    calls7: a.calls7, writes: a.writes, connected: a.connected, healthy: Date.now() - new Date(a.last_seen).getTime() < 7 * 86400e3,
   }));
 }
 

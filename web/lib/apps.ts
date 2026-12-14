@@ -11,6 +11,7 @@ export interface AppGroup {
   name: string;
   kind: AgentKind;
   agents: Row[];
+  connected: Row[];
   lastSeen: string;
   active: boolean;
   quietDays: number;
@@ -46,15 +47,17 @@ export async function listApps(tx: Db): Promise<AppGroup[]> {
   }
   const out: AppGroup[] = [];
   for (const [key, rows] of groups) {
-    const first = rows[0]!;
+    const connected = rows.filter((row) => row.connected);
+    const current = connected.length ? connected : rows;
+    const first = current[0]!;
     const isOther = key.startsWith("other-");
-    const hasCode = rows.some((r) => r.kind === "claude-code");
-    const hasChat = rows.some((r) => r.kind !== "claude-code");
-    const lastSeen = rows.reduce((m, r) => (r.lastSeen > m ? r.lastSeen : m), first.lastSeen);
+    const hasCode = current.some((r) => r.kind === "claude-code");
+    const hasChat = current.some((r) => r.kind !== "claude-code");
+    const lastSeen = first.lastSeen;
     const age = Date.now() - new Date(lastSeen).getTime();
     out.push({
       key, name: isOther ? first.name : KNOWN[key] ?? APP_NAMES[key as keyof typeof APP_NAMES],
-      kind: key === "claude" ? "claude" : first.kind, agents: rows, lastSeen,
+      kind: key === "claude" ? "claude" : first.kind, agents: rows, connected, lastSeen,
       active: age < 7 * 86400e3, quietDays: Math.floor(age / 86400e3),
       surface: key === "claude" ? (hasCode && hasChat ? "Chat and Claude Code" : hasCode ? "Claude Code" : "Chat") : null,
       reads7: rows.reduce((n, r) => n + (counts.get(r.id)?.reads ?? 0), 0),

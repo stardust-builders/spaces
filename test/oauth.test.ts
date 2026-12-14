@@ -1,3 +1,6 @@
+import { disconnectAgents } from "../src/app-access.js";
+import { connectedApps, hasConnectedApp } from "../src/connect-status.js";
+import { scoped } from "../src/scope.js";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair } from "jose";
 import type { Db } from "../src/db.js";
@@ -13,7 +16,7 @@ import { freshDb } from "./helpers.js";
 
 let db: Db;
 let handle: (r: Request) => Promise<Response>;
-let sign: (claims: Record<string, unknown>, opts?: { iss?: string; aud?: string }) => Promise<string>;
+let sign: (claims: Record<string, unknown>, opts?: { iss?: string; aud?: string; issuedAt?: number }) => Promise<string>;
 let staticToken: string;
 let existingAccount: string;
 const legacyResource = `${LEGACY_MCP_BASE_URL}/mcp`;
@@ -29,7 +32,7 @@ beforeAll(async () => {
   const { publicKey, privateKey } = await generateKeyPair("RS256");
   const jwk = { ...(await exportJWK(publicKey)), kid: "k1", alg: "RS256" };
   sign = (claims, o = {}) => new SignJWT(claims).setProtectedHeader({ alg: "RS256", kid: "k1" })
-    .setIssuer(o.iss ?? cfg.issuer).setAudience(o.aud ?? cfg.resource).setIssuedAt().setExpirationTime("5m").sign(privateKey);
+    .setIssuer(o.iss ?? cfg.issuer).setAudience(o.aud ?? cfg.resource).setIssuedAt(o.issuedAt ?? Math.floor(Date.now() / 1000)).setExpirationTime("5m").sign(privateKey);
   const oauth: OAuthConfig = { ...cfg, jwks: createLocalJWKSet({ keys: [jwk] }) };
   existingAccount = (await createAccount(db, { email: "Michael@Example.com" })).accountId;
   staticToken = await issueToken(db, existingAccount, "claude-code");
@@ -114,6 +117,31 @@ describe("OAuth (AuthKit) auth", () => {
     const [acc] = await db.query("select id from accounts where external_id='user_new'");
     expect(acc.id).not.toBe(existingAccount);
     expect((await mcpList(staticToken)).status).toBe(200);
+  });
+
+  it("blocks every old grant for a disconnected app and restores the app on fresh authorization", async () => {
+    const p = await createAccount(db, { email: "reset@example.com", externalId: "user_reset" });
+    const since = new Date(Date.now() - 60_000).toISOString();
+    const first = { sub: "user_reset", client_id: "chatgpt_desktop" };
+    const second = { ...first, client_id: "chatgpt_mobile" };
+    const other = await sign({ ...first, client_id: "claude" });
+    const old = [await sign(first), await sign(second, { aud: legacyResource })];
+    for (const token of [...old, other]) expect((await mcpList(token)).status).toBe(200);
+    expect(await connectedApps(db, p.accountId)).toEqual(expect.arrayContaining(["chatgpt", "claude"]));
+
+    await scoped(db, p, (tx) => disconnectAgents(tx, ["oauth:chatgpt_desktop", "oauth:chatgpt_mobile"]));
+    for (const token of old) expect((await mcpList(token)).status).toBe(401);
+    expect((await mcpList(other)).status).toBe(200);
+    expect(await connectedApps(db, p.accountId)).toEqual(["claude"]);
+    expect(await hasConnectedApp(db, p.accountId, "chatgpt", since)).toBe(false);
+
+    const [stamp] = await db.query<{ issued_at: number }>(
+      "select ceil(extract(epoch from oauth_disconnected_at))::float as issued_at from agents where account_id=$1 and agent_id=$2",
+      [p.accountId, "oauth:chatgpt_desktop"]);
+    const renewed = await sign(first, { issuedAt: stamp.issued_at });
+    expect((await mcpList(renewed)).status).toBe(200);
+    expect((await mcpList(old[0])).status).toBe(401);
+    expect(await hasConnectedApp(db, p.accountId, "chatgpt", since)).toBe(true);
   });
 
   it("accepts the fallback issuer and links a new subject to the same account by verified email", async () => {

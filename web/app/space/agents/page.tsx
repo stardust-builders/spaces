@@ -19,9 +19,11 @@ const n = (x: number, one: string, many = `${one}s`) => `${x} ${x === 1 ? one : 
 
 export default async function Apps() {
   const c = await requireCtx();
-  const [apps, setup, live] = await Promise.all([
+  const [groups, setup, live] = await Promise.all([
     inSpace(c, (tx) => listApps(tx)), getSetup(c.session.accountId), connectedApps(db(), c.session.accountId),
   ]);
+  const apps = groups.filter((group) => group.connected.length);
+  const disconnected = new Set(groups.filter((group) => !group.connected.length).map((group) => group.key));
   // Daily apps from onboarding that haven't connected yet (blind spots), and typed apps Spaces doesn't support.
   const blind = setupProgress(setup, live).remaining;
   const unsupported = (setup.daily?.other ?? []).filter((name) => !matchApp(name));
@@ -40,7 +42,7 @@ export default async function Apps() {
       <h2 className="apps-lbl">Connected</h2>
       <div className="apps-card">
         {apps.map((a) => {
-          const parts = [a.surface, a.agents.length > 1 && a.key !== "claude" ? `${a.agents.length} connections` : null].filter(Boolean);
+          const parts = [a.surface, a.connected.length > 1 && a.key !== "claude" ? `${a.connected.length} connections` : null].filter(Boolean);
           return <Link key={a.key} href={`/space/agents/${a.key}`} className="apps-row">
             <span className="apps-tile"><AgentIcon kind={a.kind} px={22} /></span>
             <span className="apps-main">
@@ -48,13 +50,13 @@ export default async function Apps() {
               {a.active
                 ? <small><i className="apps-dot" aria-hidden="true" />{[...parts, ago(a.lastSeen)].join(" · ")}</small>
                 : <small className="apps-warn"><i className="apps-dot apps-dot-warn" aria-hidden="true" />Quiet for {n(Math.max(a.quietDays, 7), "day")}</small>}
-              <small>{a.active ? `${n(a.reads7, "read")}, ${n(a.saves7, "save")} this week` : "Still connected. Nothing read this week."}</small>
+              <small>{a.active ? `${n(a.reads7, "read")}, ${n(a.saves7, "save")} this week` : "No recent activity."}</small>
             </span>
             <Chev />
           </Link>;
         })}
       </div>
-      <p className="apps-note">Tap an app to rename a connection or disconnect it.</p>
+      <p className="apps-note">Tap an app to manage its access.</p>
     </section> : <p className="apps-empty">No apps connected yet.</p>}
 
     <section className="apps-sec">
@@ -62,14 +64,19 @@ export default async function Apps() {
       <div className="apps-card">
         {blind.map((app) => <div key={app} className="apps-row">
           <span className="apps-tile"><AgentIcon kind={app} px={22} /></span>
-          <span className="apps-main"><b>{APP_NAMES[app]}</b><small>You said you use it daily</small></span>
-          <Link href={`/connect?app=${app}`} className="apps-pill">Connect</Link>
+          <span className="apps-main"><b>{APP_NAMES[app]}</b><small>{disconnected.has(app) ? "Disconnected" : "You said you use it daily"}</small></span>
+          <Link href={`/connect?app=${app}`} className="apps-pill">{disconnected.has(app) ? "Connect again" : "Connect"}</Link>
         </div>)}
         {more.map((app) => <div key={app} className="apps-row">
           <span className="apps-tile"><AgentIcon kind={app} px={22} /></span>
-          <span className="apps-main"><b>{APP_NAMES[app]}</b><small>Not connected yet</small></span>
-          <Link href={`/connect?app=${app}`} className="apps-text-btn">Connect</Link>
+          <span className="apps-main"><b>{APP_NAMES[app]}</b><small>{disconnected.has(app) ? "Disconnected" : "Not connected yet"}</small></span>
+          <Link href={`/connect?app=${app}`} className="apps-text-btn">{disconnected.has(app) ? "Connect again" : "Connect"}</Link>
         </div>)}
+        {groups.filter((group) => !group.connected.length && !AGENT_CONNECT_APPS.some((app) => app === group.key)).map((group) => <Link key={group.key} href={`/space/agents/${group.key}`} className="apps-row">
+          <span className="apps-tile"><AgentIcon kind={group.kind} px={22} /></span>
+          <span className="apps-main"><b>{group.name}</b><small>Disconnected</small></span>
+          <Chev />
+        </Link>)}
         {unsupported.map((name) => <div key={name} className="apps-row">
           <span className="apps-tile apps-tile-off">{name.slice(0, 2)}</span>
           <span className="apps-main"><b>{name}</b><small>Not supported yet</small></span>

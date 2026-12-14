@@ -1,3 +1,4 @@
+import { disconnectAgents } from "../src/app-access.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { scoped, type Db } from "../src/db.js";
 import * as core from "../src/core.js";
@@ -110,6 +111,23 @@ describe("quotas and caps", () => {
 
 describe("static tokens", () => {
   const authFor = (t: string) => new BearerTokenAuthenticator(db).authenticate(new Request("http://x/mcp", { headers: { authorization: `Bearer ${t}` } }));
+  it("disconnects only this account's OAuth agents and every key sharing its selected label", async () => {
+    const first = await issueToken(db, A.accountId, "shared-label");
+    const rotated = await issueToken(db, A.accountId, "shared-label");
+    const otherAccount = await issueToken(db, B.accountId, "shared-label");
+    const otherApp = await issueToken(db, A.accountId, "another-app");
+    await db.query("insert into agents (account_id, agent_id) values ($1,'oauth:shared-client'),($2,'oauth:shared-client')", [A.accountId, B.accountId]);
+
+    await as(A, (tx) => disconnectAgents(tx, ["shared-label", "oauth:shared-client"]));
+    expect(await authFor(first)).toBeNull();
+    expect(await authFor(rotated)).toBeNull();
+    expect(await authFor(otherAccount)).not.toBeNull();
+    expect(await authFor(otherApp)).not.toBeNull();
+    const getDisconnect = (p: Principal) => as(p, (tx) => tx.query("select oauth_disconnected_at from agents where agent_id='oauth:shared-client'"));
+    expect(await getDisconnect(A)).toEqual([{ oauth_disconnected_at: expect.anything() }]);
+    expect(await getDisconnect(B)).toEqual([{ oauth_disconnected_at: null }]);
+  });
+
   it("expire", async () => {
     const t = await issueToken(db, A.accountId, "cli");
     expect(await authFor(t)).not.toBeNull();

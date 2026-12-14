@@ -1,6 +1,7 @@
 import { createRemoteJWKSet, decodeJwt, jwtVerify, type JWTVerifyGetKey } from "jose";
 import type { Db } from "./db.js";
 import type { Principal } from "./core.js";
+import { oauthSpace } from "./app-access.js";
 import { resolveAccount } from "./identity.js";
 import type { Authenticator, HeldPrincipal } from "./auth.js";
 import { DEFAULT_MCP_BASE_URL, PRODUCTION_MCP_BASE_URLS, requestHost } from "./public-urls.js";
@@ -73,8 +74,8 @@ export class OAuthAuthenticator implements Authenticator {
       { source: `mcp:${clientId ?? "unknown"}` });
     if (result.kind === "held") return { held: true, sub: payload.sub, email, source: result.source, agentClientId };
     const { accountId } = result;
-    const [sp] = await this.db.query("select id from spaces where account_id=$1 order by created_at limit 1", [accountId]);
-    return { accountId, spaceId: sp.id, actorAccountId: accountId, agentClientId };
+    const spaceId = await oauthSpace(this.db, accountId, agentClientId, payload.iat);
+    return spaceId ? { accountId, spaceId, actorAccountId: accountId, agentClientId } : null;
   }
   challenge(req: Request): string {
     const { baseUrl } = resourceForRequest(this.cfg, req);

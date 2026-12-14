@@ -57,7 +57,7 @@ export default function Docs() {
             <ul>
               <li>Open a note in your space to edit or remove it.</li>
               <li>Go to <strong>Settings → Export</strong> to download a copy of your notes.</li>
-              <li>Remove Spaces in your AI app’s settings to disconnect it.</li>
+              <li>Open Apps in Spaces to disconnect an app or reconnect it. Your saved notes stay in Spaces.</li>
               <li>Go to <strong>Settings → Account</strong> to delete your account.</li>
             </ul>
             <p>We never sell your notes, show you ads, or use your notes to train AI. Read our <Link href="/privacy">privacy policy</Link> and <Link href="/terms">terms</Link>.</p>
