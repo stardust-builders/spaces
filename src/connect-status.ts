@@ -3,7 +3,7 @@ import type { Db } from "./db.js";
 import { connectedApp, connectOption, type ConnectApp } from "./connect-apps.js";
 import { scoped } from "./scope.js";
 
-const CONNECTION_CALLS = ["initialize", "get_context", "search", "read", "remember", "write", "http:context"];
+const CONNECTION_CALLS = ["initialize", "tools/list", "get_context", "search", "read", "remember", "write", "http:context"];
 
 export async function hasConnectedApp(db: Db, accountId: string, app: ConnectApp, since: string): Promise<boolean> {
   const [space] = await db.query<{ id: string }>("select id from spaces where account_id=$1 order by created_at limit 1", [accountId]);

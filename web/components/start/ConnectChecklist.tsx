@@ -15,6 +15,7 @@ import { Icon } from "@/components/ui/Icon";
 import { CopyButton, CopyField, useToast } from "@/components/ui/client";
 
 const MARKS: Partial<Record<ConnectApp, string>> = { instinct: "plug", other: "plug" };
+const CHATGPT_CONNECTION_PROMPT = "Use the Spaces app to check what’s saved in my space. Call get_context and tell me if it worked.";
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 type Haul = { total: number; byApp: Partial<Record<ConnectApp, number>> };
 const andList = (names: string[]) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
@@ -201,18 +202,32 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
     if (complete) return;
     const abort = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
+    let checking = false;
     async function check() {
+      if (checking || abort.signal.aborted) return;
+      clearTimeout(timer);
+      checking = true;
       try {
         const r = await fetch("/api/onboard/connection?app=all", { signal: abort.signal, cache: "no-store" });
-        if (r.ok && !abort.signal.aborted) {
+        if (r.ok) {
           const { apps: now } = await r.json() as { apps: ConnectApp[] };
-          setLive((was) => now.length === was.length && now.every((a) => was.includes(a)) ? was : now);
+          if (!abort.signal.aborted) setLive((was) => now.length === was.length && now.every((a) => was.includes(a)) ? was : now);
         }
-      } catch { /* keep watching through brief network drops */ }
-      if (!abort.signal.aborted) timer = setTimeout(check, document.hidden ? 6000 : 2000);
+      } catch { /* keep watching through brief network drops */ } finally {
+        checking = false;
+        if (!abort.signal.aborted) timer = setTimeout(check, document.hidden ? 6000 : 2000);
+      }
     }
+    const checkOnReturn = () => { if (!document.hidden) void check(); };
+    document.addEventListener("visibilitychange", checkOnReturn);
+    window.addEventListener("pageshow", checkOnReturn);
     timer = setTimeout(check, 1500);
-    return () => { abort.abort(); clearTimeout(timer); };
+    return () => {
+      abort.abort();
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", checkOnReturn);
+      window.removeEventListener("pageshow", checkOnReturn);
+    };
   }, [complete]);
 
   const hasConnection = live.length > 0;
@@ -287,7 +302,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
                   <b>{APP_NAMES[app]}</b>
                   {done ? <small className="is-on">Connected{haul?.byApp[app] ? <span className="connect-notes">
                     <span className="checklist-sep" aria-hidden="true">·</span>{plural(haul.byApp[app]!, "note")}</span> : null}</small>
-                    : waiting ? <small className="connect-wait"><span className="connect-dot" aria-hidden="true" />Waiting for sign-in…</small>
+                    : waiting ? <small className="connect-wait"><span className="connect-dot" aria-hidden="true" />{app === "chatgpt" ? "Checking connection…" : "Waiting for sign-in…"}</small>
                     : <small>{app === "claude" ? "Official plugin" : "Official app"}</small>}
                 </span>
                 {done ? left > 0 ? <button type="button" className="btn btn-sm connect-finish" onClick={() => setSheet(app)}
@@ -297,6 +312,10 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
                     aria-label={`${waiting ? "Reopen" : "Add Spaces to"} ${APP_NAMES[app]}`}
                     onClick={() => setOpened([app])}>{waiting ? "Reopen" : <>Add<Icon name="external" size={14} /></>}</a>}
               </div>
+              {waiting && app === "chatgpt" && <div className="connect-panel">
+                <p>After signing in to Spaces{email ? <> with <b>{email}</b></> : null}, select Spaces in a ChatGPT chat and send the connection check.</p>
+                <CopyButton text={CHATGPT_CONNECTION_PROMPT} label="Copy connection check" className="btn btn-secondary connect-open" />
+              </div>}
             </li>;
           }
           return <li key={app} id={`connect-${app}`} className={`connect-row ${done ? "is-on" : "is-waiting"}${focus === app && !done ? " is-focus" : ""}`}>

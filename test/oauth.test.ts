@@ -39,9 +39,9 @@ beforeAll(async () => {
   handle = createHandler(db, new CompositeAuthenticator(new BearerTokenAuthenticator(db), new OAuthAuthenticator(db, oauth)), oauth);
 });
 
-const rpc = (token: string | undefined, method: string, params?: Record<string, unknown>, host = new URL(cfg.baseUrl).host) => handle(new Request(cfg.resource, {
+const rpc = (token: string | undefined, method: string, params?: Record<string, unknown>, host = new URL(cfg.baseUrl).host, userAgent?: string) => handle(new Request(cfg.resource, {
   method: "POST",
-  headers: { host, "content-type": "application/json", accept: "application/json, text/event-stream", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+  headers: { host, "content-type": "application/json", accept: "application/json, text/event-stream", ...(token ? { authorization: `Bearer ${token}` } : {}), ...(userAgent ? { "user-agent": userAgent } : {}) },
   body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
 }));
 const mcpList = (token?: string) => rpc(token, "tools/call", { name: "get_context", arguments: {} });
@@ -117,6 +117,25 @@ describe("OAuth (AuthKit) auth", () => {
     const [acc] = await db.query("select id from accounts where external_id='user_new'");
     expect(acc.id).not.toBe(existingAccount);
     expect((await mcpList(staticToken)).status).toBe(200);
+  });
+
+  it("detects ChatGPT tool discovery after directory sign-in with an opaque OAuth client ID", async () => {
+    const p = await createAccount(db, { email: "directory@example.com", externalId: "user_directory" });
+    const since = new Date(Date.now() - 1000).toISOString();
+    const host = new URL(spacesResource).host;
+    const discover = (token?: string) => rpc(token, "tools/list", undefined, host, "openai-mcp/1.0.0");
+    expect((await discover()).status).toBe(401);
+    expect(await connectedApps(db, p.accountId)).toEqual([]);
+
+    const token = await sign({ sub: "user_directory", client_id: "client_01XYZ" }, { aud: spacesResource });
+    expect((await rpc(token, "tools/list", undefined, host, "openai-mcp/1.0.0 (Codex)")).status).toBe(200);
+    expect(await connectedApps(db, p.accountId)).toEqual([]);
+    const response = await discover(token);
+    expect((await response.json()).result.tools).toEqual(expect.arrayContaining([expect.objectContaining({ name: "get_context" })]));
+    expect(await connectedApps(db, p.accountId)).toEqual(["chatgpt"]);
+    expect(await hasConnectedApp(db, p.accountId, "chatgpt", since)).toBe(true);
+    const other = await createAccount(db, { email: "unconnected@example.com" });
+    expect(await connectedApps(db, other.accountId)).toEqual([]);
   });
 
   it("blocks every old grant for a disconnected app and restores the app on fresh authorization", async () => {

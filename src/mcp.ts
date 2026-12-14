@@ -16,6 +16,10 @@ import { afterRemember } from "./librarian.js";
 
 export interface CallContext { principal: core.Principal; reportedClient?: string | null; clientInfo?: { name?: string; version?: string } | null }
 
+// ChatGPT can discover tools with an opaque OAuth client ID and no new initialize.
+// Codex uses the same User-Agent prefix with a "(Codex)" suffix.
+const chatgptUserAgent = /^openai-mcp\/[\w.-]+$/i;
+
 function requestMeta(input: unknown) {
   const body = JSON.stringify(input ?? {});
   return { sha: createHash("sha256").update(body).digest("hex"), len: Buffer.byteLength(body) };
@@ -53,19 +57,21 @@ export async function logLite(db: Db, ctx: CallContext, tool: string, ok: boolea
          select client_name, client_version from calls where account_id=$1 and agent_id is not distinct from $2 and tool='initialize'
           order by ts desc limit 1) prev on true`,
     [p.accountId, p.agentClientId, ctx.clientInfo?.name ?? null, ctx.clientInfo?.version ?? null, tool, ok, ctx.reportedClient ?? null, errorCode, ms, detail?.slice(0, 500) ?? null]);
-  if (p.agentClientId) await touchAgent(db, p.accountId, p.agentClientId, ctx.clientInfo ?? null);
+  const fallbackName = chatgptUserAgent.test(ctx.reportedClient ?? "") ? "openai-mcp" : null;
+  if (p.agentClientId) await touchAgent(db, p.accountId, p.agentClientId, ctx.clientInfo ?? null, fallbackName);
 }
 
 /** Upsert the agent row: record clientInfo on initialize; otherwise bump last_seen at most once a minute. */
-export async function touchAgent(db: Db, accountId: string, agentId: string, info: { name?: string; version?: string } | null) {
+export async function touchAgent(db: Db, accountId: string, agentId: string, info: { name?: string; version?: string } | null, fallbackName?: string | null) {
   await db.query(
-    `insert into agents (account_id, agent_id, client_name, client_version) values ($1,$2,$3,$4)
+    `insert into agents (account_id, agent_id, client_name, client_version) values ($1,$2,coalesce($3,$5),$4)
      on conflict (account_id, agent_id) do update set
-       client_name = coalesce(excluded.client_name, agents.client_name),
+       client_name = coalesce($3, agents.client_name, $5),
        client_version = coalesce(excluded.client_version, agents.client_version),
        last_seen = now()
-     where excluded.client_name is not null or agents.last_seen < now() - interval '1 minute'`,
-    [accountId, agentId, info?.name?.slice(0, 100) ?? null, info?.version?.slice(0, 50) ?? null]);
+     where $3 is not null or (agents.client_name is null and $5 is not null)
+       or agents.last_seen < now() - interval '1 minute'`,
+    [accountId, agentId, info?.name?.slice(0, 100) ?? null, info?.version?.slice(0, 50) ?? null, fallbackName?.slice(0, 100) ?? null]);
 }
 
 /** Keep writes atomic with telemetry. Search scopes its own database work around provider calls. */
@@ -134,7 +140,7 @@ async function fetchByIds(tx: Db, p: core.Principal, ids: string[]) {
 type ToolHandler = (tx: Db, p: core.Principal, args: any) => Promise<unknown>;
 
 function registerTools(server: McpServer, tool: (name: string, handler: ToolHandler) =>
-  (args: any) => Promise<ReturnType<typeof asResult>>) {
+  (args: any) => Promise<ReturnType<typeof asResult>>, onList?: () => Promise<void>) {
   const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
   server.registerTool("get_context", {
     title: "Get Context",
@@ -236,6 +242,7 @@ function registerTools(server: McpServer, tool: (name: string, handler: ToolHand
   const list = handlers.get("tools/list")!;
   handlers.set("tools/list", async (req, extra) => {
     const res = await list(req, extra);
+    await onList?.();
     return { ...res, tools: res.tools.filter((t: { name: string }) => !UNLISTED.has(t.name)) };
   });
 }
@@ -283,6 +290,10 @@ export function buildMcpServer(db: Db, ctx: CallContext): McpServer {
       waitUntil(job);
     }
     return asResult(res);
+  }, async () => {
+    if (chatgptUserAgent.test(ctx.reportedClient ?? "")) {
+      await logLite(db, ctx, "tools/list", true, null, 0).catch(() => {});
+    }
   });
 
   server.registerPrompt("start", {
