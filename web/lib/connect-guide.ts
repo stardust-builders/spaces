@@ -9,7 +9,8 @@ Spaces is an MCP server: ${MCP_URL} (Streamable HTTP, OAuth sign-in, no API key)
 once in the browser. Find the user's app below, do what you can yourself, and give the user the exact clicks for the rest.
 
 ## Claude (including Claude Code)
-- Add Spaces as a custom connector on claude.ai: ${CLAUDE_LINK}
+- Best: open the official Spaces plugin, choose Connect, and sign in: ${LISTING.claude}
+- Manual fallback: add Spaces as a custom connector on claude.ai: ${CLAUDE_LINK}
 - Or: Settings > Connectors > Add custom connector, name Spaces, URL ${MCP_URL}, then Connect and sign in.
 - Claude Code loads the same connector when signed in with that Claude account. In /mcp, look for Spaces tagged claude.ai.
 - Only for Claude Code sessions using an API key, which don't load claude.ai connectors: ${CLAUDE_CODE_COMMAND}

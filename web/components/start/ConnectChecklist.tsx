@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { APP_NAMES, matchApp, type ConnectApp } from "../../../src/connect-apps";
 
 import { ConnectSteps } from "@/lib/connect-steps";
 import { GROK_PROMPT, MCP_URL, SPACE_INSTRUCTION } from "@/lib/config";
-import { CHATGPT_LINK, CLAUDE_CODE_SETUP_COMMAND, CLAUDE_LINK, CHAT_LINKS, GROK_BUILD_LINK, LISTING } from "@/lib/connect";
+import { CHAT_LINKS, CLAUDE_CODE_SETUP_COMMAND, GROK_BUILD_LINK, LISTING, SETTINGS_LINK } from "@/lib/connect";
 import { FIRST_IMPORT, FIRST_RECALL } from "@/lib/import-prompt";
 import { BrandLogo, isBrandApp, SpacesMark } from "@/components/Brand";
 import { M } from "@/components/Marks";
@@ -53,16 +53,12 @@ function OptionalSteps({ children }: { children: ReactNode }) {
 
 /**
  * What "Connect" opens for each app: that app's own way to add Spaces, for a phone or a computer.
- * - Claude: a link that opens Claude's add-connector form with Spaces filled in. The Claude app can't add connectors,
- *   so on a phone the link is pasted into the browser's address bar (a tapped link would open the app instead).
- * - ChatGPT: a button that opens the public Spaces listing in ChatGPT, on any device.
+ * - Claude and ChatGPT don't use this panel: their rows open the official listing directly (see FinishSheet).
  * - Grok: the main Grok adds Spaces itself from a chat message, on any device, also for the person's other Grok agents.
  * Every app hands off to Spaces sign-in, then offers the custom instruction and the import prompt.
  */
-function ConnectPanel({ app, phone, email, connected, imported }: { app: ConnectApp; phone: boolean; email?: string | null; connected: boolean; imported: boolean }) {
+function ConnectPanel({ app, email, connected, imported }: { app: ConnectApp; email?: string | null; connected: boolean; imported: boolean }) {
   const name = APP_NAMES[app];
-  const browser = <>Open Safari or Chrome and paste it in the address bar, <b>not</b> in the {name} app.</>;
-  const appNote = <p className="connect-panel-note">The {name} app can&apos;t add Spaces, so do this once in your phone&apos;s browser. After that, Spaces works in the {name} app too.</p>;
 
   // Auth: every app hands off to the Spaces sign-in page. Accounts match by email, so it must be this account's email.
   const signIn = (lead: ReactNode) => <Step title="Sign in to Spaces">
@@ -95,28 +91,6 @@ function ConnectPanel({ app, phone, email, connected, imported }: { app: Connect
     <OptionalSteps>{instruction}{importStep}</OptionalSteps>
   </div>;
 
-  if (app === "claude") return <div className="connect-panel">
-    {phone && appNote}
-    <ol className="manual-steps">
-      {phone ? <>
-        <Step title="Copy the setup link"><CopyButton text={CLAUDE_LINK} label="Copy setup link" copiedLabel="Copied" className="btn btn-primary connect-open" /></Step>
-        <Step title="Open it in your browser"><p>{browser} Sign in to Claude if asked. Claude opens with Spaces filled in. Choose <b>Add</b>.</p></Step>
-      </> : <Step title="Add Spaces to Claude">{ext(CLAUDE_LINK, "Add to Claude")}<p>Claude opens with Spaces filled in. Choose <b>Add</b>.</p></Step>}
-      {signIn(<>Choose <b>Connect</b>.</>)}
-    </ol>
-    <OptionalSteps>{instruction}{importStep}</OptionalSteps>
-  </div>;
-
-  if (app === "chatgpt") return <div className="connect-panel">
-    <ol className="manual-steps">
-      <Step title="Add Spaces to ChatGPT">{ext(LISTING.chatgpt ?? CHATGPT_LINK, "Add to ChatGPT")}<p>ChatGPT opens the Spaces listing.</p></Step>
-      {signIn(<>Choose <b>Connect</b>.</>)}
-    </ol>
-    <small className="connect-panel-fallback">Also works in Codex.</small>
-    <a className="morelink" href="/docs#manual-setup">Need another way?</a>
-    <OptionalSteps>{instruction}{importStep}</OptionalSteps>
-  </div>;
-
   if (app === "grok") return <div className="connect-panel">
     <ol className="manual-steps">
       <Step title="Copy this message"><CopyButton text={GROK_PROMPT} label="Copy message" copiedLabel="Copied" className="btn btn-primary connect-open" /></Step>
@@ -135,6 +109,58 @@ function ConnectPanel({ app, phone, email, connected, imported }: { app: Connect
     <CopyField text={MCP_URL} ariaLabel="Copy Spaces server URL" />
     <OptionalSteps>{instruction}{importStep}</OptionalSteps>
   </div>;
+}
+
+/** Claude and ChatGPT connect through their official listings: one Add button that opens the listing, where the person
+ *  chooses Connect and signs in to Spaces. After that, two optional settings live on one page in each app. */
+type Listed = "claude" | "chatgpt";
+const isListed = (app: ConnectApp): app is Listed => (app === "claude" || app === "chatgpt") && !!LISTING[app];
+const FINISH: Record<Listed, { page: string; instruction: string; memory: string; pause?: boolean }> = {
+  claude: { page: "Settings → Your Claude", instruction: "Add this to your personal preferences", memory: "Generate memory from chats", pause: true },
+  chatgpt: { page: "Settings → Personalization", instruction: "Add this to your custom instructions", memory: "Reference saved memories" },
+};
+type Done = { instruction?: boolean; memory?: boolean };
+const doneKey = (app: Listed) => `spaces.finish.${app}`;
+function readDone(app: Listed): Done {
+  try { return JSON.parse(localStorage.getItem(doneKey(app)) ?? "{}") as Done; } catch { return {}; }
+}
+
+/** "Finish setup": the two recommended, optional settings for a connected app, in a sheet (bottom sheet on phones).
+ *  Ticks are a per-browser convenience; nothing here is required or tracked. */
+function FinishSheet({ app, done, onDone, onClose }: { app: Listed; done: Done; onDone: (d: Done) => void; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const name = APP_NAMES[app];
+  const f = FINISH[app];
+  useEffect(() => { ref.current?.showModal(); }, []);
+  const tick = (key: keyof Done) => onDone({ ...done, [key]: !done[key] });
+  const task = (key: keyof Done, title: string, body: ReactNode) => <li className={done[key] ? "is-done" : undefined}>
+    <label className="finish-check"><input type="checkbox" checked={!!done[key]} onChange={() => tick(key)} /><span aria-hidden="true"><Icon name="check" size={13} /></span>
+      <b>{title}</b></label>
+    {!done[key] && <div className="finish-body">{body}</div>}
+  </li>;
+  return <dialog ref={ref} className="finish-sheet" aria-labelledby="finish-title" onClose={onClose}
+    onClick={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }}>
+    <div className="finish-inner">
+      <span className="finish-grab" aria-hidden="true" />
+      <div className="finish-head"><span className="checklist-tile"><AppMark app={app} /></span><span className="finish-tag">Recommended · optional</span>
+        <button type="button" className="finish-x" aria-label="Close" onClick={() => ref.current?.close()}><Icon name="x" size={16} /></button></div>
+      <h2 id="finish-title">Make {name} use Spaces every time</h2>
+      <p className="finish-sub">Both are on one page: <b>{f.page}</b></p>
+      <ol className="finish-tasks">
+        {task("instruction", f.instruction, <div className="finish-quote">
+          <p>{SPACE_INSTRUCTION}</p>
+          <CopyButton text={SPACE_INSTRUCTION} label="Copy" copiedLabel="Copied" className="btn btn-secondary btn-sm" ariaLabel="Copy custom instruction" />
+        </div>)}
+        {task("memory", `Turn off ${name}’s own memory`, <>
+          <p className="finish-label">Switch this off:</p>
+          <div className="finish-switch"><span>{f.memory}</span><i aria-hidden="true" /></div>
+          <p className="finish-note">{f.pause && <>Choose <b>Pause</b>. </>}Do it after your first Spaces chat, so {name} can bring over what it already remembers.</p>
+        </>)}
+      </ol>
+      <a className="btn btn-primary btn-lg finish-open" href={SETTINGS_LINK[app]} target="_blank" rel="noopener noreferrer">Open {name} settings<Icon name="external" size={15} /></a>
+      <button type="button" className="btn btn-ghost finish-later" onClick={() => ref.current?.close()}>Later</button>
+    </div>
+  </dialog>;
 }
 
 /** Where each app keeps its custom instructions (phone browser and desktop alike). */
@@ -163,6 +189,16 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
   const complete = apps.length > 0 && remaining.length === 0;
   const any = on.length > 0 || (apps.length === 0 && live.length > 0);
   const phone = usePhone();
+  const [opened, setOpened] = useState<ConnectApp[]>([]);
+  const [sheet, setSheet] = useState<Listed | null>(null);
+  const [done, setDone] = useState<Partial<Record<Listed, Done>>>({});
+  useEffect(() => { setDone({ claude: readDone("claude"), chatgpt: readDone("chatgpt") }); }, []);
+  const saveDone = (app: Listed, d: Done) => {
+    setDone((was) => ({ ...was, [app]: d }));
+    try { localStorage.setItem(doneKey(app), JSON.stringify(d)); } catch { /* per-browser convenience only */ }
+  };
+  const done_ = (app: Listed): Done => done[app] ?? {};
+  const listedWaiting = apps.some((a) => isListed(a) && !live.includes(a));
   // On signup, start with an app the user can import from now, or the first app they picked.
   const [open, setOpen] = useState<ConnectApp | null>(() => {
     if (focus && apps.includes(focus)) return focus;
@@ -253,6 +289,28 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
       <ul className="wizard-checklist checklist-apps">
         {apps.map((app) => {
           const done = live.includes(app);
+          if (isListed(app)) {
+            const waiting = !done && opened.includes(app);
+            const left = 2 - Number(!!done_(app).instruction) - Number(!!done_(app).memory);
+            return <li key={app} id={`connect-${app}`} className={`connect-row ${done ? "is-on" : "is-waiting"}${focus === app && !done ? " is-focus" : ""}`}>
+              <div className="connect-row-head">
+                <span className="checklist-tile"><AppMark app={app} />{done && <em className="checklist-badge" aria-hidden="true"><Icon name="check" size={10} /></em>}</span>
+                <span className="grow">
+                  <b>{APP_NAMES[app]}</b>
+                  {done ? <small className="is-on">Connected{haul?.byApp[app] ? <span className="connect-notes">
+                    <span className="checklist-sep" aria-hidden="true">·</span>{plural(haul.byApp[app]!, "note")}</span> : null}</small>
+                    : waiting ? <small className="connect-wait"><span className="connect-dot" aria-hidden="true" />Waiting for sign-in…</small>
+                    : <small>{app === "claude" ? "Official plugin" : "Official app"}</small>}
+                </span>
+                {done ? left > 0 ? <button type="button" className="btn btn-sm connect-finish" onClick={() => setSheet(app)}
+                  aria-label={`Finish setup for ${APP_NAMES[app]}, ${left} recommended`}>Finish setup<span className="count" aria-hidden="true">{left}</span></button>
+                  : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSheet(app)}>Settings</button>
+                  : <a className={`btn ${waiting ? "btn-secondary" : "btn-primary"} btn-sm connect-add`} href={LISTING[app]!} target="_blank" rel="noopener noreferrer"
+                    aria-label={`${waiting ? "Reopen" : "Add Spaces to"} ${APP_NAMES[app]}`}
+                    onClick={() => setOpened((was) => was.includes(app) ? was : [...was, app])}>{waiting ? "Reopen" : <>Add<Icon name="external" size={14} /></>}</a>}
+              </div>
+            </li>;
+          }
           return <li key={app} id={`connect-${app}`} className={`connect-row ${done ? "is-on" : "is-waiting"}${focus === app && !done ? " is-focus" : ""}`}>
             <div className="connect-row-head">
               <span className="checklist-tile"><AppMark app={app} /></span>
@@ -265,7 +323,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
                 aria-expanded={open === app} aria-controls={`connect-${app}-panel`} aria-label={`${done ? "Next steps for" : "Connect"} ${APP_NAMES[app]}`}
                 onClick={() => setOpen(open === app ? null : app)}>{done ? "Next steps" : "Connect"}<Icon name="chevronDown" size={14} /></button>
             </div>
-            {open === app && <div id={`connect-${app}-panel`}><ConnectPanel app={app} phone={phone} email={email} connected={done} imported={!!haul?.byApp[app]} /></div>}
+            {open === app && <div id={`connect-${app}-panel`}><ConnectPanel app={app} email={email} connected={done} imported={!!haul?.byApp[app]} /></div>}
           </li>;
         })}
         {other.filter((name) => !fromAgents || matchApp(name) !== "gemini").map((name) => <li key={name} className="connect-row">
@@ -274,6 +332,10 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
           </div>
         </li>)}
       </ul>
+
+      {listedWaiting && <p className="connect-how">Each opens in its app. Choose <b>Connect</b>, then sign in to Spaces{email ? <> with <b>{email}</b></> : null}.
+        {phone && <> On a phone, if the app opens without Spaces, open the link in Safari or Chrome.</>}</p>}
+      {sheet && <FinishSheet app={sheet} done={done_(sheet)} onDone={(d) => saveDone(sheet, d)} onClose={() => setSheet(null)} />}
 
       <details className="connect-more">
         <summary>Claude Code or another app<Icon name="chevronDown" size={14} /></summary>

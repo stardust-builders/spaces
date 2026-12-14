@@ -3,11 +3,20 @@ import { CHATGPT_LINK, LISTING } from "../web/lib/connect.js";
 import { CONNECT_GUIDE } from "../web/lib/connect-guide.js";
 import { MCP_URL } from "../web/lib/config.js";
 
-const CHATGPT_LISTING = "https://chatgpt.com/plugins/plugin_asdk_app_6b03313866e88191a0f56dab0ca35207";
+// Links Michael gave on 2026-12-14.
+const CHATGPT_LISTING = "https://chatgpt.com/plugins/plugin_asdk_app_6b081858bc98819195dc1d3719774d1f";
+const CLAUDE_LISTING = "https://claude.ai/plugins/id/plugin_018LvkhVJhYfQmjrgyZYq8PN";
 
-it("ChatGPT has a public listing, and Claude stays on its setup page until Anthropic approves it", () => {
+it("Claude and ChatGPT both connect through their official listings", () => {
   expect(LISTING.chatgpt).toBe(CHATGPT_LISTING);
-  expect(LISTING.claude).toBeNull();
+  expect(LISTING.claude).toBe(CLAUDE_LISTING);
+});
+
+it("/connect.txt points Claude users to the plugin first and the custom connector second", () => {
+  const claude = CONNECT_GUIDE.slice(CONNECT_GUIDE.indexOf("## Claude"), CONNECT_GUIDE.indexOf("## ChatGPT"));
+  const listing = claude.indexOf(CLAUDE_LISTING);
+  expect(listing).toBeGreaterThan(-1);
+  expect(claude.indexOf("Manual fallback")).toBeGreaterThan(listing);
 });
 
 it("/connect.txt points ChatGPT users to the listing first and the manual steps second", () => {

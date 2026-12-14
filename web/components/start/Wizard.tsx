@@ -34,10 +34,9 @@ async function saveProgress(update: ProgressUpdate): Promise<SetupProgress> {
 
 // Runs inside the tap on an app: opens that app's add-Spaces page (and copies the link it will ask for) so the friend needs no second tap.
 function launch(app: ConnectApp) {
-  const web: Partial<Record<ConnectApp, string>> = { claude: CLAUDE_LINK, chatgpt: LISTING.chatgpt ?? CHATGPT_LINK, grok: GROK_LINK };
-  // The ChatGPT listing needs no pasted URL; the manual route does.
-  const listed = app === "chatgpt" && LISTING.chatgpt;
-  if (app !== "claude" && app !== "other" && !listed) void navigator.clipboard?.writeText(MCP_URL).catch(() => {});
+  const web: Partial<Record<ConnectApp, string>> = { claude: LISTING.claude ?? CLAUDE_LINK, chatgpt: LISTING.chatgpt ?? CHATGPT_LINK, grok: GROK_LINK };
+  // Official listings need no link; the custom-connector forms ask for the server URL.
+  if (app === "grok" || (app === "chatgpt" && !LISTING.chatgpt)) void navigator.clipboard?.writeText(MCP_URL).catch(() => {});
   if (web[app]) window.open(web[app], "_blank", "noopener,noreferrer");
 }
 
