@@ -25,16 +25,6 @@ function AppMark({ app }: { app: ConnectApp }) {
   </span>;
 }
 
-/** Phones (most of our people) can't follow a desktop deep link: tapping claude.ai or chatgpt.com opens the app at its
- *  home screen. Decided after mount so the server render is the desktop version. */
-function usePhone() {
-  const [phone, setPhone] = useState(false);
-  useEffect(() => {
-    setPhone(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || matchMedia("(pointer: coarse) and (max-width: 820px)").matches);
-  }, []);
-  return phone;
-}
-
 function Step({ title, children }: { title: string; children?: ReactNode }) {
   return <li><b className="manual-step-title">{title}</b>{children}</li>;
 }
@@ -188,7 +178,6 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
   const remaining = apps.filter((a) => !live.includes(a));
   const complete = apps.length > 0 && remaining.length === 0;
   const any = on.length > 0 || (apps.length === 0 && live.length > 0);
-  const phone = usePhone();
   const [opened, setOpened] = useState<ConnectApp[]>([]);
   const [sheet, setSheet] = useState<Listed | null>(null);
   const [done, setDone] = useState<Partial<Record<Listed, Done>>>({});
@@ -276,7 +265,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
       <p className="invite-intro">{!fromAgents && any
         ? total ? `You have ${plural(total, "saved note")}. Try asking a connected app about your work.`
           : "Use the import prompt to bring over a few things an app already knows about your work."
-        : "Add Spaces to each AI app you use, so they all share one memory. Each app ticks off here when it connects."}</p>
+        : "Add Spaces to each AI app you use, so they all share one memory."}</p>
 
       {!fromAgents && <>
         <div className="wizard-count">
@@ -307,7 +296,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
                   : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSheet(app)}>Settings</button>
                   : <a className={`btn ${waiting ? "btn-secondary" : "btn-primary"} btn-sm connect-add`} href={LISTING[app]!} target="_blank" rel="noopener noreferrer"
                     aria-label={`${waiting ? "Reopen" : "Add Spaces to"} ${APP_NAMES[app]}`}
-                    onClick={() => setOpened((was) => was.includes(app) ? was : [...was, app])}>{waiting ? "Reopen" : <>Add<Icon name="external" size={14} /></>}</a>}
+                    onClick={() => setOpened([app])}>{waiting ? "Reopen" : <>Add<Icon name="external" size={14} /></>}</a>}
               </div>
             </li>;
           }
@@ -333,8 +322,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
         </li>)}
       </ul>
 
-      {listedWaiting && <p className="connect-how">Each opens in its app. Choose <b>Connect</b>, then sign in to Spaces{email ? <> with <b>{email}</b></> : null}.
-        {phone && <> On a phone, if the app opens without Spaces, open the link in Safari or Chrome.</>}</p>}
+      {listedWaiting && <p className="connect-how">Tap <b>Connect</b>, then sign in{email ? <> with <b>{email}</b></> : null}.</p>}
       {sheet && <FinishSheet app={sheet} done={done_(sheet)} onDone={(d) => saveDone(sheet, d)} onClose={() => setSheet(null)} />}
 
       <details className="connect-more">
