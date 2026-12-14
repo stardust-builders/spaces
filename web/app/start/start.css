@@ -256,3 +256,4 @@
 .connect-notes { display: contents; }
 /* Phones: with "Finish setup" in the row, the note count doesn't fit; Home shows it. */
 @media (max-width: 420px) { .connect-row:has(.connect-finish) .connect-notes { display: none; } }
+.wizard-pick-hint { margin: 10px 2px 0; color: var(--mut); font-size: 13px; line-height: 1.5; text-align: left; }

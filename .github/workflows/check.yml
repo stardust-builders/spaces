@@ -11,10 +11,11 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      # Root typecheck and tests import web/lib, which needs web's packages (server-only).
+      - run: npm ci --prefix web
       - run: npm run typecheck
       - run: npm test
       - name: Verify the web application
         run: |
-          npm ci --prefix web
           npm run build --prefix web
           (cd web && npx tsc --noEmit)

@@ -23,11 +23,11 @@ const APP_MATCHES: [Exclude<ConnectApp, "other">, RegExp][] = [
   ["instinct", /instinct/i],
 ];
 
-/** Public connect options. Stored app IDs may also refer to legacy options. */
-export const DAILY_APPS = ["claude", "chatgpt", "grok"] as const satisfies readonly ConnectApp[];
+/** Public connect options, offered at signup and on Agents. Stored app IDs may also refer to legacy options.
+ *  Gemini joined signup on 2026-12-14 (Michael); it asks before saving by default, which the picker says. */
+export const DAILY_APPS = ["claude", "chatgpt", "grok", "gemini"] as const satisfies readonly ConnectApp[];
 
-/** Agents also offers Gemini, which prompts for approval by default. */
-export const AGENT_CONNECT_APPS = [...DAILY_APPS, "gemini"] as const satisfies readonly ConnectApp[];
+export const AGENT_CONNECT_APPS = DAILY_APPS;
 
 export function isPublicDailyApp(app: ConnectApp): app is (typeof DAILY_APPS)[number] {
   return DAILY_APPS.some((option) => option === app);

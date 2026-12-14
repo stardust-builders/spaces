@@ -3,8 +3,8 @@ import { CHATGPT_LINK, LISTING } from "../web/lib/connect.js";
 import { CONNECT_GUIDE } from "../web/lib/connect-guide.js";
 import { MCP_URL } from "../web/lib/config.js";
 
-// Links Michael gave on 2026-12-14.
-const CHATGPT_LISTING = "https://chatgpt.com/plugins/plugin_asdk_app_6b081858bc98819195dc1d3719774d1f";
+// The public listings (checked 2026-12-14: the ChatGPT one renders "Spaces – Shared AI Context" without a login).
+const CHATGPT_LISTING = "https://chatgpt.com/plugins/plugin_asdk_app_6b03313866e88191a0f56dab0ca35207";
 const CLAUDE_LISTING = "https://claude.ai/plugins/id/plugin_018LvkhVJhYfQmjrgyZYq8PN";
 
 it("Claude and ChatGPT both connect through their official listings", () => {

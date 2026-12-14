@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { APP_NAMES, DAILY_APPS, connectOption, isConnectApp, isPublicDailyApp, type ConnectApp } from "../../../src/connect-apps";
 import { parseOtherApps, setupProgress, type SetupProgress, type SetupStep } from "../../../src/setup-progress";
 import { ConnectSteps } from "@/lib/connect-steps";
-import { CLAUDE_ACCOUNT_NOTE, CHAT_LINKS, CLAUDE_LINK, CHATGPT_LINK, GROK_LINK, LISTING } from "@/lib/connect";
+import { CHAT_LINKS, CLAUDE_LINK, CHATGPT_LINK, GROK_LINK, LISTING } from "@/lib/connect";
 import { MCP_URL } from "@/lib/config";
 import { CopyButton } from "@/components/ui/client";
 import { M } from "@/components/Marks";
@@ -187,13 +187,14 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
         <h1 tabIndex={-1} ref={title}>Which agents do you use daily?</h1>
         <p className="invite-intro">{WHY}</p>
         <div className="wizard-apps" role="group" aria-label="Agents you use daily">
-          {DAILY_APPS.map((id) => { const on = picked.includes(id); return <button key={id} type="button" disabled={pending} aria-labelledby={id === "claude" ? "claude-option-label" : undefined} aria-describedby={id === "claude" ? "claude-account-note" : undefined} aria-pressed={on}
+          {DAILY_APPS.map((id) => { const on = picked.includes(id); return <button key={id} type="button" disabled={pending} aria-describedby={id === "gemini" ? "gemini-note" : undefined} aria-pressed={on}
             className={`btn ${on ? "btn-primary" : "btn-secondary"} wizard-pick`} onClick={() => setPicked(on ? picked.filter((a) => a !== id) : [...picked, id])}>
-            <AppMark app={id} /><span className="grow"><span id={id === "claude" ? "claude-option-label" : undefined}>{APP_NAMES[id]}</span>{id === "claude" && <small id="claude-account-note" className="wizard-pick-note">{CLAUDE_ACCOUNT_NOTE}</small>}{live.includes(id) && <small className="wizard-pick-note">Connected</small>}</span>{on && <Icon name="check" size={15} />}
+            <AppMark app={id} /><span className="grow"><span>{APP_NAMES[id]}</span>{live.includes(id) && <small className="wizard-pick-note">Connected</small>}</span>{on && <Icon name="check" size={15} />}
           </button>; })}
           <button type="button" disabled={pending} aria-pressed={otherOn} className={`btn ${otherOn ? "btn-primary" : "btn-secondary"} wizard-pick wizard-other`}
             onClick={() => setOtherOn(!otherOn)}><AppMark app="other" /><span className="grow">Other</span>{otherOn && <Icon name="check" size={15} />}</button>
         </div>
+        {picked.includes("gemini") && <p id="gemini-note" className="wizard-pick-hint">Gemini needs an eligible personal Google Account in the US, and asks before saving by default.</p>}
         {otherOn && <div className="wizard-other-field">
           <label htmlFor="other-apps">Other agents you use</label>
           <input id="other-apps" className="input" value={otherText} maxLength={400} autoFocus={!otherText} autoComplete="off"
