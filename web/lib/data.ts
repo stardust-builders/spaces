@@ -150,7 +150,7 @@ export async function topicCards(tx: Db, who: WhoFn, opts: { status?: "active" |
 }
 
 /* ------------------------------------------------------------------ change feed */
-export interface Change { key: string; at: string; who: Who; verb: string; target: string; href: string; snippet?: string; stance: string; topicSlug: string | null }
+export interface Change { key: string; at: string; who: Who; verb: string; target: string; href: string; snippet?: string; stance: string; topicSlug: string | null; /** For log lines: decision, fact, activity… */ entryKind?: string }
 
 const KIND_VERB: Record<string, string> = { decision: "recorded a decision in", preference: "learned a preference in", fact: "noted in", result: "logged a result in", note: "noted in" };
 
@@ -197,6 +197,7 @@ export async function recentChanges(tx: Db, who: WhoFn, opts: { limit?: number; 
         const m = l.match(LOG_LINE)!;
         const verb = r.shape === "profile" ? (m[3] === "preference" ? "learned a preference" : "added to") : r.slug === "inbox" || r.shape === "inbox" ? "saved to" : KIND_VERB[m[3]] ?? "noted in";
         push(verb, r.shape === "profile" && m[3] === "preference" ? "" : place, m[4], i);
+        out[out.length - 1]!.entryKind = m[3];
       });
       if (!lines.length) push("added to", place, firstAdded(added));
     } else if (kind === "create") {

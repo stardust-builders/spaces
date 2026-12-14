@@ -20,3 +20,6 @@
 .you-add { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: 16px; border: 1.5px dashed #ddd5c7; background: transparent; color: #3d3a34; font: 500 15px var(--sans); cursor: pointer; }
 .you-privacy { margin: 0; display: flex; gap: 10px; font-size: 13px; line-height: 1.45; color: var(--mut); }
 .you-privacy svg { margin-top: 1px; flex: none; }
+.you-more > summary { display: flex; align-items: center; justify-content: center; min-height: 48px; border-top: 1px solid #efe9df; list-style: none; cursor: pointer; font: 500 14px var(--sans); color: var(--acc-ink); }
+.you-more > summary::-webkit-details-marker { display: none; }
+.you-more[open] > summary { display: none; }

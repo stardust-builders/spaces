@@ -48,7 +48,11 @@ export default async function SpaceHome() {
     .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
   const allTopics = data.topics.filter((t) => t.slug !== "@you" && t.kind === "user" && t.status !== "archived").length;
   // Things apps learned, not Spaces' own housekeeping (summaries, filing).
-  const learned = data.recent.filter((c) => c.snippet && c.who.kind !== "spaces").slice(0, 3);
+  // Work in progress (activity notes) isn't something learned; it surfaces as the topic's In progress tag instead.
+  const known = data.recent.filter((c) => c.snippet && c.who.kind !== "spaces" && c.entryKind !== "activity");
+  const learned = known.slice(0, 3);
+  /** An in-progress topic shows its latest note instead of a count, so you see where it stands. */
+  const latestIn = (slug: string) => { const c = known.find((k) => k.topicSlug === slug); return c ? clean(c.snippet!) : null; };
   const latest = apps[0];
   const topicTitle = new Map(data.topics.map((t) => [t.slug, t.title]));
   const place = (c: (typeof learned)[number]) => c.topicSlug === "profile" ? "About you" : (c.topicSlug && topicTitle.get(c.topicSlug)) || c.target || "Your space";
@@ -63,7 +67,7 @@ export default async function SpaceHome() {
       </span>
     </header>
 
-    {onboarding && <div className="sh-pill"><OnboardPill href="/start" /></div>}
+    {onboarding && !latest && <div className="sh-pill"><OnboardPill href="/start" /></div>}
     {data.askName && <NamePrompt suggested={suggestedName(ctx.session)} />}
 
     {latest ? <Link className="sh-apps" href="/space/agents">
@@ -87,7 +91,7 @@ export default async function SpaceHome() {
         {topics.slice(0, TOPICS_SHOWN).map((t) => <li key={t.slug}><Link href={topicHref(t.slug)}>
           <span className="grow">
             <b>{t.title}{inProgress.has(t.slug) && <span className="sh-tag">In progress</span>}</b>
-            <small>{notesLabel(t.count)}</small>
+            <small>{(inProgress.has(t.slug) && latestIn(t.slug)) || notesLabel(t.count)}</small>
           </span>
           {t.updatedAt && <small className="sh-when">{agoShort(t.updatedAt)}</small>}
         </Link></li>)}

@@ -15,15 +15,23 @@ function when(at: string) {
   return days < 7 ? agoShort(at) : shortDate(at);
 }
 
+/** Each group shows its newest few; the rest open in place so the page stays short. */
+const SHOWN = 4;
+const fact = (f: ProfileFact) => <Link key={f.id} href={f.href} className="you-fact">
+  {f.text}
+  <span className="you-src"><i style={{ background: COLOR[f.kind] ?? "#b5ad9f" }} />{f.at ? `${f.who} · ${when(f.at)}` : f.who}</span>
+</Link>;
+
 function Group({ label, facts }: { label: string; facts: ProfileFact[] }) {
   if (!facts.length) return null;
   return <section className="you-sec">
     <h2 className="you-lbl">{label}</h2>
     <div className="you-card">
-      {facts.map((f) => <Link key={f.id} href={f.href} className="you-fact">
-        {f.text}
-        <span className="you-src"><i style={{ background: COLOR[f.kind] ?? "#b5ad9f" }} />{f.who} · {when(f.at)}</span>
-      </Link>)}
+      {facts.slice(0, SHOWN).map(fact)}
+      {facts.length > SHOWN && <details className="you-more">
+        <summary>Show all {facts.length}</summary>
+        {facts.slice(SHOWN).map(fact)}
+      </details>}
     </div>
   </section>;
 }

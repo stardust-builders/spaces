@@ -37,3 +37,10 @@
 .apps-conn .apps-row-plain { padding-bottom: 4px; }
 .apps-rename { padding: 0 16px 12px 74px; }
 .apps-rename summary { min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 500; color: var(--acc-ink); cursor: pointer; }
+.apps-text-btn { min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; flex: none; font-size: 14px; font-weight: 600; color: var(--acc-ink); text-decoration: none; }
+.apps-text-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+.apps-tile-off { font: 600 15px/1 var(--sans); color: var(--ink-2); text-transform: capitalize; }
+.apps-leave { padding: 16px; font-size: 14px; line-height: 1.45; color: var(--body); }
+.apps-leave b { display: block; margin-bottom: 2px; color: var(--ink); font-weight: 500; }
+.apps-rules .apps-chev { color: currentColor; }
+@media (max-width: 767px) { .workspace-main:has(.apps-page) .m-back { margin-left: 20px; margin-right: 20px; } }

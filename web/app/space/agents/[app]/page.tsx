@@ -36,5 +36,12 @@ export default async function AppDetail({ params }: { params: Promise<{ app: str
         </div>)}
       </div>
     </section>
+    <section className="apps-sec">
+      <h2 className="apps-lbl">Disconnect</h2>
+      <div className="apps-card apps-leave">
+        <b>Remove Spaces in {group.name}</b>
+        Open {group.name}&apos;s connector or MCP settings and remove Spaces. It stops reading and saving right away. What it already saved stays in your space.
+      </div>
+    </section>
   </div>;
 }

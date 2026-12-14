@@ -8,10 +8,30 @@ import type { AgentKind } from "./agents";
 import { noteHref } from "./note-links";
 
 export interface ProfileField { label: string; value: string }
+/** `at` is empty for lines you typed into the profile yourself (no per-line date). */
 export interface ProfileFact { id: string; href: string; text: string; who: string; kind: AgentKind; at: string }
 export interface ProfileView { docId: string | null; href: string | null; firstName: string | null; fields: ProfileField[]; work: ProfileFact[]; know: ProfileFact[] }
 
 const LABELS: Record<string, string> = { name: "Name", about: "About", "uses this space for": "Uses Spaces for" };
+
+/** App names for attribution ("Cursor", not the connection's own name like "Cursor (laptop)"). */
+const APP_NAME: Partial<Record<AgentKind, string>> = { claude: "Claude", "claude-code": "Claude Code", chatgpt: "ChatGPT", cursor: "Cursor", grok: "Grok", gemini: "Gemini" };
+/** Sections of the profile you write yourself. Preferences and working style say how to work with you; the rest is what they know. */
+const WORK_SECTIONS = new Set(["preferences", "working style"]);
+const SKIP_SECTIONS = new Set(["about", "remembered"]);
+
+function ownLines(body: string): { section: string; text: string }[] {
+  const out: { section: string; text: string }[] = [];
+  let section = "";
+  for (const line of body.split("\n")) {
+    const h = line.match(/^##\s+(.+?)\s*$/);
+    if (h) { section = h[1]!.toLowerCase(); continue; }
+    if (!section || SKIP_SECTIONS.has(section)) continue;
+    const b = line.match(/^\s*[-*]\s+(.+?)\s*$/);
+    if (b && !/^\(.*\)$/.test(b[1]!) && !/^\d{4}-\d{2}-\d{2} · /.test(b[1]!)) out.push({ section, text: b[1]! });
+  }
+  return out;
+}
 
 function aboutFields(body: string): ProfileField[] {
   const m = body.match(/^##\s+About\s*$([\s\S]*?)(?=^##\s|(?![\s\S]))/m);
@@ -40,10 +60,15 @@ export async function profileView(tx: Db): Promise<ProfileView> {
     const id = noteId(doc.id, entry);
     const fact: ProfileFact = {
       id, href: noteHref("@you", id), text: text.replace(/\s*\(keywords?:[^)]*\)\s*$/i, "").trim(),
-      who: author?.agent ? w.name : "Someone", kind: author?.agent ? w.kind : "generic", at: author?.at ?? `${entry.date}T12:00:00Z`,
+      who: author?.agent ? APP_NAME[w.kind] ?? w.name : "Someone", kind: author?.agent ? w.kind : "generic", at: author?.at ?? `${entry.date}T12:00:00Z`,
     };
     (entry.kind === "preference" ? work : know).push(fact);
   }
   const byNew = (a: ProfileFact, b: ProfileFact) => b.at.localeCompare(a.at);
-  return { docId: doc.id, href: noteHref("@you", doc.id), firstName: name, fields, work: work.sort(byNew), know: know.sort(byNew) };
+  work.sort(byNew); know.sort(byNew);
+  // What you typed into the profile yourself comes after what apps learned.
+  const href = noteHref("@you", doc.id);
+  ownLines(doc.body).forEach((l, i) => (WORK_SECTIONS.has(l.section) ? work : know)
+    .push({ id: `own-${i}`, href, text: l.text, who: "You", kind: "you", at: "" }));
+  return { docId: doc.id, href, firstName: name, fields, work, know };
 }

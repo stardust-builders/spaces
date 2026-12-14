@@ -115,7 +115,7 @@ export function Shell({ account, spaceName, user, topics, appCount, hasSkills, c
       </footer>
     </aside>
     <main id="main" className="workspace-main" tabIndex={-1}>
-      {back && <Link className="m-back" href={back.href}>‹ {back.label}</Link>}
+      {back && <Link className="m-back" href={back.href}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>{back.label}</Link>}
       {coverage && <div className="coverage-banner" role="status">
         <span className="coverage-label"><span className="coverage-ring" aria-hidden="true" />{coverage.label}</span>
         {coverage.apps.map((a) => <Link key={a.app} href={a.href} aria-label={`Connect ${a.name}`}>Connect {a.name}</Link>)}
@@ -136,6 +136,8 @@ function SidebarCoverage({ coverage }: { coverage: NonNullable<ShellProps["cover
 
 /** Phone navigation (hidden from 768px up, where the sidebar takes over). You covers About you and Settings. */
 function TabBar({ path }: { path: string }) {
+  // Settings is a screen pushed from You: it has a back link instead of the tab bar.
+  if (path.startsWith("/space/settings")) return null;
   const tab = path === "/space" ? "home" : path.startsWith("/space/agents") ? "apps"
     : path === "/space/you" || path.startsWith("/space/t/%40you") || path.startsWith("/space/t/@you") || path.startsWith("/space/settings") ? "you" : null;
   const item = (id: string, href: string, label: string, icon: ReactNode) =>

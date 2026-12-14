@@ -6,6 +6,7 @@ import { entryHistory, noteId, type EntryRevision } from "../../src/entry-histor
 import { parseLog, type LogEntry } from "../../src/manage";
 import { entryWording, ensureIndex, newerVersion, retrieve, type Hit } from "../../src/retrieval";
 import { agentDirectory, entryAuthors, type Who } from "./data";
+import { listApps } from "./apps";
 import { cleanMarkdown, displayTitle, firstLine, isBlankPage } from "./content";
 import { addedRemoved } from "./diff";
 import { entryTitle, noteHref, topicHref } from "./note-links";
@@ -71,10 +72,10 @@ export async function topicDirectory(tx: Db, p: Principal) {
 
 export async function shellNotes(tx: Db, p: Principal) {
   const topics = await topicDirectory(tx, p);
-  const [counts] = await tx.query(
-    `select (select count(*)::int from agents where agent_id not like 'web%' and agent_id not in ('system','spaces')) apps,
-            exists(select 1 from documents where shape='skill' and status='active') skills`);
-  return { topics, appCount: counts.apps as number, hasSkills: counts.skills as boolean };
+  const [counts] = await tx.query(`select exists(select 1 from documents where shape='skill' and status='active') skills`);
+  // Apps, not connections: Claude chat and Claude Code count once, the same as the Apps page and Home.
+  const apps = await listApps(tx);
+  return { topics, appCount: apps.length, hasSkills: counts.skills as boolean };
 }
 
 async function topicDocs(tx: Db, slug: string) {

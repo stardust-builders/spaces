@@ -22,8 +22,9 @@
 .sh-chev { color: var(--faint); flex: none; }
 .sh-proof { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #efe9df; font: 400 14px/1.4 var(--sans); color: var(--acc-ink); }
 
-.sh-section { display: flex; flex-direction: column; }
-.sh-label-row { display: flex; align-items: center; min-height: 44px; margin-top: -12px; }
+.sh-section { display: flex; flex-direction: column; gap: 12px; }
+.sh-label-row { display: flex; align-items: center; min-height: 44px; }
+.sh-section > .sh-card, .sh-section > .sh-learned, .sh-section > .sh-empty { margin-top: -8px; }
 .sh-label { flex: 1; font: 500 13px/1 var(--sans); letter-spacing: .02em; text-transform: uppercase; color: var(--mut); }
 .sh-label-row a { min-height: 44px; min-width: 44px; justify-content: flex-end; display: inline-flex; align-items: center; font: 500 14px var(--sans); color: var(--acc-ink); text-decoration: none; }
 .sh-card { list-style: none; border: 1px solid var(--line); border-radius: 20px; background: var(--card); overflow: hidden; }

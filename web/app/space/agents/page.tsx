@@ -5,7 +5,7 @@ import { listApps } from "@/lib/apps";
 import { AgentIcon, Icon } from "@/components/ui";
 import { db } from "@/lib/db";
 import { getSetup } from "@/lib/setup";
-import { APP_NAMES, matchApp } from "../../../../src/connect-apps";
+import { AGENT_CONNECT_APPS, APP_NAMES, matchApp } from "../../../../src/connect-apps";
 import { connectedApps } from "../../../../src/connect-status";
 import { setupProgress } from "../../../../src/setup-progress";
 import { RULES_SUMMARY } from "../../../../src/rules";
@@ -24,7 +24,11 @@ export default async function Apps() {
   ]);
   // Daily apps from onboarding that haven't connected yet (blind spots), and typed apps Spaces doesn't support.
   const blind = setupProgress(setup, live).remaining;
-  const unsupported = (setup.daily?.other ?? []).filter((name) => matchApp(name) !== "gemini");
+  const unsupported = (setup.daily?.other ?? []).filter((name) => !matchApp(name));
+  // Every other app Spaces connects to that isn't connected yet, so a second app is always one tap away.
+  const have = new Set<string>([...live, ...apps.map((a) => a.key), ...blind]);
+  const more = AGENT_CONNECT_APPS.filter((app) => !have.has(app));
+  const notify = (name: string) => `mailto:support@stardust.builders?subject=${encodeURIComponent(`Tell me when ${name} works with Spaces`)}`;
 
   return <div className="apps-page">
     <header className="apps-head">
@@ -50,7 +54,7 @@ export default async function Apps() {
           </Link>;
         })}
       </div>
-      <p className="apps-note">Tap an app to rename a connection.</p>
+      <p className="apps-note">Tap an app to rename a connection or disconnect it.</p>
     </section> : <p className="apps-empty">No apps connected yet.</p>}
 
     <section className="apps-sec">
@@ -61,9 +65,15 @@ export default async function Apps() {
           <span className="apps-main"><b>{APP_NAMES[app]}</b><small>You said you use it daily</small></span>
           <Link href={`/connect?app=${app}`} className="apps-pill">Connect</Link>
         </div>)}
+        {more.map((app) => <div key={app} className="apps-row">
+          <span className="apps-tile"><AgentIcon kind={app} px={22} /></span>
+          <span className="apps-main"><b>{APP_NAMES[app]}</b><small>Not connected yet</small></span>
+          <Link href={`/connect?app=${app}`} className="apps-text-btn">Connect</Link>
+        </div>)}
         {unsupported.map((name) => <div key={name} className="apps-row">
-          <span className="apps-tile apps-tile-off">{name[0]?.toUpperCase()}</span>
+          <span className="apps-tile apps-tile-off">{name.slice(0, 2)}</span>
           <span className="apps-main"><b>{name}</b><small>Not supported yet</small></span>
+          <a href={notify(name)} className="apps-text-btn">Notify me</a>
         </div>)}
         <Link href="/connect" className="apps-row apps-row-more">
           <span className="apps-plus"><Icon name="plus" size={18} strokeWidth={2} /></span>

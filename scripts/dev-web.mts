@@ -219,6 +219,11 @@ must(await call(AG.claudeCode, ago(0, 5), "write", { stance: "proposed", shape: 
 must(await call(AG.claude, ago(12, 1), "remember", { note: "Prefers tables over long paragraphs when comparing options.", kind: "preference", stance: "confirmed" }), "p1");
 must(await call(AG.chatgpt, ago(6, 1), "remember", { note: "Likes recipes in grams, not cups.", kind: "preference", stance: "proposed" }), "p2");
 must(await call(AG.cursor, ago(3, 1), "remember", { note: "Uses pnpm and Biome in personal projects; tabs, not spaces.", kind: "preference", stance: "proposed" }), "p3");
+// Facts about Dana herself (the profile's "What they know" on You).
+must(await call(AG.chatgpt, ago(9, 2), "remember", { note: "Favorite coffee is a flat white.", topic: "profile", kind: "fact", stance: "confirmed" }), "f1");
+must(await call(AG.claude, ago(5, 4), "remember", { note: "Has two kids, Sofia (7) and Leo (4).", topic: "profile", kind: "fact", stance: "confirmed" }), "f2");
+// Apps Dana said she uses daily at onboarding: Grok isn't connected yet (a blind spot); Perplexity isn't supported.
+await db.query(`update accounts set onboarding = onboarding || $1::jsonb where id=$2`, [JSON.stringify({ daily: { apps: ["claude", "chatgpt", "grok"], other: ["Perplexity"], other_text: "Perplexity", selected_at: new Date(ago(14, 2.95)).toISOString() } }), demo.accountId]);
 must(await call(AG.claude, ago(4, 7), "remember", { note: "Wants to read 'The Design of Everyday Things' again over the holidays.", kind: "note", stance: "proposed" }), "i1");
 must(await call(AG.chatgpt, ago(1, 9), "remember", { note: "Birthday gift idea for Sofia: ceramics class voucher.", kind: "note", stance: "proposed" }), "i2");
 

@@ -10,6 +10,7 @@ process.env.SPACES_ACTIVITY = "1";
 const { getContext, remember } = await import("../src/context.js");
 const { runTool, touchAgent } = await import("../src/mcp.js");
 const { crossAppLine, crossAppUse, topicsInProgress } = await import("../web/lib/home.js");
+const { profileView } = await import("../web/lib/profile-view.js");
 
 let db: Db;
 beforeAll(async () => { db = await freshDb(); vi.stubEnv("LIBRARIAN", "off"); });
@@ -52,4 +53,18 @@ it("flags topics with a current activity note as in progress", async () => {
   await remember(db, p, { note: "Budget is 40k.", topic: "garden", kind: "fact", stance: "confirmed" });
   const slugs = await scoped(db, p, async (tx) => { await ensureIndex(tx, p); return topicsInProgress(tx); });
   expect([...slugs]).toEqual(["kitchen"]);
+});
+
+it("You shows what apps learned and what you wrote yourself, attributed to the app, not the connection", async () => {
+  const base = await newPrincipal(db, "you-page");
+  const cursor = as(base, "oauth:cursor-1");
+  await touchAgent(db, base.accountId, cursor.agentClientId!, { name: "cursor-vscode" });
+  await scoped(db, base, (tx) => tx.query("update agents set display_name='Cursor (laptop)' where agent_id=$1", [cursor.agentClientId]));
+  await remember(db, cursor, { note: "Uses tabs, not spaces.", topic: "profile", kind: "preference", stance: "confirmed" });
+  await remember(db, cursor, { note: "Favorite coffee is a flat white.", topic: "profile", kind: "fact", stance: "confirmed" });
+  await scoped(db, base, (tx) => tx.query(
+    "update documents set body = replace(replace(body, '## Preferences\n', '## Preferences\n\n- Metric units\n'), '## Constraints\n', '## Constraints\n\n- No calls on Fridays\n') where shape='profile'"));
+  const v = await scoped(db, base, (tx) => profileView(tx));
+  expect(v.work.map((f) => [f.text, f.who])).toEqual([["Uses tabs, not spaces.", "Cursor"], ["Metric units", "You"]]);
+  expect(v.know.map((f) => [f.text, f.who])).toEqual([["Favorite coffee is a flat white.", "Cursor"], ["No calls on Fridays", "You"]]);
 });
