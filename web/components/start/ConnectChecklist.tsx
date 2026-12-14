@@ -187,7 +187,6 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
     try { localStorage.setItem(doneKey(app), JSON.stringify(d)); } catch { /* per-browser convenience only */ }
   };
   const done_ = (app: Listed): Done => done[app] ?? {};
-  const listedWaiting = apps.some((a) => isListed(a) && !live.includes(a));
   // On signup, start with an app the user can import from now, or the first app they picked.
   const [open, setOpen] = useState<ConnectApp | null>(() => {
     if (focus && apps.includes(focus)) return focus;
@@ -322,7 +321,6 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
         </li>)}
       </ul>
 
-      {listedWaiting && <p className="connect-how">Tap <b>Connect</b>, then sign in{email ? <> with <b>{email}</b></> : null}.</p>}
       {sheet && <FinishSheet app={sheet} done={done_(sheet)} onDone={(d) => saveDone(sheet, d)} onClose={() => setSheet(null)} />}
 
       <details className="connect-more">
