@@ -97,6 +97,19 @@
 .feed-quote{display:block;margin-top:4px;padding-left:10px;border-left:2px solid var(--acc-line);color:var(--ink);font-size:var(--fs-md);overflow-wrap:anywhere}
 .feed-when{display:flex;gap:6px;align-items:center;margin-top:4px;font-size:var(--fs-xs);color:var(--mut)}
 .feed-reads{font-size:var(--fs-sm);color:var(--mut);padding:var(--s2) 0 var(--s2) 44px;border-top:1px dashed var(--line)}
+/* activity: access log card */
+.access{margin:0 0 var(--s6);background:linear-gradient(160deg,#24443d,#1a332d);color:#eef4f0;border-radius:22px;padding:18px 18px 16px;box-shadow:0 10px 24px rgba(26,51,45,.2);max-width:560px}
+.access-k{display:flex;justify-content:space-between;font:500 11.5px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:#9fc1b3}
+.access h2{font:400 26px/1.1 var(--serif);font-variation-settings:"opsz" 60;margin:8px 0 14px;color:#eef4f0}
+.access ul{list-style:none}
+.access li{display:flex;align-items:center;gap:10px;font-size:14.5px;padding:10px 0;border-top:1px solid rgba(255,255,255,.1)}
+.access li .agent-ic{background:#fff}
+.access-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.access-n{color:#a9c4b9;font-size:13.5px}
+.access-staff{display:flex;gap:10px;align-items:center;margin-top:6px;padding:11px 12px;border-radius:12px;background:rgba(143,206,170,.12);font-size:13.5px;color:#cde8d8}
+.access-staff svg{color:#8fceaa;flex:none}
+.access-staff.warn{background:rgba(240,190,120,.16);color:#f6dfbd}
+.access-staff.warn svg{color:#f0be78}
 .day{margin-top:var(--s8)}
 .day:first-child{margin-top:0}
 .day h2{font:500 var(--fs-lg)/1.3 var(--serif);margin-bottom:var(--s2);position:sticky;top:0;background:var(--paper);padding:8px 0;z-index:2}

@@ -33,6 +33,15 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
   const cta = signedIn
     ? <Link className="lp-cta" href="/space">Open my space <span aria-hidden="true">→</span></Link>
     : <a className="lp-cta" href={access().cta.href}>{access().cta.label} <span aria-hidden="true">→</span></a>;
+  // Trust note under the sign-up button (mockup "Sign-up screen", 14 Dec 2026): sign-up itself is hosted by AuthKit.
+  const trust = signedIn ? null : <div className="lp-trust">
+    <span className="lp-trust-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></svg></span>
+    <div>
+      <b>Private by default</b>
+      <p>Your notes are never sold or used to train AI.</p>
+      <Link className="lp-trust-more" href="/security">Privacy &amp; security <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></Link>
+    </div>
+  </div>;
   const apps = <div className="lp-apps">
     <div className="lp-works">Works with the apps you already use</div>
     <ul aria-label="Supported apps">
@@ -50,11 +59,11 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
           <div className="lp-badge"><span aria-hidden="true" />{access().badge}</div>
           <h1>Say it once.<br /><i>Every AI remembers.</i></h1>
           <p className="lp-lede">One shared memory for all your AI agents.</p>
-          <div className="lp-cta-d">{cta}</div>
+          <div className="lp-cta-d">{cta}{trust}</div>
           <div className="lp-apps-d">{apps}</div>
         </div>
         <MemoryDemo />
-        <div className="lp-cta-m">{cta}</div>
+        <div className="lp-cta-m">{cta}{trust}</div>
         <div className="lp-apps-m">{apps}</div>
       </main>
     </div>

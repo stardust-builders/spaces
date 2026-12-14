@@ -6,6 +6,7 @@ import { migrate, openDb, scoped } from "../src/db.js";
 import { ensureIndex } from "../src/retrieval.js";
 import { adminEmails, generateCodes, inviteLink, publicWebUrl } from "../src/invites.js";
 import { librarianConfig, tidy } from "../src/librarian.js";
+import { logStaffAccess } from "../src/staff.js";
 
 /** Usage:
  *  admin migrate
@@ -47,12 +48,15 @@ try {
   else if (cmd === "revoke-token") console.log((await revokeToken(db, a)) ? "revoked" : "not found");
   else if (cmd === "export") {
     const [sp] = await db.query("select id from spaces where account_id=$1 order by created_at limit 1", [a]);
+    if (!sp) throw new Error("No such account.");
+    await logStaffAccess(db, a, sp.id, "export");
     const files = await exportSpace(db, { accountId: a, spaceId: sp.id, actorAccountId: a, agentClientId: "cli" });
     for (const [p, c] of Object.entries(files)) { const f = join(b ?? "export", p); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, c); }
     console.log(`exported ${Object.keys(files).length} files to ${b ?? "export"}`);
   } else if (cmd === "tidy") {
     const [sp] = await db.query("select id from spaces where account_id=$1 order by created_at limit 1", [a]);
     if (!sp) throw new Error("No such account.");
+    await logStaffAccess(db, a, sp.id, "tidy");
     if (!process.env.LIBRARIAN) process.env.LIBRARIAN = "on";
     console.log(JSON.stringify(await tidy(db, { accountId: a, spaceId: sp.id, actorAccountId: a, agentClientId: "cli" }, "manual"), null, 1));
   } else if (cmd === "reindex") {

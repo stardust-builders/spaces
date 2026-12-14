@@ -3,6 +3,7 @@ import { displayTopicTitle } from "../../src/topic-title";
 import { agentHasAccess } from "../../src/app-access";
 import type { Db } from "../../src/db";
 import { agentLabel } from "../../src/agents";
+import { STAFF_TOOL } from "../../src/staff";
 import { parseLog, LOG_LINE, type LogEntry } from "../../src/manage";
 import { agentKind, type AgentKind } from "./agents";
 import { addedRemoved } from "./diff";
@@ -243,6 +244,24 @@ export async function readsByDay(tx: Db, who: WhoFn, days = 30, agent?: string):
   const m = new Map<string, { who: Who; n: number }[]>();
   for (const r of rows) { const a = m.get(r.day) ?? []; a.push({ who: who(r.agent_id), n: r.n }); m.set(r.day, a); }
   return m;
+}
+
+/** Activity's access log: lookups per app over `days` (several connections of one app add up) and staff access
+ *  logged by the admin CLI (src/staff.ts). Counts only, from `calls`. */
+export async function accessLog(tx: Db, who: WhoFn, days = 30): Promise<{ apps: { who: Who; n: number }[]; staff: number }> {
+  const rows = await tx.query(
+    `select agent_id, tool = $2 as staff, count(*)::int n from calls
+      where ok and ts > now() - ($1 || ' days')::interval
+        and (tool = $2 or (tool in ('get_context','search','read') and agent_id is not null and agent_id not like 'web%'))
+      group by 1, 2`, [String(days), STAFF_TOOL]);
+  let staff = 0;
+  const apps = new Map<string, { who: Who; n: number }>();
+  for (const r of rows) {
+    if (r.staff) { staff += r.n; continue; }
+    const w = who(r.agent_id), cur = apps.get(w.name);
+    if (cur) cur.n += r.n; else apps.set(w.name, { who: w, n: r.n });
+  }
+  return { apps: [...apps.values()].sort((x, y) => y.n - x.n), staff };
 }
 
 /* ------------------------------------------------------------------ onboarding signal */

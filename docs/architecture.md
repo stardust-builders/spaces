@@ -76,6 +76,10 @@ Other admin commands: `revoke-token <token>`, `export <accountId> <dir>` (writes
 
 Admins issue and revoke one-use codes at `/admin/invites` and review the waitlist at `/admin/waitlist`. Codes default to 30 days. For CLI issuance, run `npm run admin -- invite "Book club" --days 30 --count 1`. The CLI uses the first matching account in `ADMIN_EMAILS` as the issuer.
 
+Staff access: `admin export` and `admin tidy` can show a user's notes, so each logs a `staff_access` row in `calls`
+(metadata only) before reading (`src/staff.ts`). The user sees it in the Activity access log. No other staff tool or admin
+page reads note text. Keep it that way: any new tool that reads a user's notes must call `logStaffAccess` first.
+
 ## Connecting clients
 
 The [hosted connection guide](https://spacesmem.com/docs) covers ChatGPT, Claude and other clients. To connect to your own instance, use its `/mcp` URL. A client that runs remotely needs a reachable HTTPS URL. For clients with custom headers, issue a separate bearer token per client. For clients that use OAuth, configure your own WorkOS AuthKit instance.

@@ -1,7 +1,7 @@
 import { requireCtx, inSpace } from "@/lib/space";
-import { agentDirectory, listAgents, readsByDay, recentChanges, type Change } from "@/lib/data";
+import { accessLog, agentDirectory, listAgents, readsByDay, recentChanges, type Change, type Who } from "@/lib/data";
 import { dayKey, dayLabel, plural } from "@/lib/format";
-import { ButtonLink, EmptyState, PageHeader } from "@/components/ui";
+import { AgentIcon, ButtonLink, EmptyState, Icon, PageHeader } from "@/components/ui";
 import { ChangeLine } from "@/components/space/views";
 import { ActivityFilters } from "@/components/space/ActivityFilters";
 
@@ -18,6 +18,7 @@ export default async function Activity({ searchParams }: { searchParams: Promise
       changes: await recentChanges(tx, who, { limit, agent: q.agent || undefined, topic: q.topic || undefined, days: 90 }),
       reads: q.topic ? new Map() : await readsByDay(tx, who, 30, q.agent || undefined),
       agents: await listAgents(tx), topics,
+      access: q.agent || q.topic ? null : await accessLog(tx, who, 30),
     };
   });
   const days = new Map<string, Change[]>();
@@ -28,6 +29,7 @@ export default async function Activity({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHeader title="Activity" description="Everything your agents saved and changed, newest first. Lookups are summarised per day." />
+      {d.access && <AccessLog {...d.access} />}
       <ActivityFilters agents={d.agents.map((a) => ({ id: a.id, name: a.name })).concat([{ id: "web", name: "You (web)" }])}
         topics={[{ slug: "profile", title: "Profile" }, ...d.topics.map((t: any) => ({ slug: t.slug, title: t.slug === "inbox" ? "Unsorted" : t.title }))]} agent={q.agent ?? ""} topic={q.topic ?? ""} />
       {!keys.length ? (
@@ -51,5 +53,22 @@ export default async function Activity({ searchParams }: { searchParams: Promise
         <div style={{ marginTop: 24, textAlign: "center" }}><ButtonLink variant="secondary" href={`/space/activity?${new URLSearchParams({ ...(q.agent ? { agent: q.agent } : {}), ...(q.topic ? { topic: q.topic } : {}), more: "1" })}`}>Show older activity</ButtonLink></div>
       )}
     </>
+  );
+}
+
+/** Who read this space in the last 30 days (mockup "Top of Activity", 14 Dec 2026). Staff access comes from src/staff.ts. */
+function AccessLog({ apps, staff }: { apps: { who: Who; n: number }[]; staff: number }) {
+  const title = staff ? "Your apps and Spaces staff." : apps.length ? "Only your apps." : "No one yet.";
+  return (
+    <section className="access" aria-labelledby="access-h">
+      <div className="access-k"><span>Access log</span><span>Last 30 days</span></div>
+      <h2 id="access-h">{title}</h2>
+      {apps.length > 0 && <ul>{apps.map((a) => (
+        <li key={a.who.name}><AgentIcon kind={a.who.kind} size="sm" /><span className="access-nm">{a.who.name}</span><span className="access-n">{plural(a.n, "lookup")}</span></li>
+      ))}</ul>}
+      {staff
+        ? <p className="access-staff warn"><Icon name="alert" size={16} strokeWidth={2.2} />Spaces staff opened your notes {plural(staff, "time")}.</p>
+        : <p className="access-staff"><Icon name="check" size={16} strokeWidth={2.4} />No access by Spaces staff</p>}
+    </section>
   );
 }

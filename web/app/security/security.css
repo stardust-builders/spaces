@@ -1,0 +1,33 @@
+/* /security: mockup "Your data" page (14 Dec 2026). */
+.sec{min-height:100dvh;padding:0 20px calc(40px + var(--safe-b,0px))}
+.sec-head{max-width:560px;margin:0 auto;padding:16px 0 0}
+.sec-logo{display:inline-flex;align-items:center;gap:9px;min-height:44px;color:var(--ink);text-decoration:none}
+.sec-logo span{font:500 19px/1 var(--serif);letter-spacing:-.01em}
+.sec-main{max-width:560px;margin:0 auto;padding-top:22px}
+.sec-badge{width:52px;height:52px;border-radius:16px;background:var(--acc);display:grid;place-items:center;margin-bottom:18px;box-shadow:0 6px 16px rgba(63,107,93,.3)}
+.sec-badge svg{stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sec h1{font:400 34px/1.08 var(--serif);font-variation-settings:"opsz" 72;letter-spacing:-.015em;margin:0 0 10px}
+.sec-sub{font-size:15px;line-height:1.5;color:var(--mut);margin:0 0 26px;text-wrap:pretty}
+.sec-card{background:var(--card);border-radius:18px;box-shadow:inset 0 0 0 1px var(--line)}
+.sec-list{list-style:none;margin:0;padding:2px 16px}
+.sec-list li{display:flex;gap:14px;padding:16px 0;border-top:1px solid var(--line)}
+.sec-list li:first-child{border-top:0}
+.sec-list h2{font:600 15px/1.3 var(--sans);margin:1px 0 3px;letter-spacing:-.005em;color:var(--ink)}
+.sec-list p{font-size:13.5px;line-height:1.45;color:var(--mut);margin:0}
+.sec-ic{width:36px;height:36px;border-radius:11px;background:var(--acc-soft);display:grid;place-items:center;flex:none}
+.sec-ic svg{stroke:var(--acc);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sec-label{font:500 12px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:28px 4px 10px}
+.sec-links a{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 16px;border-top:1px solid var(--line);font-size:15px;color:var(--ink);text-decoration:none}
+.sec-links a:first-child{border-top:0}
+.sec-links a:hover .sec-chev{stroke:var(--ink)}
+.sec-t{flex:1}
+.sec-t small{display:block;font-size:12.5px;color:var(--mut);margin-top:1px}
+.sec-chev{stroke:#b3ab9c;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sec-pill{font:500 12.5px var(--sans);color:var(--acc-ink);background:var(--acc-soft);padding:4px 9px;border-radius:99px;display:inline-flex;align-items:center;gap:6px}
+.sec-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:#4f9a7d}
+.sec-me{text-wrap:pretty;display:flex;gap:14px;align-items:center;margin-top:28px;padding:16px;color:var(--mut);text-decoration:none;font-size:14px;line-height:1.45}
+.sec-me img{width:48px;height:48px;border-radius:50%;flex:none;object-fit:cover;box-shadow:0 0 0 3px var(--card),0 0 0 4px var(--line)}
+.sec-me b{display:block;color:var(--ink);font-size:15px;font-weight:600;margin-bottom:1px}
+.sec-fine{font-size:12.5px;color:var(--mut);line-height:1.6;margin:22px 4px 0;text-align:center;text-wrap:balance}
+.sec-fine a{color:var(--ink-2);text-underline-offset:3px;text-decoration-color:var(--line-2);display:inline-flex;min-height:32px;align-items:center}
+@media (min-width:768px){ .sec-main{padding-top:56px} .sec h1{font-size:44px;max-width:none} }
