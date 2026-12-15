@@ -11,6 +11,7 @@ export const SETTINGS_LINK = { claude: "https://claude.ai/settings", chatgpt: "h
 
 export const CLAUDE_LINK = `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Spaces&connectorUrl=${encodeURIComponent(MCP_URL)}`;
 export const CHATGPT_LINK = "https://chatgpt.com/plugins";
+export const CHATGPT_CONNECTION_PROMPT = "Use Spaces to check what’s saved in my space. Call get_context and tell me if it worked.";
 export const GEMINI_LINK = "https://gemini.google.com/";
 export const GEMINI_CONNECTORS_LINK = "https://gemini.google.com/customize/connectors";
 export const GEMINI_HELP = "https://support.google.com/gemini/answer/17209137";

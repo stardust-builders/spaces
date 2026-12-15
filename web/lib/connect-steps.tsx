@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { APP_NAMES, connectOption, type ConnectApp } from "../../src/connect-apps";
 import { MCP_URL } from "@/lib/config";
-import { CHATGPT_LINK, CLAUDE_ACCOUNT_NOTE, CLAUDE_CODE_COMMAND, CLAUDE_LINK, GEMINI_CONNECTORS_LINK, GEMINI_HELP, GROK_LINK, LISTING } from "@/lib/connect";
-import { CopyField } from "@/components/ui/client";
+import { CHATGPT_CONNECTION_PROMPT, CHATGPT_LINK, CLAUDE_ACCOUNT_NOTE, CLAUDE_CODE_COMMAND, CLAUDE_LINK, GEMINI_CONNECTORS_LINK, GEMINI_HELP, GROK_LINK, LISTING } from "@/lib/connect";
+import { CopyButton, CopyField } from "@/components/ui/client";
 import { Icon } from "@/components/ui/Icon";
 
 /** What to type into an app's "add app" form. */
@@ -57,6 +57,10 @@ export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectAp
           <p>Choose <b>Connect</b> and sign in to Spaces.</p>
           {app === "claude" && <small>{CLAUDE_ACCOUNT_NOTE}</small>}
         </Step>
+        {app === "chatgpt" && <Step title="Send a message to Spaces">
+          <p>After signing in, select <b>Spaces</b> in a ChatGPT chat and send this message.</p>
+          <CopyButton text={CHATGPT_CONNECTION_PROMPT} label="Copy message" className="btn btn-secondary connect-open" />
+        </Step>}
       </Steps>
       {claudeFallback}
       <a className="morelink" href="/docs#manual-setup">Need another way?</a>

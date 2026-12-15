@@ -68,12 +68,18 @@ export function nextSetup(state: SetupProgress, update: SetupUpdate, now: string
 
 export async function updateSetup(db: Db, accountId: string, update: SetupUpdate) {
   // Skipping and finishing count apps that connected outside the wizard too.
-  const live = update.action === "skip" || update.action === "done" ? await connectedApps(db, accountId) : [];
+  const verify = update.action === "skip" || update.action === "done" || (update.action === "connected" && update.app === "chatgpt");
+  const live = verify ? await connectedApps(db, accountId, { forSetup: true }) : [];
   const result = await db.transaction(async (tx) => {
     const [account] = await tx.query<{ onboarding: unknown }>("select onboarding from accounts where id=$1 for update", [accountId]);
     if (!account) return null;
     const before = parseSetup(account.onboarding);
-    const progress = nextSetup(before, update, new Date().toISOString(), live);
+    if (verify && !live.includes("chatgpt") && (update.action === "connected" || (update.action === "done" && !before.daily && before.app === "chatgpt"))) {
+      return { before, progress: before };
+    }
+    const state = verify && !before.completed_at && !live.includes("chatgpt")
+      ? { ...before, connected: before.connected.filter((app) => app !== "chatgpt") } : before;
+    const progress = nextSetup(state, update, new Date().toISOString(), live);
     await tx.query("update accounts set onboarding=$1 where id=$2", [JSON.stringify(progress), accountId]);
     return { before, progress };
   });

@@ -52,6 +52,7 @@ export function isGrokConnector(clientName: string | null | undefined): boolean 
 
 export function connectedApp(agentId: string, clientName: string | null): ConnectApp {
   if (isGrokConnector(clientName)) return "grok";
+  if (/\bcodex\b/i.test(clientName ?? "")) return "other";
   for (const label of [clientName, agentId]) {
     if (!label) continue;
     const match = APP_MATCHES.find(([, pattern]) => pattern.test(label));

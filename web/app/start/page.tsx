@@ -46,7 +46,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
     use: "both", topics: [], agents: [], about: "",
   }, { onlyIfNew: true });
 
-  const [setup, live] = await Promise.all([getSetup(session.accountId), connectedApps(db(), session.accountId)]);
+  const [setup, live] = await Promise.all([getSetup(session.accountId), connectedApps(db(), session.accountId, { forSetup: true })]);
   const requestedStep = Number(query.step);
   // 1. Pick the apps you use daily. 5. Add Spaces to each from its own row; rows tick as they connect.
   // The per-app screens (2–4) stay for old links.

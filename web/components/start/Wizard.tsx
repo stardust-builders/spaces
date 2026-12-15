@@ -212,8 +212,8 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
         <p className="invite-intro">Add Spaces to {name} yourself.</p>
         <div className="wizard-connect"><ConnectSteps app={app} /></div>
         <p className="wizard-wait" role="status"><span aria-hidden="true" />Waiting for {name} to connect…</p>
-        <button className="btn btn-ghost invite-full" type="button" disabled={pending}
-          onClick={() => transition({ action: "connected", app }, urlFor(5, app))}>I&apos;ve added Spaces</button>
+      {app !== "chatgpt" && <button className="btn btn-ghost invite-full" type="button" disabled={pending}
+        onClick={() => transition({ action: "connected", app }, urlFor(5, app))}>I&apos;ve added Spaces</button>}
       </>}
       {step === 3 && <>
         <h1 tabIndex={-1} ref={title}>{recallMode ? `Ask ${name} what it remembers` : `Ask ${name} to save a note`}</h1>
