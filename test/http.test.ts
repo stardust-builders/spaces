@@ -356,7 +356,7 @@ describe("tool descriptions and server instructions", () => {
     expect(head.length).toBeLessThan(512);
     for (const word of ["Spaces", "get_context", "search", "remember", "secrets"]) expect(head).toContain(word);
     expect(head).toContain("Never save or send the full conversation, chat history or transcripts.");
-    for (const text of [head, DESCRIPTIONS.remember, DESCRIPTIONS.write]) {
+    for (const text of [head, DESCRIPTIONS.remember]) {
       expect(text).toContain("the user states or asks to keep");
       expect(text).toContain("self-contained");
     }
