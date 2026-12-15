@@ -8,7 +8,11 @@
         "com.openai": {
           "auth": {
             "type": "oauth",
-            "client": { "mode": "cimd" }
+            "client": {
+              "mode": "cimd"
+            },
+            "authorizationUrl": "https://grateful-pulse-98.authkit.app/oauth2/authorize",
+            "tokenUrl": "https://grateful-pulse-98.authkit.app/oauth2/token"
           }
         }
       }
