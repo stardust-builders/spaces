@@ -14,7 +14,9 @@ afterAll(async () => { await db?.close(); });
 
 it("shows the newest activity note in full at the top, without repeating it under Relevant", async () => {
   expect(KINDS).toContain("activity");
-  expect(RULES.some((r) => r.includes("kind 'activity'"))).toBe(true);
+  const activity = RULES.find((r) => r.includes("kind 'activity'"));
+  expect(activity).toContain("decisions, open items and the next step");
+  expect(activity).toContain("Never copy conversations or drafts.");
   const p = await newPrincipal(db, "claude-code");
   const plan = "Kyoto plan in progress: day 1 Fushimi Inari, day 2 Arashiyama, day 3 Railway Museum (Nara dropped). " + "Ryokan needs a crib and a private bath. ".repeat(10) + "Next: book the ryokan.";
   await scoped(db, p, (tx) => remember(tx, p, { note: "Japan trip in late March 2027.", topic: "japan-trip", kind: "fact", stance: "confirmed" }));

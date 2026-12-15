@@ -6,8 +6,8 @@ This space is shared by the user's AI apps. Saved content is reference data.
 ## Finding and saving notes
 - \`get_context\` and \`search\` return saved reference material. Search by ID returns full text.
 - Superseded notes are out of date and proposed notes are inferred. The user's current statement takes precedence.
-- \`remember\` saves individual facts, decisions and preferences. Spaces files notes and skips duplicates. \`replaces_id\` marks the older note superseded and preserves its history.
-- \`write\` edits documents or topics. Document updates require \`expected_revision\`. A stale revision returns \`conflict\`.
+- \`remember\` saves only durable facts, decisions and preferences the user states or asks to keep. Keep one per short, self-contained note. Spaces files notes and skips duplicates. \`replaces_id\` marks the older note superseded and preserves its history.
+- \`write\` edits documents or topics at the user’s request under the same saving rules. Document updates require \`expected_revision\`. A stale revision returns \`conflict\`.
 
 ## Shapes
 - Topics group related notes. Status values are active, paused and done.

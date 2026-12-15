@@ -113,8 +113,8 @@ export const splitTerms = (s: string | undefined, max: number): string[] | undef
 export const DESCRIPTIONS = {
   get_context: "Use for the user’s saved projects, plans, people, or preferences. Use one call, then search only for a missing detail. Coverage states what was returned. Omit task for an overview.",
   search: "Use to find the user's saved notes that get_context didn't cover, or to retrieve them in full. Searches by words with typo tolerance and optional extra keywords. An empty query lists documents. The ids parameter returns full notes or documents by note ID, document ID or path. Unknown IDs return not_found.",
-  remember: "Saves one durable fact, decision or preference about the user that another app will need later. Skip progress, changelogs, duplicates, IDs, app settings and routines, credentials, account numbers and others’ contact details. Use replaces_id for updates.",
-  write: "Use to edit a topic or document the user asks to change. Keep one durable fact, decision, preference or result per note. Skip progress, duplicates, IDs, credentials, account numbers and others’ contacts. Updates require expected_revision.",
+  remember: "Saves one durable fact, decision or preference the user states or asks to keep. Keep it short and self-contained. Skip progress, changelogs, duplicates, IDs, app settings and routines, credentials, account numbers and others’ contact details. Use replaces_id for updates.",
+  write: "Use to edit a topic or document the user asks to change. Save only durable facts, decisions or preferences the user states or asks to keep. Keep one per short, self-contained note. Skip progress, duplicates, IDs, credentials, account numbers and others’ contacts. Updates require expected_revision.",
 } as const;
 
 const DOC_SHAPES = ["guide", "profile", "skill", "inbox", "overview", "log", "artifact"] as const;
@@ -177,7 +177,7 @@ function registerTools(server: McpServer, tool: (name: string, handler: ToolHand
     title: "Remember",
     description: DESCRIPTIONS.remember,
     inputSchema: {
-      note: z.string().max(2000).describe("The fact/decision/preference/result, self-contained, 1-3 sentences"),
+      note: z.string().max(2000).describe("One short, self-contained fact, decision or preference the user states or asks to keep"),
       topic: z.string().min(1).max(80).describe("Where it belongs: a topic slug from get_context's Topics list, a new lowercase-kebab slug for a new subject (e.g. 'kitchen-renovation'), or 'profile' for a preference about the user"),
       kind: z.enum(KINDS as [string, ...string[]]).optional().describe(KINDS.join(" | ") + " (default: note)"),
       stance: z.enum(["proposed", "confirmed"]).optional().describe("'confirmed' if the user stated/approved it; default 'proposed' (your inference)"),
@@ -187,7 +187,7 @@ function registerTools(server: McpServer, tool: (name: string, handler: ToolHand
       also_topics: z.array(z.string().max(80)).max(2).optional().describe("Optional: up to 2 other existing topic slugs this note is also about (e.g. a dinner that is both 'family' and 'job-search'). Saved once, found from each."),
     },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
-    // Activity prototype: saving happens every working turn, so skip Claude Code's ToolSearch step for remember too.
+    // Activity prototype: save at checkpoints, so skip Claude Code's ToolSearch step for remember too.
     ...(ACTIVITY ? { _meta: { "anthropic/alwaysLoad": true } } : {}),
   }, tool("remember", (tx, p, { at: _at, ...a }) => remember(tx, p, a)));
 
@@ -202,7 +202,7 @@ function registerTools(server: McpServer, tool: (name: string, handler: ToolHand
       slug: z.string().max(80).optional().describe("Create: lowercase-words-with-dashes (inbox: YYYY-MM-DD)"),
       topic_id: z.string().max(100).optional().describe("Create: existing topic for overview/log/artifact"),
       fields: z.object({
-        title: z.string().optional().describe("Document title"), body: z.string().optional().describe("Whole Markdown body"),
+        title: z.string().optional().describe("Document title"), body: z.string().optional().describe("Replacement Markdown for this document"),
         summary: z.string().optional().describe("One-line summary"),
         status: z.enum(["active", "archived"]).optional().describe("Set archived to archive the document"),
         metadata: z.record(z.string(), z.unknown()).optional().describe("Free-form metadata"),

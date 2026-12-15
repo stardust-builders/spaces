@@ -302,7 +302,8 @@ describe("MCP over Streamable HTTP", () => {
       expect(JSON.stringify(importRequest)).not.toContain("## Bring what you already know");
       expect(contextText).toMatch(/## Profile[\s\S]*## Topics[\s\S]*getting-started[\s\S]*## New space/);
       const texts = [
-        c.getInstructions(), c.getServerVersion(), RULES, tools, prompts, resources, templates, contextText, importRequest,
+        c.getInstructions()?.replace("Never save or send the full conversation, chat history or transcripts.", ""),
+        c.getServerVersion(), RULES, tools, prompts, resources, templates, contextText, importRequest,
         GETTING_STARTED.notes, MAINTAIN_SKILL,
         ...await Promise.all(prompts.prompts.map(({ name }) => c.getPrompt({ name }))),
         ...await Promise.all(resources.resources.map(({ uri }) => c.readResource({ uri }))),
@@ -354,6 +355,11 @@ describe("tool descriptions and server instructions", () => {
     expect(head).toBe(INSTRUCTIONS_LEAD);
     expect(head.length).toBeLessThan(512);
     for (const word of ["Spaces", "get_context", "search", "remember", "secrets"]) expect(head).toContain(word);
+    expect(head).toContain("Never save or send the full conversation, chat history or transcripts.");
+    for (const text of [head, DESCRIPTIONS.remember, DESCRIPTIONS.write]) {
+      expect(text).toContain("the user states or asks to keep");
+      expect(text).toContain("self-contained");
+    }
     expect(head).toContain("ask before every save");
     expect(head).toContain("tell them in one line what was saved");
     expect(head).toMatch(/sensitive personal data\./);
