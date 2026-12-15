@@ -11,7 +11,6 @@ import { createHandler } from "../src/handler.js";
 import { CompositeAuthenticator, OAuthAuthenticator, oauthConfigFromEnv, type OAuthConfig } from "../src/oauth.js";
 import { ALIAS_MCP_BASE_URL, DEFAULT_MCP_BASE_URL, DEFAULT_MCP_URL, LEGACY_MCP_BASE_URL, LEGACY_SPACES_MCP_BASE_URL } from "../src/public-urls.js";
 import { resolveAccount } from "../src/identity.js";
-import { updateSetup } from "../src/onboarding.js";
 import { generateCodes } from "../src/invites.js";
 import { freshDb } from "./helpers.js";
 
@@ -120,7 +119,7 @@ describe("OAuth (AuthKit) auth", () => {
     expect((await mcpList(staticToken)).status).toBe(200);
   });
 
-  it("waits for ChatGPT to use Spaces before completing setup", async () => {
+  it("detects ChatGPT tool discovery after directory sign-in with an opaque OAuth client ID", async () => {
     const p = await createAccount(db, { email: "directory@example.com", externalId: "user_directory" });
     const since = new Date(Date.now() - 1000).toISOString();
     const host = new URL(spacesResource).host;
@@ -133,22 +132,8 @@ describe("OAuth (AuthKit) auth", () => {
     expect(await connectedApps(db, p.accountId)).toEqual([]);
     const response = await discover(token);
     expect((await response.json()).result.tools).toEqual(expect.arrayContaining([expect.objectContaining({ name: "get_context" })]));
-    expect(await connectedApps(db, p.accountId)).toContain("chatgpt");
-    expect(await connectedApps(db, p.accountId, { forSetup: true })).not.toContain("chatgpt");
-    expect(await hasConnectedApp(db, p.accountId, "chatgpt", since)).toBe(false);
-    await updateSetup(db, p.accountId, { action: "select", apps: ["chatgpt"], other_text: "" });
-    expect(await updateSetup(db, p.accountId, { action: "connected", app: "chatgpt" })).toMatchObject({ connected: [] });
-    expect(await updateSetup(db, p.accountId, { action: "done" })).toMatchObject({ done_at: undefined });
-    expect(await updateSetup(db, p.accountId, { action: "skip" })).toMatchObject({ skipped_at: undefined });
-
-    const codexToken = await sign({ sub: "user_directory", client_id: "client_codex" }, { aud: spacesResource });
-    await rpc(codexToken, "tools/call", { name: "get_context", arguments: {} }, host, "openai-mcp/1.0.0 (Codex)");
-    expect(await hasConnectedApp(db, p.accountId, "chatgpt", since)).toBe(false);
-    const read = await rpc(token, "tools/call", { name: "get_context", arguments: {} }, host, "openai-mcp/1.0.0");
-    expect((await read.json()).result).not.toHaveProperty("isError", true);
-    expect(await connectedApps(db, p.accountId, { forSetup: true })).toContain("chatgpt");
+    expect(await connectedApps(db, p.accountId)).toEqual(["chatgpt"]);
     expect(await hasConnectedApp(db, p.accountId, "chatgpt", since)).toBe(true);
-    expect(await updateSetup(db, p.accountId, { action: "done" })).toMatchObject({ done_at: expect.any(String) });
     const other = await createAccount(db, { email: "unconnected@example.com" });
     expect(await connectedApps(db, other.accountId)).toEqual([]);
   });

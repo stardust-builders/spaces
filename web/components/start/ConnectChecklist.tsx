@@ -7,7 +7,7 @@ import { APP_NAMES, matchApp, type ConnectApp } from "../../../src/connect-apps"
 
 import { ConnectSteps } from "@/lib/connect-steps";
 import { GROK_PROMPT, MCP_URL, SPACE_INSTRUCTION } from "@/lib/config";
-import { CHAT_LINKS, CHATGPT_CONNECTION_PROMPT, CLAUDE_CODE_SETUP_COMMAND, GROK_BUILD_LINK, LISTING, SETTINGS_LINK } from "@/lib/connect";
+import { CHAT_LINKS, CLAUDE_CODE_SETUP_COMMAND, GROK_BUILD_LINK, LISTING, SETTINGS_LINK } from "@/lib/connect";
 import { FIRST_IMPORT, FIRST_RECALL } from "@/lib/import-prompt";
 import { BrandLogo, isBrandApp, SpacesMark } from "@/components/Brand";
 import { M } from "@/components/Marks";
@@ -15,6 +15,7 @@ import { Icon } from "@/components/ui/Icon";
 import { CopyButton, CopyField, useToast } from "@/components/ui/client";
 
 const MARKS: Partial<Record<ConnectApp, string>> = { instinct: "plug", other: "plug" };
+const CHATGPT_CONNECTION_PROMPT = "Use the Spaces app to check what’s saved in my space. Call get_context and tell me if it worked.";
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 type Haul = { total: number; byApp: Partial<Record<ConnectApp, number>> };
 const andList = (names: string[]) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
@@ -260,11 +261,6 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
       const r = await fetch("/api/onboard/progress", { method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ action: complete ? "done" : "skip" }) });
       if (!r.ok) throw new Error();
-      const progress = await r.json() as { done_at?: string; skipped_at?: string };
-      if (complete ? !progress.done_at : !progress.skipped_at) {
-        window.location.reload();
-        return;
-      }
       window.location.assign("/space");
     } catch {
       setPending(false);
@@ -297,7 +293,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
         {apps.map((app) => {
           const done = live.includes(app);
           if (isListed(app)) {
-            const waiting = app === "claude" && !done && opened.includes(app);
+            const waiting = !done && opened.includes(app);
             const left = 2 - Number(!!done_(app).instruction) - Number(!!done_(app).memory);
             return <li key={app} id={`connect-${app}`} className={`connect-row ${done ? "is-on" : "is-waiting"}${focus === app && !done ? " is-focus" : ""}`}>
               <div className="connect-row-head">
@@ -306,8 +302,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
                   <b>{APP_NAMES[app]}</b>
                   {done ? <small className="is-on">Connected{haul?.byApp[app] ? <span className="connect-notes">
                     <span className="checklist-sep" aria-hidden="true">·</span>{plural(haul.byApp[app]!, "note")}</span> : null}</small>
-                    : app === "chatgpt" ? <small>Send a message to connect</small>
-                    : waiting ? <small className="connect-wait"><span className="connect-dot" aria-hidden="true" />Waiting for sign-in…</small>
+                    : waiting ? <small className="connect-wait"><span className="connect-dot" aria-hidden="true" />{app === "chatgpt" ? "Checking connection…" : "Waiting for sign-in…"}</small>
                     : <small>{app === "claude" ? "Official plugin" : "Official app"}</small>}
                 </span>
                 {done ? left > 0 ? <button type="button" className="btn btn-sm connect-finish" onClick={() => setSheet(app)}
@@ -315,12 +310,11 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
                   : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSheet(app)}>Settings</button>
                   : <a className={`btn ${waiting ? "btn-secondary" : "btn-primary"} btn-sm connect-add`} href={LISTING[app]!} {...(app === "claude" ? {} : { target: "_blank", rel: "noopener noreferrer" })}
                     aria-label={`${waiting ? "Reopen" : "Add Spaces to"} ${APP_NAMES[app]}`}
-                    onClick={app === "claude" ? () => setOpened([app]) : undefined}>{waiting ? "Reopen" : <>Add<Icon name="external" size={14} /></>}</a>}
+                    onClick={() => setOpened([app])}>{waiting ? "Reopen" : <>Add<Icon name="external" size={14} /></>}</a>}
               </div>
-              {!done && app === "chatgpt" && <div className="connect-panel">
-                <p><b>1.</b> Add Spaces in ChatGPT and sign in{email ? <> with <b>{email}</b></> : null}.</p>
-                <p><b>2.</b> Select <b>Spaces</b> in a ChatGPT chat and send this message. This page updates when ChatGPT checks your space.</p>
-                <CopyButton text={CHATGPT_CONNECTION_PROMPT} label="Copy message" className="btn btn-secondary connect-open" />
+              {waiting && app === "chatgpt" && <div className="connect-panel">
+                <p>After signing in to Spaces{email ? <> with <b>{email}</b></> : null}, select Spaces in a ChatGPT chat and send the connection check.</p>
+                <CopyButton text={CHATGPT_CONNECTION_PROMPT} label="Copy connection check" className="btn btn-secondary connect-open" />
               </div>}
             </li>;
           }

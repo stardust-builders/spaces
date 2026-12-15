@@ -20,7 +20,6 @@ once in the browser. Find the user's app below, do what you can yourself, and gi
 
 ## ChatGPT
 - Best: open the Spaces listing in ChatGPT's app directory, choose Add / Connect, and sign in: ${LISTING.chatgpt}
-- To finish setup, select Spaces in a ChatGPT chat and ask what’s saved in your space. The checklist updates when ChatGPT uses Spaces.
 - Manual fallback, only if the listing doesn't work: ${CHATGPT_LINK} > + > Add custom MCP server (older workspaces: Settings > Apps > Create),
   name Spaces, URL ${MCP_URL}, authentication OAuth, then sign in. Some plans or workspaces need developer mode turned on, or don't allow custom apps.
 - After Spaces updates, use Refresh on the app so ChatGPT sees the current tools.

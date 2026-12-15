@@ -10,8 +10,8 @@ export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
   const app = params.get("app");
   const since = Date.parse(params.get("since") ?? "");
-  // The checklist waits for ChatGPT to use Spaces in a chat.
-  if (app === "all") return NextResponse.json({ apps: await connectedApps(db(), session.accountId, { forSetup: true }) }, { headers: { "cache-control": "no-store" } });
+  // app=all: every app that has ever connected. Used by the connect checklist.
+  if (app === "all") return NextResponse.json({ apps: await connectedApps(db(), session.accountId) }, { headers: { "cache-control": "no-store" } });
   // app=any: which supported app (if any) connected since then. Used by the copy-prompt setup screen.
   if (app === "any" && Number.isFinite(since) && since <= Date.now()) {
     for (const each of DAILY_APPS) {
