@@ -9,8 +9,8 @@ import { Icon } from "@/components/ui/Icon";
 const NAME = "Spaces";
 const DESCRIPTION = "My shared memory across AI apps. Save and find notes about my work, plans and preferences.";
 
-function OpenApp({ href, label, primary = true, sameTab = false }: { href: string; label: string; primary?: boolean; sameTab?: boolean }) {
-  const external = href.startsWith("https:") && !sameTab;
+function OpenApp({ href, label, primary = true }: { href: string; label: string; primary?: boolean }) {
+  const external = href.startsWith("https:");
   return <a className={`btn ${primary ? "btn-primary btn-lg" : "btn-secondary"} connect-open`} href={href}
     target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined}>{label}<Icon name="external" size={16} /></a>;
 }
@@ -53,7 +53,7 @@ export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectAp
     <div className="connect-steps">
       <Steps>
         <Step title={`Add Spaces to ${APP_NAMES[app]}`}>
-          <OpenApp href={listing} label={`Add to ${APP_NAMES[app]}`} primary={false} sameTab={app === "claude"} />
+          <OpenApp href={listing} label={`Add to ${APP_NAMES[app]}`} primary={false} />
           <p>Choose <b>Connect</b> and sign in to Spaces.</p>
           {app === "claude" && <small>{CLAUDE_ACCOUNT_NOTE}</small>}
         </Step>

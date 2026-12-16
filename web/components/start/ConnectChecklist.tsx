@@ -308,7 +308,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
                 {done ? left > 0 ? <button type="button" className="btn btn-sm connect-finish" onClick={() => setSheet(app)}
                   aria-label={`Finish setup for ${APP_NAMES[app]}, ${left} recommended`}>Finish setup<span className="count" aria-hidden="true">{left}</span></button>
                   : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSheet(app)}>Settings</button>
-                  : <a className={`btn ${waiting ? "btn-secondary" : "btn-primary"} btn-sm connect-add`} href={LISTING[app]!} {...(app === "claude" ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+                  : <a className={`btn ${waiting ? "btn-secondary" : "btn-primary"} btn-sm connect-add`} href={LISTING[app]!} target="_blank" rel="noopener noreferrer"
                     aria-label={`${waiting ? "Reopen" : "Add Spaces to"} ${APP_NAMES[app]}`}
                     onClick={() => setOpened([app])}>{waiting ? "Reopen" : <>Add<Icon name="external" size={14} /></>}</a>}
               </div>
