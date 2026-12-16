@@ -9,7 +9,7 @@ Spaces is an MCP server: ${MCP_URL} (Streamable HTTP, OAuth sign-in, no API key)
 once in the browser. Find the user's app below, do what you can yourself, and give the user the exact clicks for the rest.
 
 ## Claude (including Claude Code)
-- Best: open the official Spaces plugin, choose Connect, and sign in: ${LISTING.claude}
+- Open the official listing, add the connector, and sign in to Spaces: ${LISTING.claude}
 - Manual fallback: add Spaces as a custom connector on claude.ai: ${CLAUDE_LINK}
 - Or: Settings > Connectors > Add custom connector, name Spaces, URL ${MCP_URL}, then Connect and sign in.
 - Claude Code loads the same connector when signed in with that Claude account. In /mcp, look for Spaces tagged claude.ai.
@@ -19,7 +19,7 @@ once in the browser. Find the user's app below, do what you can yourself, and gi
 - Sign-in: call the Spaces authenticate tool if available and give the user the link. Otherwise, use /mcp > spaces > Authenticate.
 
 ## ChatGPT
-- Best: open the Spaces listing in ChatGPT's app directory, choose Add / Connect, and sign in: ${LISTING.chatgpt}
+- Open the Spaces listing, choose Install plugin, and sign in to Spaces: ${LISTING.chatgpt}
 - Manual fallback, only if the listing doesn't work: ${CHATGPT_LINK} > + > Add custom MCP server (older workspaces: Settings > Apps > Create),
   name Spaces, URL ${MCP_URL}, authentication OAuth, then sign in. Some plans or workspaces need developer mode turned on, or don't allow custom apps.
 - After Spaces updates, use Refresh on the app so ChatGPT sees the current tools.

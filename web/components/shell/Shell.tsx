@@ -88,7 +88,7 @@ export function Shell({ account, spaceName, user, topics, appCount, hasSkills, c
           <span>Apps</span>{appCount > 0 && <small className="nav-badge">{appCount}</small>}
         </Link>
         {/* The main action in Spaces: always one tap away, not only behind Agents or a blind-spot warning. */}
-        <Link className="nav-connect" href="/connect"><Icon name="plus" size={15} /><span>Connect an agent</span></Link>
+        <Link className="nav-connect" href="/connect"><Icon name="plus" size={15} /><span>Connect an app</span></Link>
       </nav>
       <nav className="topic-navigation" aria-label="Topics">
         <h2>Topics</h2>

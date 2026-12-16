@@ -19,7 +19,6 @@ const APP_MARKS: Record<ConnectApp, string> = {
   claude: "claude", chatgpt: "openai", grok: "grok", gemini: "plug", "claude-code": "claudecode", instinct: "plug", other: "plug",
 };
 
-const WHY = "Your agents only know what they've seen. Any agent that isn't connected becomes a blind spot: what it learns never reaches the others, and they start giving inconsistent answers. Connect everything you use daily so your context stays whole.";
 const FIRST_NOTE = "Please remember in Spaces that I started using Spaces today, and that I like answers short and to the point.";
 const TRY_RECALL = "What do you know about me from Spaces?";
 type FirstNote = NonNullable<Activity["note"]>;
@@ -118,13 +117,20 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
     if (!app || !currentVisit || !starting || ![2, 3, 4].includes(step)) return;
     const abort = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
+    let lastAuthorizationCheck = 0;
     const since = step === 2 ? starting : noteSince ?? starting;
     const query = new URLSearchParams({ app, since });
     async function check() {
       try {
         if (step === 2) {
-          const response = await fetch("/api/onboard/connection?" + query, { signal: abort.signal, cache: "no-store" });
-          if (response.ok && (await response.json()).connected && !abort.signal.aborted && !busy.current) {
+          const now = Date.now();
+          const verify = app === "chatgpt" && !document.hidden && now - lastAuthorizationCheck >= 8000;
+          if (verify) lastAuthorizationCheck = now;
+          const response = await fetch("/api/onboard/connection?" + query, {
+            method: verify ? "POST" : "GET", signal: abort.signal, cache: "no-store",
+          });
+          const status = response.ok ? await response.json() as { apps?: ConnectApp[]; connected?: boolean } : null;
+          if ((status?.connected || (verify && status?.apps?.includes("chatgpt"))) && !abort.signal.aborted && !busy.current) {
             await transition({ action: "connected", app }, urlFor(5, app), true);
             if (abort.signal.aborted) return;
           }
@@ -184,9 +190,9 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
         <button className="btn btn-ghost" type="button" onClick={back} disabled={pending}><Icon name="chevronLeft" size={16} />Back</button>
       </div>}
       {step === 1 && <>
-        <h1 tabIndex={-1} ref={title}>Which agents do you use daily?</h1>
-        <p className="invite-intro">{WHY}</p>
-        <div className="wizard-apps" role="group" aria-label="Agents you use daily">
+        <h1 tabIndex={-1} ref={title}>Which AI apps do you use?</h1>
+        <p className="invite-intro">Pick the apps you want to connect to Spaces.</p>
+        <div className="wizard-apps" role="group" aria-label="AI apps you use">
           {DAILY_APPS.map((id) => { const on = picked.includes(id); return <button key={id} type="button" disabled={pending} aria-describedby={id === "gemini" ? "gemini-note" : undefined} aria-pressed={on}
             className={`btn ${on ? "btn-primary" : "btn-secondary"} wizard-pick`} onClick={() => setPicked(on ? picked.filter((a) => a !== id) : [...picked, id])}>
             <AppMark app={id} /><span className="grow"><span>{APP_NAMES[id]}</span>{live.includes(id) && <small className="wizard-pick-note">Connected</small>}</span>{on && <Icon name="check" size={15} />}
@@ -196,15 +202,14 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
         </div>
         {picked.includes("gemini") && <p id="gemini-note" className="wizard-pick-hint">Gemini needs an eligible personal Google Account in the US, and asks before saving by default.</p>}
         {otherOn && <div className="wizard-other-field">
-          <label htmlFor="other-apps">Other agents you use</label>
+          <label htmlFor="other-apps">Other AI apps</label>
           <input id="other-apps" className="input" value={otherText} maxLength={400} autoFocus={!otherText} autoComplete="off"
             placeholder="e.g. Perplexity, Copilot" onChange={(e) => setOtherText(e.target.value)} />
-          <small>Separate names with commas. We&apos;ll save them and tell you when Spaces supports them.</small>
+          <small>Separate names with commas.</small>
         </div>}
         <div className="wizard-actions wizard-continue">
           <button className="btn btn-primary btn-lg" type="button" disabled={pending || !canContinue}
             onClick={() => transition({ action: "select", apps: picked, other_text: otherOn ? otherText : "" }, urlFor(5))}>Continue</button>
-          <small role="status">{canContinue ? "Next, you'll add Spaces to each one." : "Pick at least one agent."}</small>
         </div>
       </>}
       {step === 2 && app && <>

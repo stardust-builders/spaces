@@ -16,14 +16,21 @@ import { connectedApps } from "../../../src/connect-status";
 import "./start.css";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Connect your agents · Spaces" };
+export const metadata = { title: "Connect your apps · Spaces" };
 
 export default async function Start({ searchParams }: { searchParams: Promise<{ step?: string; app?: string; from?: string }> }) {
-  const session = await getSession();
-  if (!session) redirect("/join");
-  const ctx = await requireCtx("/start");
   const query = await searchParams;
   const fromAgents = query.from === "agents";
+  const focus = isConnectApp(query.app) ? connectOption(query.app) : undefined;
+  const session = await getSession();
+  if (!session) {
+    if (fromAgents) {
+      const destination = focus ? `/connect?app=${focus}` : "/connect";
+      redirect(`/auth/login?${new URLSearchParams({ next: destination })}`);
+    }
+    redirect("/join");
+  }
+  const ctx = await requireCtx("/start");
   const nextParams = new URLSearchParams();
   if (query.step) nextParams.set("step", query.step);
   if (query.app) nextParams.set("app", query.app);
@@ -53,8 +60,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
   if (!isConnectApp(query.app) || query.app === "instinct" || ![2, 3, 4].includes(requestedStep)) {
     // From inside the space (Agents, Settings, blind-spot links): one screen listing every supported app, no picker.
     // Signup (no `from`) keeps the picker, then the checklist of the apps picked.
-    const focus = isConnectApp(query.app) ? connectOption(query.app) : undefined;
-    if (fromAgents && requestedStep !== 1) return <ConnectChecklist apps={AGENT_CONNECT_APPS} other={setup.daily?.other ?? []} connected={live} fromAgents focus={focus} email={session.email} />;
+    if (fromAgents && requestedStep !== 1) return <ConnectChecklist key={focus ?? "apps"} apps={AGENT_CONNECT_APPS} other={setup.daily?.other ?? []} connected={live} fromAgents focus={focus} email={session.email} />;
     if (requestedStep === 1 || !setup.daily) return <Wizard key="pick" progress={setup} live={live} step={1} />;
     return <ConnectChecklist apps={setup.daily.apps.filter(isPublicDailyApp)} other={setup.daily.other} connected={live} fromAgents={fromAgents} focus={focus} email={session.email} />;
   }

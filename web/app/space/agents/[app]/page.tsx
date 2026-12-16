@@ -21,6 +21,7 @@ export default async function AppDetail({ params }: { params: Promise<{ app: str
   const canDisconnect = (id: string) => id !== "oauth" && (!id.startsWith("oauth:") || oauthAvailable);
   const showDisconnectAll = group.connected.length > 0 && group.connected.every((a) => canDisconnect(a.id));
   const connectHref = AGENT_CONNECT_APPS.some((key) => key === app) ? `/connect?app=${app}` : "/connect";
+  const listed = app === "claude" || app === "chatgpt";
 
   return <div className="apps-page">
     <header className="apps-head">
@@ -29,14 +30,15 @@ export default async function AppDetail({ params }: { params: Promise<{ app: str
     </header>
     <section className="apps-sec">
       <div className="apps-card apps-leave">
+        {listed && !!group.connected.length && <Link href={connectHref} className="apps-pill">Setup guide</Link>}
         {showDisconnectAll ? <>
-          <p>Disconnect every connection shown for {group.name}. Your saved notes stay in Spaces.</p>
+          <p>You can disconnect {group.name} and keep your saved notes.</p>
           <DisconnectApp app={app} name={group.name} usesKey={group.connected.some((a) => !a.id.startsWith("oauth:"))} />
         </> : group.connected.length ? <>
-          <p>To disconnect {group.name}, remove Spaces in the app’s connector or MCP settings. Your saved notes stay in Spaces.</p>
-          <Link href={connectHref} className="apps-text-btn">Set up again</Link>
+          <p>To disconnect, remove Spaces in {group.name}’s settings. Your saved notes stay in Spaces.</p>
+          {!listed && <Link href={connectHref} className="apps-text-btn">Set up again</Link>}
         </> : <>
-          <p>Remove the old connector in {group.name}’s settings, then add Spaces again.</p>
+          <p>Open the setup guide to connect {group.name} again.</p>
           <Link href={connectHref} className="apps-pill">Connect again</Link>
         </>}
       </div>

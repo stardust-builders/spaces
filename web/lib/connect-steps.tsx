@@ -52,9 +52,10 @@ export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectAp
   if (listing) return (
     <div className="connect-steps">
       <Steps>
-        <Step title={`Add Spaces to ${APP_NAMES[app]}`}>
-          <OpenApp href={listing} label={`Add to ${APP_NAMES[app]}`} primary={false} />
-          <p>Choose <b>Connect</b> and sign in to Spaces.</p>
+        <Step title="Add Spaces">
+          <OpenApp href={listing} label={`Open in ${APP_NAMES[app]}`} primary={false} />
+          <p>{app === "chatgpt" ? <>Choose <b>Install plugin</b>, then sign in to Spaces when asked.</>
+            : "Add the connector and sign in to Spaces when asked."}</p>
           {app === "claude" && <small>{CLAUDE_ACCOUNT_NOTE}</small>}
         </Step>
       </Steps>

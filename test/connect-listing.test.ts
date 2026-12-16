@@ -3,7 +3,7 @@ import { CHATGPT_LINK, LISTING } from "../web/lib/connect.js";
 import { CONNECT_GUIDE } from "../web/lib/connect-guide.js";
 import { MCP_URL } from "../web/lib/config.js";
 
-// The public listings (checked 2026-12-14: the ChatGPT one renders "Spaces – Shared AI Context" without a login).
+// Both public listings show "Spaces – Shared AI Context" before sign-in.
 const CHATGPT_LISTING = "https://chatgpt.com/plugins/plugin_asdk_app_6b03313866e88191a0f56dab0ca35207";
 const CLAUDE_LISTING = "https://claude.ai/directory/connectors/spaces-shared-ai-context";
 
@@ -12,7 +12,7 @@ it("Claude and ChatGPT both connect through their official listings", () => {
   expect(LISTING.claude).toBe(CLAUDE_LISTING);
 });
 
-it("/connect.txt points Claude users to the plugin first and the custom connector second", () => {
+it("/connect.txt points Claude users to the directory before manual setup", () => {
   const claude = CONNECT_GUIDE.slice(CONNECT_GUIDE.indexOf("## Claude"), CONNECT_GUIDE.indexOf("## ChatGPT"));
   const listing = claude.indexOf(CLAUDE_LISTING);
   expect(listing).toBeGreaterThan(-1);

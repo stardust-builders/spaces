@@ -2,11 +2,10 @@ import { MCP_URL, WEB_URL } from "./config";
 
 // Official directory listings (live 2026-12-14). Connect opens these; the custom-connector links stay as manual fallbacks.
 export const LISTING: { claude: string | null; chatgpt: string | null } = {
-  // Public directory URL: the Claude app claims it as a universal link (unlike /plugins/id/...), so a direct tap on mobile can open the app. In a browser it shows the same listing.
   claude: "https://claude.ai/directory/connectors/spaces-shared-ai-context",
   chatgpt: "https://chatgpt.com/plugins/plugin_asdk_app_6b03313866e88191a0f56dab0ca35207", // the public listing; opens without a login
 };
-/** Where each app keeps both custom instructions and its own memory switch (one settings page each). */
+/** Where each app keeps custom instructions. */
 export const SETTINGS_LINK = { claude: "https://claude.ai/settings", chatgpt: "https://chatgpt.com/#settings/Personalization" } as const;
 
 export const CLAUDE_LINK = `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Spaces&connectorUrl=${encodeURIComponent(MCP_URL)}`;

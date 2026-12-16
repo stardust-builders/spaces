@@ -1,6 +1,26 @@
 import "server-only";
 import type { Db } from "../../src/db";
+import { PRODUCTION_MCP_BASE_URLS } from "../../src/public-urls";
+import { scoped } from "../../src/scope";
 import { WORKOS_API_URL, WORKOS_FALLBACK_CLIENT_ID } from "./config";
+
+interface AuthorizedApplication {
+  oauth_resource?: string | null;
+  application: { client_id: string; id: string; redirect_uris?: { uri: string }[] };
+}
+
+const spacesResources = new Set(PRODUCTION_MCP_BASE_URLS.map((origin) => `${origin}/mcp`));
+
+function isChatGPTGrant({ oauth_resource, application }: AuthorizedApplication): boolean {
+  if (!oauth_resource || !spacesResources.has(oauth_resource) || !application.client_id) return false;
+  return application.redirect_uris?.some(({ uri }) => {
+    if (!URL.canParse(uri)) return false;
+    const url = new URL(uri);
+    return url.origin === "https://chatgpt.com" && !url.username && !url.password && !url.search && !url.hash && (
+      url.pathname === "/connector_platform_oauth_redirect" || /^\/connector\/oauth\/[\w-]+$/.test(url.pathname)
+    );
+  }) ?? false;
+}
 
 function workosKeys(): string[] {
   return [...new Set([process.env.WORKOS_API_KEY?.trim(), process.env.WORKOS_FALLBACK_API_KEY?.trim()]
@@ -19,13 +39,43 @@ export async function workosUsers(db: Db, accountId: string): Promise<string[]> 
   return rows.map(({ sub }) => sub);
 }
 
+/** Discover authorization before ChatGPT makes its first MCP request. The regular agent record
+ *  lets onboarding completion, Apps, and disconnect use the same connection. */
+export async function recognizeChatGPTAuthorization(db: Db, accountId: string): Promise<void> {
+  if (!workosKeys().length) return;
+  const [space] = await db.query<{ id: string; checked_after: string }>(
+    "select id, clock_timestamp()::text as checked_after from spaces where account_id=$1 order by created_at limit 1", [accountId]);
+  if (!space) return;
+  const users = await workosUsers(db, accountId);
+  const signal = AbortSignal.timeout(3500);
+  const results = await Promise.allSettled(users.map((sub) => listAuthorizedApplications(sub, signal)));
+  const clientIds = [...new Set(results.flatMap((result) => result.status === "fulfilled"
+    ? result.value.grants.filter(isChatGPTGrant).map(({ application }) => `oauth:${application.client_id}`) : []))];
+  if (!clientIds.length) return;
+
+  await scoped(db, { accountId, spaceId: space.id }, (tx) => tx.query(
+    `insert into agents (account_id, agent_id, client_name)
+       select $1, unnest($2::text[]), 'openai-mcp'
+     on conflict (account_id, agent_id) do update set
+       client_name = excluded.client_name,
+       oauth_reconnected = agents.oauth_disconnected_at is not null
+     where (agents.oauth_disconnected_at is null or agents.oauth_disconnected_at < $3::timestamptz)
+       and (agents.client_name is distinct from excluded.client_name
+         or (agents.oauth_disconnected_at is not null and not agents.oauth_reconnected))`,
+    [accountId, clientIds, space.checked_after]));
+}
+
 export async function revokeOAuthAccess(users: string[], clientIds: string[]): Promise<void> {
   if (!clientIds.length) return;
   if (!canRevokeOAuth()) throw new Error("WorkOS revocation is unavailable");
   if (!users.length) throw new Error("No WorkOS user for this account");
 
   const signal = AbortSignal.timeout(8000);
-  const requests = await Promise.all(users.map((sub) => authorizedApplications(sub, clientIds, signal)));
+  const requests = await Promise.all(users.map(async (sub) => {
+    const { endpoint, key, grants } = await listAuthorizedApplications(sub, signal);
+    const ids = new Set(grants.filter(({ application }) => clientIds.includes(application.client_id)).map(({ application }) => application.id));
+    return [...ids].map((id) => ({ key, url: `${endpoint}/${encodeURIComponent(id)}` }));
+  }));
   const results = await Promise.allSettled(requests.flat().map(async ({ url, key }) => {
     const response = await fetch(url, { method: "DELETE", headers: { Authorization: `Bearer ${key}` }, signal });
     if (!response.ok && response.status !== 404) throw new Error(`WorkOS revocation returned ${response.status}`);
@@ -33,7 +83,7 @@ export async function revokeOAuthAccess(users: string[], clientIds: string[]): P
   if (results.some((result) => result.status === "rejected")) throw new Error("WorkOS revocation did not finish");
 }
 
-async function authorizedApplications(sub: string, clientIds: string[], signal: AbortSignal) {
+async function listAuthorizedApplications(sub: string, signal: AbortSignal) {
   const endpoint = `${WORKOS_API_URL}/user_management/users/${encodeURIComponent(sub)}/authorized_applications`;
   // Resolve each user against their environment before revoking client IDs. An unknown
   // identity must not look like a successful disconnect when keys are misconfigured.
@@ -44,21 +94,19 @@ async function authorizedApplications(sub: string, clientIds: string[], signal: 
     let response = await fetch(url, { headers, signal, cache: "no-store" });
     if (response.status === 404) continue;
 
-    const applications = new Set<string>();
+    const grants: AuthorizedApplication[] = [];
     for (;;) {
       if (!response.ok) throw new Error(`WorkOS authorization list returned ${response.status}`);
       const page = await response.json() as {
-        data: { application: { client_id: string; id: string } }[];
+        data: AuthorizedApplication[];
         list_metadata: { after: string | null };
       };
-      for (const { application } of page.data) {
-        if (clientIds.includes(application.client_id)) applications.add(application.id);
-      }
+      grants.push(...page.data);
       if (!page.list_metadata.after) break;
       url.searchParams.set("after", page.list_metadata.after);
       response = await fetch(url, { headers, signal, cache: "no-store" });
     }
-    return [...applications].map((id) => ({ key, url: `${endpoint}/${encodeURIComponent(id)}` }));
+    return { endpoint, key, grants };
   }
   throw new Error("WorkOS user not found in either environment");
 }

@@ -3,6 +3,19 @@ import { DAILY_APPS, isConnectApp } from "../../../../../src/connect-apps";
 import { connectedApps, hasConnectedApp } from "../../../../../src/connect-status";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
+import { recognizeChatGPTAuthorization } from "@/lib/workos-app-access";
+
+export async function POST() {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const database = db();
+  let apps = await connectedApps(database, session.accountId);
+  if (!apps.includes("chatgpt")) {
+    await recognizeChatGPTAuthorization(database, session.accountId);
+    apps = await connectedApps(database, session.accountId);
+  }
+  return NextResponse.json({ apps }, { headers: { "cache-control": "no-store" } });
+}
 
 export async function GET(req: Request) {
   const session = await getSession();

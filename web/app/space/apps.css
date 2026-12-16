@@ -46,5 +46,7 @@
 @media (max-width: 767px) { .workspace-main:has(.apps-page) .m-back { margin-left: 20px; margin-right: 20px; } }
 .apps-leave p { margin: 0 0 12px; }
 .apps-leave .apps-pill { box-sizing: border-box; }
+.apps-leave .apps-pill:first-child { margin-bottom: 12px; }
+.apps-leave > :last-child { margin-bottom: 0; }
 .apps-disconnect { min-height: 44px; }
 .apps-rename .apps-disconnect { margin-top: 8px; }

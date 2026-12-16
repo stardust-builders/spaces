@@ -1,24 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { APP_NAMES, matchApp, type ConnectApp } from "../../../src/connect-apps";
 
 import { ConnectSteps } from "@/lib/connect-steps";
 import { GROK_PROMPT, MCP_URL, SPACE_INSTRUCTION } from "@/lib/config";
-import { CHAT_LINKS, CLAUDE_CODE_SETUP_COMMAND, GROK_BUILD_LINK, LISTING, SETTINGS_LINK } from "@/lib/connect";
+import { CHAT_LINKS, CLAUDE_CODE_SETUP_COMMAND, GROK_BUILD_LINK } from "@/lib/connect";
 import { FIRST_IMPORT, FIRST_RECALL } from "@/lib/import-prompt";
 import { BrandLogo, isBrandApp, SpacesMark } from "@/components/Brand";
 import { M } from "@/components/Marks";
 import { Icon } from "@/components/ui/Icon";
 import { CopyButton, CopyField, useToast } from "@/components/ui/client";
+import { isListedApp, ListedAppSetup, type ListedApp } from "./ListedAppSetup";
 
 const MARKS: Partial<Record<ConnectApp, string>> = { instinct: "plug", other: "plug" };
-const CHATGPT_CONNECTION_PROMPT = "Use the Spaces app to check what’s saved in my space. Call get_context and tell me if it worked.";
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 type Haul = { total: number; byApp: Partial<Record<ConnectApp, number>> };
-const andList = (names: string[]) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
 function AppMark({ app }: { app: ConnectApp }) {
   return <span className={`wizard-app-icon wizard-app-${app}`} aria-hidden="true">
@@ -44,7 +42,7 @@ function OptionalSteps({ children }: { children: ReactNode }) {
 
 /**
  * What "Connect" opens for each app: that app's own way to add Spaces, for a phone or a computer.
- * - Claude and ChatGPT don't use this panel: their rows open the official listing directly (see FinishSheet).
+ * Claude and ChatGPT use ListedAppSetup for their directory listings.
  * - Grok: the main Grok adds Spaces itself from a chat message, on any device, also for the person's other Grok agents.
  * Every app hands off to Spaces sign-in, then offers the custom instruction and the import prompt.
  */
@@ -57,7 +55,7 @@ function ConnectPanel({ app, email, connected, imported }: { app: ConnectApp; em
   </Step>;
   // Custom instruction: the line that makes the app check and save to Spaces in every chat.
   const instruction = <Step title={`Tell ${name} to use Spaces`}>
-    <p>{INSTRUCTION_WHERE[app] ?? "In the app's settings, find custom instructions."} Add this line to your existing instructions.</p>
+    <p>{app === "grok" ? "In Grok, open Settings → Customize → Custom Instructions." : "In the app’s settings, find custom instructions."} Add this line to your existing instructions.</p>
     <blockquote className="connect-quote">{SPACE_INSTRUCTION}</blockquote>
     <CopyButton text={SPACE_INSTRUCTION} label="Copy line" copiedLabel="Copied" className="btn btn-secondary connect-open" ariaLabel="Copy custom instruction" />
   </Step>;
@@ -102,65 +100,6 @@ function ConnectPanel({ app, email, connected, imported }: { app: ConnectApp; em
   </div>;
 }
 
-/** Claude and ChatGPT connect through their official listings: one Add button that opens the listing, where the person
- *  chooses Connect and signs in to Spaces. After that, two optional settings live on one page in each app. */
-type Listed = "claude" | "chatgpt";
-const isListed = (app: ConnectApp): app is Listed => (app === "claude" || app === "chatgpt") && !!LISTING[app];
-const FINISH: Record<Listed, { page: string; instruction: string; memory: string; pause?: boolean }> = {
-  claude: { page: "Settings → Your Claude", instruction: "Add this to your personal preferences", memory: "Generate memory from chats", pause: true },
-  chatgpt: { page: "Settings → Personalization", instruction: "Add this to your custom instructions", memory: "Reference saved memories" },
-};
-type Done = { instruction?: boolean; memory?: boolean };
-const doneKey = (app: Listed) => `spaces.finish.${app}`;
-function readDone(app: Listed): Done {
-  try { return JSON.parse(localStorage.getItem(doneKey(app)) ?? "{}") as Done; } catch { return {}; }
-}
-
-/** "Finish setup": the two recommended, optional settings for a connected app, in a sheet (bottom sheet on phones).
- *  Ticks are a per-browser convenience; nothing here is required or tracked. */
-function FinishSheet({ app, done, onDone, onClose }: { app: Listed; done: Done; onDone: (d: Done) => void; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const name = APP_NAMES[app];
-  const f = FINISH[app];
-  useEffect(() => { ref.current?.showModal(); }, []);
-  const tick = (key: keyof Done) => onDone({ ...done, [key]: !done[key] });
-  const task = (key: keyof Done, title: string, body: ReactNode) => <li className={done[key] ? "is-done" : undefined}>
-    <label className="finish-check"><input type="checkbox" checked={!!done[key]} onChange={() => tick(key)} /><span aria-hidden="true"><Icon name="check" size={13} /></span>
-      <b>{title}</b></label>
-    {!done[key] && <div className="finish-body">{body}</div>}
-  </li>;
-  return <dialog ref={ref} className="finish-sheet" aria-labelledby="finish-title" onClose={onClose}
-    onClick={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }}>
-    <div className="finish-inner">
-      <span className="finish-grab" aria-hidden="true" />
-      <div className="finish-head"><span className="checklist-tile"><AppMark app={app} /></span><span className="finish-tag">Recommended · optional</span>
-        <button type="button" className="finish-x" aria-label="Close" onClick={() => ref.current?.close()}><Icon name="x" size={16} /></button></div>
-      <h2 id="finish-title">Make {name} use Spaces every time</h2>
-      <p className="finish-sub">Both are on one page: <b>{f.page}</b></p>
-      <ol className="finish-tasks">
-        {task("instruction", f.instruction, <div className="finish-quote">
-          <p>{SPACE_INSTRUCTION}</p>
-          <CopyButton text={SPACE_INSTRUCTION} label="Copy" copiedLabel="Copied" className="btn btn-secondary btn-sm" ariaLabel="Copy custom instruction" />
-        </div>)}
-        {task("memory", `Turn off ${name}’s own memory`, <>
-          <p className="finish-label">Switch this off:</p>
-          <div className="finish-switch"><span>{f.memory}</span><i aria-hidden="true" /></div>
-          <p className="finish-note">{f.pause && <>Choose <b>Pause</b>. </>}Do it after your first Spaces chat, so {name} can bring over what it already remembers.</p>
-        </>)}
-      </ol>
-      <a className="btn btn-primary btn-lg finish-open" href={SETTINGS_LINK[app]} target="_blank" rel="noopener noreferrer">Open {name} settings<Icon name="external" size={15} /></a>
-      <button type="button" className="btn btn-ghost finish-later" onClick={() => ref.current?.close()}>Later</button>
-    </div>
-  </dialog>;
-}
-
-/** Where each app keeps its custom instructions (phone browser and desktop alike). */
-const INSTRUCTION_WHERE: Partial<Record<ConnectApp, string>> = {
-  claude: "In Claude, open Settings → Your Claude (Profile in some versions) and find your personal preferences.",
-  chatgpt: "In ChatGPT, open Settings → Personalization → Custom instructions.",
-  grok: "In Grok, open Settings → Customize → Custom Instructions.",
-};
-
 /**
  * The connect screen: one row per app, each with that app's own way to add Spaces (no universal prompt). Rows tick as
  * apps connect. The guide stays available so setup and import can be resumed after leaving the page.
@@ -169,68 +108,97 @@ const INSTRUCTION_WHERE: Partial<Record<ConnectApp, string>> = {
 export function ConnectChecklist({ apps, other, connected: initial, fromAgents, focus, email }: {
   apps: readonly ConnectApp[]; other: string[]; connected: ConnectApp[]; fromAgents: boolean; focus?: ConnectApp; email?: string | null;
 }) {
-  const router = useRouter();
   const toast = useToast();
   const [live, setLive] = useState(initial);
   const [haul, setHaul] = useState<Haul | null>(null);
   const [pending, setPending] = useState(false);
-  const [confirm, setConfirm] = useState(false);
-  const on = apps.filter((a) => live.includes(a));
-  const remaining = apps.filter((a) => !live.includes(a));
-  const complete = apps.length > 0 && remaining.length === 0;
-  const any = on.length > 0 || (apps.length === 0 && live.length > 0);
-  const [opened, setOpened] = useState<ConnectApp[]>([]);
-  const [sheet, setSheet] = useState<Listed | null>(null);
-  const [done, setDone] = useState<Partial<Record<Listed, Done>>>({});
-  useEffect(() => { setDone({ claude: readDone("claude"), chatgpt: readDone("chatgpt") }); }, []);
-  const saveDone = (app: Listed, d: Done) => {
-    setDone((was) => ({ ...was, [app]: d }));
-    try { localStorage.setItem(doneKey(app), JSON.stringify(d)); } catch { /* per-browser convenience only */ }
-  };
-  const done_ = (app: Listed): Done => done[app] ?? {};
-  // On signup, start with an app the user can import from now, or the first app they picked.
-  const [open, setOpen] = useState<ConnectApp | null>(() => {
-    if (focus && apps.includes(focus)) return focus;
-    return fromAgents ? null : apps.find(app => initial.includes(app)) ?? apps[0] ?? null;
-  });
+  const focused = fromAgents && isListedApp(focus) ? focus : undefined;
+  const visible = focused ? [focused] : apps;
+  const connectedCount = visible.filter((app) => live.includes(app)).length;
+  const complete = visible.length > 0 && connectedCount === visible.length;
+  const needsChatGPT = visible.includes("chatgpt") && !live.includes("chatgpt");
+  const [started, setStarted] = useState<ListedApp[]>([]);
+  const [checking, setChecking] = useState<ListedApp | null>(null);
+  const [feedback, setFeedback] = useState<Partial<Record<ListedApp, string>>>({});
+  const checkRef = useRef<(app: ListedApp) => Promise<ConnectApp[] | null>>(async () => null);
+  const [open, setOpen] = useState<ConnectApp | null>(() =>
+    focus && apps.includes(focus) ? focus : fromAgents ? null : apps.find((app) => !initial.includes(app)) ?? null);
 
-  // ?app= (from a blind-spot link): bring that app's row into view.
-  useEffect(() => { if (focus) document.getElementById(`connect-${focus}`)?.scrollIntoView({ block: "center" }); }, [focus]);
-
-  // Poll every connected app; each row ticks on its own.
   useEffect(() => {
-    if (complete) return;
+    if (focus && !focused) document.getElementById(`connect-${focus}`)?.scrollIntoView({ block: "center" });
+  }, [focus, focused]);
+
+  useEffect(() => {
     const abort = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
-    let checking = false;
-    async function check() {
-      if (checking || abort.signal.aborted) return;
+    let inFlight: Promise<ConnectApp[] | null> | undefined;
+    let lastAuthorizationCheck = 0;
+
+    function check(verify = false): Promise<ConnectApp[] | null> {
+      if (abort.signal.aborted) return Promise.resolve(null);
+      if (inFlight) return inFlight;
       clearTimeout(timer);
-      checking = true;
-      try {
-        const r = await fetch("/api/onboard/connection?app=all", { signal: abort.signal, cache: "no-store" });
-        if (r.ok) {
-          const { apps: now } = await r.json() as { apps: ConnectApp[] };
-          if (!abort.signal.aborted) setLive((was) => now.length === was.length && now.every((a) => was.includes(a)) ? was : now);
+      if (verify) lastAuthorizationCheck = Date.now();
+      inFlight = (async () => {
+        try {
+          const response = await fetch("/api/onboard/connection?app=all", {
+            method: verify ? "POST" : "GET", signal: abort.signal, cache: "no-store",
+          });
+          if (!response.ok) return null;
+          const { apps } = await response.json() as { apps: ConnectApp[] };
+          if (abort.signal.aborted) return null;
+          setLive((was) => apps.length === was.length && apps.every((app) => was.includes(app)) ? was : apps);
+          return apps;
+        } catch {
+          return null;
+        } finally {
+          inFlight = undefined;
+          if (!abort.signal.aborted && !document.hidden && !complete) timer = setTimeout(poll, 2500);
         }
-      } catch { /* keep watching through brief network drops */ } finally {
-        checking = false;
-        if (!abort.signal.aborted) timer = setTimeout(check, document.hidden ? 6000 : 2000);
-      }
+      })();
+      return inFlight;
     }
-    const checkOnReturn = () => { if (!document.hidden) void check(); };
-    document.addEventListener("visibilitychange", checkOnReturn);
-    window.addEventListener("pageshow", checkOnReturn);
-    timer = setTimeout(check, 1500);
+
+    const poll = () => {
+      if (document.hidden) return;
+      const verify = needsChatGPT && (!lastAuthorizationCheck ||
+        (started.includes("chatgpt") && Date.now() - lastAuthorizationCheck >= 10_000));
+      void check(verify);
+    };
+    const onReturn = () => {
+      if (!document.hidden) {
+        void check(needsChatGPT && Date.now() - lastAuthorizationCheck >= 2000);
+      }
+    };
+    checkRef.current = async (app) => {
+      if (inFlight) await inFlight;
+      return check(app === "chatgpt");
+    };
+    timer = setTimeout(poll, 1000);
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("focus", onReturn);
+    window.addEventListener("pageshow", onReturn);
     return () => {
       abort.abort();
       clearTimeout(timer);
-      document.removeEventListener("visibilitychange", checkOnReturn);
-      window.removeEventListener("pageshow", checkOnReturn);
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("focus", onReturn);
+      window.removeEventListener("pageshow", onReturn);
     };
-  }, [complete]);
+  }, [complete, needsChatGPT, started]);
 
-  const hasConnection = live.length > 0;
+  async function checkConnection(app: ListedApp) {
+    setChecking(app);
+    setFeedback((was) => ({ ...was, [app]: undefined }));
+    const current = await checkRef.current(app);
+    setChecking((was) => was === app ? null : was);
+    if (!current?.includes(app)) setFeedback((was) => ({
+      ...was,
+      [app]: current ? "Still waiting. Try Spaces in a new chat, then check again." : "Couldn’t check. Try again in a moment.",
+    }));
+  }
+
+  const hasConnection = visible.some((app) => !isListedApp(app) && live.includes(app));
   // What the connected apps have brought so far. Keeps polling after every app connects: imports land a little later.
   useEffect(() => {
     if (!hasConnection) return;
@@ -250,12 +218,9 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
     check();
     return () => { abort.abort(); clearTimeout(timer); };
   }, [hasConnection]);
-  const total = haul?.total ?? 0;
+  const canFinish = live.length > 0;
 
   async function finish() {
-    // Opened from inside the space: nothing to finish, setup was done at signup.
-    if (fromAgents) { router.push("/space/agents"); return; }
-    if (!complete && !confirm) { setConfirm(true); return; }
     setPending(true);
     try {
       const r = await fetch("/api/onboard/progress", { method: "POST", headers: { "content-type": "application/json" },
@@ -268,54 +233,52 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
     }
   }
 
-  const title = fromAgents ? "Connect an agent" : any ? "Bring your context into Spaces" : "Connect your agents";
   return <div className="invite-shell wizard">
     <header className="invite-header">
-      <Link className="invite-logo" href="/"><SpacesMark size={22} /><span>Spaces</span></Link>
-      {fromAgents && <Link className="wizard-skip-link" href="/space/agents">Cancel</Link>}
+      <Link className="invite-logo" href={fromAgents ? "/space" : "/"}><SpacesMark size={22} /><span>Spaces</span></Link>
+      {fromAgents && <Link className="wizard-skip-link" href="/space/agents">Back to Apps</Link>}
     </header>
     <main className="invite-card wizard-card checklist" id="main">
-      <h1>{title}</h1>
-      <p className="invite-intro">{!fromAgents && any
-        ? total ? `You have ${plural(total, "saved note")}. Try asking a connected app about your work.`
-          : "Use the import prompt to bring over a few things an app already knows about your work."
-        : "Add Spaces to each AI app you use, so they all share one memory."}</p>
+      <h1>{focused ? `Set up ${APP_NAMES[focused]}` : fromAgents ? "Connect an app" : "Connect your apps"}</h1>
+      {!focused && <p className="invite-intro">Connect the AI apps you use so they can share your memory.</p>}
 
       {!fromAgents && <>
         <div className="wizard-count">
-          <b role="status">{on.length} of {apps.length} connected</b>
+          <b>{connectedCount} of {apps.length} connected</b>
           <Link className="btn btn-ghost" href="/start?step=1">Change apps</Link>
         </div>
-        <div className="wizard-bar" aria-hidden="true"><i style={{ width: `${apps.length ? Math.round((on.length / apps.length) * 100) : 0}%` }} /></div>
+        <div className="wizard-bar" aria-hidden="true"><i style={{ width: `${apps.length ? Math.round(connectedCount / apps.length * 100) : 0}%` }} /></div>
       </>}
 
       <ul className="wizard-checklist checklist-apps">
-        {apps.map((app) => {
+        {visible.map((app) => {
           const done = live.includes(app);
-          if (isListed(app)) {
-            const waiting = !done && opened.includes(app);
-            const left = 2 - Number(!!done_(app).instruction) - Number(!!done_(app).memory);
-            return <li key={app} id={`connect-${app}`} className={`connect-row ${done ? "is-on" : "is-waiting"}${focus === app && !done ? " is-focus" : ""}`}>
+          if (isListedApp(app)) {
+            const handoff = started.includes(app);
+            const expanded = focused === app || open === app;
+            const name = APP_NAMES[app];
+            return <li key={app} id={`connect-${app}`} className={`connect-row${done ? " is-on" : ""}`}>
               <div className="connect-row-head">
-                <span className="checklist-tile"><AppMark app={app} />{done && <em className="checklist-badge" aria-hidden="true"><Icon name="check" size={10} /></em>}</span>
+                <span className="checklist-tile"><AppMark app={app} /></span>
                 <span className="grow">
-                  <b>{APP_NAMES[app]}</b>
-                  {done ? <small className="is-on">Connected{haul?.byApp[app] ? <span className="connect-notes">
-                    <span className="checklist-sep" aria-hidden="true">·</span>{plural(haul.byApp[app]!, "note")}</span> : null}</small>
-                    : waiting ? <small className="connect-wait"><span className="connect-dot" aria-hidden="true" />{app === "chatgpt" ? "Checking connection…" : "Waiting for sign-in…"}</small>
-                    : <small>{app === "claude" ? "Official plugin" : "Official app"}</small>}
+                  {!focused && <b>{name}</b>}
+                  <small role="status" className={done ? "is-on" : undefined}>
+                    {done && <Icon name="check" size={14} />}
+                    {done ? "Connected" : handoff ? "Setup started" : "Not connected"}
+                  </small>
                 </span>
-                {done ? left > 0 ? <button type="button" className="btn btn-sm connect-finish" onClick={() => setSheet(app)}
-                  aria-label={`Finish setup for ${APP_NAMES[app]}, ${left} recommended`}>Finish setup<span className="count" aria-hidden="true">{left}</span></button>
-                  : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSheet(app)}>Settings</button>
-                  : <a className={`btn ${waiting ? "btn-secondary" : "btn-primary"} btn-sm connect-add`} href={LISTING[app]!} target="_blank" rel="noopener noreferrer"
-                    aria-label={`${waiting ? "Reopen" : "Add Spaces to"} ${APP_NAMES[app]}`}
-                    onClick={() => setOpened([app])}>{waiting ? "Reopen" : <>Add<Icon name="external" size={14} /></>}</a>}
+                {!focused && <button type="button" className="btn btn-secondary btn-sm connect-row-toggle"
+                  aria-expanded={expanded} aria-controls={`connect-${app}-panel`}
+                  aria-label={`${done ? "Use Spaces in" : "Set up"} ${name}`}
+                  onClick={() => setOpen(expanded ? null : app)}>
+                  {done ? "Use Spaces" : "Set up"}<Icon name="chevronDown" size={14} />
+                </button>}
               </div>
-              {waiting && app === "chatgpt" && <div className="connect-panel">
-                <p>After signing in to Spaces{email ? <> with <b>{email}</b></> : null}, select Spaces in a ChatGPT chat and send the connection check.</p>
-                <CopyButton text={CHATGPT_CONNECTION_PROMPT} label="Copy connection check" className="btn btn-secondary connect-open" />
-              </div>}
+              {expanded && <ListedAppSetup app={app} connected={done} started={handoff} checking={checking === app}
+                message={feedback[app]} email={email} onOpen={() => {
+                  setStarted((was) => was.includes(app) ? was : [...was, app]);
+                  setFeedback((was) => ({ ...was, [app]: undefined }));
+                }} onCheck={() => void checkConnection(app)} />}
             </li>;
           }
           return <li key={app} id={`connect-${app}`} className={`connect-row ${done ? "is-on" : "is-waiting"}${focus === app && !done ? " is-focus" : ""}`}>
@@ -333,37 +296,28 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
             {open === app && <div id={`connect-${app}-panel`}><ConnectPanel app={app} email={email} connected={done} imported={!!haul?.byApp[app]} /></div>}
           </li>;
         })}
-        {other.filter((name) => !fromAgents || matchApp(name) !== "gemini").map((name) => <li key={name} className="connect-row">
+        {!focused && other.filter((name) => !fromAgents || matchApp(name) !== "gemini").map((name) => <li key={name} className="connect-row">
           <div className="connect-row-head">
             <span className="checklist-tile"><AppMark app="other" /></span><span className="grow"><b>{name}</b></span>{matchApp(name) === "gemini" ? <Link className="btn btn-secondary btn-sm" href="/connect?app=gemini">Connect separately</Link> : <small className="wizard-unsupported">Not supported yet</small>}
           </div>
         </li>)}
       </ul>
 
-      {sheet && <FinishSheet app={sheet} done={done_(sheet)} onDone={(d) => saveDone(sheet, d)} onClose={() => setSheet(null)} />}
+      {!fromAgents && <div className="wizard-actions wizard-continue">
+        <button className="btn btn-primary btn-lg" type="button" disabled={pending || !canFinish} onClick={finish}>Open my space</button>
+        {!canFinish ? <small>Connect one app to open your space.</small>
+          : !complete && <small>You can connect more apps later.</small>}
+      </div>}
 
-      <details className="connect-more">
-        <summary>Claude Code or another app<Icon name="chevronDown" size={14} /></summary>
+      {!focused && <details className="connect-more">
+        <summary>Other setup options<Icon name="chevronDown" size={14} /></summary>
         <div className="manual-form">
-          <div className="manual-field is-wrap"><span>Claude Code: if you sign in with your Claude account, it already has Spaces once Claude does. Otherwise, run this in your terminal.</span>
+          <div className="manual-field is-wrap"><span>Claude Code shares your Claude connection. If you use an API key, run this command.</span>
             <CopyField text={CLAUDE_CODE_SETUP_COMMAND} ariaLabel="Copy Claude Code command" /></div>
           <div className="manual-field"><span>Any app that supports MCP: add a server named Spaces with this URL, then sign in.</span>
             <CopyField text={MCP_URL} ariaLabel="Copy Spaces server URL" /></div>
         </div>
-      </details>
-
-      {confirm && !complete ? <div className="wizard-skip" role="alert">
-        <p><b>{andList(remaining.map((a) => APP_NAMES[a]))} will be {remaining.length === 1 ? "a blind spot" : "blind spots"}.</b>{" "}
-          What {remaining.length === 1 ? "it learns" : "they learn"} won&apos;t reach your other agents. You can connect {remaining.length === 1 ? "it" : "them"} later from Agents.</p>
-        <div className="wizard-actions">
-          <button className="btn btn-primary" type="button" disabled={pending} onClick={finish}>Open my space anyway</button>
-          <button className="btn btn-secondary" type="button" disabled={pending} onClick={() => setConfirm(false)}>Keep connecting</button>
-        </div>
-      </div> : <div className="wizard-actions wizard-continue">
-        <button className="btn btn-primary btn-lg" type="button" disabled={pending || (!any && !fromAgents)} onClick={finish}>{fromAgents ? "Done" : "Open my space"}</button>
-        {!any && !fromAgents && <small>Connect at least one app to continue.</small>}
-      </div>}
+      </details>}
     </main>
-    <Link className="btn btn-ghost wizard-help" href="/docs">Need help?</Link>
   </div>;
 }
