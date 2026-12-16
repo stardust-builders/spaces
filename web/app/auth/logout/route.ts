@@ -8,7 +8,7 @@ import { revokeWebSession, webSessionActive } from "../../../../src/web-sessions
 
 export const dynamic = "force-dynamic";
 
-/** End the AuthKit session too. Otherwise "Continue with email" silently signs the last person back in. */
+/** End the AuthKit session used by hosted sign-in flows too. */
 async function endAuthKitSession(req: NextRequest) {
   const wsid = decodeSession(req.cookies.get(SESSION_COOKIE)?.value)?.wsid ?? decodePending(req.cookies.get(PENDING_COOKIE)?.value)?.wsid;
   if (!wsid) return;

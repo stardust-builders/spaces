@@ -9,6 +9,6 @@ export const access = () => inviteOnly()
   }
   : {
     badge: "Early access", about: "in early access", free: "free during early access",
-    cta: { label: "Get started free", href: "/auth/login?signup=1" },
+    cta: { label: "Get started free", href: "/auth/login" },
     firstStep: { title: "Create your account.", text: "Sign up with Google or an email and password. It's free during early access." },
   };

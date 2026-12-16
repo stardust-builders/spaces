@@ -26,20 +26,15 @@ export async function GET(req: NextRequest) {
   }
   const clientId = req.nextUrl.searchParams.get("via") === "fallback" && WORKOS_FALLBACK_CLIENT_ID ? WORKOS_FALLBACK_CLIENT_ID : WORKOS_CLIENT_ID;
   if (!clientId) return new NextResponse("Sign-in requires WORKOS_CLIENT_ID.", { status: 503 });
-  const viaGoogle = req.nextUrl.searchParams.get("method") === "google";
   const url = new URL(`${WORKOS_API_URL}/user_management/authorize`);
   url.search = new URLSearchParams({
     client_id: clientId,
     redirect_uri: `${origin}/auth/callback`,
     response_type: "code",
-    provider: viaGoogle ? "GoogleOAuth" : "authkit",
+    provider: "GoogleOAuth",
     state,
     code_challenge: challenge,
     code_challenge_method: "S256",
-    ...(!viaGoogle && req.nextUrl.searchParams.get("signup") ? { screen_hint: "sign-up" } : {}),
-    // Signing out of Spaces doesn't end the AuthKit session, so without this AuthKit silently
-    // signs the last person back in. Always ask who is signing in.
-    ...(!viaGoogle ? { max_age: "0" } : {}),
   }).toString();
   const res = NextResponse.redirect(url);
   res.cookies.set("spaces_pkce", JSON.stringify({ verifier, state, clientId, next, ...(invite ? { invite } : {}) }), {

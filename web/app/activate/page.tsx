@@ -9,7 +9,7 @@ import { activate } from "./actions";
 import { atSignupCap, inviteOnly } from "../../../src/identity";
 import { db } from "@/lib/db";
 import { connectedApp } from "../../../src/connect-apps";
-import { SignInChoices } from "@/components/invites/SignInChoices";
+import { GoogleSignIn } from "@/components/invites/GoogleSignIn";
 
 export const metadata = { title: "Activate your space · Spaces", robots: { index: false } };
 
@@ -38,7 +38,7 @@ export default async function Activate({ searchParams }: { searchParams: Promise
     <InviteShell>
       <h1>Sign in to continue</h1>
       <p className="invite-intro">If you started in your AI app, use the same email here.</p>
-      <SignInChoices next="/activate" />
+      <GoogleSignIn next="/activate" />
     </InviteShell>
   );
 

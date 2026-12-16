@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { SubmitButton } from "@/components/ui/client";
 import { inviteDate, type InviteFeedback, type InviteFormState } from "@/lib/invite-state";
-import { SignInChoices } from "./SignInChoices";
+import { GoogleSignIn } from "./GoogleSignIn";
 
 type InviteAction = (state: InviteFormState | null, data: FormData) => Promise<InviteFormState>;
 
@@ -27,9 +27,9 @@ function Feedback({ value, canSignIn }: { value: InviteFeedback | null; canSignI
   }
 }
 
-function signInHref(invite: string, app: string | undefined, method?: string) {
-  const params = new URLSearchParams({ next: app ? `/start?app=${app}` : "/start", signup: "1", invite });
-  return "/auth/login?" + params + (method === "google" ? "&method=google" : "");
+function signInHref(invite: string, app: string | undefined) {
+  const params = new URLSearchParams({ next: app ? `/start?app=${app}` : "/start", invite });
+  return "/auth/login?" + params;
 }
 
 export function InviteForm({ mode, initial, action, check, fromLink = false, signInFailed = false, redeem, app, full = false }: {
@@ -48,7 +48,6 @@ export function InviteForm({ mode, initial, action, check, fromLink = false, sig
   const [typed, setInput] = useState<string | null>(null);
   const [blurred, setBlurred] = useState<InviteFormState | null>(null);
   const [leaving, setLeaving] = useState(false);
-  const method = useRef<string | undefined>(undefined);
   const request = useRef(0);
   const [submitted, submit, submitting] = useActionState(redeem ?? action, null);
   const input = typed ?? submitted?.input ?? initial.input;
@@ -59,15 +58,14 @@ export function InviteForm({ mode, initial, action, check, fromLink = false, sig
   const canSignIn = mode === "join" && !redeem;
   const valid = feedback?.status === "ok";
   const busy = submitting || leaving;
-  const signIn = mode === "join" && !redeem;
 
-  // Join: one step, like the mockup. Checking the code and choosing Google or email happen in the same tap.
+  // Join: one step, like the mockup. Checking the code and opening Google sign-in happen in the same tap.
   useEffect(() => {
-    if (signIn && checked?.status === "ok") {
+    if (canSignIn && checked?.status === "ok") {
       setLeaving(true);
-      location.href = signInHref(input, app, method.current);
+      location.href = signInHref(input, app);
     }
-  }, [checked, signIn, input, app]);
+  }, [checked, canSignIn, input, app]);
   // Coming back with the browser's Back button restores this page as it was left: make it usable again.
   useEffect(() => {
     const reset = (event: PageTransitionEvent) => { if (event.persisted) setLeaving(false); };
@@ -114,16 +112,15 @@ export function InviteForm({ mode, initial, action, check, fromLink = false, sig
           : redeem ? "Use your invite to open your space." : "One shared memory for all your AI agents."}
       </p>
       {signInFailed && <p className="invite-feedback is-error invite-retry" role="alert">Sign-in didn’t finish. You can try again below.</p>}
-      {linkReady && !redeem ? <div className="invite-form">{field(true)}<SignInChoices invite={input} next="/start" app={app} /></div>
+      {linkReady && !redeem ? <div className="invite-form">{field(true)}<GoogleSignIn invite={input} next="/start" app={app} /></div>
         : (
           <form className="invite-form" action={submit}>
             {field(false)}
             {message}
-            {signIn ? <div className="invite-choices">
-              <button className="invite-btn invite-btn-primary" type="submit" disabled={busy} aria-busy={busy && method.current === "google"} onClick={() => { method.current = "google"; }}>
-                {busy && method.current === "google" ? pendingText : "Continue with Google"}</button>
-              <button className="invite-btn" type="submit" disabled={busy} aria-busy={busy && method.current === "email"} onClick={() => { method.current = "email"; }}>
-                {busy && method.current === "email" ? pendingText : "Continue with email"}</button>
+            {canSignIn ? <div className="invite-choices">
+              <button className="invite-btn invite-btn-primary" type="submit" disabled={busy} aria-busy={busy}>
+                {busy ? pendingText : "Continue with Google"}
+              </button>
             </div> : <SubmitButton size="lg" pendingText="Opening your space…">
               {redeem ? "Use my invite" : "Open my space"}
             </SubmitButton>}

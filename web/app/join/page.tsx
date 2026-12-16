@@ -21,7 +21,7 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ f
   const raw = takeParam(code)?.slice(0, 64) ?? "";
   // Early access: no code needed while there is room, so /join (also an old invite link or a held sign-in) goes straight
   // to sign-up or sign-in. Only a gated signup (invite-only, or past SIGNUP_CAP) shows the code form.
-  if (!inviteOnly() && !(await atSignupCap(db()).catch(() => true))) redirect(pending ? "/auth/login" : "/auth/login?signup=1");
+  if (!inviteOnly() && !(await atSignupCap(db()).catch(() => true))) redirect("/auth/login");
   const normalized = normalizeCode(raw);
   const input = normalized ? formatCode(normalized) : raw;
   const feedback = raw ? await checkInviteForIp(raw) : null;
