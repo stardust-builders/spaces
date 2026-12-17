@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { APP_NAMES, connectOption, type ConnectApp } from "../../src/connect-apps";
 import { MCP_URL } from "@/lib/config";
-import { CHATGPT_LINK, CLAUDE_ACCOUNT_NOTE, CLAUDE_CODE_COMMAND, CLAUDE_LINK, GEMINI_CONNECTORS_LINK, GEMINI_HELP, GROK_LINK, LISTING } from "@/lib/connect";
+import { CHATGPT_LINK, CLAUDE_ACCOUNT_NOTE, CLAUDE_CODE_COMMAND, CLAUDE_LINK, GEMINI_CONNECTORS_LINK, GEMINI_HELP, GROK_LINK, LISTING, MUSE_CONNECTORS_LINK, MUSE_LINK, MUSE_TEST_PROMPT } from "@/lib/connect";
 import { CopyField } from "@/components/ui/client";
 import { Icon } from "@/components/ui/Icon";
 
@@ -39,6 +39,14 @@ function Form({ url = "URL", description = false, extra }: { url?: string; descr
 const SIGN_IN = <Step title="Sign in to Spaces">
   <p>Save the app. When it asks you to sign in, use the email you use for Spaces.</p>
 </Step>;
+
+export function MuseTestStep() {
+  return <Step title="Try Spaces in a Muse chat">
+    <p>Start a new chat in Muse and paste this question. Allow Muse to use Spaces if asked.</p>
+    <Field label="Question" text={MUSE_TEST_PROMPT} wrap />
+    <OpenApp href={MUSE_LINK} label="Open Muse chat" primary={false} />
+  </Step>;
+}
 
 export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectApp; fallbackId?: string }) {
   const app = requestedApp === "instinct" ? "other" : connectOption(requestedApp);
@@ -102,6 +110,24 @@ export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectAp
         </Steps>
         <small>Google offers custom apps in English for adults in the US with a personal Google Account and Gemini History on.</small>
         <OpenApp href={GEMINI_HELP} label="Google’s requirements" primary={false} />
+      </div>;
+    case "muse":
+      return <div className="connect-steps">
+        <Steps>
+          <Step title="Open Connectors in Muse">
+            <OpenApp href={MUSE_CONNECTORS_LINK} label="Open Muse Connectors" primary={false} />
+            <p>In Muse, open <b>Settings → Connectors</b> and choose the option to add a custom MCP server.</p>
+          </Step>
+          <Step title="Add Spaces and sign in">
+            <div className="manual-form">
+              <Field label="Name" text={NAME} />
+              <Field label="Server URL" text={MCP_URL} wrap />
+              <p className="manual-note">If asked, select <b>Streamable HTTP</b> and <b>OAuth</b>.</p>
+            </div>
+            <p>Save the connector, then sign in with the email you use for Spaces and approve access.</p>
+          </Step>
+          <MuseTestStep />
+        </Steps>
       </div>;
     case "grok":
       return <div className="connect-steps">

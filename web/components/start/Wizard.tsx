@@ -15,7 +15,7 @@ import { Icon } from "@/components/ui/Icon";
 import { ago } from "@/lib/format";
 import type { Activity } from "@/lib/activity";
 
-const APP_MARKS: Record<ConnectApp, string> = {
+const APP_MARKS: Partial<Record<ConnectApp, string>> = {
   claude: "claude", chatgpt: "openai", grok: "grok", gemini: "plug", "claude-code": "claudecode", instinct: "plug", other: "plug",
 };
 
@@ -40,7 +40,7 @@ function launch(app: ConnectApp) {
 }
 
 function AppMark({ app }: { app: ConnectApp }) {
-  return <span className={`wizard-app-icon wizard-app-${app}`} aria-hidden="true">{isBrandApp(app) ? <BrandLogo app={app} size={16} /> : <M id={APP_MARKS[app]} size={16} />}</span>;
+  return <span className={`wizard-app-icon wizard-app-${app}`} aria-hidden="true">{isBrandApp(app) ? <BrandLogo app={app} size={16} /> : <M id={APP_MARKS[app] ?? "plug"} size={16} />}</span>;
 }
 
 // "Cursor, Grok and ChatGPT"

@@ -1,6 +1,6 @@
 import { isGrokConnector } from "../../src/connect-apps";
 // Agent kind (for icons) from the stable agent id + the client name the app reports. Display names don't matter here.
-export type AgentKind = "chatgpt" | "claude" | "claude-code" | "cursor" | "grok" | "gemini" | "you" | "spaces" | "generic";
+export type AgentKind = "chatgpt" | "claude" | "claude-code" | "cursor" | "grok" | "gemini" | "muse" | "you" | "spaces" | "generic";
 
 export function agentKind(agentId: string | null | undefined, clientName?: string | null): AgentKind {
   const s = `${agentId ?? ""} ${clientName ?? ""}`;
@@ -14,9 +14,10 @@ export function agentKind(agentId: string | null | undefined, clientName?: strin
   if (/cursor/i.test(s)) return "cursor";
   if (/grok|xai/i.test(s)) return "grok";
   if (/\bgemini\b/i.test(s)) return "gemini";
+  if (/\bmuse\b/i.test(s)) return "muse";
   return "generic";
 }
 
 export const KIND_MARK: Record<AgentKind, string> = {
-  chatgpt: "openai", claude: "claude", "claude-code": "claudecode", cursor: "cube", grok: "grok", gemini: "plug", you: "", spaces: "", generic: "plug",
+  chatgpt: "openai", claude: "claude", "claude-code": "claudecode", cursor: "cube", grok: "grok", gemini: "plug", muse: "plug", you: "", spaces: "", generic: "plug",
 };

@@ -13,6 +13,9 @@ export const CHATGPT_LINK = "https://chatgpt.com/plugins";
 export const GEMINI_LINK = "https://gemini.google.com/";
 export const GEMINI_CONNECTORS_LINK = "https://gemini.google.com/customize/connectors";
 export const GEMINI_HELP = "https://support.google.com/gemini/answer/17209137";
+export const MUSE_LINK = "https://muse.ai/";
+export const MUSE_CONNECTORS_LINK = `${MUSE_LINK}?settings_tab=connectors`;
+export const MUSE_TEST_PROMPT = "What’s saved in my Spaces memory?";
 export const GROK_LINK = "https://grok.com/connectors";
 export const CLAUDE_CODE_COMMAND = `claude mcp add --transport http --scope user spaces ${MCP_URL}`;
 /** Adds Spaces, then starts Claude Code with the setup prompt, so the session loads Spaces from the start: the sign-in
@@ -26,6 +29,7 @@ export const CHAT_LINKS = {
   chatgpt: "https://chatgpt.com/",
   grok: "https://grok.com/",
   gemini: GEMINI_LINK,
+  muse: MUSE_LINK,
 };
 
 export const GROK_BUILD_LINK = "cursor://anysphere.cursor-deeplink/mcp/install?name=spaces&config=eyJ1cmwiOiJodHRwczovL21jcC5zcGFjZXNtZW0uY29tL21jcCJ9";

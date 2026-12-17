@@ -34,7 +34,7 @@ Tell ChatGPT about your project today, and Claude already knows it tomorrow. No 
 
 ## ✨ A better way to remember
 
-- 🔗 **One memory, every app.** ChatGPT, Claude, Cursor, Grok and more.
+- 🔗 **One memory, every app.** ChatGPT, Claude, Cursor, Grok, Muse and more. [Set up Muse with a custom connector](https://spacesmem.com/docs#muse).
 - 🙌 **Hands-off.** Every note files itself. Nothing to sort or approve.
 - 🔄 **Always current.** New facts replace old ones. History stays.
 - 🪶 **Light on tokens.** One lookup, a short answer, back to work.

@@ -5,6 +5,8 @@ export const WEB_URL = canonicalWebUrl(process.env.NEXT_PUBLIC_WEB_URL);
 export const MCP_URL = process.env.NEXT_PUBLIC_MCP_URL || DEFAULT_MCP_URL;
 export const SPACE_INSTRUCTION = "Check Spaces when I ask about my work, plans, people or preferences. Save durable facts I state or ask to keep, and tell me what you saved.";
 
+export const MUSE_INSTRUCTION = `Please remember this instruction for future chats: ${SPACE_INSTRUCTION}`;
+
 export const INSTRUCTION_SETTINGS = {
   chatgpt: "Open Settings → Personalization → Custom instructions. Add Spaces from the + menu in your chat.",
   claude: "Open Settings → Your Claude (or Account in the older layout) and edit the custom instructions. In a new chat, enable Spaces from the + menu if needed.",

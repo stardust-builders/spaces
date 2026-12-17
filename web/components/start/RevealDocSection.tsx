@@ -6,7 +6,7 @@ export function RevealDocSection() {
   useEffect(() => {
     const reveal = () => {
       const hash = location.hash.slice(1);
-      if (!["manual-setup", "claude-code-setup", "advanced"].includes(hash)) return;
+      if (!["manual-setup", "claude-code-setup", "advanced", "muse"].includes(hash)) return;
       const target = document.getElementById(hash);
       for (let details = target?.closest("details"); details; details = details.parentElement?.closest("details")) {
         details.open = true;

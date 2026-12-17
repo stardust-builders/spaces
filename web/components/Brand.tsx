@@ -5,7 +5,7 @@ export function SpacesMark({ size = 24 }: { size?: 12 | 16 | 20 | 22 | 24 }) {
   return <span className={`spaces-mark spaces-mark-${size}`} aria-hidden="true"><i />{size === 24 && <b />}</span>;
 }
 
-const FILES = { claude: "claude", chatgpt: "chatgpt", cursor: "cursor", grok: "grok", "grok-bot": "grok-bot", gemini: "gemini", "claude-code": "claude" } as const;
+const FILES = { claude: "claude", chatgpt: "chatgpt", cursor: "cursor", grok: "grok", "grok-bot": "grok-bot", gemini: "gemini", muse: "muse", "claude-code": "claude" } as const;
 export type BrandApp = keyof typeof FILES;
 export const isBrandApp = (app: string): app is BrandApp => app in FILES;
 

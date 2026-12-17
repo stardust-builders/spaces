@@ -1,5 +1,5 @@
-import { MCP_URL } from "./config";
-import { CHATGPT_LINK, CLAUDE_CODE_COMMAND, CLAUDE_CODE_SETUP_COMMAND, CLAUDE_LINK, GEMINI_CONNECTORS_LINK, GEMINI_HELP, GROK_LINK, LISTING } from "./connect";
+import { MCP_URL, MUSE_INSTRUCTION } from "./config";
+import { CHATGPT_LINK, CLAUDE_CODE_COMMAND, CLAUDE_CODE_SETUP_COMMAND, CLAUDE_LINK, GEMINI_CONNECTORS_LINK, GEMINI_HELP, GROK_LINK, LISTING, MUSE_CONNECTORS_LINK, MUSE_TEST_PROMPT } from "./connect";
 
 /** Per-app connect details, served at /connect.txt. The setup prompt carries the steps; this is what it points to
  *  for the app-specific part, so it can change without anyone re-copying the prompt. Written for the agent. */
@@ -34,6 +34,12 @@ once in the browser. Find the user's app below, do what you can yourself, and gi
 - Paste ${MCP_URL}, choose Next, review Google's connection prompts, and sign in with the user's Spaces email. Name the app Spaces and choose Connect.
 - Type @ and choose Spaces in a chat to use it. Gemini asks for confirmation before saving by default.
 - Google limits custom apps to eligible US personal accounts. See ${GEMINI_HELP}.
+
+## Muse
+- Open ${MUSE_CONNECTORS_LINK}. In Muse, go to Settings > Connectors and choose the option to add a custom MCP server.
+- Name it Spaces and enter ${MCP_URL}. If asked, choose Streamable HTTP and OAuth. Save, then sign in with the user's Spaces email and approve access.
+- Start a new chat and ask “${MUSE_TEST_PROMPT}” Allow Muse to use Spaces if asked.
+- Optional instruction to send in a Muse chat: ${MUSE_INSTRUCTION}
 
 ## Any other app
 - Look in the app's settings for MCP servers, connectors, apps or integrations. Add one named Spaces with URL

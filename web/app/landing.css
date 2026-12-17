@@ -23,6 +23,7 @@
 .lp-apps-m { margin-top: auto; padding-top: 20px; text-align: center; }
 .lp-works { font: 400 12.5px var(--sans); color: var(--mut-2); }
 .lp-apps ul { display: flex; justify-content: center; gap: 10px; margin-top: 12px; list-style: none; }
+.lp-app-link { display: grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: inherit; }
 .lp-apps li { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; background: var(--card); border: 1px solid #ece5d9; }
 .lp-flash { margin: 12px 20px 0; padding: 8px 16px; border: 1px solid var(--ok-line); border-radius: 8px; color: var(--ok); background: var(--ok-bg); font-size: 14px; }
 .lp-flash-error { border-color: var(--bad-line); color: var(--bad); background: var(--bad-bg); }

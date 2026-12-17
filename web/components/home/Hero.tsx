@@ -4,7 +4,7 @@ import { DemoFit } from "./DemoFit";
 import { access } from "@/lib/access";
 
 // Mockup D0/M0.
-const APPS: [string, BrandApp][] = [["ChatGPT", "chatgpt"], ["Claude", "claude"], ["Gemini", "gemini"], ["Grok", "grok-bot"]];
+const APPS: [string, BrandApp][] = [["ChatGPT", "chatgpt"], ["Claude", "claude"], ["Gemini", "gemini"], ["Grok", "grok-bot"], ["Muse", "muse"]];
 
 /** Two chats, one memory: ChatGPT hears it, Spaces saves it, Grok remembers it. Loops with CSS only (still for reduced motion). */
 function MemoryDemo() {
@@ -45,7 +45,10 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
   const apps = <div className="lp-apps">
     <div className="lp-works">Works with the apps you already use</div>
     <ul aria-label="Supported apps">
-      {APPS.map(([name, app]) => <li key={name} title={name}><BrandLogo app={app} size={22} /><span className="sr">{name}</span></li>)}
+      {APPS.map(([name, app]) => <li key={name} title={name}>
+        {app === "muse" ? <Link href="/docs#muse" className="lp-app-link" aria-label="Set up Spaces in Muse"><BrandLogo app={app} size={22} /></Link>
+          : <><BrandLogo app={app} size={22} /><span className="sr">{name}</span></>}
+      </li>)}
     </ul>
   </div>;
   return (

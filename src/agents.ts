@@ -12,6 +12,7 @@ const KNOWN: [RegExp, string][] = [
   [/windsurf|codeium/i, "Windsurf"],
   [/vscode|visual studio code|copilot/i, "VS Code"],
   [/gemini/i, "Gemini"],
+  [/\bmuse\b/i, "Muse"],
   [/remote-smoke/i, "Smoke test"],
 ];
 

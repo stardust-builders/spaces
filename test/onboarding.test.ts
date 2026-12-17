@@ -86,7 +86,7 @@ it("finds a newly saved note by the selected app without mixing in other account
 /* ---------------------------------------------------------------- "Connect your agents" */
 
 it("offers a single Claude daily choice, with Other as free text", () => {
-  expect(DAILY_APPS).toEqual(["claude", "chatgpt", "grok", "gemini"]);
+  expect(DAILY_APPS).toEqual(["claude", "chatgpt", "grok", "gemini", "muse"]);
 });
 
 it("parses Other text into distinct names", () => {

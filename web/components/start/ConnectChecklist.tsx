@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { APP_NAMES, matchApp, type ConnectApp } from "../../../src/connect-apps";
 
-import { ConnectSteps } from "@/lib/connect-steps";
-import { GROK_PROMPT, MCP_URL, SPACE_INSTRUCTION } from "@/lib/config";
+import { ConnectSteps, MuseTestStep } from "@/lib/connect-steps";
+import { GROK_PROMPT, MCP_URL, MUSE_INSTRUCTION, SPACE_INSTRUCTION } from "@/lib/config";
 import { CHAT_LINKS, CLAUDE_CODE_SETUP_COMMAND, GROK_BUILD_LINK } from "@/lib/connect";
 import { FIRST_IMPORT, FIRST_RECALL } from "@/lib/import-prompt";
 import { BrandLogo, isBrandApp, SpacesMark } from "@/components/Brand";
@@ -54,10 +54,12 @@ function ConnectPanel({ app, email, connected, imported }: { app: ConnectApp; em
     <p>{lead} A Spaces sign-in page opens. Sign in with {email ? <b>{email}</b> : "the email you use for Spaces"} and approve access if asked.</p>
   </Step>;
   // Custom instruction: the line that makes the app check and save to Spaces in every chat.
+  const instructionText = app === "muse" ? MUSE_INSTRUCTION : SPACE_INSTRUCTION;
   const instruction = <Step title={`Tell ${name} to use Spaces`}>
-    <p>{app === "grok" ? "In Grok, open Settings → Customize → Custom Instructions." : "In the app’s settings, find custom instructions."} Add this line to your existing instructions.</p>
-    <blockquote className="connect-quote">{SPACE_INSTRUCTION}</blockquote>
-    <CopyButton text={SPACE_INSTRUCTION} label="Copy line" copiedLabel="Copied" className="btn btn-secondary connect-open" ariaLabel="Copy custom instruction" />
+    {app === "muse" ? <p>Send this in a Muse chat to ask Muse to use Spaces in future chats.</p>
+      : <p>{app === "grok" ? "In Grok, open Settings → Customize → Custom Instructions." : "In the app’s settings, find custom instructions."} Add this line to your existing instructions.</p>}
+    <blockquote className="connect-quote">{instructionText}</blockquote>
+    <CopyButton text={instructionText} label="Copy line" copiedLabel="Copied" className="btn btn-secondary connect-open" ariaLabel="Copy custom instruction" />
   </Step>;
 
   const importStep = <Step title="Bring your context into Spaces">
@@ -70,7 +72,13 @@ function ConnectPanel({ app, email, connected, imported }: { app: ConnectApp; em
       : <ConnectSteps app={app} />}
   </div>;
 
+  if (app === "muse" && !connected) return <div className="connect-panel">
+    <ConnectSteps app={app} />
+    <p className="wizard-wait"><span aria-hidden="true" />Waiting for Muse to connect…</p>
+  </div>;
+
   if (connected) return <div className="connect-panel">
+    {app === "muse" && !imported && <ol className="manual-steps"><MuseTestStep /></ol>}
     {imported && <ol className="manual-steps">
       <Step title="Try it in a fresh chat">
         <p>Ask any connected app for a suggestion based on what you’ve saved.</p>
@@ -112,7 +120,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
   const [live, setLive] = useState(initial);
   const [haul, setHaul] = useState<Haul | null>(null);
   const [pending, setPending] = useState(false);
-  const focused = fromAgents && isListedApp(focus) ? focus : undefined;
+  const focused = fromAgents && (isListedApp(focus) || focus === "muse") ? focus : undefined;
   const visible = focused ? [focused] : apps;
   const connectedCount = visible.filter((app) => live.includes(app)).length;
   const complete = visible.length > 0 && connectedCount === visible.length;
@@ -281,19 +289,20 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
                 }} onCheck={() => void checkConnection(app)} />}
             </li>;
           }
+          const expanded = focused === app || open === app;
           return <li key={app} id={`connect-${app}`} className={`connect-row ${done ? "is-on" : "is-waiting"}${focus === app && !done ? " is-focus" : ""}`}>
             <div className="connect-row-head">
               <span className="checklist-tile"><AppMark app={app} /></span>
               <span className="grow">
-                <b>{APP_NAMES[app]}</b>
-                {done ? <small className="is-on">Connected{haul?.byApp[app] ? <>
-                  <span className="checklist-sep" aria-hidden="true">·</span>{plural(haul.byApp[app]!, "note")}</> : null}</small> : null}
+                {!focused && <b>{APP_NAMES[app]}</b>}
+                {done ? <small role={app === "muse" ? "status" : undefined} className="is-on">Connected{haul?.byApp[app] ? <>
+                  <span className="checklist-sep" aria-hidden="true">·</span>{plural(haul.byApp[app]!, "note")}</> : null}</small> : focused && <small>Not connected</small>}
               </span>
-              <button type="button" className={`btn ${open === app || done ? "btn-secondary" : "btn-primary"} btn-sm connect-row-toggle`}
-                aria-expanded={open === app} aria-controls={`connect-${app}-panel`} aria-label={`${done ? "Next steps for" : "Connect"} ${APP_NAMES[app]}`}
-                onClick={() => setOpen(open === app ? null : app)}>{done ? "Next steps" : "Connect"}<Icon name="chevronDown" size={14} /></button>
+              {!focused && <button type="button" className={`btn ${open === app || done ? "btn-secondary" : "btn-primary"} btn-sm connect-row-toggle`}
+                aria-expanded={expanded} aria-controls={`connect-${app}-panel`} aria-label={`${done ? "Next steps for" : "Connect"} ${APP_NAMES[app]}`}
+                onClick={() => setOpen(expanded ? null : app)}>{done ? "Next steps" : "Connect"}<Icon name="chevronDown" size={14} /></button>}
             </div>
-            {open === app && <div id={`connect-${app}-panel`}><ConnectPanel app={app} email={email} connected={done} imported={!!haul?.byApp[app]} /></div>}
+            {expanded && <div id={`connect-${app}-panel`}><ConnectPanel app={app} email={email} connected={done} imported={!!haul?.byApp[app]} /></div>}
           </li>;
         })}
         {!focused && other.filter((name) => !fromAgents || matchApp(name) !== "gemini").map((name) => <li key={name} className="connect-row">

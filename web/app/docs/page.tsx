@@ -3,7 +3,7 @@ import { access } from "@/lib/access";
 import { APP_NAMES, DAILY_APPS } from "../../../src/connect-apps";
 import { ConnectSteps } from "@/lib/connect-steps";
 import { CopyField } from "@/components/ui/client";
-import { INSTRUCTION_SETTINGS, MCP_URL, SPACE_INSTRUCTION } from "@/lib/config";
+import { INSTRUCTION_SETTINGS, MCP_URL, MUSE_INSTRUCTION, SPACE_INSTRUCTION } from "@/lib/config";
 import { CHATGPT_LINK, LISTING, VSCODE_LINK } from "@/lib/connect";
 import { RevealDocSection } from "@/components/start/RevealDocSection";
 
@@ -38,9 +38,15 @@ export default function Docs() {
             <h2 id="connect">Connect your AI app</h2>
             <p>Pick your app below. When asked, sign in with the email you use for Spaces.</p>
             {APPS.map((app) => (
-              <details key={app} className="docs-disclosure">
+              <details key={app} id={app === "muse" ? "muse" : undefined} className="docs-disclosure">
                 <summary>{APP_NAMES[app]}</summary>
                 <ConnectSteps app={app} fallbackId={app === "claude" ? "claude-code-setup" : undefined} />
+                {app === "muse" && <>
+                  <p>For future chats, send Muse this optional instruction.</p>
+                  <blockquote>{MUSE_INSTRUCTION}</blockquote>
+                  <CopyField text={MUSE_INSTRUCTION} label="Copy instruction" ariaLabel="Copy Muse instruction" />
+                  <p><Link href="/connect?app=muse">Check your Muse connection in Spaces</Link></p>
+                </>}
               </details>
             ))}
           </section>

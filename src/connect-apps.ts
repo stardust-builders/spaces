@@ -3,6 +3,7 @@ export const APP_NAMES = {
   chatgpt: "ChatGPT",
   grok: "Grok",
   gemini: "Gemini",
+  muse: "Muse",
   "claude-code": "Claude Code",
   instinct: "Instinct",
   other: "Something else",
@@ -20,12 +21,13 @@ const APP_MATCHES: [Exclude<ConnectApp, "other">, RegExp][] = [
   ["chatgpt", /chatgpt|openai/i],
   ["grok", /grok|\bxai\b/i],
   ["gemini", /\bgemini\b/i],
+  ["muse", /\bmuse\b/i],
   ["instinct", /instinct/i],
 ];
 
 /** Public connect options, offered at signup and on Agents. Stored app IDs may also refer to legacy options.
  *  Gemini joined signup on 2026-12-14 (Michael); it asks before saving by default, which the picker says. */
-export const DAILY_APPS = ["claude", "chatgpt", "grok", "gemini"] as const satisfies readonly ConnectApp[];
+export const DAILY_APPS = ["claude", "chatgpt", "grok", "gemini", "muse"] as const satisfies readonly ConnectApp[];
 
 export const AGENT_CONNECT_APPS = DAILY_APPS;
 
