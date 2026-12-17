@@ -112,6 +112,17 @@ it("restores legacy Claude Code selections and connections as Claude", () => {
   expect(dailySelection(["claude-code"], "", time).apps).toEqual(["claude"]);
 });
 
+it("offers Muse to users who previously saved it under Other", () => {
+  const state = parseSetup({
+    completed_at: time,
+    daily: { apps: ["claude"], other: ["Muse", "Perplexity"], other_text: "Muse, Perplexity", selected_at: time },
+  });
+  expect(state.daily).toEqual({
+    apps: ["claude", "muse"], other: ["Perplexity"], other_text: "Muse, Perplexity", selected_at: time,
+  });
+  expect(setupCoverage(state, ["claude"]).blindSpots).toEqual(["muse"]);
+});
+
 it("validates a selection: needs at least one app, chosen or typed", () => {
   expect(parseSetupUpdate({ action: "select", apps: [] })).toBeNull();
   expect(parseSetupUpdate({ action: "select", apps: ["instinct"] })).toBeNull();

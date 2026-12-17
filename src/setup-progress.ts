@@ -37,27 +37,36 @@ export function parseOtherApps(text: unknown): string[] {
   return names;
 }
 
+/** Fold typed names of newly supported apps into the picker selection. */
+function includeSupportedApps(picked: Set<ConnectApp>, names: string[]): string[] {
+  return names.filter((name) => {
+    const app = matchApp(name);
+    if (!app || !isPublicDailyApp(app)) return true;
+    picked.add(app);
+    return false;
+  });
+}
+
 /** Chip picks plus "Other" text → the saved selection. Typed names of supported apps join the chip picks. */
 export function dailySelection(apps: readonly unknown[], otherText: string, now: string): DailyApps {
-  const picked = [...new Set(apps.filter(isDailyApp).map(connectOption))];
-  const other: string[] = [];
-  for (const name of parseOtherApps(otherText)) {
-    const app = matchApp(name);
-    if (app && isPublicDailyApp(app)) { if (!picked.includes(app)) picked.push(app); } else other.push(name);
-  }
+  const picked = new Set(apps.filter(isDailyApp).map(connectOption));
+  const other = includeSupportedApps(picked, parseOtherApps(otherText));
   // Registry order keeps the checklist stable however the chips were tapped.
-  return { apps: DAILY_APPS.filter((a) => picked.includes(a)), other, other_text: otherText.trim().slice(0, 400), selected_at: now };
+  return { apps: DAILY_APPS.filter((app) => picked.has(app)), other, other_text: otherText.trim().slice(0, 400), selected_at: now };
 }
 
 export function parseSetup(input: unknown): SetupProgress {
   const value = (input && typeof input === "object" ? input : {}) as Partial<SetupProgress>;
   const timestamp = (s: unknown) => typeof s === "string" && Number.isFinite(Date.parse(s)) ? s : undefined;
   const d = value.daily && typeof value.daily === "object" ? value.daily as Partial<DailyApps> : undefined;
-  const daily = d && timestamp(d.selected_at) ? {
-    apps: Array.isArray(d.apps) ? [...new Set(d.apps.filter(isDailyApp).map(connectOption))] : [],
-    other: Array.isArray(d.other) ? d.other.filter((s): s is string => typeof s === "string").slice(0, MAX_OTHER) : [],
-    other_text: typeof d.other_text === "string" ? d.other_text : "", selected_at: d.selected_at!,
-  } : undefined;
+  const selectedAt = timestamp(d?.selected_at);
+  let daily: DailyApps | undefined;
+  if (d && selectedAt) {
+    const picked = new Set(Array.isArray(d.apps) ? d.apps.filter(isDailyApp).map(connectOption) : []);
+    const names = Array.isArray(d.other) ? d.other.filter((s): s is string => typeof s === "string").slice(0, MAX_OTHER) : [];
+    const other = includeSupportedApps(picked, names);
+    daily = { apps: [...picked], other, other_text: typeof d.other_text === "string" ? d.other_text : "", selected_at: selectedAt };
+  }
   const nameSkipped = timestamp(value.name_prompt?.skipped_at);
   return {
     ...(nameSkipped && { name_prompt: { skipped_at: nameSkipped } }),
