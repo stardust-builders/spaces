@@ -37,6 +37,7 @@ Tell ChatGPT about your project today, and Claude already knows it tomorrow. No 
 - 🔗 **One memory, every app.** ChatGPT, Claude, Cursor, Grok, Muse and more. [Set up Muse with a custom connector](https://spacesmem.com/docs#muse).
 - 🙌 **Hands-off.** Every note files itself. Nothing to sort or approve.
 - 🔄 **Always current.** New facts replace old ones. History stays.
+- 💡 **Many ways to use it.** Side projects, teams, family life. See [use cases](docs/use-cases.md).
 - 🪶 **Light on tokens.** One lookup, a short answer, back to work.
 - 👀 **See it if you want.** Browse and fix your notes on the web.
 - 📦 **Yours to keep.** Export everything as plain Markdown, any time.
@@ -102,7 +103,7 @@ Spaces source code is available under the [ISC license](LICENSE). The license gr
 
 <div align="center">
 
-[How it works](docs/architecture.md) · [Connection guide](https://spacesmem.com/docs) · [Privacy](https://spacesmem.com/privacy) · [Terms](https://spacesmem.com/terms)
+[How it works](docs/architecture.md) · [Use cases](docs/use-cases.md) · [Connection guide](https://spacesmem.com/docs) · [Privacy](https://spacesmem.com/privacy) · [Terms](https://spacesmem.com/terms)
 
 <sub>Made with ✨ by Stardust Builders</sub>
 
