@@ -1,74 +1,59 @@
 import Link from "next/link";
 import { BrandLogo, SpacesMark, type BrandApp } from "@/components/Brand";
-import { DemoFit } from "./DemoFit";
 import { access } from "@/lib/access";
 
-// Mockup D0/M0.
 const APPS: [string, BrandApp][] = [["ChatGPT", "chatgpt"], ["Claude", "claude"], ["Gemini", "gemini"], ["Grok", "grok-bot"], ["Muse", "muse"]];
 
-/** Two chats, one memory: ChatGPT hears it, Spaces saves it, Grok remembers it. Loops with CSS only (still for reduced motion). */
 function MemoryDemo() {
   return (
-    <DemoFit>
-      <div className="lp-demo-in">
-      <div className="lp-card lp-k1">
-        <div className="lp-who"><BrandLogo app="chatgpt" size={14} />ChatGPT · Last week</div>
-        <div className="lp-bubble lp-bubble-max">I&apos;m building Penny, a budgeting app. We launch next week.</div>
+    <figure className="lp-demo" aria-label="An example of sharing memory across apps">
+      <svg className="lp-waves" aria-hidden="true" viewBox="0 0 1440 400" preserveAspectRatio="none" fill="none" stroke="currentColor">
+        {Array.from({ length: 40 }, (_, i) => (
+          <path key={i} d={`M-10 ${48 + i * 7} C260 ${-58 + i * 13} 415 ${275 - i * 3} 720 ${191 + i * .46} S1160 ${-30 + i * 13} 1450 ${90 + i * 6}`} />
+        ))}
+      </svg>
+      <div className="lp-example">
+        <div><BrandLogo app="chatgpt" size={21} />ChatGPT<span>Yesterday</span></div>
+        <p>Remember that Penny, my budgeting app, launches on <strong>March 3</strong>.</p>
       </div>
-      <span className="lp-fly" aria-hidden="true" />
-      <div className="lp-saved lp-k2"><span className="lp-person" aria-hidden="true"><i /><b /></span>Saved to Michael&apos;s space</div>
-      <div className="lp-card lp-card-2 lp-k3">
-        <div className="lp-who"><BrandLogo app="grok-bot" size={14} />Grok Bot · Now</div>
-        <div className="lp-bubble">Write my launch post for Penny.</div>
-        <div className="lp-rem lp-k4">✓ Remembered from <span className="lp-d">ChatGPT</span><span className="lp-m">Spaces</span></div>
-        <div className="lp-ans lp-k5">Here&apos;s your post for Penny&apos;s March 3 launch.</div>
+      <div className="lp-bridge" aria-hidden="true"><SpacesMark /></div>
+      <div className="lp-example">
+        <div><BrandLogo app="claude" size={21} />Claude<span>Today</span></div>
+        <p>When does Penny launch?</p>
+        <p>Penny launches on <strong>March 3</strong>.</p>
       </div>
-      </div>
-    </DemoFit>
+    </figure>
   );
 }
 
 export function Hero({ signedIn }: { signedIn: boolean }) {
-  // Sign-up leaves the site (AuthKit), so it's a plain link: a Next <Link> would prefetch it and hit a CORS error.
-  const cta = signedIn
-    ? <Link className="lp-cta" href="/space">Open my space <span aria-hidden="true">→</span></Link>
-    : <a className="lp-cta" href={access().cta.href}>{access().cta.label} <span aria-hidden="true">→</span></a>;
-  const trust = signedIn ? null : (
-    <Link className="lp-trust" href="/security">
-      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" />
-        <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
-      </svg>
-      <span>Your notes stay private.</span>
-    </Link>
-  );
-  const apps = <div className="lp-apps">
-    <div className="lp-works">Works with the apps you already use</div>
-    <ul aria-label="Supported apps">
-      {APPS.map(([name, app]) => <li key={name} title={name}>
-        {app === "muse" ? <Link href="/docs#muse" className="lp-app-link" aria-label="Set up Spaces in Muse"><BrandLogo app={app} size={22} /></Link>
-          : <><BrandLogo app={app} size={22} /><span className="sr">{name}</span></>}
-      </li>)}
-    </ul>
-  </div>;
+  const { cta } = access();
   return (
     <div className="lp">
       <header className="lp-head">
-        <Link className="lp-logo" href="/"><SpacesMark size={24} /><span>Spaces</span></Link>
-        {signedIn ? <Link className="lp-signin" href="/space">Your space</Link>
-          : access().signInLink && <a className="lp-signin" href="/auth/login">Sign in</a>}
+        <Link className="lp-logo" href="/"><SpacesMark />Spaces</Link>
+        <nav aria-label="Main">
+          <Link href="/docs">Docs</Link>
+          <Link href="/security">Security</Link>
+          {!signedIn && <a href="/auth/login">Sign in</a>}
+        </nav>
       </header>
       <main id="main" className="lp-main">
-        <div className="lp-copy">
-          <div className="lp-badge"><span aria-hidden="true" />{access().badge}</div>
-          <h1>Say it once.<br /><i>Every AI remembers.</i></h1>
-          <p className="lp-lede">One shared memory for all your AI agents.</p>
-          <div className="lp-cta-d">{cta}{trust}</div>
-          <div className="lp-apps-d">{apps}</div>
-        </div>
+        <h1>One memory for<br /><em>all your AI apps.</em></h1>
+        <p className="lp-lede">Connect your apps to Spaces. What you tell one, the others can remember.</p>
+        {/* AuthKit redirects off-site. Keep this a plain link to avoid prefetching. */}
+        <a className="lp-cta" href={signedIn ? "/space" : cta.href}>
+          {signedIn ? "Open my space" : cta.label}
+          <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+            <path d="M3 10h14m-6-6 6 6-6 6" />
+          </svg>
+        </a>
         <MemoryDemo />
-        <div className="lp-cta-m">{cta}{trust}</div>
-        <div className="lp-apps-m">{apps}</div>
+        <ul className="lp-apps" aria-label="Supported apps">
+          {APPS.map(([name, app]) => <li key={name}>
+            <Link href={`/docs#${app === "grok-bot" ? "grok" : app}`}><BrandLogo app={app} size={21} />{name}</Link>
+          </li>)}
+        </ul>
       </main>
     </div>
   );
