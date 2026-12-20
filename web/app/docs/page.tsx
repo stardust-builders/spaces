@@ -38,7 +38,7 @@ export default function Docs() {
             <h2 id="connect">Connect your AI app</h2>
             <p>Pick your app below. When asked, sign in with the email you use for Spaces.</p>
             {APPS.map((app) => (
-              <details key={app} id={app} className="docs-disclosure">
+              <details key={app} id={app === "muse" ? "muse" : undefined} className="docs-disclosure">
                 <summary>{APP_NAMES[app]}</summary>
                 <ConnectSteps app={app} fallbackId={app === "claude" ? "claude-code-setup" : undefined} />
                 {app === "muse" && <>
