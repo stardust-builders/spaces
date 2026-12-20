@@ -33,7 +33,7 @@ once in the browser. Find the user's app below, do what you can yourself, and gi
 - Open Gemini Connectors in a browser at ${GEMINI_CONNECTORS_LINK}. Choose Create custom app (or Add a custom app).
 - Paste ${MCP_URL}, choose Next, review Google's connection prompts, and sign in with the user's Spaces email. Name the app Spaces and choose Connect.
 - Type @ and choose Spaces in a chat to use it. Gemini asks for confirmation before saving by default.
-- Google limits custom apps to eligible US personal accounts. See ${GEMINI_HELP}.
+- Custom apps need a personal Google Account with Gemini History on, and Google is still rolling them out. See ${GEMINI_HELP}.
 
 ## Muse
 - Open ${MUSE_CONNECTORS_LINK}. In Muse, go to Settings > Connectors and choose the option to add a custom MCP server.

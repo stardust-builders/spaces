@@ -200,7 +200,7 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
           <button type="button" disabled={pending} aria-pressed={otherOn} className={`btn ${otherOn ? "btn-primary" : "btn-secondary"} wizard-pick wizard-other`}
             onClick={() => setOtherOn(!otherOn)}><AppMark app="other" /><span className="grow">Other</span>{otherOn && <Icon name="check" size={15} />}</button>
         </div>
-        {picked.includes("gemini") && <p id="gemini-note" className="wizard-pick-hint">Gemini needs an eligible personal Google Account in the US, and asks before saving by default.</p>}
+        {picked.includes("gemini") && <p id="gemini-note" className="wizard-pick-hint">Gemini needs a personal Google Account, and asks before saving by default.</p>}
         {otherOn && <div className="wizard-other-field">
           <label htmlFor="other-apps">Other AI apps</label>
           <input id="other-apps" className="input" value={otherText} maxLength={400} autoFocus={!otherText} autoComplete="off"

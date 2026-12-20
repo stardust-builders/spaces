@@ -108,7 +108,7 @@ export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectAp
             <p>Type <b>@</b>, select Spaces, and ask “What’s saved in my space?” Gemini asks for confirmation before saving by default.</p>
           </Step>
         </Steps>
-        <small>Google offers custom apps in English for adults in the US with a personal Google Account and Gemini History on.</small>
+        <small>Don’t see <b>Create custom app</b>? Google is still rolling it out. It needs a personal Google Account with Gemini History on.</small>
         <OpenApp href={GEMINI_HELP} label="Google’s requirements" primary={false} />
       </div>;
     case "muse":
