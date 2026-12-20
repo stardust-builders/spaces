@@ -15,6 +15,7 @@ jobs:
       - run: npm ci --prefix web
       - run: npm run typecheck
       - run: npm test
+      - run: npm run eval:quality
       - name: Verify the web application
         run: |
           npm run build --prefix web

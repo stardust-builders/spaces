@@ -3,12 +3,21 @@
 Measures how well Spaces works as a shared context layer, **only through public behavior** (`getContext`, `remember`, `search`, `write`, and the real HTTP MCP endpoint for agents), so results stay comparable when storage/ranking changes.
 
 ```bash
+npm run eval:quality                  # CI regression checks, no model calls
+npm run eval:handoff -- --dry-run     # plan a cross-app benchmark without spending quota
 npm run eval                          # offline: retrieval + organization (deterministic, no LLM, ~10s)
 npm run eval:agents                   # + adoption, capture, cross-agent (Claude Code headless)
 npx tsx scripts/evals/transfer.ts      # Claude Code → Codex CLI using the real import prompt and local MCP
 npm run eval -- --agents --suite=lift --models=sonnet  # Compares Spaces against no memory and perfect memory
 npm run eval -- --agents --suite=adoption --models=haiku --limit=4 --concurrency=4 --label=try
 ```
+
+See the [handoff benchmark](handoff/agents.md) for multi-session capture, blind answer grading,
+failure attribution and matched comparisons. The offline check replays 90 queries, topic placement,
+deduplication, freshness and seven recorded capture histories. Review any change to the thresholds in
+`quality.ts` against the previous run. The context limit allows a small margin over the measured p95
+of about 1,108 estimated tokens. The replay checks server behavior with fixed saves, so it cannot
+measure whether an app chose to save or read.
 
 Output: `results/<label>-<YYYYMMDD-HHMM>/{results.json,report.md}`, copied to `results/latest.{json,md}`. All outputs, including raw transcripts, stay gitignored.
 

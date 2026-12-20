@@ -195,6 +195,7 @@ export async function captureReplay(o: RunOpts): Promise<SuiteResult> {
   for (const [id, inputs] of Object.entries(rec.cases as Record<string, any[]>).slice(0, o.limit)) {
     done.push(await replayCase(db, defs.find((c) => c.id === id), inputs));
   }
+  await db.close();
   const nn = (xs: any[]) => xs.filter((x) => x !== null);
   const summary = {
     "topic acc": mean(nn(done.map((d) => d.topicAcc))), duplicates: done.reduce((s, d) => s + d.duplicates, 0),
