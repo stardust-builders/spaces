@@ -163,10 +163,17 @@
   .connect-howto-actions .btn { flex: 1 1 auto; justify-content: center; }
   .checklist-apps .checklist-link { min-height: 44px; }
 }
-/* Connect panels: every app has the same Connect button; it opens that app's own steps, for a phone or a computer. */
-.connect-row-toggle { flex: none; gap: 6px; }
-.connect-row-toggle svg { transition: transform .2s ease; }
-.connect-row-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
+/* Connect panels: every app's row header is one tap target that opens that app's own steps. It reads as a row, not a
+   button, so the filled buttons inside the open panel are the only calls to action. */
+button.connect-row-head { width: 100%; margin: 0; border: 0; border-radius: inherit; background: none; color: inherit; font: inherit;
+  text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.connect-row-head:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
+.connect-row-toggle > svg { margin-right: 6px; color: var(--mut); transition: transform .2s ease; }
+.connect-row-toggle:hover > svg { color: var(--ink); }
+.connect-row-toggle[aria-expanded=true] > svg { transform: rotate(180deg); }
+.connect-row.is-open > .connect-row-head { padding-bottom: 6px; }
+.connect-panel .listed-actions .btn { justify-content: center; }
+.connect-help { border-top: 1px solid var(--line); }
 .connect-panel { display: grid; gap: 12px; padding: 4px 18px 20px 66px; }
 .connect-panel .manual-steps { gap: 18px; }
 .connect-panel .connect-open { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 12px; }

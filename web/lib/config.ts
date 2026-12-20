@@ -5,12 +5,14 @@ export const WEB_URL = canonicalWebUrl(process.env.NEXT_PUBLIC_WEB_URL);
 export const MCP_URL = process.env.NEXT_PUBLIC_MCP_URL || DEFAULT_MCP_URL;
 export const SPACE_INSTRUCTION = "Check Spaces when I ask about my work, plans, people or preferences. Save durable facts I state or ask to keep, and tell me what you saved.";
 
-export const MUSE_INSTRUCTION = `Please remember this instruction for future chats: ${SPACE_INSTRUCTION}`;
+/** For apps with no custom-instructions setting (Muse, Grok Bot): sent in a chat so the app keeps it in its own memory. */
+export const CHAT_INSTRUCTION = `Please remember this instruction for future chats: ${SPACE_INSTRUCTION}`;
+export const MUSE_INSTRUCTION = CHAT_INSTRUCTION;
 
 export const INSTRUCTION_SETTINGS = {
   chatgpt: "Open Settings → Personalization → Custom instructions. Add Spaces from the + menu in your chat.",
-  claude: "Open Settings → Your Claude (or Account in the older layout) and edit the custom instructions. In a new chat, enable Spaces from the + menu if needed.",
-  grok: "Open Settings → Customize → Custom Instructions.",
+  claude: "Open Settings → Your Claude → Instructions (Settings → General on older layouts). In a new chat, enable Spaces from the + menu if needed.",
+  grok: "Grok Bot has no custom-instructions setting. Send it this line in a chat and ask it to remember it. On grok.com, open Settings → Customize → Custom Instructions.",
 };
 
 /** "Connect your agent" copies this one prompt; it works in any app (see the Onboarding and Rules plan, Change 5). */

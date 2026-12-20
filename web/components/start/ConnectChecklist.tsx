@@ -5,14 +5,15 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { APP_NAMES, matchApp, type ConnectApp } from "../../../src/connect-apps";
 
 import { ConnectSteps, MuseTestStep } from "@/lib/connect-steps";
-import { GROK_PROMPT, MCP_URL, MUSE_INSTRUCTION, SPACE_INSTRUCTION } from "@/lib/config";
-import { CHAT_LINKS, CLAUDE_CODE_SETUP_COMMAND, GROK_BUILD_LINK } from "@/lib/connect";
+import { CHAT_INSTRUCTION, GROK_PROMPT, MCP_URL, SPACE_INSTRUCTION } from "@/lib/config";
+import { CLAUDE_CODE_SETUP_COMMAND, GROK_BUILD_LINK, grokBotPrompt } from "@/lib/connect";
 import { FIRST_IMPORT, FIRST_RECALL } from "@/lib/import-prompt";
 import { BrandLogo, isBrandApp, SpacesMark } from "@/components/Brand";
 import { M } from "@/components/Marks";
 import { Icon } from "@/components/ui/Icon";
 import { CopyButton, CopyField, useToast } from "@/components/ui/client";
 import { isListedApp, ListedAppSetup, type ListedApp } from "./ListedAppSetup";
+import { NeedHelp, OpenLink, OptionalSteps, Step } from "./steps";
 
 const MARKS: Partial<Record<ConnectApp, string>> = { instinct: "plug", other: "plug" };
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -24,22 +25,6 @@ function AppMark({ app }: { app: ConnectApp }) {
   </span>;
 }
 
-function Step({ title, children }: { title: string; children?: ReactNode }) {
-  return <li><b className="manual-step-title">{title}</b>{children}</li>;
-}
-
-const ext = (href: string, label: string, primary = true, onClick?: () => void) => <a className={`btn ${primary ? "btn-primary" : "btn-secondary"} connect-open`}
-  href={href} target="_blank" rel="noopener noreferrer" onClick={onClick}>{label}<Icon name="external" size={15} /></a>;
-
-/** The extra steps after connecting (custom instruction, import). Closed by default so the panel shows only the 2–3
- *  steps needed to connect. */
-function OptionalSteps({ children }: { children: ReactNode }) {
-  return <details className="connect-optional">
-    <summary>Optional<Icon name="chevronDown" size={14} /></summary>
-    <ol className="manual-steps">{children}</ol>
-  </details>;
-}
-
 /**
  * What "Connect" opens for each app: that app's own way to add Spaces, for a phone or a computer.
  * Claude and ChatGPT use ListedAppSetup for their directory listings.
@@ -49,22 +34,24 @@ function OptionalSteps({ children }: { children: ReactNode }) {
 function ConnectPanel({ app, email, connected, imported }: { app: ConnectApp; email?: string | null; connected: boolean; imported: boolean }) {
   const name = APP_NAMES[app];
 
-  // Auth: every app hands off to the Spaces sign-in page. Accounts match by email, so it must be this account's email.
-  const signIn = (lead: ReactNode) => <Step title="Sign in to Spaces">
-    <p>{lead} A Spaces sign-in page opens. Sign in with {email ? <b>{email}</b> : "the email you use for Spaces"} and approve access if asked.</p>
-  </Step>;
-  // Custom instruction: the line that makes the app check and save to Spaces in every chat.
-  const instructionText = app === "muse" ? MUSE_INSTRUCTION : SPACE_INSTRUCTION;
+  // Custom instruction: the line that makes the app check and save to Spaces in every chat. Muse and Grok Bot have no
+  // custom-instructions setting, so they get it as a chat message to keep in their own memory.
+  const inChat = app === "muse" || app === "grok";
+  const instructionText = inChat ? CHAT_INSTRUCTION : SPACE_INSTRUCTION;
   const instruction = <Step title={`Tell ${name} to use Spaces`}>
-    {app === "muse" ? <p>Send this in a Muse chat to ask Muse to use Spaces in future chats.</p>
-      : <p>{app === "grok" ? "In Grok, open Settings → Customize → Custom Instructions." : "In the app’s settings, find custom instructions."} Add this line to your existing instructions.</p>}
+    <p>{app === "grok" ? "Grok Bot has no custom instructions setting. Send it this message so it remembers."
+      : app === "muse" ? "Send this in a Muse chat so Muse remembers it."
+      : "In the app’s settings, find custom instructions. Add this line to your existing instructions."}</p>
     <blockquote className="connect-quote">{instructionText}</blockquote>
-    <CopyButton text={instructionText} label="Copy line" copiedLabel="Copied" className="btn btn-secondary connect-open" ariaLabel="Copy custom instruction" />
+    <div className="listed-actions">
+      {app === "grok" && <OpenLink href={grokBotPrompt(instructionText)}>Open Grok Bot</OpenLink>}
+      <CopyButton text={instructionText} label={inChat ? "Copy message" : "Copy line"} copiedLabel="Copied" className="btn btn-secondary" ariaLabel="Copy custom instruction" />
+    </div>
   </Step>;
 
   const importStep = <Step title="Bring your context into Spaces">
     <p>Paste this in a {name} chat where you’ve worked on something. If asked, enable Spaces in that chat.</p>
-    <CopyButton text={FIRST_IMPORT} label="Copy import prompt" className="btn btn-primary connect-open" />
+    <div className="listed-actions"><CopyButton text={FIRST_IMPORT} label="Copy import prompt" className="btn btn-secondary" /></div>
     <details className="connect-prompt-preview"><summary>Read the prompt</summary><p>{FIRST_IMPORT}</p></details>
   </Step>;
   if (app === "gemini") return <div className="connect-panel">
@@ -82,23 +69,35 @@ function ConnectPanel({ app, email, connected, imported }: { app: ConnectApp; em
     {imported && <ol className="manual-steps">
       <Step title="Try it in a fresh chat">
         <p>Ask any connected app for a suggestion based on what you’ve saved.</p>
-        <CopyButton text={FIRST_RECALL} label="Copy question" className="btn btn-secondary connect-open" />
+        <div className="listed-actions"><CopyButton text={FIRST_RECALL} label="Copy question" className="btn btn-secondary" /></div>
       </Step>
     </ol>}
     <OptionalSteps>{instruction}{importStep}</OptionalSteps>
   </div>;
 
+  // Grok: the primary Grok Bot adds Spaces itself from a chat message, for all the person's bots. The deep link opens it
+  // with the message typed in; the copy button covers grok.com and a phone without the app.
   if (app === "grok") return <div className="connect-panel">
     <ol className="manual-steps">
-      <Step title="Copy this message"><CopyButton text={GROK_PROMPT} label="Copy message" copiedLabel="Copied" className="btn btn-primary connect-open" /></Step>
-      <Step title="Send it to the main Grok">{ext(CHAT_LINKS.grok, "Open Grok", false)}
-        <p>Start a new chat with Grok itself, not one of your custom agents. Grok adds Spaces for itself and your other Grok agents.</p></Step>
-      {signIn(<>Grok replies with a sign-in link. Open it.</>)}
+      <Step title="Send the setup message to Grok Bot">
+        <p>This opens your main bot with the message filled in. Send it, and Grok adds Spaces for all your bots.</p>
+        <div className="listed-actions">
+          <OpenLink href={grokBotPrompt(GROK_PROMPT)} primary>Open Grok Bot</OpenLink>
+          <CopyButton text={GROK_PROMPT} label="Copy message" copiedLabel="Copied" className="btn btn-secondary" />
+        </div>
+        <small className="connect-panel-fallback">On grok.com, copy the message and send it in a new chat.</small>
+      </Step>
+      <Step title="Sign in to Spaces">
+        <p>Grok replies with a sign-in link. Open it and sign in with {email ? <b>{email}</b> : "the email you use for Spaces"}.</p>
+        <p>The approval page may say the app calls itself “Cursor”. That’s expected: Grok’s connectors sign in through Cursor.</p>
+      </Step>
     </ol>
-    <small className="connect-panel-fallback">Also works in Grok Bot and the Grok Build CLI.</small>
-    <a className="btn btn-secondary btn-sm connect-open" href={GROK_BUILD_LINK}>Add to the Grok Build editor</a>
-    <OptionalSteps>{instruction}{importStep}</OptionalSteps>
-    <small className="connect-panel-fallback">If Grok can&apos;t add it from the chat, add a custom connector at grok.com/connectors with this link: <code>{MCP_URL}</code></small>
+    <NeedHelp>
+      <p>If Grok can’t add it from the chat, open grok.com/connectors, choose <b>Add a custom connector</b>, and use this link.</p>
+      <CopyField text={MCP_URL} ariaLabel="Copy Spaces server URL" />
+      <p>Using the Grok Build editor?</p>
+      <div className="listed-actions"><a className="btn btn-secondary" href={GROK_BUILD_LINK}>Add to Grok Build</a></div>
+    </NeedHelp>
   </div>;
 
   return <div className="connect-panel">
@@ -261,48 +260,36 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
       <ul className="wizard-checklist checklist-apps">
         {visible.map((app) => {
           const done = live.includes(app);
-          if (isListedApp(app)) {
-            const handoff = started.includes(app);
-            const expanded = focused === app || open === app;
-            const name = APP_NAMES[app];
-            return <li key={app} id={`connect-${app}`} className={`connect-row${done ? " is-on" : ""}`}>
-              <div className="connect-row-head">
-                <span className="checklist-tile"><AppMark app={app} /></span>
-                <span className="grow">
-                  {!focused && <b>{name}</b>}
-                  <small role="status" className={done ? "is-on" : undefined}>
-                    {done && <Icon name="check" size={14} />}
-                    {done ? "Connected" : handoff ? "Setup started" : "Not connected"}
-                  </small>
-                </span>
-                {!focused && <button type="button" className="btn btn-secondary btn-sm connect-row-toggle"
-                  aria-expanded={expanded} aria-controls={`connect-${app}-panel`}
-                  aria-label={`${done ? "Use Spaces in" : "Set up"} ${name}`}
-                  onClick={() => setOpen(expanded ? null : app)}>
-                  {done ? "Use Spaces" : "Set up"}<Icon name="chevronDown" size={14} />
-                </button>}
-              </div>
-              {expanded && <ListedAppSetup app={app} connected={done} started={handoff} checking={checking === app}
+          const listed = isListedApp(app);
+          const expanded = focused === app || open === app;
+          const name = APP_NAMES[app];
+          const notes = done ? haul?.byApp[app] : undefined;
+          // The same row for every app: the whole header opens and closes the steps, so the only filled buttons on
+          // the page are real actions inside the open panel.
+          const head = <>
+            <span className="checklist-tile"><AppMark app={app} /></span>
+            <span className="grow">
+              {!focused && <b>{name}</b>}
+              <small role="status" className={done ? "is-on" : undefined}>
+                {done && <Icon name="check" size={14} />}
+                {done ? "Connected" : listed && started.includes(app) ? "Setup started" : "Not connected"}
+                {notes ? <><span className="checklist-sep" aria-hidden="true">·</span>{plural(notes, "note")}</> : null}
+              </small>
+            </span>
+          </>;
+          return <li key={app} id={`connect-${app}`} className={`connect-row${done ? " is-on" : ""}${expanded ? " is-open" : ""}${focus === app && !done && !focused ? " is-focus" : ""}`}>
+            {focused ? <div className="connect-row-head">{head}</div>
+              : <button type="button" className="connect-row-head connect-row-toggle" aria-expanded={expanded} aria-controls={`connect-${app}-panel`}
+                onClick={() => setOpen(expanded ? null : app)}>
+                {head}<Icon name="chevronDown" size={18} />
+              </button>}
+            {expanded && (listed
+              ? <ListedAppSetup app={app} connected={done} checking={checking === app}
                 message={feedback[app]} email={email} onOpen={() => {
                   setStarted((was) => was.includes(app) ? was : [...was, app]);
                   setFeedback((was) => ({ ...was, [app]: undefined }));
-                }} onCheck={() => void checkConnection(app)} />}
-            </li>;
-          }
-          const expanded = focused === app || open === app;
-          return <li key={app} id={`connect-${app}`} className={`connect-row ${done ? "is-on" : "is-waiting"}${focus === app && !done ? " is-focus" : ""}`}>
-            <div className="connect-row-head">
-              <span className="checklist-tile"><AppMark app={app} /></span>
-              <span className="grow">
-                {!focused && <b>{APP_NAMES[app]}</b>}
-                {done ? <small role={app === "muse" ? "status" : undefined} className="is-on">Connected{haul?.byApp[app] ? <>
-                  <span className="checklist-sep" aria-hidden="true">·</span>{plural(haul.byApp[app]!, "note")}</> : null}</small> : focused && <small>Not connected</small>}
-              </span>
-              {!focused && <button type="button" className={`btn ${open === app || done ? "btn-secondary" : "btn-primary"} btn-sm connect-row-toggle`}
-                aria-expanded={expanded} aria-controls={`connect-${app}-panel`} aria-label={`${done ? "Next steps for" : "Connect"} ${APP_NAMES[app]}`}
-                onClick={() => setOpen(expanded ? null : app)}>{done ? "Next steps" : "Connect"}<Icon name="chevronDown" size={14} /></button>}
-            </div>
-            {expanded && <div id={`connect-${app}-panel`}><ConnectPanel app={app} email={email} connected={done} imported={!!haul?.byApp[app]} /></div>}
+                }} onCheck={() => void checkConnection(app)} />
+              : <div id={`connect-${app}-panel`}><ConnectPanel app={app} email={email} connected={done} imported={!!haul?.byApp[app]} /></div>)}
           </li>;
         })}
         {!focused && other.filter((name) => !fromAgents || matchApp(name) !== "gemini").map((name) => <li key={name} className="connect-row">

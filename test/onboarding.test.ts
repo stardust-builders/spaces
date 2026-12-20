@@ -17,8 +17,8 @@ it("keeps the bootstrap block and tells users where to paste it in each app", ()
   expect(SETUP_PROMPT).toContain("If you can't connect to remote MCP servers, say so in one sentence and stop. Don't offer workarounds.");
   expect(SETUP_PROMPT).toContain("Add the block below to your custom instructions (or memory)");
   expect(SETUP_PROMPT).toContain("ChatGPT. Open Settings → Personalization → Custom instructions. Add Spaces from the + menu in your chat.");
-  expect(SETUP_PROMPT).toContain("Claude. Open Settings → Your Claude (or Account in the older layout)");
-  expect(SETUP_PROMPT).toContain("Grok. Open Settings → Customize → Custom Instructions.");
+  expect(SETUP_PROMPT).toContain("Claude. Open Settings → Your Claude → Instructions");
+  expect(SETUP_PROMPT).toContain("Grok. Grok Bot has no custom-instructions setting.");
 });
 
 it("the Grok message connects Spaces for Grok and its other agents, with a settings fallback", () => {

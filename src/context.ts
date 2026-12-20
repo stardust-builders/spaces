@@ -109,7 +109,8 @@ export async function isNewSpace(db: Db, p: Principal): Promise<boolean> {
   return !!row?.fresh;
 }
 
-const NEW_SPACE = "This space is new. The Getting Started topic contains a guide for people and their AI apps.";
+const NEW_SPACE = "This space is new. Every space comes with the `getting-started` guide and the `maintaining-context` skill, " +
+  "which explain Spaces to people and their AI apps. They aren't the user's notes: when asked what's saved, don't list them.";
 
 const topicLines = (ts: TopicRow[]) =>
   ts.map((t) => `- \`${t.slug}\` — ${t.summary || t.title}${t.status !== "active" ? ` (${t.status})` : ""}${t.n ? ` · ${t.n} notes, last ${t.last}` : ""}`).join("\n");

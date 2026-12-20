@@ -97,7 +97,7 @@ export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectAp
       return <div className="connect-steps">
         <Steps>
           <Step title="Open Connectors in Gemini">
-            <OpenApp href={GEMINI_CONNECTORS_LINK} label="Open Gemini Connectors" primary={false} />
+            <OpenApp href={GEMINI_CONNECTORS_LINK} label="Open Gemini Connectors" />
             <p>In your browser, choose <b>Create custom app</b> (sometimes labeled <b>Add a custom app</b>).</p>
           </Step>
           <Step title="Add Spaces and sign in">
@@ -115,7 +115,7 @@ export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectAp
       return <div className="connect-steps">
         <Steps>
           <Step title="Open Connectors in Muse">
-            <OpenApp href={MUSE_CONNECTORS_LINK} label="Open Muse Connectors" primary={false} />
+            <OpenApp href={MUSE_CONNECTORS_LINK} label="Open Muse Connectors" />
             <p>In Muse, open <b>Settings → Connectors</b> and choose the option to add a custom MCP server.</p>
           </Step>
           <Step title="Add Spaces and sign in">

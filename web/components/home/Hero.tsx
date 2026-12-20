@@ -55,7 +55,8 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
     <div className="lp">
       <header className="lp-head">
         <Link className="lp-logo" href="/"><SpacesMark size={24} /><span>Spaces</span></Link>
-        {signedIn ? <Link className="lp-signin" href="/space">Your space</Link> : <a className="lp-signin" href="/auth/login">Sign in</a>}
+        {signedIn ? <Link className="lp-signin" href="/space">Your space</Link>
+          : access().signInLink && <a className="lp-signin" href="/auth/login">Sign in</a>}
       </header>
       <main id="main" className="lp-main">
         <div className="lp-copy">

@@ -5,8 +5,11 @@ export const LISTING: { claude: string | null; chatgpt: string | null } = {
   claude: "https://claude.ai/directory/connectors/spaces-shared-ai-context",
   chatgpt: "https://chatgpt.com/plugins/plugin_asdk_app_6b03313866e88191a0f56dab0ca35207", // the public listing; opens without a login
 };
-/** Where each app keeps custom instructions. */
+/** Where each app keeps custom instructions. On a phone these must be universal links, or they open the website instead
+ *  of the app (checked against each app's apple-app-site-association, 2026-12-20): ChatGPT routes
+ *  /settings/personalization to the app; Claude routes only /new#settings*, which opens the app's Settings. */
 export const SETTINGS_LINK = { claude: "https://claude.ai/settings", chatgpt: "https://chatgpt.com/#settings/Personalization" } as const;
+export const PHONE_SETTINGS_LINK = { claude: "https://claude.ai/new#settings", chatgpt: "https://chatgpt.com/settings/personalization" } as const;
 
 export const CLAUDE_LINK = `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Spaces&connectorUrl=${encodeURIComponent(MCP_URL)}`;
 export const CHATGPT_LINK = "https://chatgpt.com/plugins";
@@ -17,6 +20,9 @@ export const MUSE_LINK = "https://muse.ai/";
 export const MUSE_CONNECTORS_LINK = `${MUSE_LINK}?settings_tab=connectors`;
 export const MUSE_TEST_PROMPT = "What’s saved in my Spaces memory?";
 export const GROK_LINK = "https://grok.com/connectors";
+/** Opens the person's primary Grok Bot with the text in the message box, unsent (docs.grok.com/grok-bot/deep-links; text
+ *  up to 1,000 characters). Needs the app installed and signed in; otherwise nothing opens, so pair it with a copy button. */
+export const grokBotPrompt = (text: string) => `grokbot://app/v1/prompt?text=${encodeURIComponent(text)}`;
 export const CLAUDE_CODE_COMMAND = `claude mcp add --transport http --scope user spaces ${MCP_URL}`;
 /** Adds Spaces, then starts Claude Code with the setup prompt, so the session loads Spaces from the start: the sign-in
  *  link comes back in the chat and the tools turn on without a restart. `;` so it still launches if Spaces was added before; the space before it
