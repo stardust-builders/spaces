@@ -15,7 +15,7 @@ export interface ProfileView { docId: string | null; href: string | null; firstN
 const LABELS: Record<string, string> = { name: "Name", about: "About", "uses this space for": "Uses Spaces for" };
 
 /** App names for attribution ("Cursor", not the connection's own name like "Cursor (laptop)"). */
-const APP_NAME: Partial<Record<AgentKind, string>> = { claude: "Claude", "claude-code": "Claude Code", chatgpt: "ChatGPT", cursor: "Cursor", grok: "Grok", gemini: "Gemini" };
+const APP_NAME: Partial<Record<AgentKind, string>> = { claude: "Claude", "claude-code": "Claude Code", chatgpt: "ChatGPT", cursor: "Cursor", grok: "Grok Bot", gemini: "Gemini" };
 /** Sections of the profile you write yourself. Preferences and working style say how to work with you; the rest is what they know. */
 const WORK_SECTIONS = new Set(["preferences", "working style"]);
 const SKIP_SECTIONS = new Set(["about", "remembered"]);

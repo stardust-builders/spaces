@@ -103,7 +103,7 @@ describe("agent names", () => {
     expect(agentLabel("oauth:client_ABCD1234", "openai-mcp")).toBe("ChatGPT");
     expect(agentLabel("oauth:client_ABCD1234", null)).toBe("Agent 1234");
     expect(agentLabel("oauth:x", "Cursor", "Felix (Grok Bot)")).toBe("Felix (Grok Bot)");
-    expect(agentLabel("oauth:x", "Cursor")).toBe("Grok");
+    expect(agentLabel("oauth:x", "Cursor")).toBe("Grok Bot");
     expect(agentLabel("oauth:x", "cursor-vscode")).toBe("Cursor");
     await db.query("insert into agents (account_id, agent_id, client_name) values ($1,'oauth:z','Cursor')", [A.accountId]);
     expect(((await as(A, (tx) => m.renameAgent(tx, A, "oauth:z", "  Felix  "))) as any).display_name).toBe("Felix");

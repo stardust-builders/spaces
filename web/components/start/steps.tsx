@@ -1,7 +1,19 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import type { ConnectApp } from "../../../src/connect-apps";
+import { BrandLogo, isBrandApp } from "@/components/Brand";
+import { M } from "@/components/Marks";
 import { Icon } from "@/components/ui/Icon";
+
+const MARKS: Partial<Record<ConnectApp, string>> = { instinct: "plug", other: "plug" };
+
+/** An app's logo in the connect screens: its brand logo, or a plug for apps without one. */
+export function AppMark({ app, size = 18 }: { app: ConnectApp; size?: number }) {
+  return <span className={`wizard-app-icon wizard-app-${app}`} aria-hidden="true">
+    {isBrandApp(app) ? <BrandLogo app={app} size={size} /> : <M id={MARKS[app] ?? "plug"} size={size} />}
+  </span>;
+}
 
 /** The pieces every app's setup panel is built from, so each app reads the same way: numbered steps with one primary
  *  action, then an "Optional" group, then one "Need help?" disclosure. */
@@ -14,13 +26,13 @@ export function Steps({ children }: { children: ReactNode }) {
   return <ol className="manual-steps">{children}</ol>;
 }
 
-/** The extra steps after connecting (custom instruction, import). Closed by default so the panel shows only what's
- *  needed to connect. */
-export function OptionalSteps({ children }: { children: ReactNode }) {
-  return <details className="connect-optional">
-    <summary>Optional<Icon name="chevronDown" size={14} /></summary>
-    <ol className="manual-steps">{children}</ol>
-  </details>;
+/** The one step an app's panel shows at a time (connect, fill, make it automatic): a white card with a title, a line
+ *  and its buttons. `badge` marks the step that matters most. */
+export function SetupCard({ title, badge, children }: { title: string; badge?: string; children: ReactNode }) {
+  return <section className="setup-card">
+    <h3>{title}{badge && <span className="setup-badge">{badge}</span>}</h3>
+    {children}
+  </section>;
 }
 
 export function NeedHelp({ children }: { children: ReactNode }) {

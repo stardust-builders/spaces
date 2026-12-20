@@ -41,3 +41,11 @@ export const CHAT_LINKS = {
 export const GROK_BUILD_LINK = "cursor://anysphere.cursor-deeplink/mcp/install?name=spaces&config=eyJ1cmwiOiJodHRwczovL21jcC5zcGFjZXNtZW0uY29tL21jcCJ9";
 
 export const CLAUDE_ACCOUNT_NOTE = "Also works in Claude Code when signed in with the same Claude account.";
+
+/** Opens a new chat with the text typed in, where the app supports it (Claude's ?q= and Grok Bot's deep link). ChatGPT
+ *  and Gemini need Spaces turned on in the chat first, and Muse has no such link, so those copy the text instead. */
+export function chatWithText(app: string, text: string): string | null {
+  if (app === "claude") return `https://claude.ai/new?q=${encodeURIComponent(text)}`;
+  if (app === "grok") return grokBotPrompt(text);
+  return null;
+}

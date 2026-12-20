@@ -8,7 +8,7 @@ const KNOWN: [RegExp, string][] = [
   [/openai|chatgpt/i, "ChatGPT"],
   [/cursor/i, "Cursor"],
   [/codex/i, "Codex"],
-  [/grok/i, "Grok"],
+  [/grok/i, "Grok Bot"],
   [/windsurf|codeium/i, "Windsurf"],
   [/vscode|visual studio code|copilot/i, "VS Code"],
   [/gemini/i, "Gemini"],
@@ -22,7 +22,7 @@ export function agentLabel(agentId: string | null | undefined, clientName?: stri
   if (agentId === "web" || agentId.startsWith("web:you")) return "You (web)";
   if (agentId === "web:onboarding") return "Onboarding";
   if (agentId === "spaces" || agentId === "librarian" || agentId === "system" || agentId.startsWith("system:")) return "Spaces";
-  if (isGrokConnector(clientName)) return "Grok";
+  if (isGrokConnector(clientName)) return "Grok Bot";
   for (const s of [clientName, agentId]) {
     if (!s) continue;
     for (const [re, name] of KNOWN) if (re.test(s)) return name;

@@ -20,6 +20,11 @@ export interface SetupProgress {
   done_at?: string;
   /** First time onboarding was finished or skipped. Never cleared, unlike skipped_at (a revisit resumes setup). */
   completed_at?: string;
+  /** When the person started setup past the intro animation. */
+  intro_seen_at?: string;
+  /** Apps the person marked set up (connected, filled, custom instruction added), and apps they skipped for now. */
+  apps_done?: ConnectApp[];
+  apps_skipped?: ConnectApp[];
 }
 
 export const isSetupStep = (n: unknown): n is SetupStep => typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 5;
@@ -77,6 +82,9 @@ export function parseSetup(input: unknown): SetupProgress {
     step_started_at: timestamp(value.step_started_at), note_started_at: timestamp(value.note_started_at),
     skipped_at: timestamp(value.skipped_at), done_at: timestamp(value.done_at),
     ...(timestamp(value.completed_at) && { completed_at: timestamp(value.completed_at) }),
+    ...(timestamp(value.intro_seen_at) && { intro_seen_at: timestamp(value.intro_seen_at) }),
+    ...(Array.isArray(value.apps_done) && { apps_done: [...new Set(value.apps_done.filter(isDailyApp).map(connectOption))] }),
+    ...(Array.isArray(value.apps_skipped) && { apps_skipped: [...new Set(value.apps_skipped.filter(isDailyApp).map(connectOption))] }),
   };
 }
 

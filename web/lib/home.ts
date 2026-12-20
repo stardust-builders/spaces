@@ -26,7 +26,7 @@ async function appDirectory(tx: Db): Promise<AppOf> {
 /** Claude chat and Claude Code are one app here. */
 const APP: Record<Exclude<AgentKind, "you" | "spaces" | "generic">, { key: string; name: string }> = {
   claude: { key: "claude", name: "Claude" }, "claude-code": { key: "claude", name: "Claude" }, chatgpt: { key: "chatgpt", name: "ChatGPT" },
-  cursor: { key: "cursor", name: "Cursor" }, grok: { key: "grok", name: "Grok" }, gemini: { key: "gemini", name: "Gemini" },
+  cursor: { key: "cursor", name: "Cursor" }, grok: { key: "grok", name: "Grok Bot" }, gemini: { key: "gemini", name: "Gemini" },
   muse: { key: "muse", name: "Muse" },
 };
 

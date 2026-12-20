@@ -4,7 +4,7 @@ import { DemoFit } from "./DemoFit";
 import { access } from "@/lib/access";
 
 // Mockup D0/M0.
-const APPS: [string, BrandApp][] = [["ChatGPT", "chatgpt"], ["Claude", "claude"], ["Gemini", "gemini"], ["Grok", "grok-bot"], ["Muse", "muse"]];
+const APPS: [string, BrandApp][] = [["ChatGPT", "chatgpt"], ["Claude", "claude"], ["Gemini", "gemini"], ["Grok Bot", "grok-bot"], ["Muse", "muse"]];
 
 /** Two chats, one memory: ChatGPT hears it, Spaces saves it, Grok remembers it. Loops with CSS only (still for reduced motion). */
 function MemoryDemo() {

@@ -10,3 +10,10 @@ export const IMPORT_PROMPT = `${IMPORT_ASK} ${IMPORT_REQUEST}`;
 /** Small, explicitly requested transfer from a chat the user chooses. */
 export const FIRST_IMPORT = "Save up to three things I’ve told you about my work in Spaces. Use facts from our conversations. Skip guesses, sensitive details, setup instructions and anything already saved. Show me what you saved. If you don’t have past context, suggest using this prompt in an existing work chat.";
 export const FIRST_RECALL = "Using what I've saved in Spaces, suggest one useful next step for my work and tell me which saved detail you used.";
+
+/** The connect checklist's "Fill your space" step: the app saves what it already knows about the person, with no
+ *  approval round (hands-off). Later apps first read what earlier apps saved, so the second app shows the shared memory
+ *  working and only adds what's missing. */
+const FILL_WHAT = "my work, projects, the people I work with and how I like answers. Up to 10, nothing sensitive. Then list what you saved.";
+export const FILL_FIRST = `Save the most useful things you already know about me to Spaces: ${FILL_WHAT}`;
+export const FILL_NEXT = `Check my Spaces memory and tell me in one line what's already there. Then save the most useful things you know about me that are missing: ${FILL_WHAT}`;

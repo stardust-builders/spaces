@@ -57,6 +57,23 @@ it("validates setup updates and preserves the start time when resuming a step", 
   expect(nextSetup(preview, { action: "done" }, later).done_at).toBe(later);
 });
 
+it("tracks the intro and each app marked set up, skipped or reopened", () => {
+  expect(parseSetupUpdate({ action: "app", app: "claude", state: "gone" })).toBeNull();
+  expect(parseSetupUpdate({ action: "app", app: "nope", state: "done" })).toBeNull();
+  expect(parseSetupUpdate({ action: "app", app: "claude-code", state: "done" })).toEqual({ action: "app", app: "claude", state: "done" });
+  const seen = nextSetup({ connected: [] }, { action: "intro" }, time);
+  expect(nextSetup(seen, { action: "intro" }, later).intro_seen_at).toBe(time);
+  const skipped = nextSetup(seen, { action: "app", app: "grok", state: "skipped" }, time);
+  const done = nextSetup(skipped, { action: "app", app: "claude", state: "done" }, time);
+  expect(done).toMatchObject({ apps_done: ["claude"], apps_skipped: ["grok"] });
+  // Setting up a skipped app moves it to done; reopening clears both.
+  const grok = nextSetup(done, { action: "app", app: "grok", state: "done" }, time);
+  expect(grok).toMatchObject({ apps_done: ["claude", "grok"], apps_skipped: [] });
+  expect(nextSetup(grok, { action: "app", app: "claude", state: "open" }, time).apps_done).toEqual(["grok"]);
+  expect(parseSetup({ connected: [], intro_seen_at: time, apps_done: ["claude", "bad"], apps_skipped: ["grok"] }))
+    .toMatchObject({ intro_seen_at: time, apps_done: ["claude"], apps_skipped: ["grok"] });
+});
+
 it("persists each account's own skipped and completed setup progress", async () => {
   const p = await newPrincipal(db);
   const other = await newPrincipal(db);

@@ -1,7 +1,7 @@
 export const APP_NAMES = {
   claude: "Claude",
   chatgpt: "ChatGPT",
-  grok: "Grok",
+  grok: "Grok Bot",
   gemini: "Gemini",
   muse: "Muse",
   "claude-code": "Claude Code",

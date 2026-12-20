@@ -20,7 +20,7 @@ export interface AppGroup {
   saves7: number;
 }
 
-const KNOWN: Partial<Record<string, string>> = { cursor: "Cursor", gemini: "Gemini", grok: "Grok", chatgpt: "ChatGPT" };
+const KNOWN: Partial<Record<string, string>> = { cursor: "Cursor", gemini: "Gemini", grok: "Grok Bot", chatgpt: "ChatGPT" };
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "app";
 
 /** Reads and saves per agent over the last 7 days (successful calls only). */

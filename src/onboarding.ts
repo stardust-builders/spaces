@@ -13,12 +13,17 @@ type SetupUpdate =
   | { action: "visit"; step: SetupStep; app?: ConnectApp }
   | { action: "connected"; app: ConnectApp }
   | { action: "select"; apps: ConnectApp[]; other_text: string }
-  | { action: "skip" | "done" };
+  | { action: "skip" | "done" | "intro" }
+  /** One app in the connect checklist: marked set up, skipped for now, or opened again. */
+  | { action: "app"; app: ConnectApp; state: "done" | "skipped" | "open" };
 
 export function parseSetupUpdate(input: unknown): SetupUpdate | null {
   if (!input || typeof input !== "object") return null;
   const { action, step, app, apps, other_text } = input as Record<string, unknown>;
-  if (action === "skip" || action === "done") return { action };
+  if (action === "skip" || action === "done" || action === "intro") return { action };
+  const { state } = input as Record<string, unknown>;
+  if (action === "app") return isConnectApp(app) && (state === "done" || state === "skipped" || state === "open")
+    ? { action, app: connectOption(app), state } : null;
   if (action === "connected") return isConnectApp(app) ? { action, app: connectOption(app) } : null;
   if (action === "select") {
     if (!Array.isArray(apps) || apps.length > 20 || (other_text !== undefined && typeof other_text !== "string")) return null;
@@ -49,6 +54,13 @@ export function nextSetup(state: SetupProgress, update: SetupUpdate, now: string
   // With a daily selection, finishing needs every selected app connected; otherwise the person must skip explicitly.
   if (update.action === "done") {
     return state.daily && !setupProgress(state, live).complete ? state : { ...state, done_at: now, completed_at: state.completed_at ?? now };
+  }
+  if (update.action === "intro") return { ...state, intro_seen_at: state.intro_seen_at ?? now };
+  if (update.action === "app") {
+    const without = (list?: ConnectApp[]) => (list ?? []).filter((a) => a !== update.app);
+    const done = update.state === "done" ? [...without(state.apps_done), update.app] : without(state.apps_done);
+    const skipped = update.state === "skipped" ? [...without(state.apps_skipped), update.app] : without(state.apps_skipped);
+    return { ...state, apps_done: done, apps_skipped: skipped };
   }
   if (update.action === "connected") {
     // An earlier poll may resolve after switching apps. Preserve the current choice.
