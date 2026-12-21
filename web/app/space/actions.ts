@@ -13,6 +13,8 @@ import { matchingTopics, noteMatches } from "@/lib/notes";
 import { issueToken, rotateToken } from "../../../src/auth";
 import { requireCtx, inSpace } from "@/lib/space";
 import { SESSION_COOKIE } from "@/lib/session";
+import { db } from "@/lib/db";
+import { revokeAllSpacesGrants, workosUsers } from "@/lib/workos-app-access";
 import type { Result } from "@/lib/result";
 
 // Every action returns a Result (shown as a toast by the client) and revalidates /space, so the page re-renders
@@ -173,7 +175,9 @@ export async function revokeKey(f: FormData): Promise<Result> {
 export async function deleteAccount(f: FormData): Promise<Result> {
   const c = await requireCtx();
   if (s(f, "confirm").trim().toLowerCase() !== "delete my account") return { ok: false, message: "Type “delete my account” to confirm" };
+  const users = await workosUsers(db(), c.p.accountId);
   await inSpace(c, (tx) => m.deleteAccount(tx, c.p));
+  await revokeAllSpacesGrants(users).catch(() => undefined);
   (await cookies()).delete(SESSION_COOKIE);
   redirect("/?deleted=1");
 }

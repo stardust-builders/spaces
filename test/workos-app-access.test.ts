@@ -5,7 +5,7 @@ import { connectedApps } from "../src/connect-status.js";
 import { updateSetup } from "../src/onboarding.js";
 import { disconnectAgents } from "../src/app-access.js";
 import { scoped } from "../src/scope.js";
-import { recognizeChatGPTAuthorization } from "../web/lib/workos-app-access.js";
+import { recognizeChatGPTAuthorization, revokeAllSpacesGrants } from "../web/lib/workos-app-access.js";
 import { freshDb } from "./helpers.js";
 
 vi.mock("../web/node_modules/server-only/index.js", () => ({}));
@@ -66,4 +66,15 @@ it("uses the linked WorkOS environment and ignores an authorization check that r
   race = false;
   await recognizeChatGPTAuthorization(db, p.accountId);
   expect(await connectedApps(db, p.accountId)).toEqual(["chatgpt"]);
+});
+
+it("revokes every Spaces grant when an account is deleted, so a new signup doesn't inherit ChatGPT", async () => {
+  vi.stubEnv("WORKOS_API_KEY", "test-key");
+  const deleted: string[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (url: string | URL, init?: RequestInit) => {
+    if (init?.method === "DELETE") { deleted.push(String(url).split("/").pop()!); return new Response(null, { status: 204 }); }
+    return page([grant("client_chatgpt"), grant("client_other_service", callback, "https://example.com/mcp")]);
+  }));
+  await revokeAllSpacesGrants(["user_deleted"]);
+  expect(deleted).toEqual(["app_client_chatgpt"]);
 });

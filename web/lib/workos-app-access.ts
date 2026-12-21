@@ -65,6 +65,19 @@ export async function recognizeChatGPTAuthorization(db: Db, accountId: string): 
     [accountId, clientIds, space.checked_after]));
 }
 
+/** On account deletion: revoke every grant to Spaces, so a new account with the same login
+ *  doesn't inherit an app (for example ChatGPT) that was authorized for the deleted one. */
+export async function revokeAllSpacesGrants(users: string[]): Promise<void> {
+  if (!users.length || !workosKeys().length) return;
+  const signal = AbortSignal.timeout(8000);
+  const lists = await Promise.allSettled(users.map((sub) => listAuthorizedApplications(sub, signal)));
+  await Promise.allSettled(lists.flatMap((list) => list.status === "fulfilled"
+    ? list.value.grants.filter(({ oauth_resource }) => oauth_resource && spacesResources.has(oauth_resource))
+      .map(({ application }) => fetch(`${list.value.endpoint}/${encodeURIComponent(application.id)}`,
+        { method: "DELETE", headers: { Authorization: `Bearer ${list.value.key}` }, signal }))
+    : []));
+}
+
 export async function revokeOAuthAccess(users: string[], clientIds: string[]): Promise<void> {
   if (!clientIds.length) return;
   if (!canRevokeOAuth()) throw new Error("WorkOS revocation is unavailable");

@@ -13,6 +13,7 @@ import { Icon } from "@/components/ui/Icon";
 import { CopyButton, CopyField, useToast } from "@/components/ui/client";
 import { isListedApp, ListedConnect, type ListedApp } from "./ListedAppSetup";
 import { AppMark, NeedHelp, OpenLink, SetupCard, usePhone } from "./steps";
+import { SetupCelebrate } from "./SetupCelebrate";
 import { SetupIntro } from "./SetupIntro";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -23,7 +24,7 @@ type Stage = 1 | 2 | 3;
 const IN_CHAT: readonly ConnectApp[] = ["grok", "muse", "gemini"];
 /** Apps that need Spaces turned on in a chat before they use it. */
 const CHAT_HINT: Partial<Record<ConnectApp, string>> = {
-  chatgpt: "Turn on Spaces from the + menu first.",
+  chatgpt: "Not using Spaces? Pick it from the + menu.",
   gemini: "Type @ and pick Spaces first.",
 };
 
@@ -280,7 +281,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
     <main className="invite-card wizard-card checklist" id="main">
       <h1>{focused ? `Set up ${APP_NAMES[focused]}` : fromAgents ? "Connect an app" : "Connect your apps"}</h1>
       {!fromAgents && <div className="wizard-bar setup-bar" role="progressbar" aria-label="Setup progress" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
-        <i style={{ width: `${percent}%` }} />
+        <i style={{ transform: `scaleX(${percent / 100})` }} />
       </div>}
 
       <ul className="wizard-checklist checklist-apps">
@@ -296,7 +297,10 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
           const status = done ? "Set up" : on ? notes ? `${plural(notes, "note")} saved` : "Connected"
             : skipped ? "Skipped" : listed && started.includes(app) ? "Setup started" : null;
           const head = <>
-            <span className="checklist-tile"><AppMark app={app} /></span>
+            <span className="checklist-tile">
+              <AppMark app={app} />
+              <SetupCelebrate connected={on} done={done} />
+            </span>
             <span className="grow">
               {!focused && <b>{name}</b>}
               {status && <small role="status" className={on || done ? "is-on" : undefined}>

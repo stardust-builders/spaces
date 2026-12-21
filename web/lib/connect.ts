@@ -32,7 +32,7 @@ export const VSCODE_LINK = `https://vscode.dev/redirect/mcp/install?name=spaces&
 
 export const CHAT_LINKS = {
   claude: "https://claude.ai/new",
-  chatgpt: "https://chatgpt.com/",
+  chatgpt: "https://chatgpt.com/#native", // "#native" is a universal link (opens the app on phones); the bare root isn't
   grok: "https://grok.com/",
   gemini: GEMINI_LINK,
   muse: MUSE_LINK,
@@ -42,10 +42,12 @@ export const GROK_BUILD_LINK = "cursor://anysphere.cursor-deeplink/mcp/install?n
 
 export const CLAUDE_ACCOUNT_NOTE = "Also works in Claude Code when signed in with the same Claude account.";
 
-/** Opens a new chat with the text typed in, where the app supports it (Claude's ?q= and Grok Bot's deep link). ChatGPT
- *  and Gemini need Spaces turned on in the chat first, and Muse has no such link, so those copy the text instead. */
+/** Opens a new chat with the text typed in, where the app supports it (Claude's and ChatGPT's ?q=, both universal links
+ *  that open the phone app, and Grok Bot's deep link). Gemini needs Spaces picked with @ first, and Muse has no such
+ *  link, so those copy the text instead. */
 export function chatWithText(app: string, text: string): string | null {
   if (app === "claude") return `https://claude.ai/new?q=${encodeURIComponent(text)}`;
+  if (app === "chatgpt") return `https://chatgpt.com/?q=${encodeURIComponent(text)}`;
   if (app === "grok") return grokBotPrompt(text);
   return null;
 }
