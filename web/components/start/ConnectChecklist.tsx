@@ -6,7 +6,7 @@ import { APP_NAMES, matchApp, type ConnectApp } from "../../../src/connect-apps"
 
 import { ConnectSteps } from "@/lib/connect-steps";
 import { CHAT_INSTRUCTION, GROK_PROMPT, MCP_URL, MUSE_PROMPT, SPACE_INSTRUCTION } from "@/lib/config";
-import { CHAT_LINKS, CLAUDE_CODE_SETUP_COMMAND, chatWithText, GROK_BUILD_LINK, grokBotPrompt, museChat, PHONE_SETTINGS_LINK, SETTINGS_LINK } from "@/lib/connect";
+import { CHAT_LINKS, CLAUDE_CODE_SETUP_COMMAND, chatWithText, GROK_BUILD_LINK, grokBotPrompt, MUSE_CHAT_LINK, PHONE_SETTINGS_LINK, SETTINGS_LINK } from "@/lib/connect";
 import { FILL_FIRST, FILL_NEXT } from "@/lib/import-prompt";
 import { SpacesMark } from "@/components/Brand";
 import { Icon } from "@/components/ui/Icon";
@@ -27,7 +27,6 @@ const UNNAMED_AT_CONNECT: readonly ConnectApp[] = ["gemini"];
 const CHAT_HINT: Partial<Record<ConnectApp, string>> = {
   chatgpt: "Not using Spaces? Pick it from the + menu.",
   gemini: "Type @ and pick Spaces first.",
-  muse: "Copied for you. Paste it if the chat is empty.",
 };
 
 const copyText = (text: string) => { void navigator.clipboard?.writeText(text).catch(() => {}); };
@@ -57,12 +56,10 @@ function Connect({ app, email }: { app: ConnectApp; email?: string | null }) {
   </>;
   if (app === "muse") return <>
     <SetupCard title="Add Spaces to Muse">
-      <p>Send this message in a Muse chat, then sign in.</p>
+      <p>Paste the message in a Muse chat and send it, then sign in.</p>
       <div className="listed-actions">
-        <OpenLink href={museChat(MUSE_PROMPT)} primary onClick={() => copyText(MUSE_PROMPT)}>Open Muse</OpenLink>
-        <CopyButton text={MUSE_PROMPT} label="Copy" copiedLabel="Copied" className="btn btn-secondary" />
+        <OpenLink href={MUSE_CHAT_LINK} primary onClick={() => copyText(MUSE_PROMPT)}>Copy & open Muse</OpenLink>
       </div>
-      <small className="setup-hint">Copied for you. Paste it if the chat is empty.</small>
       <Waiting app={app} />
     </SetupCard>
     <NeedHelp>
@@ -109,10 +106,8 @@ function Fill({ app, saved, onSkip }: { app: ConnectApp; saved: number; onSkip: 
       {link ? <>
         <OpenLink href={link} primary onClick={copy}>{`Send in ${name}`}</OpenLink>
         <CopyButton text={prompt} label="Copy" copiedLabel="Copied" className="btn btn-secondary" />
-      </> : <>
-        <CopyButton text={prompt} label="Copy message" copiedLabel="Copied" className="btn btn-primary" />
-        {open && <OpenLink href={open}>{`Open ${name}`}</OpenLink>}
-      </>}
+      </> : open ? <OpenLink href={open} primary onClick={copy}>{`Copy & open ${name}`}</OpenLink>
+        : <CopyButton text={prompt} label="Copy message" copiedLabel="Copied" className="btn btn-primary" />}
     </div>
     <div className="setup-live"><span className="checklist-spin" aria-hidden="true" /><span role="status">Waiting for {name}…</span>
       <button type="button" className="setup-text-btn" onClick={onSkip}>Skip</button></div>
@@ -130,7 +125,7 @@ function Automatic({ app, done, onDone }: { app: ConnectApp; done: boolean; onDo
     : chat ? `Send it in a ${name} chat.` : "Paste it in the app’s custom instructions.";
   const open = app === "claude" || app === "chatgpt" ? { href: (phone ? PHONE_SETTINGS_LINK : SETTINGS_LINK)[app], label: "Open settings" }
     : app === "grok" ? { href: grokBotPrompt(text), label: "Open Grok Bot" }
-    : app === "muse" ? { href: museChat(text), label: "Open Muse" }
+    : app === "muse" ? { href: MUSE_CHAT_LINK, label: "Open Muse" }
     : app === "gemini" ? { href: CHAT_LINKS[app], label: `Open ${name}` } : null;
   return <SetupCard badge="Most important">
     <p>Without this, {name} forgets to use Spaces.</p>
@@ -173,8 +168,11 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
   const focused = fromAgents && (isListedApp(focus) || focus === "muse") ? focus : undefined;
   const visible = focused ? [focused] : apps;
   const complete = visible.length > 0 && visible.every((app) => live.includes(app));
-  const needsChatGPT = visible.includes("chatgpt") && !live.includes("chatgpt");
+  // ChatGPT and Muse finish signing in before their first request, so we also look up their sign-in (a POST check).
+  const GRANT_CHECKED: readonly ConnectApp[] = ["chatgpt", "muse"];
+  const needsChatGPT = visible.some((app) => GRANT_CHECKED.includes(app) && !live.includes(app));
   const [started, setStarted] = useState<ListedApp[]>([]);
+  const waitingOnGrant = (started.includes("chatgpt") && !live.includes("chatgpt")) || (open === "muse" && !live.includes("muse"));
   const [checking, setChecking] = useState<ListedApp | null>(null);
   const [feedback, setFeedback] = useState<Partial<Record<ListedApp, string>>>({});
   const checkRef = useRef<(app: ListedApp) => Promise<ConnectApp[] | null>>(async () => null);
@@ -219,7 +217,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
     const poll = () => {
       if (document.hidden) return;
       const verify = needsChatGPT && (!lastAuthorizationCheck ||
-        (started.includes("chatgpt") && Date.now() - lastAuthorizationCheck >= 10_000));
+        (waitingOnGrant && Date.now() - lastAuthorizationCheck >= 5_000));
       void check(verify);
     };
     const onReturn = () => {
@@ -242,7 +240,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
       window.removeEventListener("focus", onReturn);
       window.removeEventListener("pageshow", onReturn);
     };
-  }, [complete, needsChatGPT, started]);
+  }, [complete, needsChatGPT, waitingOnGrant]);
 
   async function checkConnection(app: ListedApp) {
     setChecking(app);

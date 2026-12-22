@@ -5,7 +5,7 @@ import { connectedApps } from "../src/connect-status.js";
 import { updateSetup } from "../src/onboarding.js";
 import { disconnectAgents } from "../src/app-access.js";
 import { scoped } from "../src/scope.js";
-import { recognizeChatGPTAuthorization, revokeAllSpacesGrants } from "../web/lib/workos-app-access.js";
+import { recognizeAppAuthorizations, revokeAllSpacesGrants } from "../web/lib/workos-app-access.js";
 import { freshDb } from "./helpers.js";
 
 vi.mock("../web/node_modules/server-only/index.js", () => ({}));
@@ -36,13 +36,13 @@ it("recognizes the account's ChatGPT grant before any MCP calls and allows onboa
 
   expect(await connectedApps(db, p.accountId)).toEqual([]);
   await updateSetup(db, p.accountId, { action: "select", apps: ["chatgpt"], other_text: "" });
-  await recognizeChatGPTAuthorization(db, p.accountId);
-  await recognizeChatGPTAuthorization(db, p.accountId);
+  await recognizeAppAuthorizations(db, p.accountId);
+  await recognizeAppAuthorizations(db, p.accountId);
   expect(await connectedApps(db, p.accountId)).toEqual(["chatgpt"]);
   expect(await db.query("select agent_id from agents where account_id=$1", [p.accountId])).toEqual([{ agent_id: "oauth:client_chatgpt" }]);
   expect(await db.query("select id from calls where account_id=$1", [p.accountId])).toEqual([]);
   expect(await updateSetup(db, p.accountId, { action: "done" })).toMatchObject({ done_at: expect.any(String) });
-  await recognizeChatGPTAuthorization(db, other.accountId);
+  await recognizeAppAuthorizations(db, other.accountId);
   expect(await connectedApps(db, other.accountId)).toEqual([]);
 });
 
@@ -58,13 +58,13 @@ it("uses the linked WorkOS environment and ignores an authorization check that r
     if (race) await scoped(db, p, (tx) => disconnectAgents(tx, [agent]));
     return page([chatGPT]);
   }));
-  await recognizeChatGPTAuthorization(db, p.accountId);
+  await recognizeAppAuthorizations(db, p.accountId);
   expect(await connectedApps(db, p.accountId)).toEqual(["chatgpt"]);
   race = true;
-  await recognizeChatGPTAuthorization(db, p.accountId);
+  await recognizeAppAuthorizations(db, p.accountId);
   expect(await connectedApps(db, p.accountId)).toEqual([]);
   race = false;
-  await recognizeChatGPTAuthorization(db, p.accountId);
+  await recognizeAppAuthorizations(db, p.accountId);
   expect(await connectedApps(db, p.accountId)).toEqual(["chatgpt"]);
 });
 
@@ -77,4 +77,16 @@ it("revokes every Spaces grant when an account is deleted, so a new signup doesn
   }));
   await revokeAllSpacesGrants(["user_deleted"]);
   expect(deleted).toEqual(["app_client_chatgpt"]);
+});
+
+it("recognizes Muse's sign-in before its first request", async () => {
+  vi.stubEnv("WORKOS_API_KEY", "test-key");
+  const p = await createAccount(db, { email: "muse-grant@example.test", externalId: "user_muse_grant" });
+  const museClient = "https://platform.muse.ai/oauth/client-metadata.json";
+  vi.stubGlobal("fetch", vi.fn(async () => page([
+    { oauth_resource: resource, application: { client_id: museClient, id: "app_muse", redirect_uris: [{ uri: "https://platform.muse.ai/oauth/callback" }] } },
+    { oauth_resource: resource, application: { client_id: "https://platform.muse.ai.evil.test/x.json", id: "app_fake", redirect_uris: [] } },
+  ])));
+  await recognizeAppAuthorizations(db, p.accountId);
+  expect(await connectedApps(db, p.accountId)).toEqual(["muse"]);
 });

@@ -18,9 +18,10 @@ export const GEMINI_CONNECTORS_LINK = "https://gemini.google.com/customize/conne
 export const GEMINI_HELP = "https://support.google.com/gemini/answer/17209137";
 export const MUSE_LINK = "https://muse.ai/";
 export const MUSE_CONNECTORS_LINK = `${MUSE_LINK}?settings_tab=connectors`;
-/** Opens a Muse chat (muse.ai/chat is a universal link, so phones open the app). Muse documents no way to prefill the
- *  message, so the button also copies it; ?q= is passed in case Muse picks it up and is harmless if it doesn't. */
-export const museChat = (text: string) => `${MUSE_LINK}chat?q=${encodeURIComponent(text.replace(/\s*\n+\s*/g, " "))}`;
+/** Muse's chat (a universal link, so phones open the app). Muse has no link that types a message in: its only message
+ *  parameter ("goal") works on an existing thread on the web (checked in its web code, 2026-12-22), so we copy the
+ *  message as the button opens Muse and the person pastes it. */
+export const MUSE_CHAT_LINK = `${MUSE_LINK}chat`;
 export const MUSE_TEST_PROMPT = "What’s saved in my Spaces memory?";
 export const GROK_LINK = "https://grok.com/connectors";
 /** Opens the person's primary Grok Bot with the text in the message box, unsent (docs.grok.com/grok-bot/deep-links; text
@@ -41,7 +42,7 @@ export const CHAT_LINKS = {
   chatgpt: "https://chatgpt.com/#native", // "#native" is a universal link (opens the app on phones); the bare root isn't
   grok: "https://grok.com/",
   gemini: GEMINI_LINK,
-  muse: `${MUSE_LINK}chat`,
+  muse: MUSE_CHAT_LINK,
 };
 
 export const GROK_BUILD_LINK = "cursor://anysphere.cursor-deeplink/mcp/install?name=spaces&config=eyJ1cmwiOiJodHRwczovL21jcC5zcGFjZXNtZW0uY29tL21jcCJ9";
@@ -55,6 +56,5 @@ export function chatWithText(app: string, text: string): string | null {
   if (app === "claude") return `https://claude.ai/new?q=${encodeURIComponent(text)}`;
   if (app === "chatgpt") return `https://chatgpt.com/?q=${encodeURIComponent(text)}`;
   if (app === "grok") return grokBotPrompt(text);
-  if (app === "muse") return museChat(text);
   return null;
 }

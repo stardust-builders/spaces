@@ -22,6 +22,19 @@ function isChatGPTGrant({ oauth_resource, application }: AuthorizedApplication):
   }) ?? false;
 }
 
+/** Muse signs in with its client metadata document on platform.muse.ai (seen in production, 2026-12-13). */
+function isMuseGrant({ oauth_resource, application }: AuthorizedApplication): boolean {
+  if (!oauth_resource || !spacesResources.has(oauth_resource) || !URL.canParse(application.client_id)) return false;
+  const url = new URL(application.client_id);
+  return url.protocol === "https:" && url.hostname === "platform.muse.ai" && !url.username && !url.password;
+}
+
+/** Apps whose sign-in we look up directly, because they finish signing in well before their first request. */
+const GRANT_APPS = [
+  { app: "chatgpt", clientName: "openai-mcp", matches: isChatGPTGrant },
+  { app: "muse", clientName: "Muse", matches: isMuseGrant },
+] as const;
+
 function workosKeys(): string[] {
   return [...new Set([process.env.WORKOS_API_KEY?.trim(), process.env.WORKOS_FALLBACK_API_KEY?.trim()]
     .filter((key): key is string => Boolean(key)))];
@@ -39,9 +52,9 @@ export async function workosUsers(db: Db, accountId: string): Promise<string[]> 
   return rows.map(({ sub }) => sub);
 }
 
-/** Discover authorization before ChatGPT makes its first MCP request. The regular agent record
+/** Discover authorization before ChatGPT or Muse makes its first MCP request. The regular agent record
  *  lets onboarding completion, Apps, and disconnect use the same connection. */
-export async function recognizeChatGPTAuthorization(db: Db, accountId: string): Promise<void> {
+export async function recognizeAppAuthorizations(db: Db, accountId: string): Promise<void> {
   if (!workosKeys().length) return;
   const [space] = await db.query<{ id: string; checked_after: string }>(
     "select id, clock_timestamp()::text as checked_after from spaces where account_id=$1 order by created_at limit 1", [accountId]);
@@ -49,21 +62,26 @@ export async function recognizeChatGPTAuthorization(db: Db, accountId: string): 
   const users = await workosUsers(db, accountId);
   const signal = AbortSignal.timeout(3500);
   const results = await Promise.allSettled(users.map((sub) => listAuthorizedApplications(sub, signal)));
-  const clientIds = [...new Set(results.flatMap((result) => result.status === "fulfilled"
-    ? result.value.grants.filter(isChatGPTGrant).map(({ application }) => `oauth:${application.client_id}`) : []))];
-  if (!clientIds.length) return;
+  const grants = results.flatMap((result) => result.status === "fulfilled" ? result.value.grants : []);
 
-  await scoped(db, { accountId, spaceId: space.id }, (tx) => tx.query(
-    `insert into agents (account_id, agent_id, client_name)
-       select $1, unnest($2::text[]), 'openai-mcp'
-     on conflict (account_id, agent_id) do update set
-       client_name = excluded.client_name,
-       oauth_reconnected = agents.oauth_disconnected_at is not null
-     where (agents.oauth_disconnected_at is null or agents.oauth_disconnected_at < $3::timestamptz)
-       and (agents.client_name is distinct from excluded.client_name
-         or (agents.oauth_disconnected_at is not null and not agents.oauth_reconnected))`,
-    [accountId, clientIds, space.checked_after]));
+  for (const { clientName, matches } of GRANT_APPS) {
+    const clientIds = [...new Set(grants.filter(matches).map(({ application }) => `oauth:${application.client_id}`))];
+    if (!clientIds.length) continue;
+    await scoped(db, { accountId, spaceId: space.id }, (tx) => tx.query(
+      `insert into agents (account_id, agent_id, client_name)
+         select $1, unnest($2::text[]), $4
+       on conflict (account_id, agent_id) do update set
+         client_name = excluded.client_name,
+         oauth_reconnected = agents.oauth_disconnected_at is not null
+       where (agents.oauth_disconnected_at is null or agents.oauth_disconnected_at < $3::timestamptz)
+         and (agents.client_name is distinct from excluded.client_name
+           or (agents.oauth_disconnected_at is not null and not agents.oauth_reconnected))`,
+      [accountId, clientIds, space.checked_after, clientName]));
+  }
 }
+
+/** @deprecated name kept for existing callers and tests. */
+export const recognizeChatGPTAuthorization = recognizeAppAuthorizations;
 
 /** On account deletion: revoke every grant to Spaces, so a new account with the same login
  *  doesn't inherit an app (for example ChatGPT) that was authorized for the deleted one. */
