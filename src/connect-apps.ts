@@ -32,6 +32,10 @@ export const DAILY_APPS = ["chatgpt", "claude", "grok", "gemini", "muse"] as con
 
 export const AGENT_CONNECT_APPS = DAILY_APPS;
 
+/** Fully supported apps, marked Official in the picker; the other daily apps are marked Beta (Michael, 2026-12-22). */
+export const OFFICIAL_APPS = ["chatgpt", "claude"] as const satisfies readonly ConnectApp[];
+export const isOfficialApp = (app: ConnectApp) => OFFICIAL_APPS.some((option) => option === app);
+
 export function isPublicDailyApp(app: ConnectApp): app is (typeof DAILY_APPS)[number] {
   return DAILY_APPS.some((option) => option === app);
 }

@@ -4,7 +4,7 @@ import { remember } from "../src/context.js";
 import { write } from "../src/core.js";
 import { answerNamePrompt, namePromptState, reconcileSpaceName, safeStartPath, shouldAskName } from "../src/name-prompt.js";
 import { dailySelection, isDefaultSpaceName, isEmailHandle, isLegacyProfileHandle, newestSetupNote, nextSetup, onboardingIdentity, parseOtherApps, parseSetup, parseSetupUpdate, setupCoverage, setupProgress, suggestedName, updateSetup } from "../src/onboarding.js";
-import { DAILY_APPS } from "../src/connect-apps.js";
+import { DAILY_APPS, OFFICIAL_APPS, isOfficialApp } from "../src/connect-apps.js";
 import { connectedApps } from "../src/connect-status.js";
 import { captureEvents, type ProductEvent } from "../src/events.js";
 import { freshDb, newPrincipal } from "./helpers.js";
@@ -104,6 +104,8 @@ it("finds a newly saved note by the selected app without mixing in other account
 
 it("offers a single Claude daily choice, with Other as free text", () => {
   expect(DAILY_APPS).toEqual(["chatgpt", "claude", "grok", "gemini", "muse"]);
+  expect(OFFICIAL_APPS).toEqual(["chatgpt", "claude"]); // official in the picker; the rest show Beta
+  expect(DAILY_APPS.filter((app) => !isOfficialApp(app))).toEqual(["grok", "gemini", "muse"]);
 });
 
 it("parses Other text into distinct names", () => {
