@@ -287,7 +287,7 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
           <button className="btn btn-secondary btn-lg" type="button" disabled={pending} onClick={() => visit(3, app)}>Try it</button>
         </div>
         <div className="wizard-connected">
-          {[...new Set([...connected, "claude", "chatgpt", "grok"] as ConnectApp[])].map((id) => <div key={id}>
+          {[...new Set([...connected, "chatgpt", "claude", "grok"] as ConnectApp[])].map((id) => <div key={id}>
             <AppMark app={id} /><b>{APP_NAMES[id]}</b>
             {connected.includes(id) ? <small><Icon name="check" size={15} />Connected</small>
               : <button className="btn btn-secondary" type="button" disabled={pending} aria-label={`Connect ${APP_NAMES[id]}`}

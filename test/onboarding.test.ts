@@ -103,7 +103,7 @@ it("finds a newly saved note by the selected app without mixing in other account
 /* ---------------------------------------------------------------- "Connect your agents" */
 
 it("offers a single Claude daily choice, with Other as free text", () => {
-  expect(DAILY_APPS).toEqual(["claude", "chatgpt", "grok", "gemini", "muse"]);
+  expect(DAILY_APPS).toEqual(["chatgpt", "claude", "grok", "gemini", "muse"]);
 });
 
 it("parses Other text into distinct names", () => {
@@ -115,7 +115,7 @@ it("parses Other text into distinct names", () => {
 
 it("builds the daily selection: registry order, typed supported apps folded in, the rest kept as unsupported", () => {
   const sel = dailySelection(["instinct", "instinct", "other", "nope"], "OpenAI, Perplexity, claude code", time);
-  expect(sel).toEqual({ apps: ["claude", "chatgpt"], other: ["Perplexity"], other_text: "OpenAI, Perplexity, claude code", selected_at: time });
+  expect(sel).toEqual({ apps: ["chatgpt", "claude"], other: ["Perplexity"], other_text: "OpenAI, Perplexity, claude code", selected_at: time });
 });
 
 it("restores legacy Claude Code selections and connections as Claude", () => {

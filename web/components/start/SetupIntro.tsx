@@ -16,7 +16,7 @@ const WIRES = [
 ];
 
 export function SetupIntro({ apps, onStart }: { apps: readonly ConnectApp[]; onStart: () => void }) {
-  const shown = [...apps, "claude", "chatgpt", "grok"].filter((app, i, all) => all.indexOf(app) === i).slice(0, 3) as ConnectApp[];
+  const shown = [...apps, "chatgpt", "claude", "grok"].filter((app, i, all) => all.indexOf(app) === i).slice(0, 3) as ConnectApp[];
   const first = apps[0];
 
   return <div className="invite-shell wizard">

@@ -8,7 +8,7 @@ import { namePromptState } from "../../../src/name-prompt";
 import { onboard } from "@/lib/spaces";
 import { Wizard } from "@/components/start/Wizard";
 import { ConnectChecklist } from "@/components/start/ConnectChecklist";
-import { AGENT_CONNECT_APPS, connectOption, isConnectApp, isPublicDailyApp } from "../../../src/connect-apps";
+import { AGENT_CONNECT_APPS, DAILY_APPS, connectOption, isConnectApp } from "../../../src/connect-apps";
 import { isSetupStep, suggestedName } from "../../../src/onboarding";
 import { getSetup } from "@/lib/setup";
 import { db } from "@/lib/db";
@@ -63,7 +63,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
     const saved = { appsDone: setup.apps_done, appsSkipped: setup.apps_skipped };
     if (fromAgents && requestedStep !== 1) return <ConnectChecklist key={focus ?? "apps"} apps={AGENT_CONNECT_APPS} other={setup.daily?.other ?? []} connected={live} fromAgents focus={focus} email={session.email} {...saved} />;
     if (requestedStep === 1 || !setup.daily) return <Wizard key="pick" progress={setup} live={live} step={1} />;
-    return <ConnectChecklist apps={setup.daily.apps.filter(isPublicDailyApp)} other={setup.daily.other} connected={live} fromAgents={fromAgents} focus={focus} email={session.email}
+    return <ConnectChecklist apps={DAILY_APPS.filter((app) => setup.daily!.apps.includes(app))} other={setup.daily.other} connected={live} fromAgents={fromAgents} focus={focus} email={session.email}
       introSeen={Boolean(setup.intro_seen_at)} {...saved} />;
   }
   const requestedApp = isConnectApp(query.app) ? connectOption(query.app) : undefined;

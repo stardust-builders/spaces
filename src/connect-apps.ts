@@ -25,9 +25,10 @@ const APP_MATCHES: [Exclude<ConnectApp, "other">, RegExp][] = [
   ["instinct", /instinct/i],
 ];
 
-/** Public connect options, offered at signup and on Agents. Stored app IDs may also refer to legacy options.
+/** Public connect options, offered at signup and on Agents, best supported first (ChatGPT, then Claude; Michael, 2026-12-22).
+ *  Stored app IDs may also refer to legacy options.
  *  Gemini joined signup on 2026-12-14 (Michael); it asks before saving by default, which the picker says. */
-export const DAILY_APPS = ["claude", "chatgpt", "grok", "gemini", "muse"] as const satisfies readonly ConnectApp[];
+export const DAILY_APPS = ["chatgpt", "claude", "grok", "gemini", "muse"] as const satisfies readonly ConnectApp[];
 
 export const AGENT_CONNECT_APPS = DAILY_APPS;
 
