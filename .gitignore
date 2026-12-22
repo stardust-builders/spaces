@@ -12,3 +12,4 @@ scripts/evals/results/
 !.env.example
 # Vercel CLI project settings and pulled environments
 .vercel/
+chatgpt-plugin.zip

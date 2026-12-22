@@ -12,8 +12,9 @@ Tell ChatGPT about your project today, and Claude already knows it tomorrow. No 
 [![MCP](https://img.shields.io/badge/MCP-remote_server-1f1d2e?style=flat-square)](#-get-started)
 [![ChatGPT](https://img.shields.io/badge/ChatGPT-1f1d2e?style=flat-square&logo=openai&logoColor=white)](#-get-started)
 [![Claude](https://img.shields.io/badge/Claude-1f1d2e?style=flat-square&logo=anthropic&logoColor=white)](#-get-started)
-[![Cursor](https://img.shields.io/badge/Cursor-1f1d2e?style=flat-square)](#-get-started)
+[![Gemini](https://img.shields.io/badge/Gemini-1f1d2e?style=flat-square&logo=googlegemini&logoColor=white)](#-get-started)
 [![Grok](https://img.shields.io/badge/Grok-1f1d2e?style=flat-square)](#-get-started)
+[![Muse](https://img.shields.io/badge/Muse-1f1d2e?style=flat-square)](#-get-started)
 
 <img src="web/public/logo.png" width="96" alt="Spaces logo">
 
@@ -34,7 +35,7 @@ Tell ChatGPT about your project today, and Claude already knows it tomorrow. No 
 
 ## ✨ A better way to remember
 
-- 🔗 **One memory, every app.** ChatGPT, Claude, Cursor, Grok, Muse and more. [Set up Muse with a custom connector](https://spacesmem.com/docs#muse).
+- 🔗 **One memory, every app.** ChatGPT, Claude, Gemini, Grok, Muse and more.
 - 🙌 **Hands-off.** Every note files itself. Nothing to sort or approve.
 - 🔄 **Always current.** New facts replace old ones. History stays.
 - 💡 **Many ways to use it.** Side projects, teams, family life. See [use cases](docs/use-cases.md).
