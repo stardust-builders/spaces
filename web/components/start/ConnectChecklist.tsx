@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { APP_NAMES, matchApp, type ConnectApp } from "../../../src/connect-apps";
 
 import { ConnectSteps } from "@/lib/connect-steps";
@@ -114,8 +114,8 @@ function Fill({ app, saved, onSkip }: { app: ConnectApp; saved: number; onSkip: 
   </SetupCard>;
 }
 
-/** Step 3: the custom instruction. We can't see it in the app, so the person ticks Done. */
-function Automatic({ app, done, onDone }: { app: ConnectApp; done: boolean; onDone: (done: boolean) => void }) {
+/** Step 3: the custom instruction. We can't see it in the app, so the person confirms it. */
+function Automatic({ app, children }: { app: ConnectApp; children: ReactNode }) {
   const phone = usePhone();
   const name = APP_NAMES[app];
   const chat = IN_CHAT.includes(app);
@@ -135,7 +135,7 @@ function Automatic({ app, done, onDone }: { app: ConnectApp; done: boolean; onDo
       <CopyButton text={text} label="Copy" copiedLabel="Copied" className="btn btn-primary" ariaLabel="Copy custom instruction" />
       {open && <OpenLink href={open.href} onClick={chat ? () => copyText(text) : undefined}>{open.label}</OpenLink>}
     </div>
-    <label className="setup-check"><input type="checkbox" checked={done} onChange={(e) => onDone(e.target.checked)} />Done</label>
+    {children}
   </SetupCard>;
 }
 
@@ -274,10 +274,13 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
     return () => { abort.abort(); clearTimeout(timer); };
   }, [hasConnection]);
 
+  async function saveProgress(body: object) {
+    const response = await fetch("/api/onboard/progress", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    if (!response.ok) throw new Error();
+  }
+
   function save(body: object) {
-    void fetch("/api/onboard/progress", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
-      .then((r) => { if (!r.ok) throw new Error(); })
-      .catch(() => toast("We couldn't save that. Try again.", true));
+    void saveProgress(body).catch(() => toast("We couldn't save that. Try again.", true));
   }
 
   function markApp(app: ConnectApp, state: "done" | "skipped" | "open") {
@@ -294,13 +297,16 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
     save({ action: "intro" });
   }
 
-  async function finish() {
+  async function finish(app?: ConnectApp) {
     setPending(true);
     try {
-      const r = await fetch("/api/onboard/progress", { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: complete ? "done" : "skip" }) });
-      if (!r.ok) throw new Error();
-      window.location.assign("/space");
+      if (app) {
+        await saveProgress({ action: "app", app, state: "done" });
+        window.location.replace("/space/agents");
+      } else {
+        await saveProgress({ action: complete ? "done" : "skip" });
+        window.location.assign("/space");
+      }
     } catch {
       setPending(false);
       toast("We couldn't save that. Try again.", true);
@@ -334,6 +340,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
           const done = doneApps.includes(app);
           const skipped = skippedApps.includes(app) && !done;
           const listed = isListedApp(app);
+          const individual = fromAgents && focus === app;
           const expanded = focused === app || open === app;
           const name = APP_NAMES[app];
           const notes = on ? haul?.byApp[app] ?? 0 : 0;
@@ -372,7 +379,12 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
                   }} onCheck={() => void checkConnection(app)} />
                 : <Connect app={app} email={email} />)}
               {stage === 2 && <Fill app={app} saved={others} onSkip={() => setFillSkipped((was) => [...was, app])} />}
-              {stage === 3 && <Automatic app={app} done={done} onDone={(yes) => markApp(app, yes ? "done" : "open")} />}
+              {stage === 3 && (individual && done
+                ? <Link className="btn btn-primary" href="/space/agents">Back to Apps</Link>
+                : <Automatic app={app}>
+                  {individual ? <button type="button" className="btn btn-primary" disabled={pending} onClick={() => void finish(app)}>Done</button>
+                    : <label className="setup-check"><input type="checkbox" checked={done} onChange={(e) => markApp(app, e.target.checked ? "done" : "open")} />Done</label>}
+                </Automatic>)}
               {!done && !focused && <button type="button" className="setup-text-btn setup-skip-app" onClick={() => markApp(app, "skipped")}>Skip {name} for now</button>}
             </div>}
           </li>;
@@ -385,7 +397,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
       </ul>
 
       {!fromAgents && <div className="wizard-actions wizard-continue">
-        <button className="btn btn-primary btn-lg" type="button" disabled={pending || !live.length} onClick={finish}>Open my space</button>
+        <button className="btn btn-primary btn-lg" type="button" disabled={pending || !live.length} onClick={() => void finish()}>Open my space</button>
         {!live.length && <small>Connect one app to open your space.</small>}
       </div>}
 
