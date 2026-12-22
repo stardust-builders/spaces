@@ -5,8 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { APP_NAMES, matchApp, type ConnectApp } from "../../../src/connect-apps";
 
 import { ConnectSteps } from "@/lib/connect-steps";
-import { CHAT_INSTRUCTION, GROK_PROMPT, MCP_URL, SPACE_INSTRUCTION } from "@/lib/config";
-import { CHAT_LINKS, CLAUDE_CODE_SETUP_COMMAND, chatWithText, GROK_BUILD_LINK, grokBotPrompt, PHONE_SETTINGS_LINK, SETTINGS_LINK } from "@/lib/connect";
+import { CHAT_INSTRUCTION, GROK_PROMPT, MCP_URL, MUSE_PROMPT, SPACE_INSTRUCTION } from "@/lib/config";
+import { CHAT_LINKS, CLAUDE_CODE_SETUP_COMMAND, chatWithText, GROK_BUILD_LINK, grokBotPrompt, museChat, PHONE_SETTINGS_LINK, SETTINGS_LINK } from "@/lib/connect";
 import { FILL_FIRST, FILL_NEXT } from "@/lib/import-prompt";
 import { SpacesMark } from "@/components/Brand";
 import { Icon } from "@/components/ui/Icon";
@@ -22,12 +22,20 @@ type Stage = 1 | 2 | 3;
 
 /** Apps with no custom-instructions setting get the line as a chat message they keep in their own memory. */
 const IN_CHAT: readonly ConnectApp[] = ["grok", "muse", "gemini"];
-const UNNAMED_AT_CONNECT: readonly ConnectApp[] = ["gemini", "muse"];
+const UNNAMED_AT_CONNECT: readonly ConnectApp[] = ["gemini"];
 /** Apps that need Spaces turned on in a chat before they use it. */
 const CHAT_HINT: Partial<Record<ConnectApp, string>> = {
   chatgpt: "Not using Spaces? Pick it from the + menu.",
   gemini: "Type @ and pick Spaces first.",
+  muse: "Copied for you. Paste it if the chat is empty.",
 };
+
+const copyText = (text: string) => { void navigator.clipboard?.writeText(text).catch(() => {}); };
+
+/** Shown while we wait for the app's first request to Spaces: the connection signal. */
+function Waiting({ app }: { app: ConnectApp }) {
+  return <div className="setup-live"><span className="checklist-spin" aria-hidden="true" /><span role="status">Waiting for {APP_NAMES[app]}…</span></div>;
+}
 
 /** Step 1 for apps without a directory listing: that app's own way to add Spaces. */
 function Connect({ app, email }: { app: ConnectApp; email?: string | null }) {
@@ -38,6 +46,7 @@ function Connect({ app, email }: { app: ConnectApp; email?: string | null }) {
         <OpenLink href={grokBotPrompt(GROK_PROMPT)} primary>Open Grok Bot</OpenLink>
         <CopyButton text={GROK_PROMPT} label="Copy" copiedLabel="Copied" className="btn btn-secondary" />
       </div>
+      <Waiting app={app} />
     </SetupCard>
     <NeedHelp>
       <p>Sign in with {email ? <b>{email}</b> : "the email you use for Spaces"}. The sign-in page may say “Cursor”. That’s expected.</p>
@@ -46,7 +55,22 @@ function Connect({ app, email }: { app: ConnectApp; email?: string | null }) {
       <div className="listed-actions"><a className="btn btn-secondary" href={GROK_BUILD_LINK}>Add to Grok Build</a></div>
     </NeedHelp>
   </>;
-  if (app === "gemini" || app === "muse") return <>
+  if (app === "muse") return <>
+    <SetupCard title="Add Spaces to Muse">
+      <p>Send this message in a Muse chat, then sign in.</p>
+      <div className="listed-actions">
+        <OpenLink href={museChat(MUSE_PROMPT)} primary onClick={() => copyText(MUSE_PROMPT)}>Open Muse</OpenLink>
+        <CopyButton text={MUSE_PROMPT} label="Copy" copiedLabel="Copied" className="btn btn-secondary" />
+      </div>
+      <small className="setup-hint">Copied for you. Paste it if the chat is empty.</small>
+      <Waiting app={app} />
+    </SetupCard>
+    <NeedHelp>
+      <p>Sign in with {email ? <b>{email}</b> : "the email you use for Spaces"}. If Muse asks for a server link, use this one.</p>
+      <CopyField text={MCP_URL} ariaLabel="Copy Spaces server URL" />
+    </NeedHelp>
+  </>;
+  if (app === "gemini") return <>
     <ConnectSteps app={app} />
     <p className="wizard-wait"><span aria-hidden="true" />Waiting for {APP_NAMES[app]}…</p>
   </>;
@@ -76,7 +100,7 @@ function Fill({ app, saved, onSkip }: { app: ConnectApp; saved: number; onSkip: 
   const prompt = saved ? FILL_NEXT : FILL_FIRST;
   const link = chatWithText(app, prompt);
   const open = CHAT_LINKS[app as keyof typeof CHAT_LINKS];
-  const copy = () => { void navigator.clipboard?.writeText(prompt).catch(() => {}); };
+  const copy = () => copyText(prompt);
   return <SetupCard>
     <p>{saved ? `${name} can already see your ${plural(saved, "memory", "memories")}. Let it add what’s missing.`
       : `${name} already knows you. Let it save the useful parts.`}</p>
@@ -106,14 +130,15 @@ function Automatic({ app, done, onDone }: { app: ConnectApp; done: boolean; onDo
     : chat ? `Send it in a ${name} chat.` : "Paste it in the app’s custom instructions.";
   const open = app === "claude" || app === "chatgpt" ? { href: (phone ? PHONE_SETTINGS_LINK : SETTINGS_LINK)[app], label: "Open settings" }
     : app === "grok" ? { href: grokBotPrompt(text), label: "Open Grok Bot" }
-    : app === "gemini" || app === "muse" ? { href: CHAT_LINKS[app], label: `Open ${name}` } : null;
+    : app === "muse" ? { href: museChat(text), label: "Open Muse" }
+    : app === "gemini" ? { href: CHAT_LINKS[app], label: `Open ${name}` } : null;
   return <SetupCard badge="Most important">
     <p>Without this, {name} forgets to use Spaces.</p>
     <blockquote className="connect-quote">{SPACE_INSTRUCTION}</blockquote>
     <small className="setup-hint">{where}</small>
     <div className="listed-actions">
       <CopyButton text={text} label="Copy" copiedLabel="Copied" className="btn btn-primary" ariaLabel="Copy custom instruction" />
-      {open && <OpenLink href={open.href}>{open.label}</OpenLink>}
+      {open && <OpenLink href={open.href} onClick={chat ? () => copyText(text) : undefined}>{open.label}</OpenLink>}
     </div>
     <label className="setup-check"><input type="checkbox" checked={done} onChange={(e) => onDone(e.target.checked)} />Done</label>
   </SetupCard>;
@@ -133,7 +158,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
   const [polled, setLive] = useState(initial);
   const [open, setOpen] = useState<ConnectApp | null>(() =>
     focus && apps.includes(focus) ? focus : fromAgents ? null : apps.find((app) => !appsDone.includes(app) && !appsSkipped.includes(app)) ?? null);
-  // Gemini and Muse report a generic client name while connecting, so an unnamed app that connects during their setup is them.
+  // Gemini reports a generic client name while connecting, so an unnamed app that connects during their setup is them.
   const [claimed, setClaimed] = useState<ConnectApp | null>(null);
   const newOther = polled.includes("other") && !initial.includes("other");
   const claim = claimed ?? (open && UNNAMED_AT_CONNECT.includes(open) && newOther ? open : null);
@@ -324,7 +349,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
             </span>
             <span className="grow">
               {!focused && <b>{name}</b>}
-              {status && <small role="status" className={on || done ? "is-on" : undefined}>
+              {status && !(expanded && !done) && <small role="status" className={on || done ? "is-on" : undefined}>
                 {(on || done) && <Icon name="check" size={14} />}{status}
               </small>}
             </span>

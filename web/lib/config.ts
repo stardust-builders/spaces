@@ -26,6 +26,9 @@ export const BOOTSTRAP_BLOCK = `Spaces is my shared memory across AI apps.
 /** One paragraph: Grok Bot's prompt links reject line breaks. */
 export const GROK_PROMPT = `Add Spaces, my shared memory across AI apps, as a custom MCP connector named Spaces with the URL ${MCP_URL} (remote HTTPS, OAuth sign-in, no API key). Add it for yourself and for any other agents I use in Grok, so they all share it. Then give me the sign-in link and wait while I sign in. When it works, call Spaces get_context and tell me in one line what's saved. If you can't add connectors from this chat, say so in one sentence and send me to https://grok.com/connectors to add it there.`;
 
+/** Muse adds connectors from a chat, not from its Connectors page. One paragraph, like GROK_PROMPT. */
+export const MUSE_PROMPT = `Add Spaces, my shared memory across AI apps, as a custom MCP connector named Spaces with the URL ${MCP_URL} (remote HTTPS, OAuth sign-in, no API key). Then give me the sign-in link and wait while I sign in. When it works, call Spaces get_context and tell me in one line what's saved.`;
+
 /** Claude Code only (served at /setup.txt for the terminal one-liner): there the agent really can add the server itself. */
 export const SETUP_PROMPT = `Set up Spaces, my shared memory across AI apps, in this app. Do these steps in order:
 

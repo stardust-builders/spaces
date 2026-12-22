@@ -79,3 +79,8 @@ it("keeps Gemini's name when it later reports the generic \"mcp\"", async () => 
   expect(await connectedApps(db, principal.accountId)).toEqual(["gemini"]);
   await db.close();
 });
+
+it("recognizes Muse by its platform.muse.ai sign-in client, whatever name it reports", () => {
+  expect(connectedApp("oauth:https://platform.muse.ai/oauth/client-metadata.json", "Meta Platform MCP Snapshot")).toBe("muse");
+  expect(connectedApp("oauth:https://platform.muse.ai/oauth/client-metadata.json", "Muse")).toBe("muse");
+});

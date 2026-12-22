@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { APP_NAMES, connectOption, type ConnectApp } from "../../src/connect-apps";
-import { MCP_URL } from "@/lib/config";
-import { CHATGPT_LINK, CLAUDE_ACCOUNT_NOTE, CLAUDE_CODE_COMMAND, CLAUDE_LINK, GEMINI_CONNECTORS_LINK, GEMINI_HELP, GROK_LINK, LISTING, MUSE_CONNECTORS_LINK, MUSE_LINK, MUSE_TEST_PROMPT } from "@/lib/connect";
+import { MCP_URL, MUSE_PROMPT } from "@/lib/config";
+import { CHATGPT_LINK, CLAUDE_ACCOUNT_NOTE, CLAUDE_CODE_COMMAND, CLAUDE_LINK, GEMINI_CONNECTORS_LINK, GEMINI_HELP, GROK_LINK, LISTING, MUSE_LINK, MUSE_TEST_PROMPT } from "@/lib/connect";
+const MUSE_CHAT_LINK = `${MUSE_LINK}chat`;
 import { CopyField } from "@/components/ui/client";
 import { Icon } from "@/components/ui/Icon";
 
@@ -114,17 +115,12 @@ export function ConnectSteps({ app: requestedApp, fallbackId }: { app: ConnectAp
     case "muse":
       return <div className="connect-steps">
         <Steps>
-          <Step title="Open Connectors in Muse">
-            <OpenApp href={MUSE_CONNECTORS_LINK} label="Open Muse Connectors" />
-            <p>In Muse, open <b>Settings → Connectors</b> and choose the option to add a custom MCP server.</p>
+          <Step title="Send this message in a Muse chat">
+            <Field label="Message" text={MUSE_PROMPT} wrap />
+            <OpenApp href={MUSE_CHAT_LINK} label="Open Muse chat" />
           </Step>
-          <Step title="Add Spaces and sign in">
-            <div className="manual-form">
-              <Field label="Name" text={NAME} />
-              <Field label="Server URL" text={MCP_URL} wrap />
-              <p className="manual-note">If asked, select <b>Streamable HTTP</b> and <b>OAuth</b>.</p>
-            </div>
-            <p>Save the connector, then sign in with the email you use for Spaces and approve access.</p>
+          <Step title="Sign in">
+            <p>Open the sign-in link Muse gives you, sign in with the email you use for Spaces and approve access.</p>
           </Step>
           <MuseTestStep />
         </Steps>
