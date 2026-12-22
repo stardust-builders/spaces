@@ -23,13 +23,8 @@ export const BOOTSTRAP_BLOCK = `Spaces is my shared memory across AI apps.
 /** Grok only: Grok can add a custom MCP connector from a chat, and its main agent can add it for the person's other
  *  Grok agents too (Michael, 2026-11-30). Claude and ChatGPT can't, so they get settings steps instead. Using Spaces
  *  and the one-time import offer come from the server's MCP instructions once connected, so this only connects. */
-export const GROK_PROMPT = `Add Spaces, my shared memory across AI apps, as a custom MCP connector:
-- Name: Spaces
-- URL: ${MCP_URL} (remote HTTPS, OAuth sign-in, no API key)
-
-Add it for yourself and for any other agents I use in Grok, so they all share it. Then give me the sign-in link and wait while I sign in. When it works, call Spaces get_context and tell me in one line what's saved.
-
-If you can't add connectors from this chat, say so in one sentence and send me to https://grok.com/connectors to add it there.`;
+/** One paragraph: Grok Bot's prompt links reject line breaks. */
+export const GROK_PROMPT = `Add Spaces, my shared memory across AI apps, as a custom MCP connector named Spaces with the URL ${MCP_URL} (remote HTTPS, OAuth sign-in, no API key). Add it for yourself and for any other agents I use in Grok, so they all share it. Then give me the sign-in link and wait while I sign in. When it works, call Spaces get_context and tell me in one line what's saved. If you can't add connectors from this chat, say so in one sentence and send me to https://grok.com/connectors to add it there.`;
 
 /** Claude Code only (served at /setup.txt for the terminal one-liner): there the agent really can add the server itself. */
 export const SETUP_PROMPT = `Set up Spaces, my shared memory across AI apps, in this app. Do these steps in order:

@@ -360,3 +360,14 @@ it("lets someone called Ada use ada@…, but still flags a legacy mailbox Name l
   expect(isEmailHandle("jdoe98", "jdoe98@example.com")).toBe(true);
   expect(isLegacyProfileHandle("Ada", "ada@example.com")).toBe(true);
 });
+
+it("keeps Grok Bot prompt links valid: no line breaks, under the length limit", async () => {
+  const { grokBotPrompt } = await import("../web/lib/connect.js");
+  const { FILL_FIRST, FILL_NEXT } = await import("../web/lib/import-prompt.js");
+  const { SPACE_INSTRUCTION, CHAT_INSTRUCTION } = await import("../web/lib/config.js");
+  for (const text of [GROK_PROMPT, FILL_FIRST, FILL_NEXT, SPACE_INSTRUCTION, CHAT_INSTRUCTION].filter(Boolean)) {
+    const link = grokBotPrompt(text);
+    expect(decodeURIComponent(link.split("text=")[1])).not.toMatch(/\n/);
+    expect(link.split("text=")[1].length).toBeLessThanOrEqual(950);
+  }
+});
