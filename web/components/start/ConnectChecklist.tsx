@@ -17,11 +17,12 @@ import { SetupCelebrate } from "./SetupCelebrate";
 import { SetupIntro } from "./SetupIntro";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-type Haul = { total: number; byApp: Partial<Record<ConnectApp, number>> };
+type Haul = { total: number; byApp: Partial<Record<ConnectApp, number>>; used?: ConnectApp[] };
 type Stage = 1 | 2 | 3;
 
 /** Apps with no custom-instructions setting get the line as a chat message they keep in their own memory. */
 const IN_CHAT: readonly ConnectApp[] = ["grok", "muse", "gemini"];
+const UNNAMED_AT_CONNECT: readonly ConnectApp[] = ["gemini", "muse"];
 /** Apps that need Spaces turned on in a chat before they use it. */
 const CHAT_HINT: Partial<Record<ConnectApp, string>> = {
   chatgpt: "Not using Spaces? Pick it from the + menu.",
@@ -115,7 +116,15 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
   introSeen?: boolean; appsDone?: ConnectApp[]; appsSkipped?: ConnectApp[];
 }) {
   const toast = useToast();
-  const [live, setLive] = useState(initial);
+  const [polled, setLive] = useState(initial);
+  const [open, setOpen] = useState<ConnectApp | null>(() =>
+    focus && apps.includes(focus) ? focus : fromAgents ? null : apps.find((app) => !appsDone.includes(app) && !appsSkipped.includes(app)) ?? null);
+  // Gemini and Muse report a generic client name while connecting, so an unnamed app that connects during their setup is them.
+  const [claimed, setClaimed] = useState<ConnectApp | null>(null);
+  const newOther = polled.includes("other") && !initial.includes("other");
+  const claim = claimed ?? (open && UNNAMED_AT_CONNECT.includes(open) && newOther ? open : null);
+  useEffect(() => { if (claim && !claimed) setClaimed(claim); }, [claim, claimed]);
+  const live = claim && newOther && !polled.includes(claim) ? [...polled, claim] : polled;
   const [haul, setHaul] = useState<Haul | null>(null);
   const [pending, setPending] = useState(false);
   const [intro, setIntro] = useState(!fromAgents && !introSeen && initial.length === 0);
@@ -132,8 +141,6 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
   const checkRef = useRef<(app: ListedApp) => Promise<ConnectApp[] | null>>(async () => null);
   const nextApp = (after?: ConnectApp, done = doneApps, skipped = skippedApps) =>
     visible.find((app) => app !== after && !done.includes(app) && !skipped.includes(app)) ?? null;
-  const [open, setOpen] = useState<ConnectApp | null>(() =>
-    focus && apps.includes(focus) ? focus : fromAgents ? null : nextApp());
 
   useEffect(() => {
     if (focus && !focused) document.getElementById(`connect-${focus}`)?.scrollIntoView({ block: "center" });
@@ -266,7 +273,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
   if (intro) return <SetupIntro apps={visible} onStart={startSetup} />;
 
   const stageOf = (app: ConnectApp): Stage => !live.includes(app) ? 1
-    : doneApps.includes(app) || (haul?.byApp[app] ?? 0) > 0 || fillSkipped.includes(app) ? 3 : 2;
+    : doneApps.includes(app) || (haul?.byApp[app] ?? 0) > 0 || haul?.used?.includes(app) || fillSkipped.includes(app) ? 3 : 2;
   // Progress counts the three steps of every app that isn't skipped.
   const counted = visible.filter((app) => !skippedApps.includes(app) || live.includes(app));
   const stepsDone = counted.reduce((sum, app) => sum + (doneApps.includes(app) ? 3 : stageOf(app) - 1), 0);

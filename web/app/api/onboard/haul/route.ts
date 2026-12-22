@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { setupHaul } from "../../../../../src/onboarding";
+import { appsUsedSince, setupHaul } from "../../../../../src/onboarding";
 import { inSpace, requireCtx } from "@/lib/space";
 import { getSession } from "@/lib/session";
 
@@ -9,8 +9,9 @@ export async function GET() {
   const ctx = await requireCtx();
   const haul = await inSpace(ctx, async (tx) => {
     const [account] = await tx.query<{ created_at: string | Date }>("select created_at from accounts where id=$1", [ctx.p.accountId]);
-    return setupHaul(tx, new Date(account?.created_at ?? Date.now() - 30 * 864e5).toISOString());
+    const since = new Date(account?.created_at ?? Date.now() - 30 * 864e5).toISOString();
+    return { ...await setupHaul(tx, since), used: await appsUsedSince(tx, since) };
   });
-  return NextResponse.json({ total: haul.total, byApp: haul.byApp },
+  return NextResponse.json({ total: haul.total, byApp: haul.byApp, used: haul.used },
     { headers: { "cache-control": "no-store" } });
 }

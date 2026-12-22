@@ -54,6 +54,10 @@ export function isGrokConnector(clientName: string | null | undefined): boolean 
 
 export function connectedApp(agentId: string, clientName: string | null): ConnectApp {
   if (isGrokConnector(clientName)) return "grok";
+  // ChatGPT apps sign in with a chatgpt.com client and, since Dec 2026, report clientInfo "openai-mcp (Codex)".
+  // Codex itself signs in with the chatgpt.com/oauth/codex/ client, so the sign-in client decides.
+  if (/^oauth:https:\/\/chatgpt\.com\/oauth\/codex\//.test(agentId)) return "other";
+  if (/^oauth:https:\/\/chatgpt\.com\//.test(agentId)) return "chatgpt";
   if (/\bcodex\b/i.test(clientName ?? "")) return "other";
   for (const label of [clientName, agentId]) {
     if (!label) continue;

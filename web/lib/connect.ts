@@ -21,8 +21,9 @@ export const MUSE_CONNECTORS_LINK = `${MUSE_LINK}?settings_tab=connectors`;
 export const MUSE_TEST_PROMPT = "What’s saved in my Spaces memory?";
 export const GROK_LINK = "https://grok.com/connectors";
 /** Opens the person's primary Grok Bot with the text in the message box, unsent (docs.grok.com/grok-bot/deep-links; text
- *  up to 1,000 characters). Needs the app installed and signed in; otherwise nothing opens, so pair it with a copy button. */
-export const grokBotPrompt = (text: string) => `grokbot://app/v1/prompt?text=${encodeURIComponent(text)}`;
+ *  up to 1,000 characters). The web form opens the app from any browser, where the grokbot:// scheme often does nothing,
+ *  and its page explains what to do without the app. Pair it with a copy button. */
+export const grokBotPrompt = (text: string) => `https://cursor.com/grok-bot/link/v1/prompt?text=${encodeURIComponent(text)}`;
 export const CLAUDE_CODE_COMMAND = `claude mcp add --transport http --scope user spaces ${MCP_URL}`;
 /** Adds Spaces, then starts Claude Code with the setup prompt, so the session loads Spaces from the start: the sign-in
  *  link comes back in the chat and the tools turn on without a restart. `;` so it still launches if Spaces was added before; the space before it

@@ -62,3 +62,20 @@ describe("app connection detection", () => {
     expect(await hasConnectedApp(db, principal.accountId, "grok", since)).toBe(true);
   });
 });
+
+it("keeps ChatGPT apps as ChatGPT when they report the Codex client name, and real Codex as other", () => {
+  expect(connectedApp("oauth:https://chatgpt.com/oauth/z4MytlUxxkp3/client.json", "openai-mcp (Codex)")).toBe("chatgpt");
+  expect(connectedApp("oauth:https://chatgpt.com/oauth/codex/client.json", "codex-mcp-client")).toBe("other");
+  expect(connectedApp("oauth:client_01ABC", "openai-mcp (Codex)")).toBe("other");
+});
+
+it("keeps Gemini's name when it later reports the generic \"mcp\"", async () => {
+  const db = await freshDb();
+  const principal = await newPrincipal(db, "oauth:client_gemini");
+  await logLite(db, { principal, clientInfo: { name: "mcp" } }, "initialize", true, null, 0);
+  expect(await connectedApps(db, principal.accountId)).toEqual(["other"]);
+  await logLite(db, { principal, clientInfo: { name: "Gemini" } }, "initialize", true, null, 0);
+  await logLite(db, { principal, clientInfo: { name: "mcp" } }, "initialize", true, null, 0);
+  expect(await connectedApps(db, principal.accountId)).toEqual(["gemini"]);
+  await db.close();
+});

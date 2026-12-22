@@ -183,6 +183,17 @@ export async function setupHaul(db: Db, since: string, recentLimit = 5): Promise
   return { total: notes.length, topics: new Set(notes.map((n) => n.slug)).size, byApp, recent: notes.slice(0, recentLimit) };
 }
 
+/** Apps that read or saved through Spaces since `since`: the fill step's signal, since an app may only read
+ *  (Gemini often checks the space first and saves later). */
+export async function appsUsedSince(db: Db, since: string): Promise<ConnectApp[]> {
+  const rows = await db.query<{ agent_id: string; client_name: string | null }>(
+    `select distinct c.agent_id, coalesce(a.client_name, c.client_name) client_name from calls c
+       left join agents a on a.account_id=c.account_id and a.agent_id=c.agent_id
+      where c.ts >= $1 and c.ok and c.tool = any($2) and c.agent_id is not null and c.agent_id !~ '^(web|system|spaces$)'`,
+    [since, ["get_context", "search", "read", "remember", "write"]]);
+  return [...new Set(rows.map((r) => connectOption(connectedApp(r.agent_id, r.client_name))))];
+}
+
 /** Derive signup defaults from the authenticated user's name. */
 export function onboardingIdentity(sessionName?: string | null, email?: string | null) {
   const normalized = (sessionName ?? "").trim().replace(/\s+/g, " ");

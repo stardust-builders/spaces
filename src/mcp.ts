@@ -66,7 +66,9 @@ export async function touchAgent(db: Db, accountId: string, agentId: string, inf
   await db.query(
     `insert into agents (account_id, agent_id, client_name, client_version) values ($1,$2,coalesce($3,$5),$4)
      on conflict (account_id, agent_id) do update set
-       client_name = coalesce($3, agents.client_name, $5),
+       -- Gemini reports the generic "mcp" on some requests; keep a real name once seen.
+       client_name = case when lower($3) = 'mcp' and agents.client_name is not null then agents.client_name
+                          else coalesce($3, agents.client_name, $5) end,
        client_version = coalesce(excluded.client_version, agents.client_version),
        last_seen = now()
      where $3 is not null or (agents.client_name is null and $5 is not null)
