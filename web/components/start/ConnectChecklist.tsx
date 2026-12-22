@@ -56,6 +56,20 @@ function Connect({ app, email }: { app: ConnectApp; email?: string | null }) {
   </SetupCard>;
 }
 
+const STEPS = ["Connect", "Add Memories", "Automate"] as const;
+type StepState = "done" | "now" | "todo" | "skipped";
+
+/** The app's three steps by name, so it's always clear what's finished and what's next. */
+function StepRail({ states }: { states: StepState[] }) {
+  return <ol className="setup-rail" aria-label="Setup steps">
+    {STEPS.map((label, i) => <li key={label} className={`is-${states[i]}`} aria-current={states[i] === "now" ? "step" : undefined}>
+      <i aria-hidden="true" />
+      <span>{states[i] === "done" && <Icon name="check" size={13} />}{label}
+        <span className="sr">{states[i] === "done" ? ", done" : states[i] === "skipped" ? ", skipped" : states[i] === "now" ? ", current step" : ""}</span></span>
+    </li>)}
+  </ol>;
+}
+
 /** Step 2: the app saves what it already knows. Later apps first see what's there, then add what's missing. */
 function Fill({ app, saved, onSkip }: { app: ConnectApp; saved: number; onSkip: () => void }) {
   const name = APP_NAMES[app];
@@ -63,8 +77,8 @@ function Fill({ app, saved, onSkip }: { app: ConnectApp; saved: number; onSkip: 
   const link = chatWithText(app, prompt);
   const open = CHAT_LINKS[app as keyof typeof CHAT_LINKS];
   const copy = () => { void navigator.clipboard?.writeText(prompt).catch(() => {}); };
-  return <SetupCard title={saved ? `Add what ${name} knows` : "Fill your space"}>
-    <p>{saved ? `${name} can already see your ${plural(saved, "note")}. Let it add what’s missing.`
+  return <SetupCard>
+    <p>{saved ? `${name} can already see your ${plural(saved, "memory", "memories")}. Let it add what’s missing.`
       : `${name} already knows you. Let it save the useful parts.`}</p>
     {CHAT_HINT[app] && <small className="setup-hint">{CHAT_HINT[app]}</small>}
     <div className="listed-actions">
@@ -93,7 +107,7 @@ function Automatic({ app, done, onDone }: { app: ConnectApp; done: boolean; onDo
   const open = app === "claude" || app === "chatgpt" ? { href: (phone ? PHONE_SETTINGS_LINK : SETTINGS_LINK)[app], label: "Open settings" }
     : app === "grok" ? { href: grokBotPrompt(text), label: "Open Grok Bot" }
     : app === "gemini" || app === "muse" ? { href: CHAT_LINKS[app], label: `Open ${name}` } : null;
-  return <SetupCard title="Make it automatic" badge="Most important">
+  return <SetupCard badge="Most important">
     <p>Without this, {name} forgets to use Spaces.</p>
     <blockquote className="connect-quote">{SPACE_INSTRUCTION}</blockquote>
     <small className="setup-hint">{where}</small>
@@ -301,7 +315,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
           const name = APP_NAMES[app];
           const notes = on ? haul?.byApp[app] ?? 0 : 0;
           const stage = stageOf(app);
-          const status = done ? "Set up" : on ? notes ? `${plural(notes, "note")} saved` : "Connected"
+          const status = done ? "Set up" : on ? notes ? `${plural(notes, "memory", "memories")} added` : "Connected"
             : skipped ? "Skipped" : listed && started.includes(app) ? "Setup started" : null;
           const head = <>
             <span className="checklist-tile">
@@ -314,7 +328,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
                 {(on || done) && <Icon name="check" size={14} />}{status}
               </small>}
             </span>
-            {expanded && !done ? <span className="setup-step-count">{stage} of 3</span> : !focused && <Icon name="chevronDown" size={18} />}
+            {!focused && <Icon name="chevronDown" size={18} />}
           </>;
           const others = (haul?.total ?? 0) - notes;
           return <li key={app} id={`connect-${app}`} className={`connect-row${expanded ? " is-open" : ""}${done ? " is-done" : ""}${focus === app && !on && !focused ? " is-focus" : ""}`}>
@@ -322,6 +336,11 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
               : <button type="button" className="connect-row-head connect-row-toggle" aria-expanded={expanded} aria-controls={`connect-${app}-panel`}
                 onClick={() => setOpen(expanded ? null : app)}>{head}</button>}
             {expanded && <div className="connect-panel" id={`connect-${app}-panel`}>
+              {!done && <StepRail states={[
+                on ? "done" : "now",
+                !on ? "todo" : stage === 2 ? "now" : fillSkipped.includes(app) && !notes && !haul?.used?.includes(app) ? "skipped" : "done",
+                stage === 3 ? "now" : "todo",
+              ]} />}
               {stage === 1 && (listed
                 ? <ListedConnect app={app} checking={checking === app} started={started.includes(app)} message={feedback[app]} email={email}
                   onOpen={() => {

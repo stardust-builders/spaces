@@ -28,9 +28,9 @@ export function Steps({ children }: { children: ReactNode }) {
 
 /** The one step an app's panel shows at a time (connect, fill, make it automatic): a white card with a title, a line
  *  and its buttons. `badge` marks the step that matters most. */
-export function SetupCard({ title, badge, children }: { title: string; badge?: string; children: ReactNode }) {
+export function SetupCard({ title, badge, children }: { title?: string; badge?: string; children: ReactNode }) {
   return <section className="setup-card">
-    <h3>{title}{badge && <span className="setup-badge">{badge}</span>}</h3>
+    {title ? <h3>{title}{badge && <span className="setup-badge">{badge}</span>}</h3> : badge && <span className="setup-badge">{badge}</span>}
     {children}
   </section>;
 }
