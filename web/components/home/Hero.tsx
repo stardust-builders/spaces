@@ -55,8 +55,7 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
     <div className="lp-works">Works with the apps you already use</div>
     <ul aria-label="Supported apps">
       {APPS.map(([name, app]) => <li key={name} title={name}>
-        {app === "muse" ? <Link href="/docs#muse" className="lp-app-link" aria-label="Set up Spaces in Muse"><BrandLogo app={app} size={22} /></Link>
-          : <><BrandLogo app={app} size={22} /><span className="sr">{name}</span></>}
+        <BrandLogo app={app} size={22} /><span className="sr">{name}</span>
       </li>)}
     </ul>
   </div>;
