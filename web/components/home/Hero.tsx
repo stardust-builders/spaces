@@ -47,7 +47,7 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
         <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M9 3h6M10 3v7l-5 8a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-8V3M8 15h8" />
         </svg>
-        <span>Spaces Labs</span>
+        <span>Benchmarks</span>
       </Link>
     </div>
   );
@@ -86,7 +86,7 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
       <footer className="lp-foot">
         <Link href="/docs">Docs</Link>
         <Link href="/security">Security</Link>
-        <Link href="/labs">Spaces Labs</Link>
+        <Link href="/labs">Benchmarks</Link>
       </footer>
     </div>
   );
