@@ -26,7 +26,8 @@
 .lp-cta { display: flex; align-items: center; justify-content: center; gap: 8px; height: 54px; border-radius: 16px; background: var(--ink); color: var(--paper); font: 500 16px var(--sans); text-decoration: none; }
 .lp-cta:hover { background: #13201d; color: var(--paper); }
 .lp-cta-m { margin-top: 20px; }
-.lp-trust { display: flex; width: fit-content; min-height: 44px; margin: 0 auto; padding: 0 8px; align-items: center; gap: 6px; color: var(--acc); font: 500 13px/1.3 var(--sans); text-decoration: none; }
+.lp-proof-links { display: flex; flex-wrap: wrap; justify-content: center; }
+.lp-trust { display: flex; width: fit-content; min-height: 44px; padding: 0 8px; align-items: center; gap: 6px; color: var(--acc); font: 500 13px/1.3 var(--sans); text-decoration: none; }
 .lp-trust span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .lp-trust:hover { color: var(--acc-ink); }
 .lp-trust svg { flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

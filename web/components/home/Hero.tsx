@@ -34,14 +34,22 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
   const cta = signedIn
     ? <Link className="lp-cta" href="/space">Open my space <span aria-hidden="true">→</span></Link>
     : <a className="lp-cta" href={access().cta.href}>{access().cta.label} <span aria-hidden="true">→</span></a>;
-  const trust = signedIn ? null : (
-    <Link className="lp-trust" href="/security">
-      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" />
-        <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
-      </svg>
-      <span>Your notes stay private.</span>
-    </Link>
+  const proofLinks = signedIn ? null : (
+    <div className="lp-proof-links">
+      <Link className="lp-trust" href="/security">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" />
+          <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+        </svg>
+        <span>Your notes stay private.</span>
+      </Link>
+      <Link className="lp-trust" href="/labs">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 3h6M10 3v7l-5 8a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-8V3M8 15h8" />
+        </svg>
+        <span>Spaces Labs</span>
+      </Link>
+    </div>
   );
   const apps = <div className="lp-apps">
     <div className="lp-works">Works with the apps you already use</div>
@@ -68,16 +76,17 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
           <div className="lp-badge"><span aria-hidden="true" />{access().badge}</div>
           <h1>Say it once.<br /><i>Every AI remembers.</i></h1>
           <p className="lp-lede">One shared memory for all your AI agents.</p>
-          <div className="lp-cta-d">{cta}{trust}</div>
+          <div className="lp-cta-d">{cta}{proofLinks}</div>
           <div className="lp-apps-d">{apps}</div>
         </div>
         <MemoryDemo />
-        <div className="lp-cta-m">{cta}{trust}</div>
+        <div className="lp-cta-m">{cta}{proofLinks}</div>
         <div className="lp-apps-m">{apps}</div>
       </main>
       <footer className="lp-foot">
         <Link href="/docs">Docs</Link>
         <Link href="/security">Security</Link>
+        <Link href="/labs">Spaces Labs</Link>
       </footer>
     </div>
   );
