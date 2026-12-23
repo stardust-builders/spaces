@@ -7,7 +7,6 @@ import { APP_NAMES, DAILY_APPS, connectOption, isConnectApp, isOfficialApp, isPu
 import { parseOtherApps, setupProgress, type SetupProgress, type SetupStep } from "../../../src/setup-progress";
 import { ConnectSteps } from "@/lib/connect-steps";
 import { CHAT_LINKS, CLAUDE_LINK, CHATGPT_LINK, GROK_LINK, LISTING } from "@/lib/connect";
-import { MCP_URL } from "@/lib/config";
 import { CopyButton } from "@/components/ui/client";
 import { M } from "@/components/Marks";
 import { BrandLogo, isBrandApp, SpacesMark } from "@/components/Brand";
@@ -40,11 +39,9 @@ async function saveProgress(update: ProgressUpdate): Promise<SetupProgress> {
   return response.json();
 }
 
-// Runs inside the tap on an app: opens that app's add-Spaces page (and copies the link it will ask for) so the friend needs no second tap.
+// Open the app’s setup page. Its manual setup fields offer an explicit Copy button.
 function launch(app: ConnectApp) {
   const web: Partial<Record<ConnectApp, string>> = { claude: LISTING.claude ?? CLAUDE_LINK, chatgpt: LISTING.chatgpt ?? CHATGPT_LINK, grok: GROK_LINK };
-  // Official listings need no link; the custom-connector forms ask for the server URL.
-  if (app === "grok" || (app === "chatgpt" && !LISTING.chatgpt)) void navigator.clipboard?.writeText(MCP_URL).catch(() => {});
   if (web[app]) window.open(web[app], "_blank", "noopener,noreferrer");
 }
 
@@ -282,7 +279,7 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
           </li>)}
         </ul>
         {checklist.complete ? <div className="wizard-actions">
-          <button className="btn btn-primary btn-lg" type="button" disabled={pending} onClick={() => transition({ action: "done" }, "/space")}>Go to my space</button>
+          <button className="btn btn-primary btn-lg" type="button" disabled={pending} onClick={() => transition({ action: "done" }, "/start/complete")}>Go to my space</button>
           {app && <button className="btn btn-secondary btn-lg" type="button" disabled={pending} onClick={() => visit(3, app)}>Try it</button>}
         </div> : skipAsk ? <div className="wizard-skip" role="alert">
           <p><b>{andList(checklist.remaining.map((id) => APP_NAMES[id]))} will be {checklist.remaining.length === 1 ? "a blind spot" : "blind spots"}.</b>{" "}
@@ -298,7 +295,7 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
         <h1 tabIndex={-1} ref={title}>You&apos;re set!</h1>
         <p className="invite-intro">{name === "your app" ? "Your app" : name} can now save and find notes in Spaces.</p>
         <div className="wizard-actions">
-          <button className="btn btn-primary btn-lg" type="button" disabled={pending} onClick={() => transition({ action: "done" }, "/space")}>Go to my space</button>
+          <button className="btn btn-primary btn-lg" type="button" disabled={pending} onClick={() => transition({ action: "done" }, "/start/complete")}>Go to my space</button>
           <button className="btn btn-secondary btn-lg" type="button" disabled={pending} onClick={() => visit(3, app)}>Try it</button>
         </div>
         <div className="wizard-connected">

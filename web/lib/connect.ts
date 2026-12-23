@@ -19,8 +19,8 @@ export const GEMINI_HELP = "https://support.google.com/gemini/answer/17209137";
 export const MUSE_LINK = "https://muse.ai/";
 export const MUSE_CONNECTORS_LINK = `${MUSE_LINK}?settings_tab=connectors`;
 /** Muse's chat (a universal link, so phones open the app). Muse has no link that types a message in: its only message
- *  parameter ("goal") works on an existing thread on the web (checked in its web code, 2026-12-22), so we copy the
- *  message as the button opens Muse and the person pastes it. */
+ *  parameter ("goal") works on an existing thread on the web (checked in its web code, 2026-12-22), so the person copies the
+ *  message before opening Muse to paste it. */
 export const MUSE_CHAT_LINK = `${MUSE_LINK}chat`;
 export const MUSE_TEST_PROMPT = "What’s saved in my Spaces memory?";
 export const GROK_LINK = "https://grok.com/connectors";

@@ -14,6 +14,7 @@ import { CopyButton, CopyField, useToast } from "@/components/ui/client";
 import { isListedApp, ListedConnect, type ListedApp } from "./ListedAppSetup";
 import { AppMark, NeedHelp, OpenLink, SetupCard, usePhone } from "./steps";
 import { SetupCelebrate } from "./SetupCelebrate";
+import { ClipboardHandoff } from "./ClipboardHandoff";
 import { SetupIntro } from "./SetupIntro";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -28,8 +29,6 @@ const CHAT_HINT: Partial<Record<ConnectApp, string>> = {
   chatgpt: "Not using Spaces? Pick it from the + menu.",
   gemini: "Type @ and pick Spaces first.",
 };
-
-const copyText = (text: string) => { void navigator.clipboard?.writeText(text).catch(() => {}); };
 
 /** Shown while we wait for the app's first request to Spaces: the connection signal. */
 function Waiting({ app }: { app: ConnectApp }) {
@@ -56,10 +55,8 @@ function Connect({ app, email }: { app: ConnectApp; email?: string | null }) {
   </>;
   if (app === "muse") return <>
     <SetupCard title="Add Spaces to Muse">
-      <p>Paste the message in a Muse chat and send it, then sign in.</p>
-      <div className="listed-actions">
-        <OpenLink href={MUSE_CHAT_LINK} primary onClick={() => copyText(MUSE_PROMPT)}>Copy & open Muse</OpenLink>
-      </div>
+      <ClipboardHandoff text={MUSE_PROMPT} item="message" href={MUSE_CHAT_LINK} openLabel="Open Muse"
+        destination="Paste it into a new Muse chat and send it, then sign in." />
       <Waiting app={app} />
     </SetupCard>
     <NeedHelp>
@@ -97,18 +94,19 @@ function Fill({ app, saved, onSkip }: { app: ConnectApp; saved: number; onSkip: 
   const prompt = saved ? FILL_NEXT : FILL_FIRST;
   const link = chatWithText(app, prompt);
   const open = CHAT_LINKS[app as keyof typeof CHAT_LINKS];
-  const copy = () => copyText(prompt);
   return <SetupCard>
     <p>{saved ? `${name} can already see your ${plural(saved, "memory", "memories")}. Let it add what’s missing.`
       : `${name} already knows you. Let it save the useful parts.`}</p>
     {CHAT_HINT[app] && <small className="setup-hint">{CHAT_HINT[app]}</small>}
-    <div className="listed-actions">
-      {link ? <>
-        <OpenLink href={link} primary onClick={copy}>{`Send in ${name}`}</OpenLink>
-        <CopyButton text={prompt} label="Copy" copiedLabel="Copied" className="btn btn-secondary" />
-      </> : open ? <OpenLink href={open} primary onClick={copy}>{`Copy & open ${name}`}</OpenLink>
-        : <CopyButton text={prompt} label="Copy message" copiedLabel="Copied" className="btn btn-primary" />}
-    </div>
+    {link ? <>
+      <p>Open {name} and press Send on the message we’ve prepared.</p>
+      <div className="listed-actions"><OpenLink href={link} primary>{`Open ${name}`}</OpenLink></div>
+      <details className="setup-copy-fallback">
+        <summary>Message missing?</summary>
+        <ClipboardHandoff text={prompt} item="message" destination={`Paste it into a new ${name} chat and send it.`} />
+      </details>
+    </> : <ClipboardHandoff text={prompt} item="message" href={open} openLabel={`Open ${name}`}
+      destination={`Paste it into a new ${name} chat and send it.`} />}
     <div className="setup-live"><span className="checklist-spin" aria-hidden="true" /><span role="status">Waiting for {name}…</span>
       <button type="button" className="setup-text-btn" onClick={onSkip}>Skip</button></div>
   </SetupCard>;
@@ -120,21 +118,28 @@ function Automatic({ app, children }: { app: ConnectApp; children: ReactNode }) 
   const name = APP_NAMES[app];
   const chat = IN_CHAT.includes(app);
   const text = chat ? CHAT_INSTRUCTION : SPACE_INSTRUCTION;
-  const where = app === "claude" ? "Paste in Settings → Your Claude → Instructions."
-    : app === "chatgpt" ? "Paste in Settings → Personalization → Custom instructions."
-    : chat ? `Send it in a ${name} chat.` : "Paste it in the app’s custom instructions.";
-  const open = app === "claude" || app === "chatgpt" ? { href: (phone ? PHONE_SETTINGS_LINK : SETTINGS_LINK)[app], label: "Open settings" }
-    : app === "grok" ? { href: grokBotPrompt(text), label: "Open Grok Bot" }
-    : app === "muse" ? { href: MUSE_CHAT_LINK, label: "Open Muse" }
-    : app === "gemini" ? { href: CHAT_LINKS[app], label: `Open ${name}` } : null;
-  return <SetupCard badge="Most important">
-    <p>Without this, {name} forgets to use Spaces.</p>
-    <blockquote className="connect-quote">{SPACE_INSTRUCTION}</blockquote>
-    <small className="setup-hint">{where}</small>
-    <div className="listed-actions">
-      <CopyButton text={text} label="Copy" copiedLabel="Copied" className="btn btn-primary" ariaLabel="Copy custom instruction" />
-      {open && <OpenLink href={open.href} onClick={chat ? () => copyText(text) : undefined}>{open.label}</OpenLink>}
-    </div>
+  const prefilled = app === "grok" ? grokBotPrompt(text) : null;
+  const settingsApp = app === "claude" || app === "chatgpt" ? app : undefined;
+  const settings = settingsApp ? (phone ? PHONE_SETTINGS_LINK : SETTINGS_LINK)[settingsApp] : undefined;
+  const path = app === "claude" ? ["Claude settings", "Your Claude", "Instructions"]
+    : app === "chatgpt" ? ["ChatGPT settings", "Personalization", "Custom instructions"] : null;
+  const href = settings ?? (app === "muse" ? MUSE_CHAT_LINK : app === "gemini" ? CHAT_LINKS.gemini : undefined);
+  const where = path ? `In ${name}, paste it into ${path[2]} and save.`
+    : chat ? `Paste it into a ${name} chat and send it.` : "Paste it into the app’s custom instructions and save.";
+  return <SetupCard title={settingsApp ? undefined : `Help ${name} remember`}>
+    {prefilled ? <>
+      <p>Open Grok Bot and send the prepared instruction.</p>
+      <div className="listed-actions"><OpenLink href={prefilled} primary>Open Grok Bot</OpenLink></div>
+      <details className="setup-copy-fallback">
+        <summary>Message missing?</summary>
+        <ClipboardHandoff text={text} item="instruction" destination={where} />
+      </details>
+    </> : <ClipboardHandoff text={text} item="instruction" href={href} destination={where} settingsApp={settingsApp}
+      openLabel={settings ? `Open ${name} settings` : `Open ${name}`}>
+      {path && <ol className="setup-paste-path" aria-label="Where to paste">
+        {path.map((step) => <li key={step}>{step}</li>)}
+      </ol>}
+    </ClipboardHandoff>}
     {children}
   </SetupCard>;
 }
@@ -305,7 +310,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
         window.location.replace("/space/agents");
       } else {
         await saveProgress({ action: complete ? "done" : "skip" });
-        window.location.assign("/space");
+        window.location.assign("/start/complete");
       }
     } catch {
       setPending(false);
@@ -397,7 +402,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
       </ul>
 
       {!fromAgents && <div className="wizard-actions wizard-continue">
-        <button className="btn btn-primary btn-lg" type="button" disabled={pending || !live.length} onClick={() => void finish()}>Open my space</button>
+        <button className="btn btn-primary btn-lg" type="button" disabled={pending || !live.length} onClick={() => void finish()}>Finish setup</button>
         {!live.length && <small>Connect one app to open your space.</small>}
       </div>}
 
