@@ -23,3 +23,5 @@
 .you-more > summary { display: flex; align-items: center; justify-content: center; min-height: 48px; border-top: 1px solid #efe9df; list-style: none; cursor: pointer; font: 500 14px var(--sans); color: var(--acc-ink); }
 .you-more > summary::-webkit-details-marker { display: none; }
 .you-more[open] > summary { display: none; }
+.you-privacy a { color: var(--acc-ink); font-weight: 500; text-decoration: underline; text-decoration-color: var(--acc-line); text-underline-offset: 3px; white-space: nowrap; }
+.you-privacy a:hover { text-decoration-color: currentColor; }

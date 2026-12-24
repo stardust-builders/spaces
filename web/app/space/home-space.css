@@ -4,7 +4,7 @@
 .sh-head h1 { flex: 1; min-width: 0; font: 400 30px/1.15 var(--serif); letter-spacing: -.01em; overflow-wrap: anywhere; }
 .sh-tools { display: flex; align-items: center; }
 .sh-tools .round-btn { border: 0; background: none; }
-.sh-me { width: 44px; height: 44px; display: grid; place-items: center; color: var(--acc-ink); font: 500 15px/1 var(--sans); text-decoration: none; }
+.sh-me { position: relative; width: 44px; height: 44px; display: grid; place-items: center; color: var(--acc-ink); font: 500 15px/1 var(--sans); text-decoration: none; }
 .sh-me span { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--acc-soft); }
 .sh-pill .dark-pill { width: 100%; justify-content: center; }
 

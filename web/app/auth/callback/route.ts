@@ -7,6 +7,7 @@ import { clientIp } from "../../../../src/ratelimit";
 import { normalizeCode } from "../../../../src/invites";
 import { isAccountOnboarded, resolveAccount } from "@/lib/spaces";
 import { db } from "@/lib/db";
+import { STORAGE_INTENT } from "@/lib/storage-intent";
 import { createWebSession } from "../../../../src/web-sessions";
 
 export const dynamic = "force-dynamic";
@@ -78,9 +79,13 @@ export async function GET(req: NextRequest) {
   const { accountId } = result;
   const asked = typeof pkce.next === "string" && /^\/(?!\/)[\w\-/?=&.%]*$/.test(pkce.next) ? pkce.next : "";
   const onboarded = !asked || asked.startsWith("/start") ? await isAccountOnboarded(accountId).catch(() => true) : false;
-  const next = asked && !(onboarded && asked.startsWith("/start")) ? asked : onboarded ? "/space" : "/start";
+  // Members who chose "Start with your own database" have a space already: send them to switch it in Settings.
+  const ownDatabase = req.cookies.get(STORAGE_INTENT)?.value === "byo";
+  const next = asked && !(onboarded && asked.startsWith("/start")) ? asked
+    : onboarded ? (ownDatabase ? "/settings/storage" : "/space") : "/start";
   const sid = await createWebSession(db(), accountId);
   const res = go(next);
+  if (ownDatabase && onboarded) res.cookies.set(STORAGE_INTENT, "", { path: "/", maxAge: 0 });
   res.cookies.set(SESSION_COOKIE, encodeSession({ ...identity, accountId, wsid, sid }), sessionCookieOptions);
   res.cookies.set(PENDING_COOKIE, "", { ...pendingCookieOptions, maxAge: 0 });
   return res;

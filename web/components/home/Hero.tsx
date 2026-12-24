@@ -43,6 +43,13 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
         </svg>
         <span>Your notes stay private.</span>
       </Link>
+      <Link className="lp-trust" href="/security#storage">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+          <ellipse cx="12" cy="6" rx="7" ry="2.8" />
+          <path d="M5 6v12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8" />
+        </svg>
+        <span>Bring your own database</span>
+      </Link>
       <Link className="lp-trust" href="/labs">
         <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M9 3h6M10 3v7l-5 8a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-8V3M8 15h8" />

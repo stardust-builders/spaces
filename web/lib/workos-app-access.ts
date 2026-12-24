@@ -1,7 +1,7 @@
 import "server-only";
 import type { Db } from "../../src/db";
 import { PRODUCTION_MCP_BASE_URLS } from "../../src/public-urls";
-import { scoped } from "../../src/scope";
+import { controlScope } from "../../src/scope";
 import { WORKOS_API_URL, WORKOS_FALLBACK_CLIENT_ID } from "./config";
 
 interface AuthorizedApplication {
@@ -67,7 +67,7 @@ export async function recognizeAppAuthorizations(db: Db, accountId: string): Pro
   for (const { clientName, matches } of GRANT_APPS) {
     const clientIds = [...new Set(grants.filter(matches).map(({ application }) => `oauth:${application.client_id}`))];
     if (!clientIds.length) continue;
-    await scoped(db, { accountId, spaceId: space.id }, (tx) => tx.query(
+    await controlScope(db, { accountId, spaceId: space.id }, (tx) => tx.query(
       `insert into agents (account_id, agent_id, client_name)
          select $1, unnest($2::text[]), $4
        on conflict (account_id, agent_id) do update set

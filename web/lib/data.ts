@@ -15,7 +15,7 @@ export type WhoFn = (id: string | null | undefined) => Who;
 
 /** Friendly name + icon kind for every agent id seen in this space. */
 export async function agentDirectory(tx: Db): Promise<WhoFn> {
-  const rows = await tx.query("select agent_id, client_name, display_name from agents");
+  const rows = await (tx.control ?? tx).query("select agent_id, client_name, display_name from agents");
   const m = new Map<string, Who>(rows.map((r: any) => [r.agent_id, { id: r.agent_id, name: agentLabel(r.agent_id, r.client_name, r.display_name), kind: agentKind(r.agent_id, r.client_name) }]));
   return (id) => {
     if (!id) return { id: null, name: "Someone", kind: "generic" };
@@ -27,15 +27,15 @@ export async function agentDirectory(tx: Db): Promise<WhoFn> {
 
 export interface AgentRow { id: string; name: string; kind: AgentKind; clientName: string | null; clientVersion: string | null; lastSeen: string; firstSeen: string | null; calls7: number; writes: number; healthy: boolean; connected: boolean }
 export async function listAgents(tx: Db): Promise<AgentRow[]> {
-  const rows = await tx.query(
+  const rows = await (tx.control ?? tx).query(
     `select a.agent_id, a.client_name, a.client_version, a.display_name, a.last_seen, a.first_seen, ${agentHasAccess} as connected,
-            (select count(*) from calls k where k.account_id=a.account_id and k.agent_id=a.agent_id and k.ts > now() - interval '7 days')::int calls7,
-            (select count(*) from revisions r where r.agent_client_id=a.agent_id)::int writes
+            (select count(*) from calls k where k.account_id=a.account_id and k.agent_id=a.agent_id and k.ts > now() - interval '7 days')::int calls7
        from agents a where a.agent_id not like 'web%' and a.agent_id not in ('system','spaces') order by a.last_seen desc`);
+  const writes = new Map((await tx.query("select agent_client_id, count(*)::int n from revisions group by 1")).map(r => [r.agent_client_id,r.n]));
   return rows.map((a: any) => ({
     id: a.agent_id, name: agentLabel(a.agent_id, a.client_name, a.display_name), kind: agentKind(a.agent_id, a.client_name),
     clientName: a.client_name, clientVersion: a.client_version, lastSeen: new Date(a.last_seen).toISOString(), firstSeen: a.first_seen ? new Date(a.first_seen).toISOString() : null,
-    calls7: a.calls7, writes: a.writes, connected: a.connected, healthy: Date.now() - new Date(a.last_seen).getTime() < 7 * 86400e3,
+    calls7: a.calls7, writes: writes.get(a.agent_id) ?? 0, connected: a.connected, healthy: Date.now() - new Date(a.last_seen).getTime() < 7 * 86400e3,
   }));
 }
 
@@ -237,7 +237,7 @@ function firstAdded(lines: string[]): string | undefined {
 
 /** Reads per day and agent (for the Activity page's "looked things up" lines). */
 export async function readsByDay(tx: Db, who: WhoFn, days = 30, agent?: string): Promise<Map<string, { who: Who; n: number }[]>> {
-  const rows = await tx.query(
+  const rows = await (tx.control ?? tx).query(
     `select to_char(date_trunc('day', ts), 'YYYY-MM-DD') as day, agent_id, count(*)::int n from calls
       where ok and tool in ('get_context','search','read') and agent_id is not null and agent_id not like 'web%'
         and ts > now() - ($1 || ' days')::interval ${agent ? "and agent_id = $2" : ""} group by 1, 2 order by 1 desc, 3 desc`, agent ? [String(days), agent] : [String(days)]);
@@ -249,7 +249,7 @@ export async function readsByDay(tx: Db, who: WhoFn, days = 30, agent?: string):
 /** Activity's access log: lookups per app over `days` (several connections of one app add up) and staff access
  *  logged by the admin CLI (src/staff.ts). Counts only, from `calls`. */
 export async function accessLog(tx: Db, who: WhoFn, days = 30): Promise<{ apps: { who: Who; n: number }[]; staff: number }> {
-  const rows = await tx.query(
+  const rows = await (tx.control ?? tx).query(
     `select agent_id, tool = $2 as staff, count(*)::int n from calls
       where ok and ts > now() - ($1 || ' days')::interval
         and (tool = $2 or (tool in ('get_context','search','read') and agent_id is not null and agent_id not like 'web%'))
@@ -269,7 +269,6 @@ export async function accessLog(tx: Db, who: WhoFn, days = 30): Promise<{ apps: 
 export async function isOnboarded(tx: Db): Promise<boolean> {
   const [r] = await tx.query(
     `select exists(select 1 from documents where shape='profile' and metadata ? 'onboarding')
-         or exists(select 1 from agents where agent_id not like 'web%' and agent_id <> 'system')
          or exists(select 1 from documents where shape not in ('guide','profile') and not (shape='skill' and slug='maintaining-context') and not (metadata ? 'seed_version')) ok`);
-  return !!r?.ok;
+  return !!r?.ok || !!(await (tx.control ?? tx).query("select 1 from agents where agent_id not like 'web%' and agent_id <> 'system' limit 1")).length;
 }

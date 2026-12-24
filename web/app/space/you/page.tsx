@@ -58,7 +58,7 @@ export default async function You() {
     {empty && <div className="you-card"><p className="you-empty">Nothing yet. When an app learns something about you, it shows up here.</p></div>}
     <section className="you-sec">
       <YouAdd />
-      <p className="you-privacy"><Icon name="lock" size={16} /><span>Tap anything to fix it or forget it. Passwords, health details and account numbers are never saved.</span></p>
+      <p className="you-privacy"><Icon name="lock" size={16} /><span>Tap anything to fix it or forget it. Passwords, health details and account numbers are never saved. <Link href="/settings/storage">Storage &amp; privacy</Link></span></p>
     </section>
   </div>;
 }

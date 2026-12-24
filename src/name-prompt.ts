@@ -18,7 +18,7 @@ export async function namePromptState(tx: Db, p: Principal, lock = false) {
   // while holding the profile (revision inserts take an FK lock on accounts).
   const [profile] = await tx.query<{ id: string; body: string; revision: number }>(
     "select id, body, revision from documents where space_id=$1 and shape='profile' and status='active'" + (lock ? " for update" : ""), [p.spaceId]);
-  const [account] = await tx.query<{ email: string | null; display_name: string | null; onboarding: unknown }>(
+  const [account] = await (tx.control ?? tx).query<{ email: string | null; display_name: string | null; onboarding: unknown }>(
     "select email, display_name, onboarding from accounts where id=$1", [p.accountId]);
   const about = readSection(profile?.body ?? "", "About");
   return { account, profile, about, eligible: !!account && !!profile && shouldAskName(account, about) };
@@ -30,7 +30,7 @@ export async function answerNamePrompt(db: Db, p: Principal, answer: string) {
     if (!eligible) return;
     const { name, nameLine } = onboardingIdentity(answer, account.email);
     if (!nameLine) {
-      await tx.query("update accounts set onboarding = coalesce(onboarding, '{}'::jsonb) || $2::jsonb where id=$1",
+      await (tx.control ?? tx).query("update accounts set onboarding = coalesce(onboarding, '{}'::jsonb) || $2::jsonb where id=$1",
         [p.accountId, JSON.stringify({ name_prompt: { skipped_at: new Date().toISOString() } })]);
       return;
     }
@@ -40,7 +40,7 @@ export async function answerNamePrompt(db: Db, p: Principal, answer: string) {
       replace_section: { heading: "About", body },
     });
     if ("error" in result) throw new Error(`profile: ${result.error}`);
-    await tx.query("update accounts set display_name=$2 where id=$1", [p.accountId, name]);
+    await (tx.control ?? tx).query("update accounts set display_name=$2 where id=$1", [p.accountId, name]);
     await reconcileSpaceName(tx, p, { email: account.email, display_name: name });
   });
 }
@@ -54,14 +54,14 @@ export function resolvedSpaceName(current: string, account: { email: string | nu
 
 export async function reconcileSpaceName(tx: Db, p: Principal, account: { email: string | null; display_name: string | null }) {
   const readName = async () => {
-    const [space] = await tx.query<{ name: string }>("select name from spaces where id=$1", [p.spaceId]);
+    const [space] = await (tx.control ?? tx).query<{ name: string }>("select name from spaces where id=$1", [p.spaceId]);
     return space?.name ?? "";
   };
   const current = await readName();
   const next = resolvedSpaceName(current, account);
   if (next !== current) {
     // Match the title we read so a concurrent custom rename wins.
-    const [updated] = await tx.query<{ name: string }>(
+    const [updated] = await (tx.control ?? tx).query<{ name: string }>(
       "update spaces set name=$2 where id=$1 and name=$3 returning name", [p.spaceId, next, current]);
     return updated?.name ?? (await readName());
   }

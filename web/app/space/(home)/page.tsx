@@ -12,6 +12,8 @@ import { OnboardPill, SearchButton } from "@/components/space/HomeClient";
 import { NamePrompt } from "@/components/start/NamePrompt";
 import { namePromptState } from "../../../../src/name-prompt";
 import { suggestedName } from "../../../../src/onboarding";
+import { Icon } from "@/components/ui/Icon";
+import "@/components/storage/zdr.css";
 import "../home-space.css";
 
 export const metadata = { title: "Your space · Spaces" };
@@ -62,7 +64,8 @@ export default async function SpaceHome() {
       <h1>{ctx.spaceName}</h1>
       <span className="sh-tools">
         <SearchButton />
-        <Link className="sh-me" href="/space/you" aria-label="You"><span>{initial}</span></Link>
+        <Link className="sh-me" href="/space/you" aria-label={ctx.storage ? "You. Zero Data Retention is on" : "You"}><span>{initial}</span>
+          {ctx.storage && <i className="zdr-badge" aria-hidden="true"><Icon name="lock" size={10} strokeWidth={2.4} /></i>}</Link>
       </span>
     </header>
 

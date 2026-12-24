@@ -29,8 +29,8 @@ export async function oauthSpace(db: Db, accountId: string, agentId: string, iss
 
 /** The caller supplies identities from the current account's app group, inside its tenant scope. */
 export async function disconnectAgents(tx: Db, ids: string[]): Promise<void> {
-  await tx.query(`update agents set oauth_disconnected_at=clock_timestamp(), oauth_reconnected=false
+  await (tx.control ?? tx).query(`update agents set oauth_disconnected_at=clock_timestamp(), oauth_reconnected=false
                   where agent_id=any($1) and agent_id like 'oauth:%'`, [ids]);
-  await tx.query(`update api_tokens set revoked_at=now()
+  await (tx.control ?? tx).query(`update api_tokens set revoked_at=now()
                   where client_label=any($1) and revoked_at is null`, [ids]);
 }

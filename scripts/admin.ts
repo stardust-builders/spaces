@@ -50,7 +50,8 @@ try {
     const [sp] = await db.query("select id from spaces where account_id=$1 order by created_at limit 1", [a]);
     if (!sp) throw new Error("No such account.");
     await logStaffAccess(db, a, sp.id, "export");
-    const files = await exportSpace(db, { accountId: a, spaceId: sp.id, actorAccountId: a, agentClientId: "cli" });
+    const principal = { accountId: a, spaceId: sp.id, actorAccountId: a, agentClientId: "cli" };
+    const files = await scoped(db, principal, tx => exportSpace(tx, principal));
     for (const [p, c] of Object.entries(files)) { const f = join(b ?? "export", p); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, c); }
     console.log(`exported ${Object.keys(files).length} files to ${b ?? "export"}`);
   } else if (cmd === "tidy") {
@@ -63,8 +64,10 @@ try {
     const spaces = await db.query<{ id: string; account_id: string }>("select id, account_id from spaces where ($1::uuid is null or account_id=$1)", [a ?? null]);
     for (const s of spaces) {
       const p = { accountId: s.account_id, spaceId: s.id, actorAccountId: s.account_id, agentClientId: "cli" };
-      await db.query("update documents set indexed_revision=null where space_id=$1", [s.id]);
-      const n = await scoped(db, p, (tx) => ensureIndex(tx, p));
+      const n = await scoped(db, p, async tx => {
+        await tx.query("update documents set indexed_revision=null where space_id=$1", [s.id]);
+        return ensureIndex(tx, p);
+      });
       console.log(`space ${s.id}: reindexed ${n} documents`);
     }
   } else if (cmd === "librarian-cost") {

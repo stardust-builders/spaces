@@ -179,3 +179,17 @@ describe("HTTP limits", () => {
     expect(await r.text()).toBe("muse-challenge=cf4e42759f308bb72ed683520952eb26e36af723672411bb74aacbda88999902");
   });
 });
+
+it("isolates encrypted storage settings and rejects cross-space configuration", async () => {
+  const { controlScope } = await import("../src/scope.js");
+  await controlScope(db, A, async tx => {
+    await tx.query("insert into space_storage values ($1,$2,'opaque','Postgres')",[A.spaceId,A.accountId]);
+  });
+  try {
+    expect(await controlScope(db,B,tx=>tx.query("select * from space_storage"))).toEqual([]);
+    await expect(controlScope(db,B,tx=>tx.query("insert into space_storage values ($1,$2,'opaque','Neon')",[B.spaceId,A.accountId]))).rejects.toThrow(/row-level security/);
+    await expect(as(A,tx=>tx.query("select * from documents"))).rejects.toThrow(/Postgres/);
+  } finally {
+    await controlScope(db,A,tx=>tx.query("delete from space_storage"));
+  }
+});

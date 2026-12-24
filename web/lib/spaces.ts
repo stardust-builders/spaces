@@ -30,10 +30,12 @@ export async function getState(accountId: string): Promise<SpaceState> {
   const d = db();
   const p = await principal(accountId);
   const [sp] = await d.query("select name from spaces where id=$1", [p.spaceId]);
-  const topics = await d.query("select title from topics where space_id=$1 and status<>'archived' order by created_at", [p.spaceId]);
-  const [prof] = await d.query("select metadata from documents where space_id=$1 and shape='profile' and status='active'", [p.spaceId]);
-  const agents = await scoped(d, p, (tx) =>
-    tx.query("select agent_id, client_name, display_name from agents where agent_id not like 'web%' order by last_seen desc limit 20"));
+  const { topics, prof, agents } = await scoped(d, p, async tx => {
+    const topics = await tx.query("select title from topics where space_id=$1 and status<>'archived' order by created_at", [p.spaceId]);
+    const [prof] = await tx.query("select metadata from documents where space_id=$1 and shape='profile' and status='active'", [p.spaceId]);
+    const agents = await (tx.control ?? tx).query("select agent_id, client_name, display_name from agents where agent_id not like 'web%' order by last_seen desc limit 20");
+    return { topics, prof, agents };
+  });
   const ob = prof?.metadata?.onboarding ?? null;
   return {
     spaceName: sp?.name ?? "Personal",
@@ -56,13 +58,13 @@ export async function onboard(accountId: string, input: OnboardInput, { onlyIfNe
   return scoped(d, p, async (tx) => {
     const [prof] = await tx.query("select id, revision, metadata, body from documents where space_id=$1 and shape='profile' and status='active' for update", [p.spaceId]);
     if (onlyIfNew && await isOnboarded(tx)) return { ok: true, created: [] };
-    const [account] = await tx.query<{ email: string | null; display_name: string | null }>("select email, display_name from accounts where id=$1", [accountId]);
-    const [space] = await tx.query<{ name: string }>("select name from spaces where id=$1 for update", [p.spaceId]);
+    const [account] = await (tx.control ?? tx).query<{ email: string | null; display_name: string | null }>("select email, display_name from accounts where id=$1", [accountId]);
+    const [space] = await (tx.control ?? tx).query<{ name: string }>("select name from spaces where id=$1 for update", [p.spaceId]);
     if (!onlyIfNew || isDefaultSpaceName(space.name, account.email)) {
       const identity = onboardingIdentity(account.display_name, account.email);
       const name = onlyIfNew && identity.name ? identity.spaceName : input.spaceName;
       if (name !== space.name) {
-        await tx.query("update spaces set name=$1 where id=$2 and account_id=$3", [name, p.spaceId, accountId]);
+        await (tx.control ?? tx).query("update spaces set name=$1 where id=$2 and account_id=$3", [name, p.spaceId, accountId]);
       }
     }
     const useLine = { work: "Work", personal: "Personal life", both: "Work and personal life" }[input.use];
@@ -92,7 +94,7 @@ export async function onboard(accountId: string, input: OnboardInput, { onlyIfNe
         fields: { title, body: starterOverview(title) },
       });
       if (!r.error) created.push(title);
-      else if (r.error !== "path_collision") throw new Error(`topic ${title}: ${r.error}`);
+      else if (r.error !== "path_collision") throw new Error("Topic creation failed");
     }
     return { ok: true, created };
   });

@@ -32,9 +32,7 @@ export async function createAccount(db: Db, opts: { email?: string; externalId?:
     const p: Principal = { accountId: acc.id, spaceId: sp.id, actorAccountId: acc.id, agentClientId: "system" };
     // Starter content is tenant data: write it inside the new space's scope (row-level security applies).
     await scoped(tx, p, async (stx) => {
-      await insertDoc(stx, p, { shape: "guide", slug: "guide", title: "Root guide", body: ROOT_GUIDE, summary: "How agents use this space", stance: "confirmed" });
-      await insertDoc(stx, p, { shape: "profile", slug: "profile", title: "Profile", body: "# Profile\n\n## Preferences\n\n## Working style\n\n## Constraints\n", summary: "User preferences, working style, constraints", stance: "confirmed" });
-      await insertDoc(stx, p, { shape: "skill", slug: "maintaining-context", title: "maintaining-context", body: MAINTAIN_SKILL, summary: skillDescription(MAINTAIN_SKILL), stance: "confirmed" });
+      await seedBasics(stx, p);
       if (opts.gettingStarted) await seedGettingStarted(stx, { ...p, agentClientId: "spaces" });
     });
     return { accountId: acc.id, spaceId: sp.id };
@@ -55,7 +53,7 @@ export async function seedGettingStarted(tx: Db, p: Principal) {
 // ---------- bootstrap ----------
 
 export async function bootstrap(db: Db, p: Principal) {
-  const [space] = await db.query("select id, name from spaces where id=$1 and account_id=$2", [p.spaceId, p.accountId]);
+  const [space] = await (db.control ?? db).query("select id, name from spaces where id=$1 and account_id=$2", [p.spaceId, p.accountId]);
   if (!space) return err("not_found", "space not found");
   const [guide] = await db.query("select id, revision, title, path, body from documents where space_id=$1 and shape='guide' and status='active'", [p.spaceId]);
   const [profile] = await db.query("select id, revision, path from documents where space_id=$1 and shape='profile' and status='active'", [p.spaceId]);
@@ -445,10 +443,10 @@ export const isUuid = (s: unknown) => typeof s === "string" && /^[0-9a-f]{8}-[0-
 /** Returns a `quota_exceeded` error when the space is over its storage, document or topic quota. */
 export async function checkQuota(db: Db, p: Principal, o: { newDoc?: boolean; newTopic?: boolean } = {}): Promise<ToolError | null> {
   const [q] = await db.query(
-    `select s.bytes_used::bigint as bytes,
+    `select ${db.control ? "coalesce(sum(octet_length(body)),0)" : "bytes_used"}::bigint as bytes,
             ${o.newDoc ? "(select count(*) from documents where space_id=$1)" : "0"}::int as docs,
             ${o.newTopic ? "(select count(*) from topics where space_id=$1)" : "0"}::int as topics
-       from spaces s where s.id=$1`, [p.spaceId]);
+       ${db.control ? "from revisions where space_id=$1" : "from spaces where id=$1"}`, [p.spaceId]);
   if (!q) return null;
   if (Number(q.bytes) >= QUOTAS.spaceBytes)
     return err("quota_exceeded", `This space is full (${Math.round(QUOTAS.spaceBytes / 1e6)} MB of history). Ask the user to delete old topics or export and prune in the Spaces web app.`);
@@ -476,4 +474,10 @@ export async function exportSpace(db: Db, p: Principal): Promise<Record<string, 
     else files[path] = `---\n${fileMeta}\n---\n\n${r.body}`;
   }
   return files;
+}
+
+export async function seedBasics(stx: Db, p: Principal) {
+  await insertDoc(stx, p, { shape: "guide", slug: "guide", title: "Root guide", body: ROOT_GUIDE, summary: "How agents use this space", stance: "confirmed" });
+  await insertDoc(stx, p, { shape: "profile", slug: "profile", title: "Profile", body: "# Profile\n\n## Preferences\n\n## Working style\n\n## Constraints\n", summary: "User preferences, working style, constraints", stance: "confirmed" });
+  await insertDoc(stx, p, { shape: "skill", slug: "maintaining-context", title: "maintaining-context", body: MAINTAIN_SKILL, summary: skillDescription(MAINTAIN_SKILL), stance: "confirmed" });
 }

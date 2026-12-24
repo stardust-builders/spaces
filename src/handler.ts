@@ -1,3 +1,4 @@
+import { isStorageError, spaceUnavailable } from "./storage.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import type { Authenticator } from "./auth.js";
 import { scoped, type Db } from "./db.js";
@@ -8,7 +9,7 @@ import { activationMessage, buildHeldServer, buildMcpServer, logLite } from "./m
 import { getContext } from "./context.js";
 import { resourceMetadata, type OAuthConfig } from "./oauth.js";
 import { sweep } from "./librarian.js";
-import { purgeExpired, safeErrorDetail } from "./maintenance.js";
+import { purgeExpired, toolErrorDetail } from "./maintenance.js";
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
@@ -26,8 +27,11 @@ export function createHandler(db: Db, auth: Authenticator, oauth: OAuthConfig | 
     } catch (e) {
       // Sentry-free error capture: one calls row, then a clean 500. Only a scrubbed description is stored or logged:
       // Postgres error messages can quote row values, i.e. note content.
-      const path = new URL(req.url).pathname;
-      const detail = safeErrorDetail(e);
+      const pathname = new URL(req.url).pathname;
+      const path = ["/export", "/context", "/mcp"].includes(pathname) ? pathname : "other";
+      // A space on the member's own Postgres pauses while it is unreachable: say so, never a raw 500.
+      if (isStorageError(e)) return json(spaceUnavailable(e.provider), 503, { "retry-after": "30" });
+      const detail = toolErrorDetail(e);
       console.error("unhandled", path, detail);
       await db.query("insert into calls (tool, ok, error_code, detail) values ($1, false, 'internal', $2)",
         [`error:${path}`.slice(0, 80), detail]).catch(() => {});
@@ -122,7 +126,13 @@ export function createHandler(db: Db, auth: Authenticator, oauth: OAuthConfig | 
         // For hooks (e.g. Claude Code SessionStart): GET /context?task=...&format=hook|text
         if (req.method !== "GET") return json({ error: "method_not_allowed" }, 405);
         const t0 = Date.now();
-        const md = await scoped(db, principal, (tx) => getContext(tx, principal, url.searchParams.get("task")?.slice(0, 1000) ?? undefined));
+        const md = await scoped(db, principal, (tx) => getContext(tx, principal, url.searchParams.get("task")?.slice(0, 1000) ?? undefined))
+          .catch((e) => {
+            // Session-start hooks still get a readable line, so the agent knows memory is paused rather than empty.
+            if (isStorageError(e) && url.searchParams.get("format") === "hook") return spaceUnavailable(e.provider);
+            throw e;
+          });
+        if (typeof md !== "string") return json({ hookSpecificOutput: { hookEventName: url.searchParams.get("event") ?? "SessionStart", additionalContext: md.message } });
         await logLite(db, { principal, reportedClient: req.headers.get("user-agent") }, "http:context", true, null, Date.now() - t0).catch(() => {});
         if (url.searchParams.get("format") === "hook")
           return json({ hookSpecificOutput: { hookEventName: url.searchParams.get("event") ?? "SessionStart", additionalContext: md } });

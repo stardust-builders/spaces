@@ -14,7 +14,7 @@ export async function hit(db: Db, key: string, windowSec: number): Promise<numbe
        on conflict (key, window_start) do update set count = rate_limits.count + 1 returning count`, [key, windowSec]);
     return Number(r?.count ?? 0);
   } catch (e) {
-    console.error("ratelimit hit failed", e);
+    console.error("ratelimit hit failed");
     return 0;
   }
 }

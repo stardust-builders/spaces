@@ -9,6 +9,7 @@ import { Menu, signOut } from "../ui/client";
 import { SearchDialog } from "../notes/SearchDialog";
 import { TopicForm } from "../notes/TopicControls";
 import { topicHref } from "@/lib/note-links";
+import { ReconnectedToast, SidebarStorage } from "../storage/StorageStatus";
 import type { Topic } from "@/lib/notes";
 
 export interface ShellProps {
@@ -20,6 +21,8 @@ export interface ShellProps {
   hasSkills: boolean;
   /** After onboarding: daily apps that still aren't connected ("blind spots"), each with a connect link. */
   coverage?: { label: string; apps: { app: string; name: string; href: string }[] };
+  /** Own Postgres provider when Zero Data Retention is on. Hosted members see nothing extra. */
+  storage?: string | null;
   children: ReactNode;
 }
 
@@ -32,7 +35,7 @@ const activeTopic = (path: string) => {
   return slug ? decodeURIComponent(slug) : null;
 };
 
-export function Shell({ account, spaceName, user, topics, appCount, hasSkills, coverage, children }: ShellProps) {
+export function Shell({ account, spaceName, user, topics, appCount, hasSkills, coverage, storage, children }: ShellProps) {
   const path = usePathname();
   const search = useRef<HTMLDialogElement>(null);
   const [drawer, setDrawer] = useState(false);
@@ -102,12 +105,14 @@ export function Shell({ account, spaceName, user, topics, appCount, hasSkills, c
         </details>}
       </nav>
       {coverage && <SidebarCoverage coverage={coverage} />}
+      {storage && <SidebarStorage provider={storage} />}
       <footer className="sidebar-me">
         <Menu label="Account" align="left" up triggerClass="sidebar-me-trigger" trigger={<>
           <span className="avatar-dot" aria-hidden="true">{user.initial}</span><span className="grow">{user.name}</span>
         </>} items={[
           { label: "Recent activity", icon: "activity", href: "/space/activity" },
           ...(hasSkills ? [{ label: "Skills", icon: "skills", href: "/space/skills" }] : []),
+          { label: "Storage & privacy", icon: "lock", href: "/settings/storage" },
           { label: "Help", icon: "info", href: "/docs" },
           { label: "Sign out", icon: "logout", onSelect: () => signOut() },
         ]} />
@@ -123,6 +128,7 @@ export function Shell({ account, spaceName, user, topics, appCount, hasSkills, c
       {children}
     </main>
     <TabBar path={path} />
+    {storage && <ReconnectedToast />}
     <SearchDialog account={account} dialog={search} />
   </div>;
 }

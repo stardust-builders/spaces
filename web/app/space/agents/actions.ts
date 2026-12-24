@@ -17,7 +17,7 @@ export async function disconnectApp(form: FormData): Promise<Result> {
     const users = await workosUsers(db(), c.p.accountId);
     const message = await inSpace(c, async (tx) => {
       // Serialize resets for the account so a second click only sees remaining connections.
-      await tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [c.p.accountId]);
+      await (tx.control ?? tx).query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [c.p.accountId]);
       const group = (await listApps(tx)).find((entry) => entry.key === app);
       if (!group) return "App not found.";
       const targets = group.connected.filter(({ id }) => agent === null || agent === id);
@@ -28,7 +28,7 @@ export async function disconnectApp(form: FormData): Promise<Result> {
       await disconnectAgents(tx, ids);
       if (targets.length === group.connected.length && isConnectApp(group.key)) {
         const appIds = group.key === "claude" ? ["claude", "claude-code"] : [group.key];
-        await tx.query(
+        await (tx.control ?? tx).query(
           `update accounts set onboarding=jsonb_set(onboarding, '{connected}', (onboarding->'connected') - $1::text[], false)
             where id=$2 and jsonb_typeof(onboarding->'connected')='array'`, [appIds, c.p.accountId]);
       }

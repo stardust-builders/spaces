@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireCtx, inSpace } from "@/lib/space";
+import { requireCtx, inControl } from "@/lib/space";
 import { ago, shortDate } from "@/lib/format";
 import { Badge, Card, CardHeader, Icon } from "@/components/ui";
 import { KeyActions, NewKey } from "@/components/space/Forms";
@@ -8,7 +8,7 @@ export const metadata = { title: "Access keys · Spaces" };
 
 export default async function Keys() {
   const c = await requireCtx();
-  const keys = await inSpace(c, (tx) => tx.query("select id, client_label, created_at, expires_at, last_used_at, revoked_at from api_tokens order by revoked_at nulls first, created_at desc limit 50"));
+  const keys = await inControl(c, (tx) => tx.query("select id, client_label, created_at, expires_at, last_used_at, revoked_at from api_tokens order by revoked_at nulls first, created_at desc limit 50"));
   const state = (k: any) => k.revoked_at ? "revoked" : k.expires_at && new Date(k.expires_at) < new Date() ? "expired" : "active";
   return (
     <>

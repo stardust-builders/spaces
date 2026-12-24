@@ -96,16 +96,17 @@ async function topicList(db: Db, p: Principal, includeSystem: boolean, limit = C
 
 /** Call after indexing. Count each active note and artifact once. */
 export async function isNewSpace(db: Db, p: Principal): Promise<boolean> {
+  const [account] = await (db.control ?? db).query("select 1 from accounts where id=$1 and created_at > now() - interval '30 days'", [p.accountId]);
+  if (!account) return false;
   const [row] = await db.query<{ fresh: boolean }>(
-    `select exists (select 1 from accounts where id=$1 and created_at > now() - interval '30 days')
-        and exists (select 1 from topics where space_id=$2 and kind='system' and slug='getting-started' and status<>'archived')
+    `select exists (select 1 from topics where space_id=$1 and kind='system' and slug='getting-started' and status<>'archived')
         and (
           (select count(*) from chunks c join documents d on d.id=c.document_id left join topics t on t.id=c.topic_id
-            where c.space_id=$2 and c.entry_id is not null and not c.superseded and d.status='active'
+            where c.space_id=$1 and c.entry_id is not null and not c.superseded and d.status='active'
               and t.kind is distinct from 'system' and t.status is distinct from 'archived')
           + (select count(*) from documents d join topics t on t.id=d.topic_id
-              where d.space_id=$2 and d.shape='artifact' and d.status='active' and t.kind='user' and t.status<>'archived')
-        ) < 5 as fresh`, [p.accountId, p.spaceId]);
+              where d.space_id=$1 and d.shape='artifact' and d.status='active' and t.kind='user' and t.status<>'archived')
+        ) < 5 as fresh`, [p.spaceId]);
   return !!row?.fresh;
 }
 

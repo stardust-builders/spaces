@@ -21,25 +21,25 @@ export async function activity(accountId: string, sinceIso?: string, previewApp?
   const [sp] = await db().query("select id from spaces where account_id=$1 order by created_at limit 1", [accountId]);
   if (!sp) throw new Error("no space for this account");
   return scoped(db(), { accountId, spaceId: sp.id }, async (tx) => {
-    const ag = await tx.query("select agent_id, client_name, display_name, last_seen from agents where agent_id not like 'web%' order by last_seen desc limit 20");
+    const ag = await (tx.control ?? tx).query("select agent_id, client_name, display_name, last_seen from agents where agent_id not like 'web%' order by last_seen desc limit 20");
     const names = new Map<string, string>(ag.map((a: any) => [a.agent_id, agentLabel(a.agent_id, a.client_name, a.display_name)]));
     const clientNames = new Map<string, string | null>(ag.map((a) => [a.agent_id, a.client_name]));
     const name = (id: string, cn?: string | null) => names.get(id) ?? agentLabel(id, cn ?? null, null);
     const since = sinceIso && !isNaN(Date.parse(sinceIso)) ? sinceIso : new Date(Date.now() - 7 * 86400e3).toISOString();
-    const calls = await tx.query(
+    const calls = await (tx.control ?? tx).query(
       `select ts, agent_id, client_name, tool, ok from calls
         where agent_id is not null and agent_id not like 'web%' and tool = any($1) and ts > now() - interval '7 days'
         order by ts desc limit 15`, [[...WRITES, ...READS]]);
-    const [told] = await tx.query(
+    const [told] = await (tx.control ?? tx).query(
       `select ts, agent_id, client_name from calls where ok and tool = any($1) and agent_id is not null and agent_id not like 'web%' and ts >= $2
         order by ts desc limit 1`, [WRITES, since]);
-    const asked = told ? (await tx.query(
+    const asked = told ? (await (tx.control ?? tx).query(
       `select ts, agent_id, client_name from calls where ok and tool = any($1) and agent_id is not null and agent_id not like 'web%'
          and agent_id <> $2 and ts > $3 order by ts asc limit 1`, [READS, told.agent_id, told.ts]))[0] : undefined;
     // If the latest write has no follow-up read yet, an earlier completed pair still counts.
     let pair: any = told && asked ? { told, asked } : null;
     if (!pair) {
-      const [old] = await tx.query(
+      const [old] = await (tx.control ?? tx).query(
         `select w.ts wts, w.agent_id wa, w.client_name wc, r.ts rts, r.agent_id ra, r.client_name rc
            from calls w join lateral (select ts, agent_id, client_name from calls r where r.ok and r.tool = any($2) and r.agent_id is not null
                 and r.agent_id not like 'web%' and r.agent_id <> w.agent_id and r.ts > w.ts order by r.ts limit 1) r on true

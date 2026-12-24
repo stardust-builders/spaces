@@ -113,19 +113,20 @@ function trackSetup(accountId: string, update: SetupUpdate, before: SetupProgres
 }
 
 export async function newestSetupNote(db: Db, since: string, app?: ConnectApp) {
+  const clients = new Map((await (db.control ?? db).query("select agent_id, client_name from agents")).map(a => [a.agent_id, a.client_name]));
   const revisions = await db.query<{
     id: string; shape: string; title: string; slug: string | null; topic: string | null; body: string; previous: string | null;
     current: string; agent_client_id: string; client_name: string | null; created_at: string | Date;
   }>(
-    `select d.id, d.shape, d.title, t.slug, t.title topic, r.body, prev.body previous, d.body current, r.agent_client_id, a.client_name, r.created_at
+    `select d.id, d.shape, d.title, t.slug, t.title topic, r.body, prev.body previous, d.body current, r.agent_client_id, r.created_at
        from revisions r join documents d on d.id=r.document_id left join topics t on t.id=d.topic_id
-       left join agents a on a.account_id=r.account_id and a.agent_id=r.agent_client_id
        left join revisions prev on prev.document_id=r.document_id and prev.revision=r.revision-1
       where r.created_at >= $1 and r.agent_client_id !~ '^(web|system|spaces$)' and d.status='active'
         and t.kind is distinct from 'system' and t.status is distinct from 'archived'
         and (prev.body is null or prev.body <> r.body)
       order by r.created_at desc, r.revision desc limit 100`, [since]);
   for (const r of revisions) {
+    r.client_name = clients.get(r.agent_client_id) ?? null;
     if (app && connectOption(connectedApp(r.agent_client_id, r.client_name)) !== connectOption(app)) continue;
     const at = new Date(r.created_at).toISOString();
     const old = new Set((r.previous ?? "").split("\n"));
@@ -147,13 +148,13 @@ export interface SetupHaul { total: number; topics: number; byApp: Partial<Recor
  * app brings over what it already knows.
  */
 export async function setupHaul(db: Db, since: string, recentLimit = 5): Promise<SetupHaul> {
+  const clients = new Map((await (db.control ?? db).query("select agent_id, client_name from agents")).map(a => [a.agent_id, a.client_name]));
   const revisions = await db.query<{
     id: string; shape: string; slug: string | null; topic: string | null; body: string; previous: string | null;
     current: string; agent_client_id: string; client_name: string | null; created_at: string | Date;
   }>(
-    `select d.id, d.shape, t.slug, t.title topic, r.body, prev.body previous, d.body current, r.agent_client_id, a.client_name, r.created_at
+    `select d.id, d.shape, t.slug, t.title topic, r.body, prev.body previous, d.body current, r.agent_client_id, r.created_at
        from revisions r join documents d on d.id=r.document_id left join topics t on t.id=d.topic_id
-       left join agents a on a.account_id=r.account_id and a.agent_id=r.agent_client_id
        left join revisions prev on prev.document_id=r.document_id and prev.revision=r.revision-1
       where r.created_at >= $1 and r.agent_client_id !~ '^(web|system|spaces$)' and d.status='active'
         and d.shape in ('log','profile','inbox')
@@ -164,6 +165,7 @@ export async function setupHaul(db: Db, since: string, recentLimit = 5): Promise
   const notes: HaulNote[] = [];
   const currentIds = new Map<string, Set<string>>();
   for (const r of revisions) {
+    r.client_name = clients.get(r.agent_client_id) ?? null;
     const slug = r.slug ?? (r.shape === "profile" ? "@you" : r.shape === "inbox" ? "inbox" : null);
     if (!slug) continue;
     if (!currentIds.has(r.id)) currentIds.set(r.id, new Set(parseLog(r.current).filter((l) => !entryWording(l.text).superseded).map((l) => noteId(r.id, l))));
@@ -186,7 +188,7 @@ export async function setupHaul(db: Db, since: string, recentLimit = 5): Promise
 /** Apps that read or saved through Spaces since `since`: the fill step's signal, since an app may only read
  *  (Gemini often checks the space first and saves later). */
 export async function appsUsedSince(db: Db, since: string): Promise<ConnectApp[]> {
-  const rows = await db.query<{ agent_id: string; client_name: string | null }>(
+  const rows = await (db.control ?? db).query<{ agent_id: string; client_name: string | null }>(
     `select distinct c.agent_id, coalesce(a.client_name, c.client_name) client_name from calls c
        left join agents a on a.account_id=c.account_id and a.agent_id=c.agent_id
       where c.ts >= $1 and c.ok and c.tool = any($2) and c.agent_id is not null and c.agent_id !~ '^(web|system|spaces$)'`,

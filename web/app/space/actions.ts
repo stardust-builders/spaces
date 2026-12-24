@@ -11,7 +11,7 @@ import { slugify } from "@/lib/spaces";
 import { noteHref, topicHref } from "@/lib/note-links";
 import { matchingTopics, noteMatches } from "@/lib/notes";
 import { issueToken, rotateToken } from "../../../src/auth";
-import { requireCtx, inSpace } from "@/lib/space";
+import { requireCtx, inControl, inSpace } from "@/lib/space";
 import { SESSION_COOKIE } from "@/lib/session";
 import { db } from "@/lib/db";
 import { revokeAllSpacesGrants, workosUsers } from "@/lib/workos-app-access";
@@ -141,34 +141,34 @@ export async function deleteTopic(f: FormData): Promise<Result> {
 
 export async function renameAgent(f: FormData): Promise<Result> {
   const c = await requireCtx();
-  return result(await inSpace(c, (tx) => m.renameAgent(tx, c.p, s(f, "agent"), s(f, "name"))), "Renamed");
+  return result(await inControl(c, (tx) => m.renameAgent(tx, c.p, s(f, "agent"), s(f, "name"))), "Renamed");
 }
 
 export async function renameSpace(f: FormData): Promise<Result> {
   const c = await requireCtx();
-  return result(await inSpace(c, (tx) => m.renameSpace(tx, c.p, s(f, "name"))), "Space renamed");
+  return result(await inControl(c, (tx) => m.renameSpace(tx, c.p, s(f, "name"))), "Space renamed");
 }
 
 export async function createKey(f: FormData): Promise<Result> {
   const c = await requireCtx();
   const label = s(f, "label").replace(/[^\w .:-]/g, "").trim().slice(0, 40) || "access-key";
-  const count = await inSpace(c, (tx) => tx.query("select count(*)::int n from api_tokens where revoked_at is null and (expires_at is null or expires_at > now())"));
+  const count = await inControl(c, (tx) => tx.query("select count(*)::int n from api_tokens where revoked_at is null and (expires_at is null or expires_at > now())"));
   if (count[0].n >= 10) return { ok: false, message: "You already have 10 active keys. Revoke one first." };
-  const token = await inSpace(c, (tx) => issueToken(tx, c.p.accountId, label));
+  const token = await inControl(c, (tx) => issueToken(tx, c.p.accountId, label));
   refresh();
   return { ok: true, message: "Key created. Copy it now.", token };
 }
 
 export async function rotateKey(f: FormData): Promise<Result> {
   const c = await requireCtx();
-  const token = await inSpace(c, (tx) => rotateToken(tx, s(f, "id"), c.p.accountId));
+  const token = await inControl(c, (tx) => rotateToken(tx, s(f, "id"), c.p.accountId));
   refresh();
   return token ? { ok: true, message: "New key created. The old one works for 24 more hours.", token } : { ok: false, message: "Key not found" };
 }
 
 export async function revokeKey(f: FormData): Promise<Result> {
   const c = await requireCtx();
-  const res = await inSpace(c, (tx) => tx.query("update api_tokens set revoked_at=now() where id=$1 and revoked_at is null returning id", [s(f, "id")]));
+  const res = await inControl(c, (tx) => tx.query("update api_tokens set revoked_at=now() where id=$1 and revoked_at is null returning id", [s(f, "id")]));
   return result(res.length ? {} : { error: "not_found" }, "Key revoked");
 }
 

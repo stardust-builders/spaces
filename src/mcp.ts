@@ -1,3 +1,6 @@
+import { controlScope, storageLock } from "./scope.js";
+import { isStorageError, spaceUnavailable } from "./storage.js";
+import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
 import { rejectSensitive } from "./sensitive.js";
 import { toolErrorDetail } from "./maintenance.js";
 import { createHash } from "node:crypto";
@@ -33,11 +36,22 @@ function responseMeta(res: any) {
   if (res?.error) return { error: res.error, id: res.id, current_revision: res.current_revision, candidates: res.candidates?.map((c: any) => c.id) };
   if (res?.results) return { ids: res.results.map((r: any) => r.id), count: res.results.length };
   if (res?.topics) return { topics: res.topics.length, skills: res.skills.length };
-  return { id: res?.id, path: res?.path, revision: res?.revision, created: res?.created };
+  return { id: res?.id, revision: res?.revision, created: res?.created };
 }
 
-export async function logCall(db: Db, ctx: CallContext, tool: string, input: unknown, res: any, ms: number, detail: string | null = null) {
+export async function logCall(db: Db, ctx: CallContext, tool: string, input: unknown, res: any, ms: number, detail: string | null = null): Promise<void> {
   const p = ctx.principal;
+  // Search and failure telemetry arrive outside the content transaction.
+  // Recheck under the route lock so a late log cannot undo a wipe.
+  if (!db.inTransaction) {
+    return controlScope(db, p, async tx => {
+      await storageLock(tx, p);
+      return logCall(tx, ctx, tool, input, res, ms, detail);
+    });
+  }
+  if (db.control || (await db.query("select 1 from space_storage where space_id=$1", [p.spaceId])).length) {
+    return logLite(db.control ?? db, ctx, tool, !res?.error, res?.error ?? null, ms);
+  }
   await db.query(
     `insert into tool_calls (account_id, space_id, actor_account_id, agent_client_id, reported_client, tool, request, response, error_code, latency_ms)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
@@ -91,10 +105,16 @@ export async function runTool<T>(db: Db, ctx: CallContext, tool: string, input: 
       return res;
     });
   } catch (e) {
-    await logCall(db, ctx, tool, input, { error: "internal" }, Date.now() - t0, toolErrorDetail(e)).catch(() => {});
+    const failure = isStorageError(e) ? { error: "space_unavailable" } : { error: "internal" };
+    await logCall(db, ctx, tool, input, failure, Date.now() - t0, isStorageError(e) ? null : toolErrorDetail(e)).catch(() => {});
     throw e;
   }
 }
+
+/** Resources and prompts surface errors as JSON-RPC errors: say the space is paused instead of a generic failure. */
+const readable = <T>(work: Promise<T>) => work.catch((e) => {
+  throw isStorageError(e) ? new McpError(ErrorCode.InternalError, spaceUnavailable(e.provider).message) : e;
+});
 
 const asResult = (res: any) => ({
   content: [{ type: "text" as const, text: typeof res === "string" ? res : JSON.stringify(res, null, 1) }],
@@ -285,7 +305,7 @@ export function buildMcpServer(db: Db, ctx: CallContext): McpServer {
   const server = mcpServer();
   registerTools(server, (name, fn) => async (args) => {
     const res: any = await runTool(db, ctx, name, args, (tx) => fn(tx, ctx.principal, args), name === "search")
-      .catch(() => ({ error: "internal", message: "Something went wrong on our side; it has been logged." }));
+      .catch(e => isStorageError(e) ? spaceUnavailable(e.provider) : ({ error: "internal", message: "Something went wrong on our side; it has been logged." }));
     // After a save commits: let the librarian tidy in the background once enough notes have piled up.
     if (name === "remember" && !res?.error) {
       const job = afterRemember(db, ctx.principal).catch((e) => console.error("librarian", (e as Error)?.name));
@@ -312,19 +332,19 @@ export function buildMcpServer(db: Db, ctx: CallContext): McpServer {
   server.registerResource("profile", "spaces://profile", {
     title: "User profile", mimeType: "text/markdown", description: "The user's preferences, working style and constraints.",
   }, async (uri) => {
-    const [d] = await scoped(db, ctx.principal, (tx) => tx.query("select body from documents where space_id=$1 and shape='profile' and status='active'", [ctx.principal.spaceId]));
+    const [d] = await readable(scoped(db, ctx.principal, (tx) => tx.query("select body from documents where space_id=$1 and shape='profile' and status='active'", [ctx.principal.spaceId])));
     return { contents: [{ uri: uri.href, mimeType: "text/markdown", text: d?.body ?? "" }] };
   });
 
   server.registerResource("topic", new ResourceTemplate("spaces://topic/{slug}", {
     list: async () => ({
-      resources: (await scoped(db, ctx.principal, (tx) => tx.query("select slug, title, summary from topics where space_id=$1 and status<>'archived' order by updated_at desc limit 100", [ctx.principal.spaceId])))
+      resources: (await readable(scoped(db, ctx.principal, (tx) => tx.query("select slug, title, summary from topics where space_id=$1 and status<>'archived' order by updated_at desc limit 100", [ctx.principal.spaceId]))))
         .map((t) => ({ uri: `spaces://topic/${t.slug}`, name: t.title, description: t.summary || undefined, mimeType: "text/markdown" })),
     }),
   }), { title: "Topic overview", mimeType: "text/markdown", description: "A topic's living overview by slug." }, async (uri, { slug }) => {
-    const [d] = await scoped(db, ctx.principal, (tx) => tx.query(
+    const [d] = await readable(scoped(db, ctx.principal, (tx) => tx.query(
       "select d.body from documents d join topics t on t.id=d.topic_id where t.space_id=$1 and t.slug=$2 and d.shape='overview' and d.status='active'",
-      [ctx.principal.spaceId, String(slug)]));
+      [ctx.principal.spaceId, String(slug)])));
     return { contents: [{ uri: uri.href, mimeType: "text/markdown", text: d?.body ?? `No topic '${slug}'.` }] };
   });
 

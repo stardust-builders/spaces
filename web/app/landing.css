@@ -74,7 +74,8 @@
   .lp h1 { margin-top: 18px; font-size: clamp(56px, 5.6vw, 72px); line-height: 1.02; letter-spacing: -.03em; }
   .lp-lede { margin: 18px 0 0; max-width: none; font-size: 18px; text-wrap: initial; }
   .lp-cta-d { display: block; width: fit-content; margin-top: 30px; }
-  .lp-cta-d .lp-cta { padding: 0 26px; }
+  .lp-cta-d .lp-cta { width: fit-content; min-width: 294px; padding: 0 26px; }
+  .lp-cta-d .lp-proof-links { justify-content: flex-start; }
   .lp-apps-d { display: block; margin-top: 48px; }
   .lp-apps-d ul { justify-content: flex-start; }
   .lp-cta-m, .lp-apps-m { display: none; }

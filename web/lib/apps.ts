@@ -25,7 +25,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(
 
 /** Reads and saves per agent over the last 7 days (successful calls only). */
 async function weekCounts(tx: Db): Promise<Map<string, { reads: number; saves: number }>> {
-  const rows = await tx.query(
+  const rows = await (tx.control ?? tx).query(
     `select agent_id,
             count(*) filter (where tool in ('get_context','search','read'))::int reads,
             count(*) filter (where tool in ('remember','write'))::int saves

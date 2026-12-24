@@ -133,14 +133,14 @@ export async function setTopicStatus(db: Db, p: Principal, topicId: string, stat
 
 export async function renameAgent(db: Db, p: Principal, agentId: string, name: string) {
   const clean = name.replace(/\s+/g, " ").trim().slice(0, 40);
-  const rows = await db.query("update agents set display_name=$1 where account_id=$2 and agent_id=$3 returning agent_id", [clean || null, p.accountId, agentId]);
+  const rows = await (db.control ?? db).query("update agents set display_name=$1 where account_id=$2 and agent_id=$3 returning agent_id", [clean || null, p.accountId, agentId]);
   return rows.length ? { agent_id: agentId, display_name: clean || null } : err("not_found");
 }
 
 export async function renameSpace(db: Db, p: Principal, name: string) {
   const clean = name.replace(/\s+/g, " ").trim().slice(0, 80);
   if (!clean) return err("invalid_input", "name is required");
-  await db.query("update spaces set name=$1 where id=$2", [clean, p.spaceId]);
+  await (db.control ?? db).query("update spaces set name=$1 where id=$2", [clean, p.spaceId]);
   return { name: clean };
 }
 
@@ -151,13 +151,15 @@ export async function deleteAccount(db: Db, p: Principal) {
     "delete from documents where account_id=$1",
     "update topics set parent_id=null where account_id=$1",
     "delete from topics where account_id=$1",
+  ]) await db.query(sql, [p.accountId]);
+  for (const sql of [
     "delete from api_tokens where account_id=$1",
     "delete from agents where account_id=$1",
     "delete from tool_calls where account_id=$1",
     "delete from calls where account_id=$1",
     "delete from spaces where account_id=$1",
     "delete from accounts where id=$1",
-  ]) await db.query(sql, [p.accountId]);
+  ]) await (db.control ?? db).query(sql, [p.accountId]);
   return { deleted: p.accountId };
 }
 

@@ -29,3 +29,8 @@
   /* The Shell's "‹ You" link sits where the mockup puts it: 20px down, on the page's 20px gutter. */
   .workspace-main:has(.settings-page) .m-back { margin: calc(20px + var(--safe-t)) 20px -64px; color: var(--ink-2); }
 }
+
+/* Storage & privacy row when Zero Data Retention is on */
+.zdr-val { display: inline-flex; align-items: center; gap: 6px; color: var(--acc-ink); font-weight: 500; }
+.zdr-val-m { display: none; }
+@media (max-width: 767px) { .zdr-val-x { display: none; } .zdr-val-m { display: inline; } }

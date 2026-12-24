@@ -16,6 +16,7 @@ import { AppMark, NeedHelp, OpenLink, SetupCard, usePhone } from "./steps";
 import { SetupCelebrate } from "./SetupCelebrate";
 import { ClipboardHandoff } from "./ClipboardHandoff";
 import { SetupIntro } from "./SetupIntro";
+import "@/components/storage/zdr.css";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 type Haul = { total: number; byApp: Partial<Record<ConnectApp, number>>; used?: ConnectApp[] };
@@ -150,9 +151,11 @@ function Automatic({ app, children }: { app: ConnectApp; children: ReactNode }) 
  * and opens the next app. Any app can be skipped or opened in any order. A short intro explains the back and forth
  * once, before the first app.
  */
-export function ConnectChecklist({ apps, other, connected: initial, fromAgents, focus, email, introSeen = true, appsDone = [], appsSkipped = [] }: {
+export function ConnectChecklist({ apps, other, connected: initial, fromAgents, focus, email, introSeen = true, appsDone = [], appsSkipped = [], storage = null }: {
   apps: readonly ConnectApp[]; other: string[]; connected: ConnectApp[]; fromAgents: boolean; focus?: ConnectApp; email?: string | null;
   introSeen?: boolean; appsDone?: ConnectApp[]; appsSkipped?: ConnectApp[];
+  /** The member's own Postgres provider when Zero Data Retention is on. */
+  storage?: string | null;
 }) {
   const toast = useToast();
   const [polled, setLive] = useState(initial);
@@ -335,6 +338,9 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
     </header>
     <main className="invite-card wizard-card checklist" id="main">
       <h1>{focused ? `Set up ${APP_NAMES[focused]}` : fromAgents ? "Connect an app" : "Connect your apps"}</h1>
+      {storage && !fromAgents && <div className="ob-head-pill">
+        <span className="zdr-pill" title="Your notes are stored only in your own database"><Icon name="lock" size={13} strokeWidth={2} />Zero Data Retention<span>· {storage}</span></span>
+      </div>}
       {!fromAgents && <div className="wizard-bar setup-bar" role="progressbar" aria-label="Setup progress" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
         <i style={{ transform: `scaleX(${percent / 100})` }} />
       </div>}

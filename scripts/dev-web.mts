@@ -38,6 +38,7 @@ const WITH_WEB = process.argv.includes("--with-web");
 // ---------- DB (mirrors src/db.ts pgliteDb, but keeps the PGlite handle for the socket server) ----------
 const pg = await PGlite.create(undefined, { extensions: { pg_trgm } });
 const wrap = (c: any): Db => ({
+  inTransaction: c !== pg,
   query: async (s, p) => (await c.query(s, p)).rows,
   exec: async (s) => { await c.exec(s); },
   transaction: (fn) => (c.transaction ? c.transaction((t: any) => fn(wrap(t))) : fn(wrap(c))),
@@ -362,7 +363,7 @@ console.log("demo seeded:", JSON.stringify(stats));
 const server = new PGLiteSocketServer({ db: pg, host: "127.0.0.1", port: PORT, maxConnections: 32 });
 await server.start();
 const DATABASE_URL = `postgres://postgres@127.0.0.1:${PORT}/postgres`;
-const webEnv = { DATABASE_URL, PG_POOL_MAX: "1", SESSION_SECRET, WORKOS_CLIENT_ID: "client_dummy", PUBLIC_BASE_URL: `http://localhost:${WEB_PORT}`, ADMIN_EMAILS: "demo@example.com", INVITE_ONLY: "1", INVITE_BYPASS_EMAILS: "" };
+const webEnv = { BYO_DB_ALLOW_LOCAL: "1", BYO_DB_ENCRYPTION_KEY: "ab".repeat(32), DATABASE_URL, PG_POOL_MAX: "1", SESSION_SECRET, WORKOS_CLIENT_ID: "client_dummy", PUBLIC_BASE_URL: `http://localhost:${WEB_PORT}`, ADMIN_EMAILS: "demo@example.com", INVITE_ONLY: "1", INVITE_BYPASS_EMAILS: "" };
 console.log(`\nPostgres (PGlite) on ${DATABASE_URL}  (single PGlite session; run web with PG_POOL_MAX=1)`);
 console.log("cookies: .dev/cookie-{demo,new,pending}.txt plus pending activation screenshot fixtures");
 let child: ChildProcess | null = null;

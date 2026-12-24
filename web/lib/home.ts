@@ -9,7 +9,7 @@ import { entryAuthors } from "./data";
 type AppOf = (agentId: string | null | undefined) => { key: string; name: string } | null;
 
 async function appDirectory(tx: Db): Promise<AppOf> {
-  const rows = await tx.query<{ agent_id: string; client_name: string | null; display_name: string | null }>(
+  const rows = await (tx.control ?? tx).query<{ agent_id: string; client_name: string | null; display_name: string | null }>(
     "select agent_id, client_name, display_name from agents");
   const byId = new Map(rows.map((r) => [r.agent_id, r]));
   return (id) => {
@@ -38,7 +38,7 @@ export interface CrossAppUse { saver: string; readers: string[]; notes: number }
  * or null when it hasn't happened yet.
  */
 export async function crossAppUse(tx: Db, days = 7): Promise<CrossAppUse | null> {
-  const reads = await tx.query<{ agent_client_id: string | null; ids: string[] }>(
+  const reads = await (tx.control ?? tx).query<{ agent_client_id: string | null; ids: string[] }>(
     `select agent_client_id, response->'ids' ids from tool_calls
       where tool in ('get_context','search') and error_code is null and at > now() - make_interval(days => $1)
         and jsonb_typeof(response->'ids') = 'array'`, [days]);

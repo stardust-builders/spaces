@@ -17,7 +17,7 @@ createServer(async (req, res) => {
     res.writeHead(out.status, Object.fromEntries(out.headers));
     res.end(Buffer.from(await out.arrayBuffer()));
   } catch (e) {
-    console.error(e);
+    console.error("HTTP request failed");
     res.writeHead(500).end("internal error");
   }
 }).listen(port, host, () => console.log(`Spaces MCP listening on ${host}:${port} (/mcp)`));

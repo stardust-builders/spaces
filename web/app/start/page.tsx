@@ -13,13 +13,19 @@ import { isSetupStep, suggestedName } from "../../../src/onboarding";
 import { getSetup } from "@/lib/setup";
 import { db } from "@/lib/db";
 import { connectedApps } from "../../../src/connect-status";
+import { cookies } from "next/headers";
+import { STORAGE_INTENT } from "@/lib/storage-intent";
+import { StorageStep } from "@/components/start/StorageStep";
 import "./start.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Connect your apps · Spaces" };
 
-export default async function Start({ searchParams }: { searchParams: Promise<{ step?: string; app?: string; from?: string }> }) {
+export default async function Start({ searchParams }: { searchParams: Promise<{ step?: string; app?: string; from?: string; storage?: string }> }) {
   const query = await searchParams;
+  // "Use your own database" (here or from /security): plain /start keeps the choice across sign-up via a cookie.
+  const plain = !query.step && !query.app && !query.from;
+  const wantsOwn = plain && (query.storage === "byo" || (await cookies()).get(STORAGE_INTENT)?.value === "byo");
   const fromAgents = query.from === "agents";
   const focus = isConnectApp(query.app) ? connectOption(query.app) : undefined;
   const session = await getSession();
@@ -31,7 +37,13 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
     redirect("/join");
   }
   const ctx = await requireCtx("/start");
+  if (wantsOwn && !ctx.storage) {
+    // Members already have a space with notes in it: switching is a verified move in Settings.
+    const progress = await getSetup(session.accountId);
+    if (progress.completed_at || progress.done_at || progress.skipped_at) redirect("/settings/storage");
+  }
   const nextParams = new URLSearchParams();
+  if (wantsOwn) nextParams.set("storage", "byo");
   if (query.step) nextParams.set("step", query.step);
   if (query.app) nextParams.set("app", query.app);
   if (query.from) nextParams.set("from", query.from);
@@ -53,6 +65,9 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
     use: "both", topics: [], agents: [], about: "",
   }, { onlyIfNew: true });
 
+  // Before any app writes a note: choosing your own database now means there's nothing to move later.
+  if (wantsOwn && !ctx.storage) return <StorageStep fromCookie={query.storage !== "byo"} />;
+
   const [setup, live] = await Promise.all([getSetup(session.accountId), connectedApps(db(), session.accountId)]);
   const requestedStep = Number(query.step);
   // 1. Pick the apps you use daily. 5. Add Spaces to each from its own row; rows tick as they connect.
@@ -61,9 +76,9 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
     // From inside the space (Agents, Settings, blind-spot links): one screen listing every supported app, no picker.
     // Signup (no `from`) keeps the picker, then the checklist of the apps picked.
     const saved = { appsDone: setup.apps_done, appsSkipped: setup.apps_skipped };
-    if (fromAgents && requestedStep !== 1) return <ConnectChecklist key={focus ?? "apps"} apps={AGENT_CONNECT_APPS} other={setup.daily?.other ?? []} connected={live} fromAgents focus={focus} email={session.email} {...saved} />;
-    if (requestedStep === 1 || !setup.daily) return <Wizard key="pick" progress={setup} live={live} step={1} />;
-    return <ConnectChecklist apps={DAILY_APPS.filter((app) => setup.daily!.apps.includes(app))} other={setup.daily.other} connected={live} fromAgents={fromAgents} focus={focus} email={session.email}
+    if (fromAgents && requestedStep !== 1) return <ConnectChecklist key={focus ?? "apps"} storage={ctx.storage} apps={AGENT_CONNECT_APPS} other={setup.daily?.other ?? []} connected={live} fromAgents focus={focus} email={session.email} {...saved} />;
+    if (requestedStep === 1 || !setup.daily) return <Wizard key="pick" progress={setup} live={live} step={1} storage={ctx.storage} />;
+    return <ConnectChecklist storage={ctx.storage} apps={DAILY_APPS.filter((app) => setup.daily!.apps.includes(app))} other={setup.daily.other} connected={live} fromAgents={fromAgents} focus={focus} email={session.email}
       introSeen={Boolean(setup.intro_seen_at)} {...saved} />;
   }
   const requestedApp = isConnectApp(query.app) ? connectOption(query.app) : undefined;
@@ -71,5 +86,5 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
   const candidate = isSetupStep(requestedStep) ? requestedStep : requestedApp ? 2 : setup.step ?? 1;
   // The checklist (step 5) needs a daily selection but no single app.
   const step = app ? candidate > 2 && !setup.connected.includes(app) ? 2 : candidate : candidate === 5 && setup.daily ? 5 : 1;
-  return <Wizard key={`${step}:${app ?? ""}`} progress={setup} live={live} app={step === 1 ? undefined : app} step={step} />;
+  return <Wizard key={`${step}:${app ?? ""}`} progress={setup} live={live} app={step === 1 ? undefined : app} step={step} storage={ctx.storage} />;
 }

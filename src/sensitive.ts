@@ -85,7 +85,7 @@ export async function rejectSensitive(db: Db, p: Principal, values: unknown[]) {
     for (const [email] of value.matchAll(EMAIL)) emails.add(email.toLowerCase());
   }
   if (emails.size) {
-    const [owner] = await db.query<{ email: string | null }>("select email from accounts where id=$1", [p.accountId]);
+    const [owner] = await (db.control ?? db).query<{ email: string | null }>("select email from accounts where id=$1", [p.accountId]);
     if (emails.size !== 1 || !emails.has(owner?.email?.toLowerCase() ?? ""))
       return { error: "sensitive", message: "Remove other people's email addresses before saving." };
   }

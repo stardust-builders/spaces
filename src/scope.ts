@@ -1,3 +1,4 @@
+import { external, isStorageError, unseal } from "./storage.js";
 import type { Db } from "./db.js";
 
 /** Tenant scope for one transaction: what row-level security (migration 003) checks. */
@@ -8,7 +9,7 @@ export interface Scope { accountId: string; spaceId: string }
  * so Postgres row-level security confines every statement to this tenant even if a query forgets its
  * filter. Nested calls use a savepoint within the outer transaction.
  */
-export async function scoped<T>(db: Db, s: Scope, fn: (tx: Db) => Promise<T>): Promise<T> {
+export async function controlScope<T>(db: Db, s: Scope, fn: (tx: Db) => Promise<T>): Promise<T> {
   if (!s.accountId || !s.spaceId) throw new Error("scoped(): accountId and spaceId are required");
   const nested = db.inTransaction === true;
   return db.transaction(async (tx) => {
@@ -24,5 +25,29 @@ export async function scoped<T>(db: Db, s: Scope, fn: (tx: Db) => Promise<T>): P
         [prev.role, prev.account ?? "", prev.space ?? ""]);
     }
     return out;
+  });
+}
+
+export async function storageLock(tx: Db, s: Scope, exclusive = false) {
+  const lock = exclusive ? "pg_advisory_xact_lock" : "pg_advisory_xact_lock_shared";
+  await tx.query(`select ${lock}(hashtextextended($1, 13))`, [s.spaceId]);
+}
+
+/** Hold the route stable until both transactions finish. Never fall back on external failure. */
+export function scoped<T>(db: Db, s: Scope, fn: (tx: Db) => Promise<T>): Promise<T> {
+  return controlScope(db, s, async control => {
+    await storageLock(control, s);
+    const [config] = await control.query("select sealed_url, provider from space_storage where space_id=$1", [s.spaceId]);
+    if (!config) return fn(control);
+    try {
+      return await external(unseal(config.sealed_url, s), s, "use", async tx => {
+        tx.control = control;
+        return fn(tx);
+      });
+    } catch (e) {
+      // Lets callers say which database paused without reading the URL again.
+      if (isStorageError(e)) e.provider = config.provider;
+      throw e;
+    }
   });
 }

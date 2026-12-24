@@ -52,7 +52,7 @@ function AppMark({ app }: { app: ConnectApp }) {
 // "Cursor, Grok and ChatGPT"
 const andList = (names: string[]) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
-export function Wizard({ progress, live, app, step }: { progress: SetupProgress; live: ConnectApp[]; app?: ConnectApp; step: SetupStep }) {
+export function Wizard({ progress, live, app, step, storage = null }: { progress: SetupProgress; live: ConnectApp[]; app?: ConnectApp; step: SetupStep; storage?: string | null }) {
   const router = useRouter();
   // Opened from Agents' "Connect": Back returns there, not to the onboarding agent picker.
   const fromAgents = useSearchParams().get("from") === "agents";
@@ -223,6 +223,10 @@ export function Wizard({ progress, live, app, step }: { progress: SetupProgress;
           <button className="btn btn-primary btn-lg" type="button" disabled={pending || !canContinue}
             onClick={() => transition({ action: "select", apps: picked, other_text: otherOn ? otherText : "" }, urlFor(5))}>Continue</button>
         </div>
+        {/* One quiet line, no extra step for the default. Members switch in Settings instead. */}
+        {!fromAgents && (storage
+          ? <p className="ob-store"><Icon name="lock" size={13} />Your notes live in your {storage === "Postgres" ? "own Postgres" : storage} database.</p>
+          : <p className="ob-store"><SpacesMark size={12} />Your notes will be stored by Spaces.<Link href="/start?storage=byo">Use your own database</Link></p>)}
       </>}
       {step === 2 && app && <>
         <h1 tabIndex={-1} ref={title}>Manual setup</h1>

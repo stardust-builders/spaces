@@ -218,11 +218,12 @@ const asLibrarian = (p: Principal): Principal => ({ ...p, actorAccountId: p.acco
 /** New notes (appends by apps or people, not by the librarian) since the space's last finished run. A failed run
  *  waits for new notes too, so a persistent failure can't loop. */
 export async function pendingNotes(tx: Db, p: Principal): Promise<number> {
+  const [last] = await (tx.control ?? tx).query("select max(started_at)::text since from librarian_runs where space_id=$1 and status<>'running'", [p.spaceId]);
   const [r] = await tx.query<{ n: number }>(
     `select count(*)::int n from revisions r
       where r.space_id=$1 and r.change_kind='append' and r.agent_client_id is distinct from $2
-        and r.created_at > coalesce((select max(started_at) from librarian_runs where space_id=$1 and status<>'running'), '-infinity')`,
-    [p.spaceId, LIBRARIAN_AGENT]);
+        and r.created_at > coalesce($3::timestamptz, '-infinity')`,
+    [p.spaceId, LIBRARIAN_AGENT, last.since]);
   return r?.n ?? 0;
 }
 
@@ -251,12 +252,12 @@ function capReached(reason: string, p: Principal, spent: number, cap: number) {
 }
 
 /** Advisory lock keys: one per space (start a run), one for the overall budget (reserve before each model call). */
-const spaceLock = (tx: Db, p: Principal) => tx.query("select pg_advisory_xact_lock(hashtext($1))", [`spaces:librarian:space:${p.spaceId}`]);
+const spaceLock = (tx: Db, p: Principal) => (tx.control ?? tx).query("select pg_advisory_xact_lock(hashtext($1))", [`spaces:librarian:space:${p.spaceId}`]);
 const budgetLock = (tx: Db) => tx.query("select pg_advisory_xact_lock(hashtext('spaces:librarian:budget'))");
 
 /** This space's spend today and this month (UTC). */
 async function spaceSpend(tx: Db, p: Principal): Promise<{ day: number; month: number }> {
-  const [r] = await tx.query<{ usd_day: string; usd_month: string }>(
+  const [r] = await (tx.control ?? tx).query<{ usd_day: string; usd_month: string }>(
     `select coalesce(sum(cost_usd) filter (where started_at >= date_trunc('day', now())),0) usd_day, coalesce(sum(cost_usd),0) usd_month
        from librarian_runs where space_id=$1 and started_at >= date_trunc('month', now())`, [p.spaceId]);
   return { day: Number(r?.usd_day ?? 0), month: Number(r?.usd_month ?? 0) };
@@ -285,13 +286,13 @@ export async function tidy(db: Db, principal: Principal, trigger: Trigger, model
     const pending = await pendingNotes(tx, p);
     if (trigger === "activity" && pending < cfg.minNotes) return { skip: "not_enough_new_notes" } as const;
     if (trigger === "sweep" && pending < 1) return { skip: "nothing_new" } as const;
-    const [busy] = await tx.query("select 1 from librarian_runs where space_id=$1 and status='running' and started_at > now() - interval '10 minutes'", [p.spaceId]);
+    const [busy] = await (tx.control ?? tx).query("select 1 from librarian_runs where space_id=$1 and status='running' and started_at > now() - interval '10 minutes'", [p.spaceId]);
     if (busy) return { skip: "already_running" } as const;
     const spent = await spaceSpend(tx, p);
     if (spent.day >= cfg.spaceDailyUsd) { capReached("space_daily_budget", p, spent.day, cfg.spaceDailyUsd); return { skip: "space_daily_budget" } as const; }
     if (spent.month >= cfg.spaceMonthlyUsd) { capReached("space_monthly_budget", p, spent.month, cfg.spaceMonthlyUsd); return { skip: "space_monthly_budget" } as const; }
     if (!claim) return { skip: null, spent, run: null } as const;
-    const [row] = await tx.query<{ id: number }>(
+    const [row] = await (tx.control ?? tx).query<{ id: number }>(
       "insert into librarian_runs (account_id, space_id, trigger, model) values ($1,$2,$3,$4) returning id", [p.accountId, p.spaceId, trigger, m.name]);
     return { skip: null, spent, run: row } as const;
   });
@@ -342,7 +343,7 @@ export async function tidy(db: Db, principal: Principal, trigger: Trigger, model
     totals.cost += costUsd(m.name, u);
     if (typeof u.cost !== "number") totals.reported = false;
   };
-  const save = (status: "running" | "ok" | "error", error: string | null = null) => scoped(db, p, (tx) => tx.query(
+  const save = (status: "running" | "ok" | "error", error: string | null = null) => scoped(db, p, (tx) => (tx.control ?? tx).query(
     `update librarian_runs set status=$2, finished_at=case when $2='running' then null else now() end, calls=$3, input_tokens=$4, output_tokens=$5,
             cache_read_tokens=$6, cache_write_tokens=$7, cost_usd=$8, refiled=$9, summarized=$10, superseded=$11, topics_created=$12, error=$13,
             cost_reported=$14, topics_reviewed=$15, merged=$16, finished=$17, archived=$18, profile_rebuilt=$19
@@ -640,7 +641,7 @@ type TopicStat = TopicRef & { summary: string; status: string; notes: number; la
 /** A topic review at most once a week per space, and only when there are topics to review. */
 async function reviewDue(db: Db, p: Principal): Promise<boolean> {
   return scoped(db, p, async (tx) => {
-    const [recent] = await tx.query("select 1 from librarian_runs where space_id=$1 and topics_reviewed and started_at > now() - interval '7 days'", [p.spaceId]);
+    const [recent] = await (tx.control ?? tx).query("select 1 from librarian_runs where space_id=$1 and topics_reviewed and started_at > now() - interval '7 days'", [p.spaceId]);
     if (recent) return false;
     const [{ n }] = await tx.query<{ n: number }>("select count(*)::int n from topics where space_id=$1 and kind='user' and status in ('active','paused') and slug<>'inbox'", [p.spaceId]);
     return n >= 2;
@@ -751,7 +752,7 @@ async function profileDue(db: Db, p: Principal): Promise<boolean> {
     if (!d) return false;
     const lib = d.metadata?.librarian;
     if (lib && lib.revision >= d.revision) return false;
-    const [recent] = await tx.query("select 1 from librarian_runs where space_id=$1 and profile_rebuilt and started_at > now() - interval '1 day'", [p.spaceId]);
+    const [recent] = await (tx.control ?? tx).query("select 1 from librarian_runs where space_id=$1 and profile_rebuilt and started_at > now() - interval '1 day'", [p.spaceId]);
     return !recent && profileLines(d.id, d.body).length >= 6;
   });
 }
@@ -870,7 +871,7 @@ export async function sweep(db: Db, opts: { maxSpaces?: number; deadlineMs?: num
   // Before 010 is applied (undefined function, 42883) the app still runs as the owner, so the same query inline works.
   const args = [LIBRARIAN_AGENT, opts.maxSpaces ?? 50];
   const spaces = await db.query<{ account_id: string; space_id: string }>(
-    "select account_id, space_id from librarian_spaces_with_new_notes($1, $2)", args).catch((e) => {
+    "select account_id, space_id from librarian_spaces_with_new_notes($1, $2) union all select * from external_spaces() limit $2", args).catch((e) => {
     if ((e as { code?: string })?.code !== "42883") throw e;
     return db.query<{ account_id: string; space_id: string }>(
       `select s.account_id, s.id space_id from spaces s
