@@ -133,9 +133,9 @@ export const splitTerms = (s: string | undefined, max: number): string[] | undef
   s === undefined ? undefined : s.split(/[,;\n]/).map((x) => x.trim().slice(0, 80)).filter(Boolean).slice(0, max);
 
 export const DESCRIPTIONS = {
-  get_context: "Use for the user’s saved projects, plans, people, or preferences. Use one call, then search only for a missing detail. Coverage states what was returned. Omit task for an overview.",
+  get_context: "Use for the user’s saved projects, plans, people, or preferences. Use one call, then search only for a missing detail. Coverage states what was returned. Omit task for an overview. Save new durable facts with remember.",
   search: "Use to find the user's saved notes that get_context didn't cover, or to retrieve them in full. Searches by words with typo tolerance and optional extra keywords. An empty query lists documents. The ids parameter returns full notes or documents by note ID, document ID or path. Unknown IDs return not_found.",
-  remember: "Saves one durable fact, decision or preference the user states or asks to keep. Keep it short and self-contained. Skip progress, changelogs, duplicates, IDs, app settings and routines, credentials, account numbers and others’ contact details. Use replaces_id for updates.",
+  remember: "Saves one durable fact, decision, preference or setup the user shares, decides or asks to keep. Save it right away, without waiting to be asked. Keep it short and self-contained. Skip progress, changelogs, duplicates, IDs, an app’s own settings, credentials, account numbers and others’ contact details. Use replaces_id for updates.",
   write: "Use to edit a topic or document the user asks to change. Keep one durable fact, decision, preference or result per note. Skip progress, duplicates, IDs, credentials, account numbers and others’ contacts. Updates require expected_revision.",
 } as const;
 
@@ -199,7 +199,7 @@ function registerTools(server: McpServer, tool: (name: string, handler: ToolHand
     title: "Remember",
     description: DESCRIPTIONS.remember,
     inputSchema: {
-      note: z.string().max(2000).describe("One short, self-contained fact, decision or preference the user states or asks to keep"),
+      note: z.string().max(2000).describe("One short, self-contained fact, decision, preference or setup the user shares, decides or asks to keep"),
       topic: z.string().min(1).max(80).describe("Where it belongs: a topic slug from get_context's Topics list, a new lowercase-kebab slug for a new subject (e.g. 'kitchen-renovation'), or 'profile' for a preference about the user"),
       kind: z.enum(KINDS as [string, ...string[]]).optional().describe(KINDS.join(" | ") + " (default: note)"),
       stance: z.enum(["proposed", "confirmed"]).optional().describe("'confirmed' if the user stated/approved it; default 'proposed' (your inference)"),
@@ -208,9 +208,9 @@ function registerTools(server: McpServer, tool: (name: string, handler: ToolHand
       keywords: termList(12, "Optional search terms, comma-separated: synonyms, translations (Hebrew↔English etc.), names"),
       also_topics: z.array(z.string().max(80)).max(2).optional().describe("Optional: up to 2 other existing topic slugs this note is also about (e.g. a dinner that is both 'family' and 'job-search'). Saved once, found from each."),
     },
-    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
-    // Activity prototype: save at checkpoints, so skip Claude Code's ToolSearch step for remember too.
-    ...(ACTIVITY ? { _meta: { "anthropic/alwaysLoad": true } } : {}),
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    // Load remember up front in Claude Code alongside get_context so saving does not require a ToolSearch round-trip.
+    _meta: { "anthropic/alwaysLoad": true },
   }, tool("remember", (tx, p, { at: _at, ...a }) => remember(tx, p, a)));
 
   if (writeToolEnabled()) server.registerTool("write", {

@@ -62,7 +62,7 @@ describe("MCP over Streamable HTTP", () => {
       expect(title, name).toMatch(/\S/);
       expect(annotations, name).toMatchObject({
         readOnlyHint: readOnly,
-        destructiveHint: !readOnly,
+        destructiveHint: name === "write",
         idempotentHint: readOnly,
         openWorldHint: false,
       });
@@ -357,7 +357,7 @@ describe("tool descriptions and server instructions", () => {
     for (const word of ["Spaces", "get_context", "search", "remember", "secrets"]) expect(head).toContain(word);
     expect(head).toContain("Never save or send the full conversation, chat history or transcripts.");
     for (const text of [head, DESCRIPTIONS.remember]) {
-      expect(text).toContain("the user states or asks to keep");
+      expect(text).toContain("the user shares, decides or asks to keep");
       expect(text).toContain("self-contained");
     }
     expect(head).toContain("ask before every save");

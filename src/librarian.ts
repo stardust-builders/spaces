@@ -795,7 +795,7 @@ The test for every note: would one of the person's AI apps give a worse answer n
 - changelog: a record that something was merged, shipped, deployed, released or fixed, or mostly commit, PR, file, port or version details.
 - progress: status, next steps or waiting-for on work, older than 7 days.
 - approval: a one-time go-ahead or no-go for a single task ("approved running the eval tonight", "no email about this update").
-- setting: an app's settings, machine setup steps, or a routine an app runs on a schedule (a weekly brief, a daily reminder), even when worded as what the person wants. The app that runs it already has it.
+- setting: an app's own settings, step-by-step install commands, or a routine an app runs on a schedule (a weekly brief, a daily reminder), even when worded as what the person wants. The app that runs it already has it. What runs where (a bridge on their laptop, a home server) is memory: keep it.
 - trivia: a detail that wouldn't change any answer an AI gives the person, such as a favorite drink with nothing planned around it.
 - test: placeholder or test text.
 

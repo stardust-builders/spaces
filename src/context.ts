@@ -323,7 +323,7 @@ function coverageLine(covered: { topic: TopicRow; listed: number; total: number;
   const followup = excerpts ? "Some notes are excerpted. Fetch a note by ID for missing details." : "Search only for a missing detail.";
   if (!covered.length) return anything
     ? `**Coverage:** profile and best matches. ${followup}`
-    : "**Coverage:** no matching notes. Search only for a specific name if needed.";
+    : "**Coverage:** no matching notes. Search only for a specific name if needed. If the user shares durable context, save it with remember.";
   const say = covered.map(({ topic, listed, total, more }) => {
     if (more) return `a selection from the newest 200 notes in \`${topic.slug}\` (older notes exist)`;
     if (listed === total && total && !excerpts) return `every current note in \`${topic.slug}\``;

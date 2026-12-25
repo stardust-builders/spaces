@@ -3,7 +3,7 @@ import { IMPORT_REQUEST } from "./import-prompt";
 
 export const WEB_URL = canonicalWebUrl(process.env.NEXT_PUBLIC_WEB_URL);
 export const MCP_URL = process.env.NEXT_PUBLIC_MCP_URL || DEFAULT_MCP_URL;
-export const SPACE_INSTRUCTION = "Check Spaces when I ask about my work, plans, people or preferences. Save durable facts I state or ask to keep, and tell me what you saved.";
+export const SPACE_INSTRUCTION = "Check Spaces when I ask about my work, plans, people or preferences. Save durable facts, decisions and setups I share right away, and tell me what you saved.";
 
 /** For apps with no custom-instructions setting (Muse, Grok Bot): sent in a chat so the app keeps it in its own memory. */
 export const CHAT_INSTRUCTION = `Please remember this instruction for future chats: ${SPACE_INSTRUCTION}`;
@@ -18,7 +18,7 @@ export const INSTRUCTION_SETTINGS = {
 /** "Connect your agent" copies this one prompt; it works in any app (see the Onboarding and Rules plan, Change 5). */
 export const BOOTSTRAP_BLOCK = `Spaces is my shared memory across AI apps.
 - Look up saved notes with Spaces get_context or search when I ask about my work, projects, plans, people or preferences. Skip Spaces for unrelated general questions.
-- Save durable facts, decisions and preferences I state or ask to keep with Spaces remember. Save one fact per note and tell me in one line what you saved. If I ask you to ask first, ask before every save.
+- Save durable facts, decisions, preferences and setups I share or ask to keep with Spaces remember, right away without waiting to be asked. Save one fact per note and tell me in one line what you saved. If I ask you to ask first, ask before every save.
 - If a note updates an older one, pass its ID as replaces_id. Never save secrets or sensitive personal data.`;
 /** Grok only: Grok can add a custom MCP connector from a chat, and its main agent can add it for the person's other
  *  Grok agents too (Michael, 2026-11-30). Claude and ChatGPT can't, so they get settings steps instead. Using Spaces
