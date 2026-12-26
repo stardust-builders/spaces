@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SpacesMark } from "@/components/Brand";
-import { SignOutButton } from "@/components/ui/client";
+import { SignedInAccount } from "./SignedInAccount";
 
 /** Join / activate frame: mockup D1/M1. Logo top-left, the form centered (bottom on phones), terms underneath.
  *  Someone signed in but waiting for a code sees who they are under the form, so the header stays as designed. */
@@ -12,10 +12,7 @@ export function InviteShell({ account, signOutTo = "/activate", children }: { ac
       </header>
       <main id="main" className="invite-card">
         {children}
-        {account !== undefined && <div className="invite-account">
-          {account ? <>Signed in as <strong>{account}</strong>. </> : null}
-          <SignOutButton className="invite-signout" next={signOutTo}>{account ? "Not you?" : "Sign out"}</SignOutButton>
-        </div>}
+        {account !== undefined && <SignedInAccount email={account} next={signOutTo} />}
       </main>
       <p className="invite-terms">By continuing you agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy</Link>.</p>
     </div>

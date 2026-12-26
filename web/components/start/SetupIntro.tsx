@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SignedInAccount } from "@/components/invites/SignedInAccount";
 import { APP_NAMES, type ConnectApp } from "../../../src/connect-apps";
 import { SpacesMark } from "@/components/Brand";
 import { Icon } from "@/components/ui/Icon";
@@ -15,7 +16,7 @@ const WIRES = [
   "M280 56 V94 C280 147 212 118 212 180 V202",
 ];
 
-export function SetupIntro({ apps, onStart }: { apps: readonly ConnectApp[]; onStart: () => void }) {
+export function SetupIntro({ apps, onStart, email }: { apps: readonly ConnectApp[]; onStart: () => void; email?: string | null }) {
   const shown = [...apps, "chatgpt", "claude", "grok"].filter((app, i, all) => all.indexOf(app) === i).slice(0, 3) as ConnectApp[];
   const first = apps[0];
 
@@ -24,6 +25,7 @@ export function SetupIntro({ apps, onStart }: { apps: readonly ConnectApp[]; onS
       <Link className="invite-logo" href="/"><SpacesMark size={22} /><span>Spaces</span></Link>
       <button type="button" className="wizard-skip-link setup-text-btn" onClick={onStart}>Skip</button>
     </header>
+    <SignedInAccount email={email} />
     <main className="invite-card wizard-card setup-intro" id="main">
       <h1>Set up once.<br />Then it just works.</h1>
       <div className="setup-stage" aria-hidden="true">

@@ -20,7 +20,7 @@ export default async function Activate({ searchParams }: { searchParams: Promise
     if (takeParam(params.joined) !== "1" || !session.activationApp) redirect("/space");
     const app = connectedApp("", session.activationApp);
     return (
-      <InviteShell account={session.email}>
+      <InviteShell account={session.email} signOutTo="/">
         <h1>You’re in</h1>
         <p className="invite-intro">Your space is ready. Go back to {session.activationApp} and ask your question again.</p>
         <div className="invite-choices invite-next">

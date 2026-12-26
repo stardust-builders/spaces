@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SignedInAccount } from "@/components/invites/SignedInAccount";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { APP_NAMES, matchApp, type ConnectApp } from "../../../src/connect-apps";
 
@@ -321,7 +322,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
     }
   }
 
-  if (intro) return <SetupIntro apps={visible} onStart={startSetup} />;
+  if (intro) return <SetupIntro apps={visible} onStart={startSetup} email={email} />;
 
   const stageOf = (app: ConnectApp): Stage => !live.includes(app) ? 1
     : doneApps.includes(app) || (haul?.byApp[app] ?? 0) > 0 || haul?.used?.includes(app) || fillSkipped.includes(app) ? 3 : 2;
@@ -336,6 +337,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
       {fromAgents ? <Link className="wizard-skip-link" href="/space/agents">Back to Apps</Link>
         : <Link className="wizard-skip-link" href="/start?step=1">Change apps</Link>}
     </header>
+    <SignedInAccount email={email} />
     <main className="invite-card wizard-card checklist" id="main">
       <h1>{focused ? `Set up ${APP_NAMES[focused]}` : fromAgents ? "Connect an app" : "Connect your apps"}</h1>
       {storage && !fromAgents && <div className="ob-head-pill">

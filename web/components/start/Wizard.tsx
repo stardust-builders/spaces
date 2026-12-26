@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SignedInAccount } from "@/components/invites/SignedInAccount";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { APP_NAMES, DAILY_APPS, connectOption, isConnectApp, isOfficialApp, isPublicDailyApp, type ConnectApp } from "../../../src/connect-apps";
@@ -51,7 +52,7 @@ function AppMark({ app }: { app: ConnectApp }) {
 // "Cursor, Grok and ChatGPT"
 const andList = (names: string[]) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
-export function Wizard({ progress, live, app, step, storage = null }: { progress: SetupProgress; live: ConnectApp[]; app?: ConnectApp; step: SetupStep; storage?: string | null }) {
+export function Wizard({ progress, live, app, step, email, storage = null }: { progress: SetupProgress; live: ConnectApp[]; app?: ConnectApp; step: SetupStep; email: string | null; storage?: string | null }) {
   const router = useRouter();
   // Opened from Agents' "Connect": Back returns there, not to the onboarding agent picker.
   const fromAgents = useSearchParams().get("from") === "agents";
@@ -190,6 +191,7 @@ export function Wizard({ progress, live, app, step, storage = null }: { progress
       <Link className="invite-logo" href="/"><SpacesMark size={22} /><span>Spaces</span></Link>
       {fromAgents && <Link className="wizard-skip-link" href="/space/agents">Cancel</Link>}
     </header>
+    <SignedInAccount email={email} />
     <main className="invite-card wizard-card" id="main">
       {step > 1 && step < 5 && <div className="wizard-top">
         <button className="btn btn-ghost" type="button" onClick={back} disabled={pending}><Icon name="chevronLeft" size={16} />Back</button>

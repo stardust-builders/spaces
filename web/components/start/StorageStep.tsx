@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SignedInAccount } from "@/components/invites/SignedInAccount";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SpacesMark } from "@/components/Brand";
@@ -8,7 +9,7 @@ import { DatabaseSetup } from "@/components/storage/DatabaseSetup";
 import { clearStorageIntent, testStorage, moveToOwnStorage } from "@/app/start/storage-actions";
 
 /** Onboarding, for people who asked for their own database: it's tested before anything moves. Spaces Hosted is one tap away. */
-export function StorageStep({ fromCookie }: { fromCookie: boolean }) {
+export function StorageStep({ fromCookie, email }: { fromCookie: boolean; email: string | null }) {
   const router = useRouter();
   const [busy, setBusy] = useState<"use" | "leave" | null>(null);
   const [message, setMessage] = useState("");
@@ -41,6 +42,7 @@ export function StorageStep({ fromCookie }: { fromCookie: boolean }) {
       <Link className="invite-logo" href="/"><SpacesMark size={22} /><span>Spaces</span></Link>
       <button type="button" className="wizard-skip-link" onClick={keepHosted} disabled={!!busy}>Back</button>
     </header>
+    <SignedInAccount email={email} />
     <main className="invite-card wizard-card ob-storage" id="main">
       <h1 tabIndex={-1} ref={title}>Use your own database</h1>
       <p className="invite-intro">Spaces never stores your notes. You can switch later.</p>
