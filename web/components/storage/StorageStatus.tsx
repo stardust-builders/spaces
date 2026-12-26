@@ -52,20 +52,20 @@ export function SidebarStorage({ provider }: { provider: string }) {
 
   const status = checking && !health ? "Checking…"
     : down ? noAnswer(health!.failed as StorageStage)
-    : health ? `Connected · checked just now` : failed ? "Couldn’t check right now" : "Connected";
+    : health ? "Connected" : failed ? "Couldn’t check right now" : "Connected";
 
   return <div className="zdr-side-wrap" ref={wrap}>
     <button type="button" className={`zdr-side${open ? " is-open" : ""}`} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
       <span className="zdr-side-ic" aria-hidden="true"><Icon name="lock" size={15} strokeWidth={1.9} /></span>
       <span className="grow">
         <b>Zero Data Retention</b>
-        <small><i className={`zdr-dot${down ? " warn" : ""}`} aria-hidden="true" />{own(provider)} · {down ? "not answering" : "connected"}</small>
+        <small><i className={`zdr-dot${down ? " warn" : ""}`} aria-hidden="true" />{own(provider)} {down ? "isn’t answering" : "is connected"}</small>
       </span>
       <Icon name="chevronRight" size={15} />
     </button>
     {open && <div className="zdr-pop" id={id} role="dialog" aria-label="Zero Data Retention">
       <div className="zdr-pop-h">
-        <span className="ob-tile dark" aria-hidden="true"><Icon name="lock" size={16} /></span>
+        <span className="zdr-side-ic" aria-hidden="true"><Icon name="lock" size={16} /></span>
         <div>
           <b>Zero Data Retention</b>
           <small className={down ? "is-down" : undefined} role="status">
@@ -75,7 +75,7 @@ export function SidebarStorage({ provider }: { provider: string }) {
       </div>
       <p>Your notes live only in {provider === "Postgres" ? "your own Postgres" : `your ${provider}`} database. Spaces keeps no copy.</p>
       <dl>
-        <div><dt>Database</dt><dd>{provider}{health?.database ? ` · ${health.database}` : ""}</dd></div>
+        <div><dt>Database</dt><dd>{health?.database || provider}</dd></div>
         {health?.region && <div><dt>Region</dt><dd>{health.region}</dd></div>}
         <div><dt>Response</dt><dd>{health?.ms != null ? `${health.ms} ms` : checking ? "…" : "—"}</dd></div>
       </dl>

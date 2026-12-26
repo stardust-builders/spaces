@@ -4,8 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { searchNotes } from "@/app/space/actions";
-import { Icon, AgentIcon } from "@/components/ui";
-import { ago } from "@/lib/format";
+import { Icon, SavedBy } from "@/components/ui";
 import type { NoteCard } from "@/lib/notes";
 
 type RecentNote = Pick<NoteCard, "id" | "href" | "title" | "topic" | "who" | "at">;
@@ -111,15 +110,15 @@ export function SearchDialog({ account, dialog }: { account: string; dialog: Rea
           onChange={(event) => { setQ(event.target.value); setData(null); setError(false); setIndex(0); }} />
         <button className="btn btn-ghost btn-icon" type="button" aria-label="Close search" onClick={() => dialog.current?.close()}><Icon name="x" /></button>
       </header>
-      {!term && <p className="search-caption">{recent.length ? "Recently opened" : "Find a note by its title or by words in it."}</p>}
+      {!term && recent.length > 0 && <p className="search-caption">Recently opened</p>}
       {term && !links.length && <p className="search-caption" role="status">{error ? "Search couldn’t load. Try again."
-        : !data ? "Searching…" : "No notes match. Try other words, since your apps may have phrased it differently."}</p>}
+        : !data ? "Searching…" : "No notes match. Try other words."}</p>}
       <ul id="search-results" role="listbox" aria-label="Matches">
         {notes.map((note, i) => <li key={note.href} role="option" id={`search-row-${i}`} aria-selected={i === index}>
           <Link href={note.href} onClick={() => dialog.current?.close()}>
             <b><Highlight text={note.title} query={term} /></b>
             {"snippet" in note && typeof note.snippet === "string" && <span className="search-snippet"><Highlight text={note.snippet} query={term} /></span>}
-            <small>{note.topic} <span>·</span> <AgentIcon kind={note.who.kind} size="sm" /> {note.who.name} <span>·</span> {ago(note.at)}</small>
+            <small><span className="search-topic">{note.topic}</span><SavedBy who={note.who} at={note.at} /></small>
           </Link>
         </li>)}
         {topics.map((topic, i) => <li key={topic.href} role="option" id={`search-row-${notes.length + i}`} aria-selected={notes.length + i === index}>

@@ -285,6 +285,28 @@ export function OverflowActions({ items, label = "More actions", align, up }: { 
   );
 }
 
+/* ---------------------------------------------------------------- tip */
+/** A label with a secondary explanation one tap away (works on touch, unlike a title tooltip). */
+export function TipLabel({ children, tip, about }: { children: ReactNode; tip: ReactNode; about: string }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const id = useId();
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: PointerEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", off);
+    document.addEventListener("keydown", off);
+    return () => { document.removeEventListener("pointerdown", off); document.removeEventListener("keydown", off); };
+  }, [open]);
+  return <div className="tip-row" ref={root}>
+    {children}
+    <button type="button" className="tip-btn" aria-label={about} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}><Icon name="info" size={16} /></button>
+    <span id={id} role="status">{open && <span className="tip-bubble">{tip}</span>}</span>
+  </div>;
+}
+
 /* ---------------------------------------------------------------- copy */
 export function CopyButton({ text, label = "Copy", copiedLabel = "Copied", className = "btn btn-secondary btn-sm", icon = true, ariaLabel }: { text: string; label?: string; copiedLabel?: string; className?: string; icon?: boolean; ariaLabel?: string }) {
   const [copied, setCopied] = useState(false);

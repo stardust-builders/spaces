@@ -11,14 +11,14 @@ export function ActivityFilters({ agents, topics, agent, topic }: { agents: { id
   return (
     <form className="filters" role="search" aria-label="Filter activity" onSubmit={(e) => e.preventDefault()}>
       <div className="field">
-        <label htmlFor="f-agent">Agent</label>
+        <label className="sr" htmlFor="f-agent">App</label>
         <select id="f-agent" className="select" value={agent} onChange={(e) => go(e.target.value, topic)}>
-          <option value="">All agents</option>
+          <option value="">All apps</option>
           {agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
       </div>
       <div className="field">
-        <label htmlFor="f-topic">Topic</label>
+        <label className="sr" htmlFor="f-topic">Topic</label>
         <select id="f-topic" className="select" value={topic} onChange={(e) => go(agent, e.target.value)}>
           <option value="">All topics</option>
           {topics.map((t) => <option key={t.slug} value={t.slug}>{t.title}</option>)}

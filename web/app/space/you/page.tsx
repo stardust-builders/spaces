@@ -1,37 +1,25 @@
 import Link from "next/link";
 import { requireCtx, inSpace } from "@/lib/space";
 import { profileView, type ProfileFact } from "@/lib/profile-view";
-import { shortDate, agoShort } from "@/lib/format";
-import { Icon } from "@/components/ui/Icon";
+import { Chevron, Icon, SavedBy, ShowMore } from "@/components/ui";
 import { YouAdd } from "@/components/space/YouAdd";
 import "../you.css";
 
 export const metadata = { title: "You · Spaces" };
 
-const COLOR: Record<string, string> = { claude: "#d97757", "claude-code": "#d97757", chatgpt: "#0f7a62", grok: "#1d2b28", cursor: "#4a5a8a" };
-
-function when(at: string) {
-  const days = (Date.now() - new Date(at).getTime()) / 86400e3;
-  return days < 7 ? agoShort(at) : shortDate(at);
-}
-
 /** Each group shows its newest few; the rest open in place so the page stays short. */
-const SHOWN = 4;
+const SHOWN = 3;
 const fact = (f: ProfileFact) => <Link key={f.id} href={f.href} className="you-fact">
-  {f.text}
-  <span className="you-src"><i style={{ background: COLOR[f.kind] ?? "#b5ad9f" }} />{f.at ? `${f.who} · ${when(f.at)}` : f.who}</span>
+  <span className="grow">{f.text}<SavedBy who={{ kind: f.kind, name: f.who }} at={f.at} /></span><Chevron />
 </Link>;
 
 function Group({ label, facts }: { label: string; facts: ProfileFact[] }) {
   if (!facts.length) return null;
   return <section className="you-sec">
-    <h2 className="you-lbl">{label}</h2>
-    <div className="you-card">
+    <h2 className="group-label">{label}</h2>
+    <div className="list-card">
       {facts.slice(0, SHOWN).map(fact)}
-      {facts.length > SHOWN && <details className="you-more">
-        <summary>Show all {facts.length}</summary>
-        {facts.slice(SHOWN).map(fact)}
-      </details>}
+      {facts.length > SHOWN && <ShowMore>{facts.slice(SHOWN).map(fact)}</ShowMore>}
     </div>
   </section>;
 }
@@ -43,22 +31,15 @@ export default async function You() {
   const empty = !v.work.length && !v.know.length;
   return <div className="you-page">
     <header className="you-head">
-      <span className="you-avatar" aria-hidden="true">{first[0]?.toUpperCase()}</span>
-      <span className="you-who"><h1>{first}</h1><small>Every app reads this first</small></span>
+      <h1>{first}</h1>
       <Link href="/space/settings" aria-label="Settings" className="you-gear"><Icon name="settings" size={22} /></Link>
     </header>
-    {v.fields.length > 0 && <section className="you-sec">
-      <h2 className="you-lbl">Basics</h2>
-      <div className="you-card">
-        {v.fields.map((f) => <Link key={f.label} href={v.href!} className="you-kv"><span>{f.label}</span><span>{f.value}</span></Link>)}
-      </div>
+    {v.fields.length > 0 && <section className="list-card" aria-label="About you">
+      {v.fields.map((f) => <Link key={f.label} href={v.href!} className="you-kv"><span>{f.label}</span><span>{f.value}</span><Chevron /></Link>)}
     </section>}
-    <Group label="How they should work with you" facts={v.work} />
-    <Group label="What they know" facts={v.know} />
-    {empty && <div className="you-card"><p className="you-empty">Nothing yet. When an app learns something about you, it shows up here.</p></div>}
-    <section className="you-sec">
-      <YouAdd />
-      <p className="you-privacy"><Icon name="lock" size={16} /><span>Tap anything to fix it or forget it. Passwords, health details and account numbers are never saved. <Link href="/settings/storage">Storage &amp; privacy</Link></span></p>
-    </section>
+    <Group label="Your preferences" facts={v.work} />
+    <Group label="Facts about you" facts={v.know} />
+    {empty && <p className="you-empty">What your apps learn about you shows up here.</p>}
+    <YouAdd />
   </div>;
 }

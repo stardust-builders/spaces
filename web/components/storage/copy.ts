@@ -33,7 +33,7 @@ export function probeChecks(r: ProbeResult): Check[] {
   const failedAt = r.failed ? GROUPS.findIndex((stages) => stages.includes(r.failed!)) : -1;
   const state = (i: number): CheckState => failedAt === -1 || i < failedAt ? "ok" : i === failedAt ? "bad" : "todo";
   const name = r.provider === "Postgres" ? "your database" : r.provider;
-  const where = [r.region, r.ms !== null ? `${r.ms} ms` : null].filter(Boolean).join(" · ");
+  const where = [r.region, r.ms !== null ? `${r.ms} ms` : null].filter(Boolean).join(", ");
   const hint = r.failed ? fixFor(r.failed) : undefined;
   const row = (i: number, label: string, ok: string, bad: string): Check =>
     ({ label, state: state(i), detail: state(i) === "ok" ? ok : state(i) === "bad" ? bad : "Not checked", hint: state(i) === "bad" ? hint : undefined });

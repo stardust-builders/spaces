@@ -21,7 +21,7 @@ export function RenameAgent({ id, name }: { id: string; name: string }) {
 export function RenameSpace({ name }: { name: string }) {
   return (
     <ActionForm action={renameSpace} className="field">
-      <label htmlFor="space-name">Space name</label>
+      <label className="sr" htmlFor="space-name">Space name</label>
       <div className="input-row">
         <input id="space-name" name="name" className="input" defaultValue={name} maxLength={80} required />
         <SubmitButton>Save</SubmitButton>
@@ -37,12 +37,11 @@ export function NewKey() {
   return (
     <div>
       <form className="field" onSubmit={async (e) => { e.preventDefault(); const r = await run(createKey, formOf({ label })); if (r?.token) { setToken(r.token); setLabel(""); } }}>
-        <label htmlFor="key-label">Label</label>
+        <label htmlFor="key-label">Key name</label>
         <div className="input-row">
-          <input id="key-label" className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. claude-code-laptop" maxLength={40} aria-describedby="key-label-hint" />
+          <input id="key-label" className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. claude-code-laptop" maxLength={40} />
           <button className="btn btn-primary" disabled={pending}>{pending ? <span className="spin" aria-hidden="true" /> : <Icon name="plus" size={16} />}Create key</button>
         </div>
-        <span className="hint" id="key-label-hint">So you recognise it later. Keys expire after 90 days.</span>
       </form>
       {token && <TokenBox token={token} onDone={() => setToken(null)} />}
     </div>
@@ -78,8 +77,8 @@ export function KeyActions({ id, label }: { id: string; label: string }) {
 
 export function DeleteAccount() {
   return (
-    <ConfirmAction action={deleteAccount} fields={{}} phrase="delete my account" trigger="Delete account…" triggerClass="btn btn-danger" triggerIcon="trash"
+    <ConfirmAction action={deleteAccount} fields={{}} phrase="delete my account" trigger="Delete account" triggerClass="btn btn-danger" triggerIcon="trash"
       title="Delete your account?" confirmLabel="Delete everything"
-      body="Your account, your space, every page, all history, agents, access keys and logs are deleted permanently. Connected agents lose access. Export first if you want a copy." />
+      body="Your account, your space, every page, all history, apps, access keys and logs are deleted permanently. Connected apps lose access." />
   );
 }

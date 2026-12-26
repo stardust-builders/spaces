@@ -1,36 +1,24 @@
-.settings-page { display: flex; flex-direction: column; gap: 28px; width: 100%; max-width: 640px; padding: 44px 64px 96px; box-sizing: border-box; }
-.settings-page h1 { margin: 0; font: 400 34px/1.1 var(--serif); letter-spacing: -0.01em; color: var(--ink); }
-.settings-page section { display: flex; flex-direction: column; gap: 12px; }
-.settings-page h2 { margin: 0; font: 500 13px/1 var(--sans); letter-spacing: .02em; color: var(--mut); text-transform: uppercase; }
-.st-card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
-.st-row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border: 0; border-top: 1px solid #efe9df; background: none; width: 100%; box-sizing: border-box; color: var(--ink); font: 400 16px var(--sans); text-decoration: none; text-align: left; cursor: pointer; }
-.st-card > :first-child, .st-card > details:first-child > summary { border-top: 0; min-height: 56px; }
-.st-card > * + .st-row, .st-card > * + details > .st-row { min-height: 57px; }
-.st-row:hover { color: var(--ink); background: #faf6ef; }
+.settings-page { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 640px; padding: 44px 64px 96px; }
+.settings-page h1 { margin: 0 0 4px; font: 400 34px/1.1 var(--serif); letter-spacing: -.01em; color: var(--ink); }
+/* Rows inside a .list-card (Settings, Storage & privacy). */
+.st-row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; background: none; width: 100%; color: var(--ink); font: 400 16px var(--sans); text-decoration: none; text-align: left; cursor: pointer; }
+.st-row:hover { color: var(--ink); background: var(--white); }
 .st-static { cursor: default; }
 .st-static:hover { background: none; }
 .st-grow { flex: 1; min-width: 0; }
 .st-val { font-size: 15px; color: var(--mut); text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-val.is-warn { color: var(--warn); }
 .st-chev { display: inline-flex; flex: none; transition: transform .15s; }
 .st-chev.st-open, details[open] > summary .st-chev { transform: rotate(90deg); }
-.st-who, .st-card > .st-who:first-child { min-height: 64px; }
-.st-avatar { width: 40px; height: 40px; border-radius: 50%; background: #e7eee8; display: grid; place-items: center; font: 500 16px/1 var(--sans); color: #23433f; flex: none; }
+.st-who { min-height: 68px; }
 .st-who b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.st-who small { display: block; font-size: 13px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-who small { display: block; margin-top: 2px; font-size: 14px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .st-edit { padding: 4px 16px 16px; }
-.st-card details > summary { list-style: none; }
-.st-card details > summary::-webkit-details-marker { display: none; }
-.st-detail { padding: 0 16px 16px; font-size: 14px; color: var(--mut); line-height: 1.5; }
-.st-signout { justify-content: center; font-weight: 500; }
-.st-delete { align-self: center; min-height: 44px; display: inline-flex; align-items: center; padding: 0 12px; border: 0; background: none; font: 400 14px var(--sans); color: var(--bad); cursor: pointer; }
-.st-bottom { display: flex; justify-content: center; }
-@media (max-width: 767px) {
-  .settings-page { padding: calc(72px + var(--safe-t)) 20px 32px; max-width: none; }
-  /* The Shell's "‹ You" link sits where the mockup puts it: 20px down, on the page's 20px gutter. */
-  .workspace-main:has(.settings-page) .m-back { margin: calc(20px + var(--safe-t)) 20px -64px; color: var(--ink-2); }
-}
-
-/* Storage & privacy row when Zero Data Retention is on */
-.zdr-val { display: inline-flex; align-items: center; gap: 6px; color: var(--acc-ink); font-weight: 500; }
-.zdr-val-m { display: none; }
-@media (max-width: 767px) { .zdr-val-x { display: none; } .zdr-val-m { display: inline; } }
+.list-card > .st-edit { border-top: 0; }
+.list-card details > summary { list-style: none; }
+.list-card details > summary::-webkit-details-marker { display: none; }
+.st-usage { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 0 16px 16px; font-size: 14px; }
+.st-usage dt { color: var(--mut); }
+.st-usage dd { text-align: right; }
+.st-delete, .st-delete:hover { color: var(--bad); }
+@media (max-width: 767px) { .settings-page { padding: calc(48px + var(--safe-t)) 20px 32px; max-width: none; } }

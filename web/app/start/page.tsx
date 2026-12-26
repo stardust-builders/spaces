@@ -40,7 +40,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
   if (wantsOwn && !ctx.storage) {
     // Members already have a space with notes in it: switching is a verified move in Settings.
     const progress = await getSetup(session.accountId);
-    if (progress.completed_at || progress.done_at || progress.skipped_at) redirect("/settings/storage");
+    if (progress.completed_at || progress.done_at || progress.skipped_at) redirect("/settings/storage?connect=1");
   }
   const nextParams = new URLSearchParams();
   if (wantsOwn) nextParams.set("storage", "byo");

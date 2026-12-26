@@ -9,7 +9,7 @@ export const metadata = { title: "Activity · Spaces" };
 
 export default async function Activity({ searchParams }: { searchParams: Promise<{ agent?: string; topic?: string; more?: string }> }) {
   const q = await searchParams;
-  const limit = q.more ? 300 : 100;
+  const limit = q.more ? 300 : 30;
   const c = await requireCtx();
   const d = await inSpace(c, async (tx) => {
     const who = await agentDirectory(tx);
@@ -28,47 +28,44 @@ export default async function Activity({ searchParams }: { searchParams: Promise
   const filtered = !!(q.agent || q.topic);
   return (
     <>
-      <PageHeader title="Activity" description="Everything your agents saved and changed, newest first. Lookups are summarised per day." />
+      <PageHeader title="Activity" />
       {d.access && <AccessLog {...d.access} />}
       <ActivityFilters agents={d.agents.map((a) => ({ id: a.id, name: a.name })).concat([{ id: "web", name: "You (web)" }])}
         topics={[{ slug: "profile", title: "Profile" }, ...d.topics.map((t: any) => ({ slug: t.slug, title: t.slug === "inbox" ? "Unsorted" : t.title }))]} agent={q.agent ?? ""} topic={q.topic ?? ""} />
       {!keys.length ? (
-        filtered ? <EmptyState small icon="activity" title="Nothing matches">Try another agent or topic.</EmptyState>
-          : <EmptyState icon="activity" title="No activity yet" action={<ButtonLink href="/start" variant="primary" iconRight="arrowRight">Connect an agent</ButtonLink>}>
-              Once an agent is connected, every note it saves shows up here in plain words, with who saved it and when.</EmptyState>
+        filtered ? <EmptyState small title="No activity matches" />
+          : <EmptyState title="No activity yet" action={<ButtonLink href="/connect" variant="primary">Connect an app</ButtonLink>}>Notes your apps save show up here.</EmptyState>
       ) : keys.map((k) => {
         const reads = d.reads.get(k) ?? [];
         const total = reads.reduce((s: number, r: any) => s + r.n, 0);
         return (
           <section key={k} className="day" aria-labelledby={`d-${k}`}>
             <h2 id={`d-${k}`}>{dayLabel(k)}</h2>
-            <div className="card card-b">
+            <div className="list-card">
               {days.get(k)!.length > 0 && <ul className="feed">{days.get(k)!.map((ch) => <ChangeLine key={ch.key} c={ch} />)}</ul>}
-              {total > 0 && <p className="feed-reads">{reads.map((r: any) => r.who.name).slice(0, 3).join(", ")}{reads.length > 3 ? " and others" : ""} looked things up in your space {plural(total, "time")}.</p>}
+              {total > 0 && <p className="feed-reads">{reads.map((r: any) => r.who.name).slice(0, 3).join(", ")}{reads.length > 3 ? " and others" : ""} looked things up {plural(total, "time")}.</p>}
             </div>
           </section>
         );
       })}
       {d.changes.length >= limit && !q.more && (
-        <div style={{ marginTop: 24, textAlign: "center" }}><ButtonLink variant="secondary" href={`/space/activity?${new URLSearchParams({ ...(q.agent ? { agent: q.agent } : {}), ...(q.topic ? { topic: q.topic } : {}), more: "1" })}`}>Show older activity</ButtonLink></div>
+        <div className="activity-more"><ButtonLink variant="secondary" block href={`/space/activity?${new URLSearchParams({ ...(q.agent ? { agent: q.agent } : {}), ...(q.topic ? { topic: q.topic } : {}), more: "1" })}`}>Show more</ButtonLink></div>
       )}
     </>
   );
 }
 
-/** Who read this space in the last 30 days (mockup "Top of Activity", 14 Dec 2026). Staff access comes from src/staff.ts. */
+/** Who read this space in the last 30 days. Staff access comes from src/staff.ts. */
 function AccessLog({ apps, staff }: { apps: { who: Who; n: number }[]; staff: number }) {
-  const title = staff ? "Your apps and Spaces staff." : apps.length ? "Only your apps." : "No one yet.";
   return (
     <section className="access" aria-labelledby="access-h">
-      <div className="access-k"><span>Access log</span><span>Last 30 days</span></div>
-      <h2 id="access-h">{title}</h2>
+      <h2 id="access-h">Who read your notes in the last 30 days</h2>
       {apps.length > 0 && <ul>{apps.map((a) => (
-        <li key={a.who.name}><AgentIcon kind={a.who.kind} size="sm" /><span className="access-nm">{a.who.name}</span><span className="access-n">{plural(a.n, "lookup")}</span></li>
+        <li key={a.who.name}><AgentIcon kind={a.who.kind} size="sm" /><span className="access-nm">{a.who.name}</span><span className="access-n">{plural(a.n, "time")}</span></li>
       ))}</ul>}
       {staff
-        ? <p className="access-staff warn"><Icon name="alert" size={16} strokeWidth={2.2} />Spaces staff opened your notes {plural(staff, "time")}.</p>
-        : <p className="access-staff"><Icon name="check" size={16} strokeWidth={2.4} />No access by Spaces staff</p>}
+        ? <p className="access-staff"><Icon name="alert" size={16} strokeWidth={2.2} />Spaces staff opened your notes {plural(staff, "time")}.</p>
+        : <p>Spaces staff: never</p>}
     </section>
   );
 }

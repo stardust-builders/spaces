@@ -75,7 +75,7 @@ function Connect({ app, email }: { app: ConnectApp; email?: string | null }) {
   </SetupCard>;
 }
 
-const STEPS = ["Connect", "Add Memories", "Automate"] as const;
+const STEPS = ["Connect", "Add notes", "Automate"] as const;
 type StepState = "done" | "now" | "todo" | "skipped";
 
 /** The app's three steps by name, so it's always clear what's finished and what's next. */
@@ -96,7 +96,7 @@ function Fill({ app, saved, onSkip }: { app: ConnectApp; saved: number; onSkip: 
   const link = chatWithText(app, prompt);
   const open = CHAT_LINKS[app as keyof typeof CHAT_LINKS];
   return <SetupCard>
-    <p>{saved ? `${name} can already see your ${plural(saved, "memory", "memories")}. Let it add what’s missing.`
+    <p>{saved ? `${name} can already see your ${plural(saved, "note")}. Let it add what’s missing.`
       : `${name} already knows you. Let it save the useful parts.`}</p>
     {CHAT_HINT[app] && <small className="setup-hint">{CHAT_HINT[app]}</small>}
     {link ? <>
@@ -339,7 +339,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
     <main className="invite-card wizard-card checklist" id="main">
       <h1>{focused ? `Set up ${APP_NAMES[focused]}` : fromAgents ? "Connect an app" : "Connect your apps"}</h1>
       {storage && !fromAgents && <div className="ob-head-pill">
-        <span className="zdr-pill" title="Your notes are stored only in your own database"><Icon name="lock" size={13} strokeWidth={2} />Zero Data Retention<span>· {storage}</span></span>
+        <span className="zdr-pill" title="Your notes are stored only in your own database"><Icon name="lock" size={13} strokeWidth={2} />Zero Data Retention</span>
       </div>}
       {!fromAgents && <div className="wizard-bar setup-bar" role="progressbar" aria-label="Setup progress" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
         <i style={{ transform: `scaleX(${percent / 100})` }} />
@@ -356,7 +356,7 @@ export function ConnectChecklist({ apps, other, connected: initial, fromAgents, 
           const name = APP_NAMES[app];
           const notes = on ? haul?.byApp[app] ?? 0 : 0;
           const stage = stageOf(app);
-          const status = done ? "Set up" : on ? notes ? `${plural(notes, "memory", "memories")} added` : "Connected"
+          const status = done ? "Set up" : on ? notes ? `${plural(notes, "note")} added` : "Connected"
             : skipped ? "Skipped" : listed && started.includes(app) ? "Setup started" : null;
           const head = <>
             <span className="checklist-tile">

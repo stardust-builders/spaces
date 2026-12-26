@@ -58,7 +58,7 @@ export async function LegacyDocument({ id, q, canonical }: { id: string; q: { re
           <DocMenu id={d.id} title={title} status={d.status} back={d.t_slug ? `/space/topics/${d.t_slug}` : "/space"} canArchive={!["profile", "guide"].includes(d.shape)} />
         </> : undefined}>
         <div className="prov" style={{ marginTop: 10 }}>
-          <AgentIcon kind={curWho.kind} size="sm" /><span>{curWho.name} {KIND[cur?.change_kind] ?? "updated it"} · {ago(d.updated_at)}</span>
+          <AgentIcon kind={curWho.kind} size="sm" /><span>{curWho.name} {KIND[cur?.change_kind] ?? "updated it"} {ago(d.updated_at)}</span>
         </div>
       </PageHeader>
 
@@ -69,7 +69,7 @@ export async function LegacyDocument({ id, q, canonical }: { id: string; q: { re
             <Link className="btn btn-ghost btn-sm" href={back}>Back to current</Link>
           </CardHeader>
           <div className="card-b">
-            <p className="mut sm" style={{ marginBottom: 12 }}>{who(view.agent_client_id).name} · {shortDate(view.created_at)} · {prev ? `changes from version ${view.revision - 1}` : "first version"}</p>
+            <p className="mut sm" style={{ marginBottom: 12 }}>Saved by {who(view.agent_client_id).name} on {shortDate(view.created_at)}</p>
             <div className="diff" role="region" aria-label={`Changes in version ${view.revision}`}>
               {(prev ? lineDiff(prev.body, view.body, 3) : view.body.split("\n").map((s: string) => ({ t: "add", s }))).map((l: any, i: number) => <div key={i} className={l.t}>{(isLog ? humanLine(l.s) : l.s) || " "}</div>)}
             </div>
@@ -77,7 +77,7 @@ export async function LegacyDocument({ id, q, canonical }: { id: string; q: { re
         </Card>
       ) : q.edit && editable && !isLog ? (
         <Card className="doc-card"><DocEditor id={d.id} rev={d.revision} body={d.body} back={back}
-          hint={d.shape === "skill" ? "Keep the frontmatter (name, description) at the top: agents use it to find the skill." : undefined} /></Card>
+          hint={d.shape === "skill" ? "Keep the frontmatter (name, description) at the top: apps use it to find the skill." : undefined} /></Card>
       ) : (
         <Card className="doc-card">
           {entries.length > 0 && <ul className="items timeline" style={{ marginBottom: shown ? 24 : 0 }}>
@@ -88,7 +88,7 @@ export async function LegacyDocument({ id, q, canonical }: { id: string; q: { re
       )}
 
       <section className="section" aria-labelledby="h-h">
-        <div className="section-h"><h2 id="h-h">Version history</h2><span className="mut sm">{revs.length === 1 ? "1 version" : `${revs.length} versions`}</span></div>
+        <div className="section-h"><h2 id="h-h">Version history</h2></div>
         <Card>
           <div className="card-b">
             <ul className="versions">
@@ -98,7 +98,7 @@ export async function LegacyDocument({ id, q, canonical }: { id: string; q: { re
                   <li key={r.revision}>
                     <Link href={`${back}?rev=${r.revision}`} aria-current={view?.revision === r.revision ? "true" : undefined} scroll={false}>
                       <AgentIcon kind={w.kind} size="sm" />
-                      <span className="grow"><b>{w.name} {KIND[r.change_kind] ?? "changed it"}</b><small>Version {r.revision} · {ago(r.created_at)}</small></span>
+                      <span className="grow"><b>{w.name} {KIND[r.change_kind] ?? "changed it"}</b><small>{ago(r.created_at)}</small></span>
                       {r.stance === "proposed" && <Badge tone="proposed">proposed</Badge>}
                       <Icon name="chevronRight" size={16} />
                     </Link>

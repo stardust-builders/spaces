@@ -11,7 +11,7 @@ export function TopicMenu({ id, title, status }: { id: string; title: string; st
     ...(status !== "done" ? [st("done", "Mark done", "check")] : []),
     ...(status !== "paused" ? [st("paused", "Pause", "clock")] : []),
     "sep",
-    ...(status !== "archived" ? [{ ...st("archived", "Archive topic", "archive"), confirm: { title: `Archive “${title}”?`, body: "It moves out of your topic list. Agents can still find it if you ask. You can unarchive it anytime.", confirmLabel: "Archive" } }] : []),
+    ...(status !== "archived" ? [{ ...st("archived", "Archive topic", "archive"), confirm: { title: `Archive “${title}”?`, body: "It moves out of your topic list. Apps can still find it if you ask. You can unarchive it anytime.", confirmLabel: "Archive" } }] : []),
     { label: "Delete topic…", icon: "trash", danger: true, action: deleteTopic, fields: { id },
       confirm: { title: `Delete “${title}” permanently?`, body: "Its overview, notes, pages and all version history are deleted. This can't be undone. Export first if you want a copy.", confirmLabel: "Delete topic" } },
   ];

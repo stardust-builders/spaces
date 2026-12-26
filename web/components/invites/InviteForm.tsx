@@ -109,7 +109,7 @@ export function InviteForm({ mode, initial, action, check, fromLink = false, sig
           : "Spaces is invite-only for now. Enter your code to open your space.")
           : full ? (redeem ? "Signups are full right now, and you’re on the waitlist. Have an invite code? Use it to open your space now."
             : "Signups are full right now. Have an invite code? It still gets you in.")
-          : redeem ? "Use your invite to open your space." : "One shared memory for all your AI agents."}
+          : redeem ? "Use your invite to open your space." : "One shared memory for all your AI apps."}
       </p>
       {signInFailed && <p className="invite-feedback is-error invite-retry" role="alert">Sign-in didn’t finish. You can try again below.</p>}
       {linkReady && !redeem ? <div className="invite-form">{field(true)}<GoogleSignIn invite={input} next="/start" app={app} /></div>

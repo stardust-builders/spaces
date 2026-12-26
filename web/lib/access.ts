@@ -3,12 +3,12 @@ import { inviteOnly } from "../../src/identity";
 /** Public wording for how people get in: invite-only beta, or open early access (with the signup cap behind it). */
 export const access = () => inviteOnly()
   ? {
-    badge: "Invite-only beta", about: "a small, invite-only beta", free: "free during the invite-only beta",
+    about: "a small, invite-only beta", free: "free during the invite-only beta",
     cta: { label: "Join with invite code", href: "/join" },
     firstStep: { title: "Join with your invite code.", text: "Continue with Google. Your code works once and is just for you." },
   }
   : {
-    badge: "Early access", about: "in early access", free: "free during early access",
+    about: "in early access", free: "free during early access",
     cta: { label: "Get started", href: "/auth/login" },
     firstStep: { title: "Create your account.", text: "Continue with Google. It's free during early access." },
   };

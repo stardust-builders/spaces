@@ -1,6 +1,9 @@
 // Server-safe UI primitives. Client ones live in ./client.tsx.
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { ago } from "@/lib/format";
+import type { AgentKind } from "@/lib/agents";
+import { AgentIcon } from "./AgentIcon";
 import { Icon } from "./Icon";
 
 export { Icon } from "./Icon";
@@ -68,10 +71,9 @@ export function PageHeader({ title, description, crumbs, actions, children }: { 
   );
 }
 
-export function EmptyState({ icon = "sparkle", title, children, action, small }: { icon?: string; title: ReactNode; children?: ReactNode; action?: ReactNode; small?: boolean }) {
+export function EmptyState({ title, children, action, small }: { title: ReactNode; children?: ReactNode; action?: ReactNode; small?: boolean }) {
   return (
     <div className={`empty${small ? " empty-sm" : ""}`}>
-      <span className="empty-icon"><Icon name={icon} size={22} /></span>
       <h3>{title}</h3>
       {children && <p>{children}</p>}
       {action}
@@ -81,6 +83,14 @@ export function EmptyState({ icon = "sparkle", title, children, action, small }:
 
 export function Skeleton({ w, h, className = "sk-line", style }: { w?: number | string; h?: number; className?: string; style?: React.CSSProperties }) {
   return <div className={`sk ${className}`} style={{ width: w, height: h, ...style }} aria-hidden="true" />;
+}
+
+/** Loading state for every page in the space: its title, then its first card. */
+export function PageSkeleton() {
+  return <div className="simple-page" aria-busy="true" aria-label="Loading">
+    <Skeleton className="sk-title" />
+    <Skeleton className="sk-card" h={320} />
+  </div>;
 }
 
 export function Field({ label, htmlFor, hint, children, error }: { label: ReactNode; htmlFor: string; hint?: ReactNode; children: ReactNode; error?: string }) {
@@ -94,10 +104,30 @@ export function Field({ label, htmlFor, hint, children, error }: { label: ReactN
   );
 }
 
-export function Hidden({ fields }: { fields: Record<string, string | number | undefined | null> }) {
-  return <>{Object.entries(fields).map(([k, v]) => v === undefined || v === null ? null : <input key={k} type="hidden" name={k} value={String(v)} />)}</>;
+/** The cue that a whole row opens something. */
+export function Chevron() {
+  return <Icon name="chevronRight" size={16} strokeWidth={2} className="chev" />;
 }
 
-export function Dot({ ok, label }: { ok: boolean; label: string }) {
-  return <span className={`dot ${ok ? "dot-ok" : "dot-idle"}`} role="img" aria-label={label} title={label} />;
+export function BackLink({ href, children }: { href: string; children: ReactNode }) {
+  return <Link className="back-link" href={href}><Icon name="chevronLeft" size={18} strokeWidth={2} /><span>{children}</span></Link>;
+}
+
+/** Which app saved something, and when. The logo stands in for the name; apps without a logo are named. */
+export function SavedBy({ who, at }: { who: { kind: AgentKind; name: string }; at?: string | null }) {
+  const named = !at || who.kind === "generic";
+  return <span className="saved-by">
+    <AgentIcon kind={who.kind} px={14} bare />
+    <span className={named ? undefined : "sr"}>{who.name}</span>
+    {at && <time dateTime={at}>{ago(at)}</time>}
+  </span>;
+}
+
+/** Long lists open with their first rows; the rest open in place. */
+export function ShowMore({ children, open }: { children: ReactNode; open?: boolean }) {
+  return <details className="show-more" open={open || undefined}><summary>Show more</summary>{children}</details>;
+}
+
+export function Hidden({ fields }: { fields: Record<string, string | number | undefined | null> }) {
+  return <>{Object.entries(fields).map(([k, v]) => v === undefined || v === null ? null : <input key={k} type="hidden" name={k} value={String(v)} />)}</>;
 }

@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { requireCtx, inSpace } from "@/lib/space";
-import { agoShort } from "@/lib/format";
+import type { ReactNode } from "react";
+import { ago, plural } from "@/lib/format";
+import type { AgentKind } from "@/lib/agents";
 import { listApps } from "@/lib/apps";
-import { AgentIcon, Icon } from "@/components/ui";
+import { AgentIcon, Chevron, Icon } from "@/components/ui";
 import { db } from "@/lib/db";
 import { getSetup } from "@/lib/setup";
 import { AGENT_CONNECT_APPS, APP_NAMES, matchApp } from "../../../../src/connect-apps";
@@ -11,11 +13,7 @@ import { setupProgress } from "../../../../src/setup-progress";
 import { RULES_SUMMARY } from "../../../../src/rules";
 import "../apps.css";
 
-const ago = (d: string) => { const s = agoShort(d); return /^\d/.test(s) ? `${s} ago` : s === "now" ? "just now" : s; };
 export const metadata = { title: "Apps · Spaces" };
-
-const Chev = () => <svg className="apps-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>;
-const n = (x: number, one: string, many = `${one}s`) => `${x} ${x === 1 ? one : many}`;
 
 export default async function Apps() {
   const c = await requireCtx();
@@ -32,71 +30,42 @@ export default async function Apps() {
   const more = AGENT_CONNECT_APPS.filter((app) => !have.has(app));
   const notify = (name: string) => `mailto:support@stardust.builders?subject=${encodeURIComponent(`Tell me when ${name} works with Spaces`)}`;
 
-  return <div className="apps-page">
-    <header className="apps-head">
-      <h1>Apps</h1>
-      <p>Each app reads and saves to the same memory. What one learns, the others know.</p>
-    </header>
+  const row = (key: string, href: string, icon: ReactNode, name: string, note?: ReactNode, action?: string) =>
+    <Link key={key} href={href} className="apps-row">
+      <span className="apps-logo">{icon}</span><b>{name}</b>{note}{action ? <span className="apps-act">{action}</span> : <Chevron />}
+    </Link>;
+  const logo = (kind: AgentKind) => <AgentIcon kind={kind} px={24} bare />;
 
-    {apps.length ? <section className="apps-sec">
-      <h2 className="apps-lbl">Connected</h2>
-      <div className="apps-card">
-        {apps.map((a) => {
-          const parts = [a.surface, a.connected.length > 1 && a.key !== "claude" ? `${a.connected.length} connections` : null].filter(Boolean);
-          return <Link key={a.key} href={`/space/agents/${a.key}`} className="apps-row">
-            <span className="apps-tile"><AgentIcon kind={a.kind} px={22} /></span>
-            <span className="apps-main">
-              <b>{a.name}</b>
-              {a.active
-                ? <small><i className="apps-dot" aria-hidden="true" />{[...parts, ago(a.lastSeen)].join(" · ")}</small>
-                : <small className="apps-warn"><i className="apps-dot apps-dot-warn" aria-hidden="true" />Quiet for {n(Math.max(a.quietDays, 7), "day")}</small>}
-              <small>{a.active ? `${n(a.reads7, "read")}, ${n(a.saves7, "save")} this week` : "No recent activity."}</small>
-            </span>
-            <Chev />
-          </Link>;
-        })}
+  return <div className="apps-page">
+    <h1>Apps</h1>
+
+    {apps.length > 0 && <section className="apps-sec">
+      <h2 className="group-label">Connected</h2>
+      <div className="list-card">
+        {apps.map((a) => row(a.key, `/space/agents/${a.key}`, logo(a.kind), a.name,
+          <small className={a.active ? undefined : "is-quiet"}>{a.active ? ago(a.lastSeen) : `Quiet for ${plural(Math.max(a.quietDays, 7), "day")}`}</small>))}
       </div>
-      <p className="apps-note">Tap an app to manage its access.</p>
-    </section> : <p className="apps-empty">No apps connected yet.</p>}
+    </section>}
 
     <section className="apps-sec">
-      <h2 className="apps-lbl">Add an app</h2>
-      <div className="apps-card">
-        {blind.map((app) => <div key={app} className="apps-row">
-          <span className="apps-tile"><AgentIcon kind={app} px={22} /></span>
-          <span className="apps-main"><b>{APP_NAMES[app]}</b><small>{disconnected.has(app) ? "Disconnected" : "You said you use it daily"}</small></span>
-          <Link href={`/connect?app=${app}`} className="apps-pill">{disconnected.has(app) ? "Connect again" : "Connect"}</Link>
-        </div>)}
-        {more.map((app) => <div key={app} className="apps-row">
-          <span className="apps-tile"><AgentIcon kind={app} px={22} /></span>
-          <span className="apps-main"><b>{APP_NAMES[app]}</b><small>{disconnected.has(app) ? "Disconnected" : "Not connected yet"}</small></span>
-          <Link href={`/connect?app=${app}`} className="apps-text-btn">{disconnected.has(app) ? "Connect again" : "Connect"}</Link>
-        </div>)}
-        {groups.filter((group) => !group.connected.length && !AGENT_CONNECT_APPS.some((app) => app === group.key)).map((group) => <Link key={group.key} href={`/space/agents/${group.key}`} className="apps-row">
-          <span className="apps-tile"><AgentIcon kind={group.kind} px={22} /></span>
-          <span className="apps-main"><b>{group.name}</b><small>Disconnected</small></span>
-          <Chev />
-        </Link>)}
-        {unsupported.map((name) => <div key={name} className="apps-row">
-          <span className="apps-tile apps-tile-off">{name.slice(0, 2)}</span>
-          <span className="apps-main"><b>{name}</b><small>Not supported yet</small></span>
-          <a href={notify(name)} className="apps-text-btn">Notify me</a>
-        </div>)}
-        <Link href="/connect" className="apps-row apps-row-more">
-          <span className="apps-plus"><Icon name="plus" size={18} strokeWidth={2} /></span>
-          <span className="apps-main"><b>Another app</b></span>
-          <Chev />
-        </Link>
+      <h2 className="group-label">Add an app</h2>
+      <div className="list-card">
+        {[...blind, ...more].map((app) => row(app, `/connect?app=${app}`, logo(app), APP_NAMES[app], undefined, disconnected.has(app) ? "Connect again" : "Connect"))}
+        {groups.filter((group) => !group.connected.length && !AGENT_CONNECT_APPS.some((app) => app === group.key))
+          .map((group) => row(group.key, `/space/agents/${group.key}`, logo(group.kind), group.name, <small>Disconnected</small>))}
+        {unsupported.map((name) => <a key={name} href={notify(name)} className="apps-row">
+          <span className="apps-logo"><AgentIcon kind="generic" px={22} bare /></span><b>{name}</b><small>Not supported yet</small><span className="apps-act">Notify me</span>
+        </a>)}
+        {row("another", "/connect", <Icon name="plus" size={20} strokeWidth={2} />, "Another app")}
       </div>
     </section>
 
-    <details className="apps-rules">
-      <summary>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
-        <span className="apps-main"><b>How apps read and save</b>They never save passwords, health details or account numbers.</span>
-        <Chev />
-      </summary>
-      <div className="apps-rules-body">{RULES_SUMMARY.map((rule) => <p key={rule}>{rule}</p>)}</div>
+    <details className="list-card apps-rules">
+      <summary className="apps-row"><b>What apps save</b><Chevron /></summary>
+      <div>
+        <p>They never save passwords, health details or account numbers.</p>
+        {RULES_SUMMARY.map((rule) => <p key={rule}>{rule}</p>)}
+      </div>
     </details>
   </div>;
 }

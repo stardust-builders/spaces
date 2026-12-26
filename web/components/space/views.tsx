@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { AgentIcon, Icon, Badge, Dot } from "../ui";
-import { ago, plural } from "@/lib/format";
+import { AgentIcon, Chevron } from "../ui";
+import { ago } from "@/lib/format";
 import { lineDiff } from "@/lib/diff";
 import { cleanMarkdown, firstLine } from "@/lib/content";
-import type { Change, Entry, ReviewDoc, ReviewEntry, TopicCard, AgentRow } from "@/lib/data";
+import type { Change, Entry, ReviewDoc, ReviewEntry, TopicCard } from "@/lib/data";
 import type { EntryView, DocView } from "./EntryItem";
 
 export const toEntryView = (e: Entry | ReviewEntry): EntryView => ({
@@ -22,56 +22,29 @@ export const toDocView = (d: ReviewDoc): DocView => ({
   place: d.topic ?? undefined, placeHref: d.topicSlug ? `/space/topics/${d.topicSlug}` : undefined,
 });
 
-/** "Claude noted in Kitchen renovation: 'Chose oak countertops'". */
-export function ChangeLine({ c, showWhen = true }: { c: Change; showWhen?: boolean }) {
+/** "Claude noted in Kitchen renovation", then the note itself. */
+export function ChangeLine({ c }: { c: Change }) {
   return (
     <li className="feed-item">
-      <AgentIcon kind={c.who.kind} size="sm" />
-      <p className="feed-text">
-        <b>{c.who.name}</b> {c.verb}{c.target ? <> <Link href={c.href}>{c.target}</Link></> : null}
-        {c.snippet && <q className="feed-quote">{c.snippet.length > 220 ? `${c.snippet.slice(0, 220)}…` : c.snippet}</q>}
-        {showWhen && (
-          <span className="feed-when">
-            {ago(c.at)}
-          </span>
-        )}
-      </p>
-    </li>
-  );
-}
-
-export function TopicCardView({ t }: { t: TopicCard }) {
-  return (
-    <Link href={`/space/topics/${t.slug}`} className="card topic-card">
-      <h3>{t.title}{t.status !== "active" && <Badge tone="quiet">{t.status === "done" ? "Done" : t.status === "paused" ? "Paused" : "Archived"}</Badge>}</h3>
-      <p>{t.summary || "No summary yet. Agents fill this in as you work on it."}</p>
-      <div className="tc-foot">
-        {t.lastWho && <AgentIcon kind={t.lastWho.kind} size="sm" title={t.lastWho.name} />}
-        <span>{t.lastWho ? `${t.lastWho.name} · ` : ""}{ago(t.updatedAt)}</span>
-        <span aria-hidden="true">·</span>
-        <span>{plural(t.entries, "note")}</span>
+      <AgentIcon kind={c.who.kind} px={16} bare />
+      <div className="feed-text">
+        <p><b>{c.who.name}</b> {c.verb}{c.target ? <> <Link href={c.href}>{c.target}</Link></> : null}</p>
+        {c.snippet && <p className="feed-quote">{c.snippet.length > 220 ? `${c.snippet.slice(0, 220)}…` : c.snippet}</p>}
+        <time className="feed-when" dateTime={c.at}>{ago(c.at)}</time>
       </div>
-    </Link>
-  );
-}
-
-export function UnsortedCard({ t }: { t: TopicCard }) {
-  return (
-    <Link href={`/space/topics/${t.slug}`} className="card unsorted">
-      <span className="unsorted-ic"><Icon name="inbox" /></span>
-      <span className="grow"><b>Unsorted</b><span>{t.entries ? `${plural(t.entries, "note")} not in a topic yet. Spaces files ${t.entries === 1 ? "it" : "them"} for you.` : "Notes not in a topic yet wait here. Spaces files them for you."}</span></span>
-      <Icon name="chevronRight" size={16} />
-    </Link>
-  );
-}
-
-export function AgentLine({ a }: { a: AgentRow }) {
-  return (
-    <li className="agent-row">
-      <AgentIcon kind={a.kind} />
-      <span className="grow"><b>{a.name}</b><small>{a.healthy ? "Active" : "Idle"} · last seen {ago(a.lastSeen)}</small></span>
-      <Dot ok={a.healthy} label={a.healthy ? "Active in the last 7 days" : "Not seen for 7+ days"} />
     </li>
+  );
+}
+
+export function TopicRow({ t }: { t: TopicCard }) {
+  return (
+    <Link href={`/space/topics/${t.slug}`} className="topic-item">
+      <span className="grow">
+        <span className="topic-item-h"><b>{t.title}</b><time dateTime={new Date(t.updatedAt).toISOString()}>{ago(t.updatedAt)}</time></span>
+        {t.summary && <span className="topic-item-sum">{t.summary}</span>}
+      </span>
+      <Chevron />
+    </Link>
   );
 }
 

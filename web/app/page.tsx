@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Spaces · One memory for all your AI apps",
-  description: "Say it once. Every AI remembers. One shared memory for all your AI agents.",
+  description: "Say it once. Every AI remembers. One shared memory for all your AI apps.",
 };
 
 export default async function Landing({ searchParams }: { searchParams: Promise<{ deleted?: string; auth_error?: string }> }) {

@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { requireCtx, inControl } from "@/lib/space";
 import { ago, shortDate } from "@/lib/format";
-import { Badge, Card, CardHeader, Icon } from "@/components/ui";
+import { Badge, Card, CardHeader } from "@/components/ui";
 import { KeyActions, NewKey } from "@/components/space/Forms";
 
 export const metadata = { title: "Access keys · Spaces" };
@@ -12,14 +11,10 @@ export default async function Keys() {
   const state = (k: any) => k.revoked_at ? "revoked" : k.expires_at && new Date(k.expires_at) < new Date() ? "expired" : "active";
   return (
     <>
-      <Link className="morelink" href="/space/settings">← Back to settings</Link>
-      <Card className="settings-sec" aria-labelledby="nk-h">
-        <CardHeader title={<span id="nk-h">New access key</span>} />
-        <div className="card-b">
-          <p>Most apps connect when you sign in. If your app asks for a key, create one below and follow the <a href="/docs#manual-setup">advanced setup guide</a>.</p>
-          <NewKey />
-        </div>
-      </Card>
+      <div className="settings-sec">
+        <p>Only for apps that ask for a key. See the <a className="textlink" href="/docs#manual-setup">setup guide</a>.</p>
+        <NewKey />
+      </div>
       <Card className="settings-sec" aria-labelledby="k-h">
         <CardHeader title={<span id="k-h">Your keys</span>} />
         <div className="card-b">
@@ -30,8 +25,8 @@ export default async function Keys() {
                 const s = state(k);
                 return (
                   <li key={k.id} className={`key${s !== "active" ? " off" : ""}`}>
-                    <span className="k-label"><Icon name="key" size={16} />{k.client_label}{s !== "active" && <Badge tone="quiet">{s}</Badge>}</span>
-                    <span className="k-cell"><small>Created</small>{ago(k.created_at)}</span>
+                    <span className="k-label">{k.client_label}{s !== "active" && <Badge tone="quiet">{s}</Badge>}</span>
+                    <span className="k-cell hide-m">{ago(k.created_at)}</span>
                     <span className="k-cell"><small>Last used</small>{k.last_used_at ? ago(k.last_used_at) : "never"}</span>
                     <span className="k-cell"><small>{s === "revoked" ? "Revoked" : "Expires"}</small>{s === "revoked" ? ago(k.revoked_at) : k.expires_at ? shortDate(k.expires_at) : "never"}</span>
                     {s === "active" ? <KeyActions id={k.id} label={k.client_label} /> : <span />}
@@ -40,7 +35,7 @@ export default async function Keys() {
               })}
             </ul>
           ) : <p className="mut sm">No keys yet.</p>}
-          <p className="mut sm" style={{ marginTop: 12 }}>Rotating gives you a new key; the old one keeps working for 24 hours so you can swap it without downtime.</p>
+          {keys.some((k: any) => state(k) === "active") && <p className="mut sm">After you rotate a key, the old one works for 24 more hours.</p>}
         </div>
       </Card>
     </>

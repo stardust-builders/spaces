@@ -11,7 +11,6 @@ import { CopyButton } from "@/components/ui/client";
 import { M } from "@/components/Marks";
 import { BrandLogo, isBrandApp, SpacesMark } from "@/components/Brand";
 import { Icon } from "@/components/ui/Icon";
-import { ago } from "@/lib/format";
 import type { Activity } from "@/lib/activity";
 
 const APP_MARKS: Partial<Record<ConnectApp, string>> = {
@@ -197,7 +196,6 @@ export function Wizard({ progress, live, app, step, storage = null }: { progress
       </div>}
       {step === 1 && <>
         <h1 tabIndex={-1} ref={title}>Which AI apps do you use?</h1>
-        <p className="invite-intro">Pick the apps you want to connect to Spaces.</p>
         <div className="wizard-apps" role="group" aria-label="AI apps you use">
           {DAILY_APPS.map((id) => { const on = picked.includes(id); return <button key={id} type="button" disabled={pending} aria-describedby={id === "gemini" ? "gemini-note" : undefined} aria-pressed={on}
             className={`btn ${on ? "btn-primary" : "btn-secondary"} wizard-pick`} onClick={() => setPicked(on ? picked.filter((a) => a !== id) : [...picked, id])}>
@@ -225,8 +223,8 @@ export function Wizard({ progress, live, app, step, storage = null }: { progress
         </div>
         {/* One quiet line, no extra step for the default. Members switch in Settings instead. */}
         {!fromAgents && (storage
-          ? <p className="ob-store"><Icon name="lock" size={13} />Your notes live in your {storage === "Postgres" ? "own Postgres" : storage} database.</p>
-          : <p className="ob-store"><SpacesMark size={12} />Your notes will be stored by Spaces.<Link href="/start?storage=byo">Use your own database</Link></p>)}
+          ? <p className="ob-store">Your notes live in your {storage === "Postgres" ? "own Postgres" : storage} database.</p>
+          : <p className="ob-store">Your notes will be stored by Spaces. <Link href="/start?storage=byo">Use your own database</Link></p>)}
       </>}
       {step === 2 && app && <>
         <h1 tabIndex={-1} ref={title}>Manual setup</h1>
@@ -256,7 +254,7 @@ export function Wizard({ progress, live, app, step, storage = null }: { progress
       {step === 4 && <>
         <h1 tabIndex={-1} ref={title}>{note ? `${name} saved your first note` : "Your first note"}</h1>
         {note ? <div className="wizard-first-note">
-          <b>{note.title}</b><p>{note.text}</p><small>Saved by {name} · {ago(note.at)} · {note.topic}</small>
+          <b>{note.title}</b><p>{note.text}</p><small>Saved by {name} in {note.topic}</small>
         </div> : <p className="invite-intro" role="status">Looking for your note…</p>}
         <div className="wizard-actions">
           <button className="btn btn-primary" type="button" disabled={pending} onClick={() => visit(5, app)}>Looks good</button>
@@ -264,9 +262,9 @@ export function Wizard({ progress, live, app, step, storage = null }: { progress
         </div>
       </>}
       {step === 5 && daily && <>
-        <h1 tabIndex={-1} ref={title}>{checklist.complete ? "You're set!" : "Connect your agents"}</h1>
+        <h1 tabIndex={-1} ref={title}>{checklist.complete ? "You're set!" : "Connect your apps"}</h1>
         <p className="invite-intro">{checklist.complete
-          ? "Every agent you use daily can now save to and read from the same space."
+          ? "Every app you use daily can now save to and read from the same space."
           : "Add Spaces to each app you use daily, so what one learns reaches the others."}</p>
         {checklist.total > 0 && <>
           <div className="wizard-count"><b role="status">{checklist.label}</b><button className="btn btn-ghost" type="button" disabled={pending} onClick={() => visit(1)}>Change</button></div>
@@ -287,7 +285,7 @@ export function Wizard({ progress, live, app, step, storage = null }: { progress
           {app && <button className="btn btn-secondary btn-lg" type="button" disabled={pending} onClick={() => visit(3, app)}>Try it</button>}
         </div> : skipAsk ? <div className="wizard-skip" role="alert">
           <p><b>{andList(checklist.remaining.map((id) => APP_NAMES[id]))} will be {checklist.remaining.length === 1 ? "a blind spot" : "blind spots"}.</b>{" "}
-            What {checklist.remaining.length === 1 ? "it learns" : "they learn"} won&apos;t reach your other agents, and {checklist.remaining.length === 1 ? "it" : "they"} won&apos;t know what you told the rest.
+            What {checklist.remaining.length === 1 ? "it learns" : "they learn"} won&apos;t reach your other apps, and {checklist.remaining.length === 1 ? "it" : "they"} won&apos;t know what you told the rest.
             You can connect {checklist.remaining.length === 1 ? "it" : "them"} anytime from your space.</p>
           <div className="wizard-actions">
             <button className="btn btn-primary" type="button" disabled={pending} onClick={() => transition({ action: "skip" }, "/space")}>Skip anyway</button>

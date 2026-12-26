@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { AgentIcon } from "@/components/ui";
-import { ago } from "@/lib/format";
+import { BackLink, Chevron, SavedBy, ShowMore } from "@/components/ui";
 import type { NoteCard, Topic } from "@/lib/notes";
 import { topicHref } from "@/lib/note-links";
 import { AddNote, TopicActions } from "./TopicControls";
 
 export type NoteFilter = "all" | "suggested" | "documents";
 export type NoteQuery = { filter?: string; edit?: string; rev?: string; details?: string; history?: string };
+
+/** Notes listed before "Show more". */
+const SHOWN = 20;
 
 const filters = [["all", "All"], ["suggested", "Suggested"], ["documents", "Documents"]] as const;
 export const noteFilter = (query: NoteQuery): NoteFilter => filters.find(([key]) => key === query.filter)?.[0] ?? "all";
@@ -24,13 +26,12 @@ export function NoteList({ topic, rows, removed, currentId, filter }: { topic: T
     <li key={note.id}>
       <Link className={`note-row${note.superseded || note.deleted ? " note-row-quiet" : ""}`} href={note.href + currentFilter}
         aria-current={note.id === currentId ? "page" : undefined}>
-        <span className="note-row-title" dir="auto">{note.shape === "entry" ? note.snippet || note.title : note.title}</span>
-        {note.shape !== "entry" && note.snippet && <span className="note-snippet" dir="auto">{note.snippet}</span>}
-        <span className="note-row-meta">
-          <AgentIcon kind={note.who.kind} size="sm" />{note.who.name} · <time dateTime={note.at}>{ago(note.at)}</time>
-          {note.shape === "artifact" && topic.kind !== "system" && <span className="note-chip">Saved document</span>}
-          {note.superseded && !note.deleted && <span>Replaced</span>}
+        <span className="grow">
+          <span className="note-row-title" dir="auto">{note.shape === "entry" ? note.snippet || note.title : note.title}</span>
+          {note.shape !== "entry" && note.snippet && <span className="note-snippet" dir="auto">{note.snippet}</span>}
+          <SavedBy who={note.who} at={note.at} />
         </span>
+        <Chevron />
       </Link>
     </li>
   );
@@ -38,7 +39,7 @@ export function NoteList({ topic, rows, removed, currentId, filter }: { topic: T
   return <section className="note-list" aria-labelledby="topic-title">
     <header className="note-list-header">
       <div className="note-list-top">
-        <Link className="note-back" href="/space">‹ Home</Link>
+        <BackLink href="/space">Home</BackLink>
         <span className="note-list-tools">
           {topic.kind === "user" && topic.status !== "archived" && <AddNote topic={topic} />}
           <TopicActions topic={topic} />
@@ -51,24 +52,22 @@ export function NoteList({ topic, rows, removed, currentId, filter }: { topic: T
           <TopicActions topic={topic} />
         </span>
       </div>
-      <p className="note-list-sub">{topic.count} {topic.count === 1 ? "note" : "notes"}
-        {topic.updatedAt && <> · updated {ago(topic.updatedAt)}</>}
-        {topic.status === "archived" && " · archived"}
-        {filter !== "all" && <> · <Link href={current?.href ?? base} scroll={false}>{filter === "suggested" ? "Suggested only" : "Documents only"} ×</Link></>}
-      </p>
+      {topic.status === "archived" && <p className="note-list-sub">Archived</p>}
+      {filter !== "all" && <p className="note-list-sub"><Link href={current?.href ?? base} scroll={false}>{filter === "suggested" ? "Suggested only" : "Documents only"} ×</Link></p>}
     </header>
     <div className="note-list-items">
-      {!!list.length && <ul>{list.map(row)}</ul>}
+      {!!list.length && <ul>{list.slice(0, SHOWN).map(row)}</ul>}
+      {list.length > SHOWN && <ShowMore open={list.findIndex((note) => note.id === currentId) >= SHOWN}><ul>{list.slice(SHOWN).map(row)}</ul></ShowMore>}
       {!list.some((note) => !["overview", "profile"].includes(note.shape)) && <p className="note-list-empty">
-        {filter === "all" ? topic.slug === "inbox" ? "Nothing here. Notes not in a topic yet wait here until Spaces files them."
-          : topic.slug === "@you" ? "Your apps can save preferences here." : `Nothing here yet. When an app saves something about ${topic.title}, it shows up here.`
+        {filter === "all" ? topic.slug === "inbox" ? "Nothing here. Spaces files these notes into topics for you."
+          : topic.slug === "@you" ? "Your apps can save preferences here." : "Notes your apps save about this topic show up here."
           : filter === "suggested" ? "No suggested notes here." : "No saved documents here."}
       </p>}
       {replaced.length > 0 && <details open={Boolean(current?.superseded) || undefined} className="note-list-disclosure">
-        <summary>Show replaced notes</summary><ul>{replaced.map(row)}</ul>
+        <summary>Replaced notes</summary><ul>{replaced.map(row)}</ul>
       </details>}
       {deleted.length > 0 && <details open={Boolean(current?.deleted) || undefined} className="note-list-disclosure">
-        <summary>History · deleted notes</summary><ul>{deleted.map(row)}</ul>
+        <summary>Deleted notes</summary><ul>{deleted.map(row)}</ul>
       </details>}
     </div>
   </section>;

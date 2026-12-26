@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { BackLink } from "../ui";
 import { Icon } from "../ui/Icon";
 import { SpacesMark } from "../Brand";
 import { Menu, signOut } from "../ui/client";
@@ -52,7 +53,8 @@ export function Shell({ account, spaceName, user, topics, appCount, hasSkills, c
   const openSearch = () => search.current?.dispatchEvent(new Event("spaces-search"));
   // Phone: Home, Apps and You are tab roots (the tab bar gets you back), Settings sits under You, the rest under Home.
   const back = root || selected || agentsPage && path === "/space/agents" || path === "/space/you" ? null
-    : path.startsWith("/space/settings") ? { href: "/space/you", label: "You" }
+    : path === "/space/settings" ? { href: "/space/you", label: "You" }
+    : path.startsWith("/space/settings/") ? { href: "/space/settings", label: "Settings" }
     : path.startsWith("/space/agents/") ? { href: "/space/agents", label: "Apps" } : { href: "/space", label: "Home" };
 
   useEffect(() => {
@@ -120,7 +122,7 @@ export function Shell({ account, spaceName, user, topics, appCount, hasSkills, c
       </footer>
     </aside>
     <main id="main" className="workspace-main" tabIndex={-1}>
-      {back && <Link className="m-back" href={back.href}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>{back.label}</Link>}
+      {back && <div className="m-back"><BackLink href={back.href}>{back.label}</BackLink></div>}
       {coverage && <div className="coverage-banner" role="status">
         <span className="coverage-label"><span className="coverage-ring" aria-hidden="true" />{coverage.label}</span>
         {coverage.apps.map((a) => <Link key={a.app} href={a.href} aria-label={`Connect ${a.name}`}>Connect {a.name}</Link>)}

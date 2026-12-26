@@ -5,18 +5,14 @@ export type Choice = "Neon" | "Supabase" | "Any Postgres";
 
 const ext = (href: string, label: string) => <a href={href} target="_blank" rel="noreferrer">{label}</a>;
 
-export const CHOICES: { id: Choice; mark: string; meta: string; badge?: string }[] = [
-  { id: "Neon", mark: "N", meta: "Free tier. Wakes on connection.", badge: "Recommended" },
-  { id: "Supabase", mark: "S", meta: "Free tier. Session pooler." },
-  { id: "Any Postgres", mark: "P", meta: "RDS, Cloud SQL or self-hosted." },
-];
+export const CHOICES: Choice[] = ["Neon", "Supabase", "Any Postgres"];
 
 /** Three short steps to a URL, per provider. */
 export const STEPS: Record<Choice, ReactNode[]> = {
   Neon: [
-    <>Create a project in {ext("https://console.neon.tech/", "Neon")}. The free tier is enough.</>,
+    <>Create a project in {ext("https://console.neon.tech/", "Neon")}.</>,
     <>Open <b>Connect</b>, turn off <b>pooling</b> and copy the URL.</>,
-    <>Paste it below and test.</>,
+    <>Paste it below.</>,
   ],
   Supabase: [
     <>Create a project in {ext("https://supabase.com/dashboard", "Supabase")}.</>,
@@ -30,13 +26,6 @@ export const STEPS: Record<Choice, ReactNode[]> = {
   ],
 };
 
-/** What the agent does, then what you do: for the mini steps. */
-export const HANDOFF: Record<Choice, [string, string]> = {
-  Neon: ["Your agent sets up Neon", "You copy the URL from Neon"],
-  Supabase: ["Your agent sets up Supabase", "You copy the URL from Supabase"],
-  "Any Postgres": ["Your agent sets up a database", "You copy the URL from your host"],
-};
-
 const SAFE = "Never show the connection URL or password in chat, logs or files. If you can run commands, copy the URL to my clipboard. Otherwise, tell me where to copy it. I’ll paste it into Spaces myself.";
 
 /** One prompt for any AI agent, per provider. Credentials never pass through the chat. */
@@ -46,7 +35,10 @@ export function agentPrompt(choice: Choice) {
   return `Set up a database for my Spaces memory. In my Neon account, create a free project called spaces-memory in a region near me. Ask before anything paid. Use the owner role and make sure pg_trgm is available. I need the direct URL (pooling off, sslmode=require). ${SAFE}`;
 }
 
-export function DbGlyph({ size = 18 }: { size?: number }) {
+/** The provider's logo; any other Postgres gets a plain database glyph. */
+export function ProviderMark({ provider, size = 22 }: { provider: string; size?: number }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  if (provider === "Neon" || provider === "Supabase") return <img src={`/logos/${provider.toLowerCase()}.svg`} width={size} height={size} alt="" />;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
     <ellipse cx="12" cy="6" rx="7" ry="2.8" /><path d="M5 6v12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6" /><path d="M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8" />
   </svg>;

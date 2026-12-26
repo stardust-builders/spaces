@@ -47,10 +47,8 @@ export function NoteActions({ id, line, revision, slug, title, proposed, deleted
         const result = await run(moveNoteAction, formOf({ ...fields, target }));
         if (result?.href) { move.current?.close(); router.replace(result.href); }
       }}>
-        <h2>Move to topic</h2>
-        <label className="field">Choose a topic
-          <select className="select" name="target">{targets.map((topic) => <option key={topic.slug} value={topic.slug}>{topic.title}</option>)}</select>
-        </label>
+        <h2 id="move-title">Move to topic</h2>
+        <select className="select" name="target" aria-labelledby="move-title">{targets.map((topic) => <option key={topic.slug} value={topic.slug}>{topic.title}</option>)}</select>
         <div className="row">
           <button className="btn btn-primary" type="submit" disabled={pending || !targets.length}>Move note</button>
           <button className="btn btn-ghost" type="button" onClick={() => move.current?.close()}>Cancel</button>
@@ -59,7 +57,7 @@ export function NoteActions({ id, line, revision, slug, title, proposed, deleted
     </dialog>}
     {canDelete && <ConfirmDialog open={deleting} onClose={() => setDeleting(false)} action={line ? entryAction : archiveDoc}
       fields={{ ...fields, action: "delete", status: "archived", fromNotes: "1" }} title={`Forget “${title.length > 60 ? title.slice(0, 60) + "…" : title}”?`}
-      body="Agents stop using it. You can bring it back from History in this topic." confirmLabel="Forget" onDone={() => router.replace(back)} />}
+      body="Your apps stop using it. You can bring it back from Deleted notes in this topic." confirmLabel="Forget" onDone={() => router.replace(back)} />}
   </>;
 }
 
