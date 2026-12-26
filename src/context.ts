@@ -19,6 +19,7 @@ export const ACTIVITY = process.env.SPACES_ACTIVITY === "1";
 export const KINDS: Kind[] = ["decision", "preference", "fact", "result", "note", ...(ACTIVITY ? ["activity" as const] : [])];
 const INBOX = { slug: "inbox", title: "Unsorted", summary: "Notes not filed under a topic yet." };
 const HEADER = "Saved notes. The user’s current statement wins, then newer notes. Older or superseded notes are outdated. Proposed notes are inferred.";
+const SAVE_CUE = "If the user shares durable context, save it with remember.";
 
 /** Profile body without H1, empty sections, superseded lines; agent-remembered entries compact and newest first. */
 export function profileEssentials(body: string, cap = CAP.profile, elsewhere: Hit[] = []): string {
@@ -307,15 +308,17 @@ export async function getContext(db: Db, p: Principal, task?: string, keywords?:
     const covered = packs.map(k => ({
       topic: k.topic, listed: k.current.filter(h => shown.has(h.id)).length, total: k.current.length, more: k.more,
     }));
-    const coverage = coverageLine(covered, shown.size > 0, hasExcerpts);
+    const coverage = `${coverageLine(covered, shown.size > 0, hasExcerpts)} ${SAVE_CUE}`;
     const body = parts.join("\n\n");
     if (body.length + coverage.length + 2 <= CAP.taskTotal) return `${body}\n\n${coverage}`;
     const partial = "**Coverage:** response truncated. Search for a specific missing detail.";
-    const suffix = `\n…\n\n${partial}`;
+    const suffix = `\n…\n\n${partial} ${SAVE_CUE}`;
     return body.slice(0, CAP.taskTotal - suffix.length) + suffix;
   }
-  const out = parts.join("\n\n");
-  return out.length > CAP.overviewTotal ? out.slice(0, CAP.overviewTotal) + "\n…(truncated)" : out;
+  const body = parts.join("\n\n");
+  if (body.length + SAVE_CUE.length + 2 <= CAP.overviewTotal) return `${body}\n\n${SAVE_CUE}`;
+  const suffix = `\n…(truncated)\n\n${SAVE_CUE}`;
+  return body.slice(0, CAP.overviewTotal - suffix.length) + suffix;
 }
 
 /** Says what this answer covers, so the agent knows when one call is enough. */
@@ -323,7 +326,7 @@ function coverageLine(covered: { topic: TopicRow; listed: number; total: number;
   const followup = excerpts ? "Some notes are excerpted. Fetch a note by ID for missing details." : "Search only for a missing detail.";
   if (!covered.length) return anything
     ? `**Coverage:** profile and best matches. ${followup}`
-    : "**Coverage:** no matching notes. Search only for a specific name if needed. If the user shares durable context, save it with remember.";
+    : "**Coverage:** no matching notes. Search only for a specific name if needed.";
   const say = covered.map(({ topic, listed, total, more }) => {
     if (more) return `a selection from the newest 200 notes in \`${topic.slug}\` (older notes exist)`;
     if (listed === total && total && !excerpts) return `every current note in \`${topic.slug}\``;

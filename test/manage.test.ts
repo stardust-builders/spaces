@@ -4,6 +4,7 @@ import * as core from "../src/core.js";
 import { remember } from "../src/context.js";
 import * as m from "../src/manage.js";
 import { agentLabel } from "../src/agents.js";
+import { agentKind } from "../web/lib/agents.js";
 import { freshDb, newPrincipal } from "./helpers.js";
 import type { Principal } from "../src/core.js";
 
@@ -97,6 +98,16 @@ describe("documents and topics", () => {
 });
 
 describe("agent names", () => {
+  it.each([
+    ["oauth:https://chatgpt.com/oauth/codex/client", "openai-mcp (Codex)", "Codex", "codex"],
+    ["oauth:https://chatgpt.com/oauth/client", "openai-mcp (Codex)", "ChatGPT", "chatgpt"],
+    ["oauth:https://chatgpt.com/oauth/client", "Codex", "ChatGPT", "chatgpt"],
+    ["codex-cli", null, "Codex", "codex"],
+  ])("classifies %s with client name %s", (id, clientName, label, kind) => {
+    expect(agentLabel(id, clientName)).toBe(label);
+    expect(agentKind(id, clientName)).toBe(kind);
+  });
+
   it("maps client names and respects user overrides", async () => {
     expect(agentLabel("oauth:client_X", "claude-ai")).toBe("Claude");
     expect(agentLabel("claude-code", null)).toBe("Claude Code");

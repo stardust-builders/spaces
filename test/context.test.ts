@@ -10,6 +10,7 @@ import { freshDb, newPrincipal } from "./helpers.js";
 let db: Db;
 let p: core.Principal;
 let topicId: string;
+const saveCue = "If the user shares durable context, save it with remember.";
 
 beforeAll(async () => {
   db = await freshDb();
@@ -29,13 +30,20 @@ describe("get_context", () => {
     expect(md).toContain("Concise answers in English.");
     expect(md).not.toContain("## Constraints"); // empty sections dropped
     expect(md).toContain("- `kitchen-renovation` — Renovating the kitchen");
+    expect(md.endsWith(saveCue)).toBe(true);
     expect(md.length).toBeLessThan(6100);
   });
   it("task: relevant snippets via any-word search, relevant skills", async () => {
     const md = await getContext(db, p, "help me compare countertops quotes");
     expect(md).toMatch(/## Relevant[\s\S]*Kitchen renovation[\s\S]*countertops/);
+    expect(md.endsWith(saveCue)).toBe(true);
     const md2 = await getContext(db, p, "how should I maintain context placement");
     expect(md2).toMatch(/## Skills[\s\S]*maintaining-context/);
+  });
+  it("includes the save cue once when no notes match", async () => {
+    const md = await getContext(db, p, "quasars and neutrinos");
+    expect(md).toContain("**Coverage:** no matching notes.");
+    expect(md.split(saveCue)).toHaveLength(2);
   });
   it("lists each matching section document once in Relevant", async () => {
     const principal = await newPrincipal(db, "context-sections");
@@ -44,6 +52,7 @@ describe("get_context", () => {
     const context = await getContext(db, principal, "calipers");
     const relevant = context.split("\n## Relevant\n")[1].split("\n## ")[0];
     expect(relevant.match(new RegExp(doc.id, "g"))).toHaveLength(1);
+    expect(context.endsWith(saveCue)).toBe(true);
   });
   it("shows only one bullet for an artifact with dated sections", async () => {
     const principal = await newPrincipal(db, "context-dated-artifact");
@@ -99,6 +108,7 @@ describe("get_context: one call is enough", () => {
     expect(md.length).toBeLessThanOrEqual(6000);
     expect(md).toMatch(/Meridian launch deadline is December 19.*id `n_[a-f0-9]{10}`/);
     expect(md).toMatch(/\*\*Coverage:\*\*.*of 25 notes in `meridian-launch`/);
+    expect(md.endsWith(saveCue)).toBe(true);
   });
 
   it("returns the requested deadline at the end of a long entry and labels the excerpt", async () => {

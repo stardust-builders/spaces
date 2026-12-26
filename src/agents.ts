@@ -1,4 +1,4 @@
-import { isGrokConnector } from "./connect-apps.js";
+import { chatgptOAuthKind, isGrokConnector } from "./connect-apps.js";
 
 /** Friendly agent names. Agent ids are credential labels (`claude-code`) or `oauth:<client_id>`;
  *  client names come from MCP clientInfo on initialize. Users can override with a display name. */
@@ -22,6 +22,8 @@ export function agentLabel(agentId: string | null | undefined, clientName?: stri
   if (agentId === "web" || agentId.startsWith("web:you")) return "You (web)";
   if (agentId === "web:onboarding") return "Onboarding";
   if (agentId === "spaces" || agentId === "librarian" || agentId === "system" || agentId.startsWith("system:")) return "Spaces";
+  const kind = chatgptOAuthKind(agentId);
+  if (kind) return kind === "codex" ? "Codex" : "ChatGPT";
   if (isGrokConnector(clientName)) return "Grok Bot";
   for (const s of [clientName, agentId]) {
     if (!s) continue;

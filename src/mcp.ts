@@ -20,8 +20,8 @@ import { afterRemember } from "./librarian.js";
 export interface CallContext { principal: core.Principal; reportedClient?: string | null; clientInfo?: { name?: string; version?: string } | null }
 
 // ChatGPT can discover tools with an opaque OAuth client ID and no new initialize.
-// Codex uses the same User-Agent prefix with a "(Codex)" suffix.
-const chatgptUserAgent = /^openai-mcp\/[\w.-]+$/i;
+// ChatGPT and Codex can report the same User-Agent with a "(Codex)" suffix.
+const chatgptUserAgent = /^openai-mcp\/[\w.-]+(?:\s+\(Codex\))?$/i;
 
 function requestMeta(input: unknown) {
   const body = JSON.stringify(input ?? {});

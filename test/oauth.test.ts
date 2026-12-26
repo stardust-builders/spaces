@@ -119,22 +119,26 @@ describe("OAuth (AuthKit) auth", () => {
     expect((await mcpList(staticToken)).status).toBe(200);
   });
 
-  it("detects ChatGPT tool discovery after directory sign-in with an opaque OAuth client ID", async () => {
-    const p = await createAccount(db, { email: "directory@example.com", externalId: "user_directory" });
+  it.each([
+    ["openai-mcp/1.0.0", "directory"],
+    ["openai-mcp/1.0.0 (Codex)", "directory-suffixed"],
+  ])("detects ChatGPT tool discovery with %s and an opaque OAuth client ID", async (userAgent, user) => {
+    const p = await createAccount(db, { email: `${user}@example.com`, externalId: user });
     const since = new Date(Date.now() - 1000).toISOString();
     const host = new URL(spacesResource).host;
-    const discover = (token?: string) => rpc(token, "tools/list", undefined, host, "openai-mcp/1.0.0");
+    const discover = (token?: string) => rpc(token, "tools/list", undefined, host, userAgent);
     expect((await discover()).status).toBe(401);
     expect(await connectedApps(db, p.accountId)).toEqual([]);
 
-    const token = await sign({ sub: "user_directory", client_id: "client_01XYZ" }, { aud: spacesResource });
-    expect((await rpc(token, "tools/list", undefined, host, "openai-mcp/1.0.0 (Codex)")).status).toBe(200);
-    expect(await connectedApps(db, p.accountId)).toEqual([]);
+    const token = await sign({ sub: user, client_id: "client_01XYZ" }, { aud: spacesResource });
     const response = await discover(token);
+    expect(response.status).toBe(200);
     expect((await response.json()).result.tools).toEqual(expect.arrayContaining([expect.objectContaining({ name: "get_context" })]));
+    expect(await db.query("select client_name from agents where account_id=$1 and agent_id='oauth:client_01XYZ'", [p.accountId]))
+      .toEqual([{ client_name: "openai-mcp" }]);
     expect(await connectedApps(db, p.accountId)).toEqual(["chatgpt"]);
     expect(await hasConnectedApp(db, p.accountId, "chatgpt", since)).toBe(true);
-    const other = await createAccount(db, { email: "unconnected@example.com" });
+    const other = await createAccount(db, { email: `${user}-unconnected@example.com` });
     expect(await connectedApps(db, other.accountId)).toEqual([]);
   });
 

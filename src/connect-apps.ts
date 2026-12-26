@@ -57,12 +57,18 @@ export function isGrokConnector(clientName: string | null | undefined): boolean 
   return clientName?.trim() === "Cursor";
 }
 
-export function connectedApp(agentId: string, clientName: string | null): ConnectApp {
-  if (isGrokConnector(clientName)) return "grok";
+export function chatgptOAuthKind(agentId: string): "codex" | "chatgpt" | null {
   // ChatGPT apps sign in with a chatgpt.com client and, since Dec 2026, report clientInfo "openai-mcp (Codex)".
   // Codex itself signs in with the chatgpt.com/oauth/codex/ client, so the sign-in client decides.
-  if (/^oauth:https:\/\/chatgpt\.com\/oauth\/codex\//.test(agentId)) return "other";
+  if (/^oauth:https:\/\/chatgpt\.com\/oauth\/codex\//.test(agentId)) return "codex";
   if (/^oauth:https:\/\/chatgpt\.com\//.test(agentId)) return "chatgpt";
+  return null;
+}
+
+export function connectedApp(agentId: string, clientName: string | null): ConnectApp {
+  if (isGrokConnector(clientName)) return "grok";
+  const kind = chatgptOAuthKind(agentId);
+  if (kind) return kind === "codex" ? "other" : kind;
   if (/\bcodex\b/i.test(clientName ?? "")) return "other";
   for (const label of [clientName, agentId]) {
     if (!label) continue;
