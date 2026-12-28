@@ -22,5 +22,5 @@ export function agentKind(agentId: string | null | undefined, clientName?: strin
 }
 
 export const KIND_MARK: Record<AgentKind, string> = {
-  chatgpt: "openai", codex: "claudecode", claude: "claude", "claude-code": "claudecode", cursor: "cube", grok: "grok", gemini: "plug", muse: "plug", you: "", spaces: "", generic: "plug",
+  chatgpt: "openai", codex: "", claude: "claude", "claude-code": "claudecode", cursor: "cube", grok: "grok", gemini: "plug", muse: "plug", you: "", spaces: "", generic: "plug",
 };

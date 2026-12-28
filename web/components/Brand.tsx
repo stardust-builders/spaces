@@ -5,15 +5,16 @@ export function SpacesMark({ size = 24 }: { size?: 12 | 16 | 20 | 22 | 24 }) {
   return <span className={`spaces-mark spaces-mark-${size}`} aria-hidden="true"><i />{size === 24 && <b />}</span>;
 }
 
-const FILES = { claude: "claude", chatgpt: "chatgpt", cursor: "cursor", grok: "grok", "grok-bot": "grok-bot", gemini: "gemini", muse: "muse", "claude-code": "claude" } as const;
+const FILES = { claude: "claude", chatgpt: "chatgpt", codex: "codex", cursor: "cursor", grok: "grok", "grok-bot": "grok-bot", gemini: "gemini", muse: "muse", "claude-code": "claude" } as const;
 export type BrandApp = keyof typeof FILES;
 export const isBrandApp = (app: string): app is BrandApp => app in FILES;
 
 /** An app's logo. `white` uses the light variant (ChatGPT, Cursor, Grok) for dark backgrounds. */
 export function BrandLogo({ app, size = 14, white = false }: { app: BrandApp; size?: number; white?: boolean }) {
   const file = FILES[app] + (white && (app === "chatgpt" || app === "cursor" || app === "grok") ? "-white" : "");
+  const extension = app === "codex" ? "png" : "svg";
   // eslint-disable-next-line @next/next/no-img-element
-  return <img className="brand-logo" src={`/logos/${file}.svg`} width={size} height={size} alt="" />;
+  return <img className="brand-logo" src={`/logos/${file}.${extension}`} width={size} height={size} alt="" />;
 }
 
 /** The two overlapping squares at the end of the dark pill. */
