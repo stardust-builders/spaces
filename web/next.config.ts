@@ -29,6 +29,8 @@ const nextConfig: NextConfig = {
   },
   webpack(config) {
     config.resolve.extensionAlias = { ".js": [".ts", ".js"] };
+    // Code in ../src looks for packages in the repo root, which isn't installed when Vercel builds web/ alone.
+    config.resolve.modules = ["node_modules", ...(config.resolve.modules ?? []), path.join(__dirname, "node_modules")];
     return config;
   },
 };
