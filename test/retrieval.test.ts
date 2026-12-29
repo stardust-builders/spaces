@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { scoped, type Db } from "../src/db.js";
 import { getContext, profileEssentials, remember } from "../src/context.js";
 import { search } from "../src/core.js";
-import { chunkDocument, isDuplicate, retrieve, sameSubject, terms } from "../src/retrieval.js";
+import { chunkDocument, covers, isDuplicate, retrieve, sameSubject, terms } from "../src/retrieval.js";
 import { freshDb, newPrincipal } from "./helpers.js";
 import type { Principal } from "../src/core.js";
 
@@ -98,6 +98,31 @@ describe("dedupe identifiers", () => {
   it("notes differing only in an id/code are not duplicates", () => {
     expect(isDuplicate("Smoke mwn9aqqw: chose quartz countertops.", "Smoke mwn98jiy: chose quartz countertops.")).toBe(false);
     expect(isDuplicate("Smoke mwn9aqqw: chose quartz countertops", "Smoke mwn9aqqw: chose quartz countertops.")).toBe(true);
+  });
+});
+
+describe("notes that differ only by a name or a label are both kept", () => {
+  const long = (who: string, part: string) => `${who} proofread handbook appendix ${part} and suggested shorter captions for the diagrams.`;
+  it("a different person at the start", () => {
+    expect(covers(long("Tobias", "B"), long("Ingrid", "B"))).toBe(false);
+    expect(isDuplicate(long("Tobias", "B"), long("Ingrid", "B"))).toBe(false);
+  });
+  it("a different letter or code", () => {
+    for (const [a, b] of [["B", "D"], ["A", "B"], ["B", "A"]]) {
+      expect(covers(long("Tobias", a), long("Tobias", b))).toBe(false);
+      expect(isDuplicate(long("Tobias", a), long("Tobias", b))).toBe(false);
+    }
+    expect(isDuplicate("The spring conference flight lands at JFK airport.", "The spring conference flight lands at LAX airport.")).toBe(false);
+  });
+  it("still skips real restatements", () => {
+    expect(covers(long("Tobias", "B"), "Tobias proofread handbook appendix B.")).toBe(true);
+    expect(covers("Prefers short answers with bullet points and working links in every chat.", "User prefers short answers with bullet points and working links.")).toBe(true);
+    expect(isDuplicate("A budget of 45,000 ILS is approved for the kitchen.", "Budget of 45,000 ILS is approved for the kitchen.")).toBe(true);
+  });
+  it("remember saves both", async () => {
+    expect((await rem(A, { note: long("Tobias", "B"), topic: "handbook", kind: "fact" })).status).toBe("saved");
+    expect((await rem(A, { note: long("Ingrid", "D"), topic: "handbook", kind: "fact" })).status).toBe("saved");
+    expect((await rem(A, { note: long("Ingrid", "D"), topic: "handbook", kind: "fact" })).status).toBe("duplicate");
   });
 });
 

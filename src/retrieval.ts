@@ -527,6 +527,11 @@ export function newerVersion<T extends Versioned>(h: T, entries: T[]): T | null 
 
 const distinguishing = (t: string) => new Set((t.match(/\b[A-Z][a-z]+\b|\b[\p{L}]*\d[\p{L}\d,.:/]*|[\u0590-\u05FF]{2,}/gu) ?? []).map((x) => x.toLowerCase().replace(/[,.:;/]+$/, "")));
 
+/** Capitals that tell two things apart: "appendix B", "Room C", "LAX". Term matching drops short ones. "I" says nothing. */
+const labels = (t: string) => new Set((t.replace(/(^|[.!?:;]\s+)A(?=\s)/g, "$1").match(/(?<![\p{L}\p{N}'’])[A-Z]{1,5}(?![\p{L}\p{N}'’])/gu) ?? []).filter((x) => x !== "I"));
+/** Every label of `a` is somewhere in `b`, whatever its case. */
+const hasLabels = (a: string, b: string) => { const B = new Set(b.toUpperCase().match(/[\p{L}\p{N}]+/gu) ?? []); return [...labels(a)].every((x) => B.has(x)); };
+
 /** Is `note` a restatement of `old`? Near-identical terms, and no name/number present in one but not the other. */
 export function isDuplicate(note: string, old: string): boolean {
   const A = contentTerms(note), B = contentTerms(old);
@@ -539,7 +544,7 @@ export function isDuplicate(note: string, old: string): boolean {
   const xa = strip(dA), xb = strip(dB);
   for (const x of xa) if (!xb.has(x) && !B.has(stem(x))) return false;
   for (const x of xb) if (!xa.has(x) && !A.has(stem(x))) return false;
-  return true;
+  return hasLabels(note, old) && hasLabels(old, note);
 }
 
 /**
@@ -553,9 +558,10 @@ export function covers(big: string, small: string): boolean {
   let n = 0; for (const w of S) if (B.has(w)) n++;
   if (n / S.size < 0.85) return false;
   const dS = distinguishing(small), dB = distinguishing(big);
-  // Every number/date and name of small must be in big (a sentence-initial capital is not a name).
-  const midSentence = distinguishing(small.replace(/(^|[.!?:;]\s+)[A-Z][a-z]+/g, "$1"));
-  for (const x of dS) if ((/\d/.test(x) || midSentence.has(x)) && !dB.has(x) && !B.has(stem(x))) return false;
+  // Every number/date and name of small must be in big. The first word of a sentence may be a name too ("Tobias proofread
+  // …" vs "Ingrid proofread …"), and a second copy costs less than a lost note, so only a generic subject is let through.
+  for (const x of dS) if (!STOP.has(x) && !/^(users?|dr)$/.test(x) && !dB.has(x) && !B.has(stem(x))) return false;
+  if (!hasLabels(small, big)) return false;
   // Negations must agree on what they negate: "Dana is vegetarian" is not covered by "Dana is no longer vegetarian".
   const nS = negated(small), nB = negated(big);
   for (const w of nB) if (S.has(w) && !nS.has(w)) return false;
